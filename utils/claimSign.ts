@@ -81,8 +81,12 @@ export function md5(input: string): string {
   return hex(a0) + hex(b0) + hex(c0) + hex(d0)
 }
 
-/** 与 App 的 CLAIM_SECRET 一致；后台改密钥时必须同步 */
-export const CLAIM_SECRET = '2026dksjf'
+/**
+ * 与 App `StarAPP源码/ViceTable/utils/taskClaimSign.js:8` 的 CLAIM_SECRET 逐字相同，
+ * 也必须与后台 taskSystemJson.system.claimSecret 相同（当前服务端已启用校验，
+ * 不一致会返回「领取凭证已过期，请重试」）。后台轮换密钥时同步改这一行。
+ */
+export const CLAIM_SECRET = '55wkHXpW8QsG6AVXN5T4'
 
 export function buildClaimSign(uid: number | string, actionKey: string) {
   const claimTs = Math.floor(Date.now() / 1000)
