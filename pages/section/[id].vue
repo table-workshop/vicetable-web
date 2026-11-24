@@ -20,9 +20,14 @@ const ORDERS = [
 const tab = ref(1)
 const order = computed(() => ORDERS[tab.value].key)
 
+// 与 App pages/forum/home.vue:1141-1148 同款：精华 tab 传 isrecommend:1，
+// 同时 order 回落成 created（后端的 order=recommend 拿不到数据）。
 function searchFor(key: string) {
   if (key === 'recommend') return { section: id, status: '1', isTop: '0', isrecommend: 1 }
   return { section: id, status: '1', isTop: '0', order: key }
+}
+function orderFor(key: string) {
+  return key === 'recommend' ? 'created' : key
 }
 
 const { data, error, refresh } = await useAsyncData('section-' + id, async () => {
@@ -97,7 +102,7 @@ async function switchTab(i: number) {
       searchParams: JSON.stringify(searchFor(ORDERS[i].key)),
       limit: 10,
       page: 1,
-      order: ORDERS[i].key
+      order: orderFor(ORDERS[i].key)
     })
     posts.value = res?.code === 1 ? res.data : []
     total.value = res?.total ?? posts.value.length
@@ -116,7 +121,7 @@ async function loadMore() {
       searchParams: JSON.stringify(searchFor(order.value)),
       limit: 10,
       page: next,
-      order: order.value
+      order: orderFor(order.value)
     })
     if (res?.code === 1 && res.data.length) {
       posts.value = posts.value.concat(res.data)
@@ -156,7 +161,7 @@ async function doSignin() {
   busy.value = true
   note.value = ''
   try {
-    const sign = buildClaimSign(uid.value || '', 'section_signin')
+    const sign = uid.value ? buildClaimSign(uid.value, 'section_signin') : {}
     const res = await bff.post<{ code: number; msg?: string; data?: StarSigninConfig }>('/api/task/sectionSignin', {
       sectionId: id,
       ...sign

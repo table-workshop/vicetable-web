@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { StarList, StarPost } from '~/types/starpro'
+import { postImages } from '~/composables/usePostMedia'
 
 /**
  * 对齐 App `pages/user/featuredRank.vue`：
@@ -174,10 +175,7 @@ function heat(n?: number) {
 }
 
 function cover(p: StarPost) {
-  const imgs = p.images
-  if (Array.isArray(imgs) && imgs.length) return imgs[0]
-  if (typeof imgs === 'string' && imgs.trim()) return imgs.trim().split(/[\s,]+/)[0]
-  return (p as unknown as { videoPoster?: string }).videoPoster || ''
+  return postImages(p)[0] || (p as unknown as { videoPoster?: string }).videoPoster || ''
 }
 
 function author(p: StarPost) {

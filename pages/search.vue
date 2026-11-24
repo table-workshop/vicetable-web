@@ -10,8 +10,8 @@
           <button class="pill pill--fill" type="submit">找</button>
         </form>
         <p v-if="q" class="page-head__meta">
-          <span>{{ hits.length }} 条</span>
-          <span>标题与正文里都翻过</span>
+          <span>{{ total }} 条</span>
+          <span>按标题搜</span>
         </p>
       </div>
     </section>
@@ -35,46 +35,30 @@
 
 <script setup lang="ts">
 import type { StarList, StarPost } from '~/types/starpro'
-import { plainText } from '~/composables/useContentBlocks'
 
 const route = useRoute()
 const api = useStarApi()
 const q = String(route.query.q || '').trim()
 
+// 与 App pages/contents/search.vue:739-746 同款：postList + searchKey + order=created。
+// 注意 searchKey 是后端标题匹配（正文不参与），不是本地过滤。
 const { data } = await useAsyncData('search-' + q, async () => {
-  if (!q) return { posts: [] as StarPost[] }
-  // 后端没有全文检索端点（postList 的 search/keyword 参数被忽略），
-  // 站点规模还小，先取最近 100 帖在服务端按标题+正文过滤。
-  const res = await api.get<StarList<StarPost>>('/SProForum/postList', { limit: 100, page: 1, order: 'created' })
-  return { posts: res?.code === 1 ? res.data : [] }
+  if (!q) return { posts: [] as StarPost[], total: 0 }
+  const res = await api.get<StarList<StarPost>>('/SProForum/postList', {
+    searchParams: JSON.stringify({ status: '1' }),
+    limit: 15,
+    page: 1,
+    order: 'created',
+    searchKey: q
+  })
+  return { posts: res?.code === 1 ? res.data : [], total: res?.total ?? 0 }
 })
 
-const all = computed(() => data.value?.posts ?? [])
-const hits = computed(() => {
-  const needle = q.toLowerCase()
-  if (!needle) return []
-  return all.value.filter((p) => {
-    const bag = (p.title + ' ' + plainText(p.text || '')).toLowerCase()
-    return bag.includes(needle)
-  })
-})
+const hits = computed(() => data.value?.posts ?? [])
+const total = computed(() => data.value?.total ?? 0)
 
 useHead(() => ({
   title: q ? '搜「' + q + '」· ViceTable' : '搜索 · ViceTable',
   meta: [{ name: 'robots', content: q ? 'noindex' : 'index' }]
 }))
-
-function cut(text: string | undefined, n: number): string {
-  const s = plainText(text || '')
-  return s.length > n ? s.slice(0, n) + '…' : s
-}
-function stamp(ts?: number) {
-  if (!ts) return ''
-  return new Intl.DateTimeFormat('zh-CN', {
-    timeZone: 'Asia/Shanghai',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit'
-  }).format(new Date(ts * 1000))
-}
 </script>

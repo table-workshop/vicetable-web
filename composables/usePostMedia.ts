@@ -1,12 +1,10 @@
 import type { StarPost } from '~/types/starpro'
 
-/** 后端 images 可能是数组、逗号分隔串或空白分隔串；统一成数组 */
+/** 后端 images 是 JSON 数组（无图为 []），与 App `list[i].images.length` 的假设一致 */
 export function postImages(post: StarPost): string[] {
   const raw = (post as unknown as { images?: unknown }).images
-  if (!raw) return []
-  if (Array.isArray(raw)) return raw.filter(Boolean).map(String)
-  if (typeof raw === 'string') return raw.split(/[\s,]+/).filter(Boolean)
-  return []
+  if (!Array.isArray(raw)) return []
+  return raw.filter(Boolean).map(String)
 }
 
 /** 封面：首图，没有图就用视频封面 */

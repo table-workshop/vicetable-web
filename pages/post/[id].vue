@@ -78,8 +78,11 @@ const token = useCookie<string | null>('vt_token')
 const { data, error, refresh } = await useAsyncData('post-' + id, async () => {
   const [post, comments] = await Promise.all([
     api.get<{ data: StarPost }>('/SProForum/postInfo', { id }),
+    // 与 App pages/forum/info.vue:1693-1704 同款：searchParams = { forumid, status:'1' }
+    // （App 还带 uid 作浏览者标记；这里不带，因为后端会把 uid 当作者条件用 →
+    //   uid=0 时 total 直接变 0，属 API 侧语义问题，不在前端替它绕）
     api.get<StarList<StarComment>>('/SProForum/postCommentList', {
-      searchParams: JSON.stringify({ forumid: id }),
+      searchParams: JSON.stringify({ forumid: id, status: '1' }),
       limit: 20,
       page: 1
     })
@@ -110,8 +113,9 @@ async function submit() {
   busy.value = true
   notice.value = ''
   try {
+    // 与 App pages/forum/info.vue:1089-1101 同款：GET，参数 postid / text / parent
     const raw = await $fetch<string>('/api/SProForum/postComments', {
-      query: { postid: id, parent: 0, text },
+      query: { postid: id, text, parent: 0 },
       responseType: 'text'
     })
     const res = JSON.parse(raw) as { code: number; msg?: string; data?: { visible?: boolean } }

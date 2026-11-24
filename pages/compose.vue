@@ -68,7 +68,8 @@ const token = useCookie<string | null>('vt_token')
 const logged = computed(() => !!token.value)
 
 const { data: sections } = await useAsyncData('compose-sections', async () => {
-  const res = await api.get<StarList<StarSection>>('/SProForum/sectionList', {})
+  // 与 App 圈子选择页 pages/forum/section.vue:188-193 同款：limit 50 / page 1
+  const res = await api.get<StarList<StarSection>>('/SProForum/sectionList', { limit: 50, page: 1 })
   return res?.code === 1 ? res.data : []
 })
 

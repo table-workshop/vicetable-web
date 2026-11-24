@@ -31,13 +31,15 @@ export interface StarPost {
   videoPost: number
   videoUrl: string
   videoimg: string
-  images: string | string[]
+  images: string[]
   videos: string[]
   views: number
   likes: number
   commentsNum: number
   replyTime: number
   isTop: number
+  isrecommend: number
+  heatScore?: number
   userJson?: StarUser
   sectionJson?: StarSection
 }

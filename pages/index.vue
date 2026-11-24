@@ -118,6 +118,7 @@
 <script setup lang="ts">
 import type { StarList, StarPost, StarSection } from '~/types/starpro'
 import { plainText } from '~/composables/useContentBlocks'
+import { postImages } from '~/composables/usePostMedia'
 
 const api = useStarApi()
 
@@ -130,7 +131,7 @@ const list = (order: string, limit: number, extra: Record<string, string> = {}) 
   })
 
 const { data } = await useAsyncData('home', async () => {
-  const [swiper, top, grid, hot, recent, sect, allSect, latest] = await Promise.all([
+  const [swiper, top, grid, hot, recent, sect, latest] = await Promise.all([
     api.get<StarList<StarPost>>('/SProForum/postList', {
       searchParams: JSON.stringify({ isswiper: '1' }),
       limit: 5,
@@ -149,26 +150,20 @@ const { data } = await useAsyncData('home', async () => {
       limit: 8,
       page: 1
     }),
-    api.get<StarList<StarSection>>('/SProForum/sectionList', { limit: 20, page: 1 }),
     list('created', 10)
   ])
 
-  const rec = (sect?.code === 1 ? sect.data : []) || []
-  const allSec = (allSect?.code === 1 ? allSect.data : []) || []
-  const seenSec = new Set<number>()
-  const sections = [...rec, ...allSec].filter(s => {
-    if (!s || seenSec.has(s.id)) return false
-    seenSec.add(s.id)
-    return true
-  }).slice(0, 8)
+  // 与 App pages/tabPage/home.vue:1895-1945 同款：圈子推荐只取 isrecommend:1，
+  // 不再合并全量 sectionList（那是网页端自己补齐数据，会与 App 不一致）。
   return {
     swiper: (swiper?.code === 1 ? swiper.data : []).filter(p => !!img(p)),
     top: top?.code === 1 ? top.data : [],
     grid: grid?.code === 1 ? grid.data : [],
     hot: hot?.code === 1 ? hot.data : [],
     recent: recent?.code === 1 ? recent.data : [],
-    sections,
-    latest: latest?.code === 1 ? latest.data : []
+    sections: sect?.code === 1 ? sect.data : [],
+    latest: latest?.code === 1 ? latest.data : [],
+    latestTotal: latest?.total ?? 0
   }
 })
 
@@ -181,6 +176,8 @@ const sections = computed(() => data.value?.sections ?? [])
 
 const page = ref(1)
 const extra = ref<StarPost[]>([])
+// 用后端返回的 total 判到底，不用「刚好 10 条」猜（API 已给 total）
+const total = computed(() => data.value?.latestTotal ?? 0)
 const busy = ref(false)
 const done = ref(false)
 
@@ -193,7 +190,7 @@ const all = computed(() => {
     return true
   })
 })
-const hasMore = computed(() => !done.value && all.value.length >= 10)
+const hasMore = computed(() => !done.value && (total.value ? all.value.length < total.value : all.value.length >= 10))
 
 useHead({
   title: 'ViceTable · Table Workshop 的 GTA6 社区',
@@ -212,20 +209,16 @@ async function loadMore() {
       order: 'created'
     })
     const got = real?.code === 1 ? real.data : []
-    if (got.length < 10) done.value = true
     extra.value = [...extra.value, ...got]
     page.value = next
+    if (!got.length || (total.value && all.value.length >= total.value)) done.value = true
   } finally {
     busy.value = false
   }
 }
 
 function img(p: StarPost): string {
-  const raw = p?.images as unknown
-  if (!raw) return ''
-  if (Array.isArray(raw)) return String(raw[0] || '')
-  const s = String(raw).trim()
-  return s.split(/\s+/)[0] || ''
+  return postImages(p)[0] || ''
 }
 
 function cut(text: string | undefined, n: number): string {
