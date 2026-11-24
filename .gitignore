@@ -1,0 +1,38 @@
+# deps
+node_modules/
+.pnpm-store/
+
+# nuxt build output
+.nuxt/
+.output/
+dist/
+.data/
+.cache/
+
+# dev / build logs
+*.log
+_dev.log
+_dev.err
+
+# one-off debug & patch scripts (not part of the app)
+_fix.cjs
+_fix2.cjs
+_fix3.cjs
+_probe.cjs
+_probe2.cjs
+_t.cjs
+_md5test.mts
+
+# hallmark render artifacts (screenshots, compare pages)
+.hallmark/shots/
+.hallmark/before/
+.hallmark/before.json
+.hallmark/before.txt
+.hallmark/compare.html
+
+# os / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.local
