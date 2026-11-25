@@ -218,11 +218,14 @@ const { data } = await useAsyncData('home', async () => {
   ])
 
   // 公告正文：后台字段 noticeContent（labelCn「公告内容」，description 写的是
-  // 「首页滚动公告显示内容，支持简单 HTML/CSS」）。App 用 `<uni-notice-bar :text>` 当纯文本渲染，
-  // 这里同样不 v-html —— 只把标签剥掉留文字，避免后台填的 HTML 在单行条里露出尖括号。
+  // 「首页滚动公告显示内容，支持简单 HTML/CSS」）。App 用 `<uni-notice-bar :text>`
+  // （组件内部 `{{text}}`）当纯文本渲染，这里同样不 v-html —— 剥掉标签只留文字，
+  // 再把被标签切开的中文标点前多余空格收掉，避免单行条里出现「维护通知 ：」这种缝。
   const noticeRaw = String((appInfo?.data as Record<string, unknown> | undefined)?.noticeContent ?? '')
     .replace(/<[^>]*>/g, ' ')
     .replace(/\s+/g, ' ')
+    .replace(/\s+([，。：；！？、）】」』”’])/g, '$1')
+    .replace(/([（【「『“‘])\s+/g, '$1')
     .trim()
 
   return {
