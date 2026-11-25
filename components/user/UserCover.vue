@@ -1,0 +1,84 @@
+<script setup lang="ts">
+import { formatNumber, levelOf } from '~/utils/formatApp'
+
+const props = defineProps<{
+  name: string
+  initial: string
+  avatar: string
+  cover: string
+  intro: string
+  uid: number
+  vipOn: boolean
+  verified: boolean
+  verifiedName: string
+  realName: boolean
+  customize: string
+  groupLabel: string
+  gender: string
+  local: string
+  experience: number
+  fanNum: number
+  followNum: number
+  likeNum: number
+}>()
+
+const emit = defineEmits<{ copy: [] }>()
+
+const broken = ref(false)
+watch(() => props.avatar, () => { broken.value = false })
+
+/** 头像是页面首图：不懒加载，失败退回首字母 */
+const face = computed(() => (broken.value ? '' : props.avatar || ''))
+const level = computed(() => levelOf(props.experience))
+const stats = computed(() => [
+  { key: 'fan', label: '粉丝', value: formatNumber(props.fanNum) },
+  { key: 'follow', label: '关注', value: formatNumber(props.followNum) },
+  { key: 'like', label: '获赞', value: formatNumber(props.likeNum) }
+])
+const facts = computed(() => [props.groupLabel, props.gender, props.local].filter(Boolean))
+</script>
+
+<template>
+  <section class="us-cover" :class="{ 'is-vip': vipOn }">
+    <div class="us-cover__banner" aria-hidden="true">
+      <img v-if="cover" :src="cover" alt="" fetchpriority="high" decoding="async" />
+    </div>
+
+    <div class="us-cover__id">
+      <p class="crumb"><a href="/">首页</a> / 用户</p>
+
+      <div class="us-face">
+        <img v-if="face" :src="face" :alt="name + ' 的头像'" width="160" height="160" fetchpriority="high" decoding="async" @error="broken = true" />
+        <span v-else class="us-face__initial">{{ initial }}</span>
+        <span v-if="verified" class="us-face__badge" :title="verifiedName || '已认证'">✓</span>
+      </div>
+
+      <h1 class="us-name">
+        {{ name }}
+        <span v-if="vipOn" class="us-name__vip">VIP</span>
+      </h1>
+
+      <p class="us-meta">
+        <span class="us-meta__uid">UID: {{ uid }}</span>
+        <button class="us-copy" type="button" @click="emit('copy')">复制</button>
+        <span v-for="f in facts" :key="f" class="us-meta__tag">{{ f }}</span>
+      </p>
+
+      <p class="us-intro">{{ intro }}</p>
+
+      <p class="us-chips">
+        <span v-if="vipOn" class="us-chip us-chip--vip">VIP 会员</span>
+        <span class="us-chip">Lv.{{ level }}</span>
+        <span v-if="realName" class="us-chip us-chip--ok">已实名</span>
+        <span v-if="customize" class="us-chip">{{ customize }}</span>
+      </p>
+
+      <ul class="us-stats">
+        <li v-for="s in stats" :key="s.key">
+          <b>{{ s.value }}</b>
+          <span>{{ s.label }}</span>
+        </li>
+      </ul>
+    </div>
+  </section>
+</template>

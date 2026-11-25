@@ -249,3 +249,64 @@ export interface AuthUser {
   /** 快照写入时间（秒） */
   iat: number
 }
+
+/** 用户主页资料（`SProUsers/userInfo?key=uid`，App pages/contents/userinfo.vue:1072 getUserInfo） */
+export interface StarProfile {
+  uid: number
+  /** 登录名（站长的这一项是数字串），展示用 screenName */
+  name: string
+  screenName: string
+  avatar: string
+  /** 主页封面，空串时用头像兜底 */
+  userBg: string
+  /** 性别，App 只认 'man' / 'woman' */
+  url: string
+  local: string
+  introduce: string
+  /** 自定义身份标签 */
+  customize: string
+  isvip: number
+  vip: number
+  experience: number
+  /** 蓝V认证 1 = 已认证 */
+  lvrz: number
+  lvrzName: string
+  /** 实名认证 1 = 已实名 */
+  smrz: number
+  groupKey: string
+  fanNum: number
+  followNum: number
+  likeNum: number
+  /** 当前登录者是否已关注 TA（未登录恒 0） */
+  isFollow: number
+  posttime?: number
+  isOnline?: number
+  canViewFanList?: number
+  canViewFollowList?: number
+}
+
+/** 动态（`SProSpace/spaceList`，App pages/components/spaceItem.vue） */
+export interface StarSpace {
+  id: number
+  uid: number
+  /** 0 图文 / 2 转发 / 4 视频 */
+  type: number
+  text: string
+  /** `||` 分隔的图片串 */
+  pic: string
+  created: number
+  likes: number
+  isLikes: number
+  reply: number
+  forward: number
+  /** 1 = 仅自己可见 */
+  onlyMe: number
+  userJson?: StarUser
+  forwardJson?: {
+    id: number
+    username?: string
+    text?: string
+    pic?: string
+    type?: number
+  } | null
+}

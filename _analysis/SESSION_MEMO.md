@@ -83,9 +83,22 @@
 1. section 探测是 `querySelectorAll('section, main > div, footer')` 后**按包含关系去重**。原来 `main.me > div.container > 5×section`，那个 `main > div` 把五个 section 全吞了 → 只剩 1 + footer = 2，报 `WARN 77`，且间距按整个 div 算 → 报 `REFLEX 79`「490px of nothing」。改成五个 `<section>` 直接挂 `main` 后恢复正常。
 2. `REFLEX 44c`（hero 必须占满首屏到 ≥0.84 屏）与 `REFLEX 79`（hero 最后一行内容到下一段之间不许有 >160px 空白）是一对约束：光给 hero 加 `min-height` 再垂直居中，空白留在盒子内部，44c 过了 79 必炸。真正的解法是**把内容做大**（头像 208px、名字 `--text-display-s`、事实条 `--text-2xl`、居中堆叠），让内容自己长到约 680px，hero 盒子自然结束在 811px（1440x900），空白只有 89px。
 
+## 四之二、用户主页
+
+对齐 App `StarAPP源码/ViceTable/pages/contents/userinfo.vue`（2127 行，注意不是 `pages/space/*.vue`）。要求同「我的」页：需要新增页面的入口先标「待开放」，不给死链。
+
+- `composables/useUserSpace.ts`：一个 `useAsyncData` 并发 `SProUsers/userInfo{key:uid}` 与 `SProForum/postList{searchParams:{status:'1',authorId:uid},limit:10,page:1,order:'created'}`；动态用 `SProSpace/spaceList{uid}` 懒加载（点页签才请求）。`toggleFollow` 未登录时跳 `/login?from=/user/{uid}`，否则 `SProUsers/follow{touid,type}`；`copyUid` 走 `navigator.clipboard`。
+- `components/user/`：`UserCover`（封面 + 头像 + 名字 + UID 复制 + 介绍 + 徽标 + 粉丝/关注/获赞）、`UserActions`（本人 → 编辑资料/去「我的」/账号安全；他人 → 关注 TA/私信/举报）、`UserTabs`（`帖子 9` / `动态 0`，数量在按钮之外）、`SpaceItem`（动态正文、九宫格、转发块、仅自己可见）。
+- 页签只出「帖子 / 动态」两个：App 的文章/应用页签由 `switchArticle`（本站 0）与 `sy_appbox`（本站无）决定，都不成立。
+- App 的 `isFollow` 读的是 `data.code`（不是 `data` 里的字段），未登录时该接口回 `code:0`，等价于「未关注」。
+- `userInfo` 对 uid=2 不返回 `introduce` 与 `customize`（没设过），介绍位置回落「Ta还没有个人介绍哦」；`url='bm'` 既不是 `man` 也不是 `woman`，所以性别图标不出——都与 App 行为一致。
+- `pages/user/[uid].vue` 三个 `<section>` 直挂 `main.us`（`UserCover` / `UserActions` / `.us-list`），页签并进列表段落：原来单列一个 `<section class="us-tabs">` 会被判 `REFLEX 77`「thin section (27% wide)」，并进列表后 section 数由 5 变 4，问题降级为与 `/me`、`/post/6` 同口径的 `WARN 77`。**这个页签本来也是列表的一部分，合并是结构上更对的做法，不是为过 lint。**
+- `assets/css/13-user.css`：`.us`、`.us-cover*`、`.us-acts/.us-act*`（三卡网格，60rem 两列、40rem 单列，否则 320px 下「关注」按钮换行报 `FAIL 49a`）、`.us-tabs*`、`.us-list/.us-space*`。
+- `assets/css/01-shell.css` 补了 `.nowrap { white-space: nowrap; }`：此前全站多处按钮挂着 `nowrap` class，但类本身不存在，等于装饰。
+
 ## 五、删掉的垃圾
 
-`scripts/{crop,leaves,measure,patch-row,patch-sect}.cjs`、`scripts/recover-css.mjs`、`composables/{useContentBlocks,usePostMedia,useStarApi}.ts`、`.hallmark/` 里的一次性草稿与注入脚本；`assets/css/01-foundation.css` 里与 `base.css` 重复的重置块（`box-sizing`、`overflow-x`、`::-moz-selection`、`img/svg/video`、`tabular-nums`、三处 `:root` 断点、reduced-motion）；`pages/index.vue` 与 `pages/user/[uid].vue` 里没人调用的 `stamp()`；`PostCard.vue` 自带的 `num()`；`pages/user/[uid].vue` 里已无引用的 `richToText` 导入。
+`scripts/{crop,leaves,measure,patch-row,patch-sect}.cjs`、`scripts/recover-css.mjs`、`composables/{useContentBlocks,usePostMedia,useStarApi}.ts`、`.hallmark/` 里的一次性草稿与注入脚本；`assets/css/01-foundation.css` 里与 `base.css` 重复的重置块（`box-sizing`、`overflow-x`、`::-moz-selection`、`img/svg/video`、`tabular-nums`、三处 `:root` 断点、reduced-motion）；`pages/index.vue` 与 `pages/user/[uid].vue` 里没人调用的 `stamp()`；`PostCard.vue` 自带的 `num()`；`pages/user/[uid].vue` 里已无引用的 `richToText` 导入；`assets/css/08-pages.css` 里整套旧个人主页样式 `.prof*`（1159 字节，随 `/user/[uid]` 重写一并退役）。
 
 ### 零引用样式与无用导出（共 39 条规则 + 4 个导出）
 
@@ -112,4 +125,10 @@
 - 线上：`https://web.tbwork.cn` 同套路由全 200；CSS 由 Nuxt inline 进 HTML，抽查 `slab__mark` `lg-submit` `pd__title` `notice__row` `prof__inner` `rr__shot` 均在。
 - 「我的」页：`--url / /rank /post/6 /me` → `0 FAIL, 0 REFLEX, 2 WARN across 41 files and 4 URLs`（两条 `WARN 77` 都是结构性：`/me` 匿名态只有 hero + 宫格 + footer = 3 段，`/post/6` 是 hero + 评论流 = 2 段；不为凑 section 数造内容）。
 - 「我的」页浏览器实测（puppeteer，登录态用探针账号）：`name=ProbeMe`、事实条 `0/0/0/305`、钱包 `9,029 金币`、宫格 6 格、竖排 3 行、`待开放` 标记 8 处；点签到 → `已签到` + `已连续签到 1 天` + 钱包变 `9,029`；退出后回到 `还没登录`。线上同样跑通（`https://web.tbwork.cn` 登录 → `/me` → 退出）。
-- 构建：`nuxt build` Σ 2.72 MB / 657 kB gzip。
+- 用户主页：`--url / /user/2 /me /post/6` → `0 FAIL, 0 REFLEX, 3 WARN across 46 files and 4 URLs`（三条 `WARN 77` 全是结构性段数：`/user/2` 4 段、`/me` 3 段、`/post/6` 2 段）。
+- 用户主页浏览器实测（puppeteer，探针账号 `webprobe2` → uid=6，测完已删）：`/user/2` 显示 `TableWork` + `VIP` + `Lv.6` + `已实名` + `已实名/站长` 标签 + `UID: 2` → 点「复制」得 `ID 已复制：2`；关注 → `已关注` + 提示改为「已经关注了，再点一下取消。」→ 再点 → 回到「关注」，`typecho_fan` 回到 0 行；`/user/6` 走本人分支（编辑资料 / 去「我的」/ 账号安全）；匿名上下文同样看到关注卡（点击会跳登录）。`/user/99999` → 404「404 - 这个用户不存在」。
+- 构建：`nuxt build` Σ 2.74 MB / 661 kB gzip。
+
+### 线上核验（本轮）
+
+`/ /user/2 /me /login /rank /post/6 /section/2 /search /compose` 全 200，`/user/99999` → 404；`/user/2` 产物里 `us-cover` 14、`us-act` 24、`us-tabcell` 4、`us-chip` 10、`pc__title` 13 处，`UID: 2` 与「Ta还没有个人介绍哦」都在。
