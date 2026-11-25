@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { StarPost } from '~/types/starpro'
 import { postImages } from '~/utils/postMedia'
+import { formatNumber, stampDate } from '~/utils/formatApp'
 
 const props = withDefaults(defineProps<{ post: StarPost; density?: 'list' | 'grid' }>(), { density: 'list' })
 
@@ -11,7 +12,7 @@ const shown = computed(() => (mode.value === 'gallery' ? imgs.value.slice(0, 3) 
 const sectionName = computed(() => props.post.sectionJson?.name || '')
 const sectionHref = computed(() => (props.post.section ? `/section/${props.post.section}` : '/'))
 const userHref = computed(() => `/user/${props.post.userJson?.uid || 0}`)
-const when = computed(() => stamp(props.post.created || props.post.modified))
+const when = computed(() => stampDate(props.post.created || props.post.modified))
 const line = computed(() => plain(props.post.text || ''))
 const excerpt = computed(() => cut(line.value, props.density === 'grid' ? 88 : 150))
 
@@ -23,20 +24,6 @@ function cut(text: string, n: number) {
   return text.length > n ? text.slice(0, n).trimEnd() + '…' : text
 }
 
-function stamp(ts?: number) {
-  if (!ts) return ''
-  const d = new Date(ts * 1000)
-  if (Number.isNaN(d.getTime())) return ''
-  return new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Asia/Shanghai' })
-    .format(d)
-    .replace(/\//g, '-')
-}
-
-function num(v?: number) {
-  const n = Number(v || 0)
-  if (n >= 10000) return (n / 10000).toFixed(1).replace(/\.0$/, '') + 'w'
-  return String(n)
-}
 </script>
 
 <template>
@@ -59,9 +46,9 @@ function num(v?: number) {
         <span class="pc__sep">/</span>
         <span>{{ when }}</span>
         <span class="pc__sep">/</span>
-        <span>{{ num(post.views) }} 阅读</span>
+        <span>{{ formatNumber(post.views) }} 阅读</span>
         <span class="pc__sep">/</span>
-        <span>{{ num(post.likes) }} 赞</span>
+        <span>{{ formatNumber(post.likes) }} 赞</span>
       </p>
 
       <div v-if="showStrip" class="pc__strip">

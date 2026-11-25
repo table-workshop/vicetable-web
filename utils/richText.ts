@@ -289,6 +289,12 @@ export function richToText(raw: string): string {
   return decodeBlockText(String(raw || '').replace(/\[(hide|vip)\]/gi, '').replace(/\[\/(hide|vip)\]/gi, ''))
 }
 
+/** 富文本转纯文本后按字数截断，列表卡片的标题都用它 */
+export function cutText(raw: string | undefined, max: number): string {
+  const s = richToText(raw || '')
+  return s.length > max ? s.slice(0, max) + '…' : s
+}
+
 /**
  * 评论正文渲染：对齐 App `utils/cuEditorUtil.js:648 renderCommentForDisplay`
  * —— 解实体 → 去标签（评论只留纯文本）→ 丢空行 → 提及 → 表情 → 换行转 br。

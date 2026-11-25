@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { richToText } from '~/utils/richText'
+import { cutText, richToText } from '~/utils/richText'
 import type { StarList, StarPost, StarSectionDetail, StarSigninConfig, StarModerator } from '~/types/starpro'
 
 import { buildClaimSign } from '~/utils/claimSign'
@@ -177,11 +177,6 @@ async function doSignin() {
   }
 }
 
-function cut(text: string | undefined, n: number) {
-  const s = richToText(text || '')
-  return s.length > n ? s.slice(0, n) + '…' : s
-}
-
 useHead(() => ({
   title: info.value ? info.value.name + ' · ViceTable' : '圈子 · ViceTable',
   meta: [{ name: 'description', content: richToText(info.value?.text || 'GTA6 社区圈子').slice(0, 120) }]
@@ -203,7 +198,7 @@ useHead(() => ({
           </span>
           <div class="sch__intro">
             <h1>{{ info?.name || '圈子' }}</h1>
-            <p class="lead sch__lead">{{ cut(info?.text, 90) || '这个圈子的帖子都在下面。' }}</p>
+            <p class="lead sch__lead">{{ cutText(info?.text, 90) || '这个圈子的帖子都在下面。' }}</p>
           </div>
           <div class="sch__act">
             <button v-if="!joined" class="pill pill--fill nowrap" type="button" :disabled="busy" @click="toggleFollow">加入</button>

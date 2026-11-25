@@ -42,7 +42,6 @@
 </template>
 
 <script setup lang="ts">
-import { richToText } from '~/utils/richText'
 import type { StarList, StarPost } from '~/types/starpro'
 
 
@@ -98,17 +97,4 @@ useHead(() => ({
   title: (user.value?.screenName || user.value?.name || '用户') + ' · ViceTable'
 }))
 
-function cut(text: string | undefined, n: number): string {
-  const s = richToText(text || '')
-  return s.length > n ? s.slice(0, n) + '…' : s
-}
-function stamp(ts?: number) {
-  if (!ts) return ''
-  return new Intl.DateTimeFormat('zh-CN', {
-    timeZone: 'Asia/Shanghai',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit'
-  }).format(new Date(ts * 1000))
-}
 </script>

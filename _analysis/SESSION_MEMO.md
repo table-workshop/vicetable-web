@@ -50,9 +50,15 @@
 
 踩过的坑：composable 里包 `useAsyncData` **必须 await 再返回派生值**，否则 `<script setup>` 同步读到 `null`，每篇帖子都被判成 404。
 
+## 三之二、首页拆分
+
+`pages/index.vue` 360 → 175 行（只剩模板 + `useHead` + 一个取封面图的函数），取数/翻页/推流广告插入全部进 `composables/useHomeFeed.ts`（返回 reactive，模板里直接解构使用）。同一个 `cut` 函数在三处页面重复过，统一成 `utils/richText.ts` 的 `cutText(raw, max)`；列表卡片的时间与计数原本各写一份，统一成 `utils/formatApp.ts` 的 `stampDate(ts)` 与已有的 `formatNumber(n)`。
+
+坑：composable 里 `onMounted` 必须注册在第一个 `await` 之前，否则 Vue 报 `onMounted is called when there is no active component instance`。
+
 ## 四、删掉的垃圾
 
-`scripts/{crop,leaves,measure,patch-row,patch-sect}.cjs`、`scripts/recover-css.mjs`、`composables/{useContentBlocks,usePostMedia,useStarApi}.ts`、`.hallmark/` 里的一次性草稿与注入脚本；`assets/css/01-foundation.css` 里与 `base.css` 重复的重置块（`box-sizing`、`overflow-x`、`::-moz-selection`、`img/svg/video`、`tabular-nums`、三处 `:root` 断点、reduced-motion）。
+`scripts/{crop,leaves,measure,patch-row,patch-sect}.cjs`、`scripts/recover-css.mjs`、`composables/{useContentBlocks,usePostMedia,useStarApi}.ts`、`.hallmark/` 里的一次性草稿与注入脚本；`assets/css/01-foundation.css` 里与 `base.css` 重复的重置块（`box-sizing`、`overflow-x`、`::-moz-selection`、`img/svg/video`、`tabular-nums`、三处 `:root` 断点、reduced-motion）；`pages/index.vue` 与 `pages/user/[uid].vue` 里没人调用的 `stamp()`；`PostCard.vue` 自带的 `num()`；`pages/user/[uid].vue` 里已无引用的 `richToText` 导入。
 
 ## 五、只报告、不修的 API 问题
 
