@@ -22,17 +22,6 @@ export function formatDate(ts?: number | null): string {
 }
 
 /** 绝对值时间（标题旁、meta 用；App 的 getLocal 之后展示的是相对时间，这里给一个精确版） */
-export function stampDate(ts?: number | null): string {
-  const t = Number(ts || 0)
-  if (!t) return ''
-  return new Intl.DateTimeFormat('zh-CN', {
-    timeZone: 'Asia/Shanghai',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit'
-  }).format(new Date(t * 1000))
-}
-
 /** 与 App formatNumber 同款：>=1e4 → Nw，>=1e3 → Nk */
 export function formatNumber(n?: number | null): string {
   const v = Number(n || 0)

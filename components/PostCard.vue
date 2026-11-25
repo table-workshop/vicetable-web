@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { StarPost } from '~/types/starpro'
-import { postImages } from '~/composables/usePostMedia'
+import { postImages } from '~/utils/postMedia'
 
 const props = withDefaults(defineProps<{ post: StarPost; density?: 'list' | 'grid' }>(), { density: 'list' })
 

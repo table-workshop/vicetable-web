@@ -63,7 +63,7 @@
 <script setup lang="ts">
 import type { StarList, StarSection } from '~/types/starpro'
 
-const api = useStarApi()
+const api = useBff()
 // vt_token 是 httpOnly，useCookie 读不到；登录态统一从 useAuth() 取
 const auth = useAuth()
 const logged = computed(() => auth.logged)
@@ -96,7 +96,7 @@ async function submit() {
       isDraft: '0',
       section: String(section.value)
     })
-    const raw = await $fetch<string>('/api/SProForum/post', { method: 'POST', body, responseType: 'text' })
+    const raw = await $fetch<string>('/SProForum/post', { method: 'POST', body, responseType: 'text' })
     const res = JSON.parse(raw) as { code: number; msg?: string }
     if (res.code === 1) {
       await navigateTo('/')

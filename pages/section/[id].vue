@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { richToText } from '~/utils/richText'
 import type { StarList, StarPost, StarSectionDetail, StarSigninConfig, StarModerator } from '~/types/starpro'
-import { plainText } from '~/composables/useContentBlocks'
+
 import { buildClaimSign } from '~/utils/claimSign'
 
 const route = useRoute()
@@ -35,14 +36,14 @@ function orderFor(key: string) {
 
 const { data, error, refresh } = await useAsyncData('section-' + id, async () => {
   const [info, posts, signin] = await Promise.all([
-    bff.get<{ code: number; data?: StarSectionDetail }>('/api/SProForum/sectionInfo', { id }),
-    bff.get<StarList<StarPost>>('/api/SProForum/postList', {
+    bff.get<{ code: number; data?: StarSectionDetail }>('/SProForum/sectionInfo', { id }),
+    bff.get<StarList<StarPost>>('/SProForum/postList', {
       searchParams: JSON.stringify(searchFor('created')),
       limit: 10,
       page: 1,
       order: 'created'
     }),
-    bff.get<{ code: number; data?: StarSigninConfig }>('/api/task/sectionSignin/config', { sectionId: id })
+    bff.get<{ code: number; data?: StarSigninConfig }>('/task/sectionSignin/config', { sectionId: id })
   ])
   return {
     info: info?.data ?? null,
@@ -64,12 +65,12 @@ const done = computed(() => posts.value.length >= total.value)
 const topList = ref<StarPost[]>([])
 const { data: tops } = await useAsyncData('section-top-' + id, async () => {
   const [g, s] = await Promise.all([
-    bff.get<StarList<StarPost>>('/api/SProForum/postList', {
+    bff.get<StarList<StarPost>>('/SProForum/postList', {
       searchParams: JSON.stringify({ status: '1', isTop: '2' }),
       limit: 5,
       page: 1
     }),
-    bff.get<StarList<StarPost>>('/api/SProForum/postList', {
+    bff.get<StarList<StarPost>>('/SProForum/postList', {
       searchParams: JSON.stringify({ section: id, status: '1', isTop: '1' }),
       limit: 5,
       page: 1
@@ -101,7 +102,7 @@ async function switchTab(i: number) {
   busy.value = true
   note.value = ''
   try {
-    const res = await bff.get<StarList<StarPost>>('/api/SProForum/postList', {
+    const res = await bff.get<StarList<StarPost>>('/SProForum/postList', {
       searchParams: JSON.stringify(searchFor(ORDERS[i].key)),
       limit: 10,
       page: 1,
@@ -120,7 +121,7 @@ async function loadMore() {
   busy.value = true
   try {
     const next = page.value + 1
-    const res = await bff.get<StarList<StarPost>>('/api/SProForum/postList', {
+    const res = await bff.get<StarList<StarPost>>('/SProForum/postList', {
       searchParams: JSON.stringify(searchFor(order.value)),
       limit: 10,
       page: next,
@@ -147,7 +148,7 @@ async function toggleFollow() {
   busy.value = true
   try {
     const type = joined.value ? 0 : 1
-    const res = await bff.get<{ code: number; msg?: string }>('/api/SProForum/sectionFollow', { sectionId: id, type })
+    const res = await bff.get<{ code: number; msg?: string }>('/SProForum/sectionFollow', { sectionId: id, type })
     note.value = res?.msg || (res?.code === 1 ? '好了' : '操作没成功')
     if (res?.code === 1) await refresh()
   } finally {
@@ -165,7 +166,7 @@ async function doSignin() {
   note.value = ''
   try {
     const sign = uid.value ? buildClaimSign(uid.value, 'section_signin') : {}
-    const res = await bff.post<{ code: number; msg?: string; data?: StarSigninConfig }>('/api/task/sectionSignin', {
+    const res = await bff.post<{ code: number; msg?: string; data?: StarSigninConfig }>('/task/sectionSignin', {
       sectionId: id,
       ...sign
     })
@@ -177,13 +178,13 @@ async function doSignin() {
 }
 
 function cut(text: string | undefined, n: number) {
-  const s = plainText(text || '')
+  const s = richToText(text || '')
   return s.length > n ? s.slice(0, n) + '…' : s
 }
 
 useHead(() => ({
   title: info.value ? info.value.name + ' · ViceTable' : '圈子 · ViceTable',
-  meta: [{ name: 'description', content: plainText(info.value?.text || 'GTA6 社区圈子').slice(0, 120) }]
+  meta: [{ name: 'description', content: richToText(info.value?.text || 'GTA6 社区圈子').slice(0, 120) }]
 }))
 </script>
 

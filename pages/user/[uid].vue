@@ -42,8 +42,9 @@
 </template>
 
 <script setup lang="ts">
+import { richToText } from '~/utils/richText'
 import type { StarList, StarPost } from '~/types/starpro'
-import { plainText } from '~/composables/useContentBlocks'
+
 
 interface StarProfile {
   uid: number
@@ -63,7 +64,7 @@ interface StarProfile {
 }
 
 const route = useRoute()
-const api = useStarApi()
+const api = useBff()
 const uid = Number(route.params.uid)
 
 const { data, error } = await useAsyncData('user-' + uid, async () => {
@@ -98,7 +99,7 @@ useHead(() => ({
 }))
 
 function cut(text: string | undefined, n: number): string {
-  const s = plainText(text || '')
+  const s = richToText(text || '')
   return s.length > n ? s.slice(0, n) + '…' : s
 }
 function stamp(ts?: number) {

@@ -5,6 +5,8 @@
  */
 export function useBff() {
   const raw = useRequestFetch()
+  /** 本站反代统一挂在 /api 下，调用方只写上游路径（如 '/SProForum/postList'） */
+  const url = (path: string) => '/api' + (path.startsWith('/') ? path : '/' + path)
 
   async function unwrap<T>(p: Promise<unknown>): Promise<T | null> {
     try {
@@ -24,7 +26,7 @@ export function useBff() {
   }
 
   function get<T>(path: string, params: Record<string, unknown> = {}) {
-    return unwrap<T>(raw(path, { query: params as Record<string, string> }))
+    return unwrap<T>(raw(url(path), { query: params as Record<string, string> }))
   }
 
   /**
@@ -37,7 +39,7 @@ export function useBff() {
       if (v === undefined || v === null) continue
       form.set(k, typeof v === 'object' ? JSON.stringify(v) : String(v))
     }
-    return unwrap<T>(raw(path, { method: 'POST', body: form }))
+    return unwrap<T>(raw(url(path), { method: 'POST', body: form }))
   }
 
   return { get, post }

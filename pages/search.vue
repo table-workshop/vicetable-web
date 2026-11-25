@@ -37,7 +37,7 @@
 import type { StarList, StarPost } from '~/types/starpro'
 
 const route = useRoute()
-const api = useStarApi()
+const api = useBff()
 const q = String(route.query.q || '').trim()
 
 // 与 App pages/contents/search.vue:739-746 同款：postList + searchKey + order=created。

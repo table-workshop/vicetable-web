@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { StarList, StarPost } from '~/types/starpro'
-import { postImages } from '~/composables/usePostMedia'
+import { postImages } from '~/utils/postMedia'
 
 /**
  * 对齐 App `pages/user/featuredRank.vue`：
@@ -48,7 +48,7 @@ const limit = computed(() => (filterOfficial.value ? 100 : 20))
 const more = ref(true)
 
 const { data: sections } = await useAsyncData('rank-sections', async () => {
-  const r = await bff.get<StarList<{ id: number; name: string; parent: number }>>('/api/SProForum/sectionList', {
+  const r = await bff.get<StarList<{ id: number; name: string; parent: number }>>('/SProForum/sectionList', {
     limit: 200,
     page: 1,
     searchKey: ''
@@ -69,7 +69,7 @@ async function fetchRank(reset = true) {
   }
   const q: Record<string, string | number> = { period: period.value, limit: limit.value, page: page.value }
   if (mode.value === 'circle' && sectionId.value) q.section = sectionId.value
-  const r = await bff.get<StarList<StarPost> & { rankMeta?: RankMeta }>('/api/SProForum/featuredRankList', q)
+  const r = await bff.get<StarList<StarPost> & { rankMeta?: RankMeta }>('/SProForum/featuredRankList', q)
   loading.value = false
   if (r?.code !== 1) {
     more.value = false

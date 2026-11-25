@@ -161,11 +161,12 @@
 </template>
 
 <script setup lang="ts">
+import { richToText } from '~/utils/richText'
 import type { StarList, StarPost, StarSection } from '~/types/starpro'
-import { plainText } from '~/composables/useContentBlocks'
-import { postImages } from '~/composables/usePostMedia'
 
-const api = useStarApi()
+import { postImages } from '~/utils/postMedia'
+
+const api = useBff()
 /** 登录态来自服务端签发的快照，不再客户端读 httpOnly cookie */
 const auth = useAuth()
 
@@ -343,7 +344,7 @@ function img(p: StarPost): string {
 }
 
 function cut(text: string | undefined, n: number): string {
-  const s = plainText(text || '')
+  const s = richToText(text || '')
   return s.length > n ? s.slice(0, n) + '…' : s
 }
 
