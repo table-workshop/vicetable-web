@@ -1,0 +1,19 @@
+/* Hallmark · shape: Split Studio · genre: atmospheric · theme: Spore (deal 3/3, seed gta6-gaming-community-web-b732·949dc48f·2026-11-23·r0) · job: join · draw: 03b3d0 · axes: photo × split × join · contrast: dark ground, one pink · fold: headline + live thread · v2.0.0
+   pre-emit critique (P_H_E_S_R_V_): P profile · H hierarchy · E emphasis · S spacing · R rhythm · V voice · _ weakest: 中文显示字体靠宋体栈补强
+*/
+/* 全站样式总表 —— 只负责顺序，不放规则。
+   每个文件一个职责；改动层叠先后只改这里。 */
+
+@import './00-tokens.css';
+@import './00-base.css';
+@import './01-shell.css';
+@import './02-home.css';
+@import './03-post.css';
+@import './04-post-comments.css';
+@import './05-post-panels.css';
+@import './06-post-mention.css';
+@import './07-post-responsive.css';
+@import './08-pages.css';
+@import './09-cards.css';
+@import './10-pages-detail.css';
+@import './11-login.css';

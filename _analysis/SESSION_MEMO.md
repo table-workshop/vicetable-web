@@ -1,0 +1,70 @@
+# SESSION MEMO · ViceTable 网页端审计与重构
+
+最近一次整理：2026-11-26。目标：删掉垃圾/冗余/兜底代码，把混装职责的大文件按「一个文件一件事」拆开，保持与 App 端功能对齐，真实 API 问题只记录不绕过。
+
+## 一、登录态重构（本轮最主要的修复）
+
+### 病根
+1. `vt_token` 是 HttpOnly，页面却用 `useCookie('vt_token')` 判登录 → 浏览器里恒为 null，SSR 显示已登录、客户端导航后翻回未登录。
+2. `vt_uid` 非 httpOnly，且未登录时仍带它请求 `SProForum/userPurview`；不传 uid 时后端回落到站点第一个用户的任命 → 访客被渲染成圈主管理员（曾出现「管理 9」）。
+3. 全站没有 logout / 会话自检；登录页用的 `.auth` `.field` `.lead` 在样式表里根本不存在。
+
+### 现在的结构
+- `server/utils/auth.ts`：唯一权威。`seal/unseal`（HMAC-SHA256，密钥 `runtimeConfig.sessionSecret`）、`apiGet/apiPost`、`fetchMe`、`writeAuthSession/readAuthSession/clearAuthCookies`、`clearRemember/readRememberInfo/deviceIdOf`。
+- `server/api/auth/login.post.ts`：`userLogin` → `fetchMe` → 写会话（`remember=1` 时同时落 `rememberToken`）。
+- `server/api/auth/session.get.ts`：快照 5 分钟内直接复用，`?fresh=1` 强制刷新；刷新失败即清 cookie 并报 `expired`。
+- `server/api/auth/logout.post.ts`：POST `signOut`（GET 的 token 在 body 里会被丢）→ 清会话，保留 `vt_rt` 供换号。
+- `server/api/auth/remember.post.ts`：`{action:'remember'}` 走 `autoLogin`（每次轮换 rememberToken），`{action:'forget'}` 连记住一并清掉。
+- `composables/useAuth.ts`：`useState('auth')`，返回 **reactive**（裸返回 ref 会让模板里 `auth.logged` 恒真）。`plugins/auth.ts` 在 SSR 先跑一次，结果随 payload 下发。
+- 页面：`pages/login.vue` 三态（已登录 / 记住登录快捷卡 / 密码表单）；`layouts/default.vue` 导航随 `auth.logged` 切换。
+
+### 不做的事（有证据）
+手机验证码与三方登录：开关来自 `systemStarPro/app`，`utils/api.js` 的 `appKey` 是空串，该接口恒回 `{"msg":"应用不存在或密钥错误","code":0}`，App 自己也不会显示。网页端因此只做密码登录 + 记住登录。
+
+## 二、样式表拆分
+
+`assets/site.css`（2562 行）按职责切成 `assets/css/`，`site.css` 已删除，`nuxt.config.ts` 的 `css` 指向 `~/assets/css/index.css`。
+
+| 文件 | 职责 |
+| --- | --- |
+| `00-tokens.css` | 设计令牌（原 `web/tokens.css`，搬进来） |
+| `00-base.css` | 重置、排版基准、`:focus-visible`、可访问性偏好（原 `web/base.css`） |
+| `01-shell.css` | 导航条、按钮、搜索条 |
+| `02-home.css` | 首页：公告条、轮播、分区标题、圈子推荐、页脚 |
+| `03-post.css` | 帖子详情：页头、作者行、封面、正文排版 |
+| `04-post-comments.css` | 评论列表、引用、输入框 |
+| `05-post-panels.css` | 付费阅读、整页锁、广告位 |
+| `06-post-mention.css` | @ 提及选人；投稿页仍在用的未登录提示 |
+| `07-post-responsive.css` | 帖子详情断点与减弱动效 |
+| `08-pages.css` | 面包屑、搜索页、个人主页 |
+| `09-cards.css` | 列表卡片、推流广告卡 |
+| `10-pages-detail.css` | 圈子详情、榜单、空态 |
+| `11-login.css` | 登录页 |
+| `index.css` | 只负责 `@import` 顺序，不放规则 |
+
+约定：改层叠先后只改 `index.css`；每个文件第 1 行必须是 Hallmark stamp（sloplint `FAIL 20` 检查的是每个 CSS 文件的首行）；`00-tokens.css` 是纯变量表（除 `:root` 外没有选择器），做 section 级检查时不必把它塞进 lint 目标。
+
+## 三、帖子详情页拆分
+
+`pages/post/[id].vue` 1163 → 207 行，只做编排。取数与动作进 `composables/`（`usePostDetail` `usePostLikeMark` `usePostReward` `usePostShare` `usePostShop` `usePostFollow` `usePostAdmin` `useCommentThread` `useCommentComposer` `useFeedback`），界面进 `components/post/`（12 个），纯函数进 `utils/postView.ts`、`utils/comment.ts`。
+
+踩过的坑：composable 里包 `useAsyncData` **必须 await 再返回派生值**，否则 `<script setup>` 同步读到 `null`，每篇帖子都被判成 404。
+
+## 四、删掉的垃圾
+
+`scripts/{crop,leaves,measure,patch-row,patch-sect}.cjs`、`scripts/recover-css.mjs`、`composables/{useContentBlocks,usePostMedia,useStarApi}.ts`、`.hallmark/` 里的一次性草稿与注入脚本；`assets/css/01-foundation.css` 里与 `base.css` 重复的重置块（`box-sizing`、`overflow-x`、`::-moz-selection`、`img/svg/video`、`tabular-nums`、三处 `:root` 断点、reduced-motion）。
+
+## 五、只报告、不修的 API 问题
+
+1. `GET systemStarPro/app` 任何 key 都回「应用不存在或密钥错误」→ 手机验证码登录、三方登录、`verifyLevel` 图形验证码在网页端与 App 端都拿不到。
+2. `GET SProForum/userPurview` 不传 `uid` 时回落到站点第一个用户的任命（`purview:5`）→ 调用方必须显式带 uid，未登录就不要请求。
+3. 探针姿势：GET 接口的参数必须拼进 query，用 `curl -X GET --data` 会落进 body 被丢弃，看起来像「token 全部失效」。
+4. 后台 `admin/updateAdmin.php` 缺头部模板（`<!DOCTYPE html>` 出现在第 69 行、无 `<head>`、不引 `app.min.css`）且缺登录校验；同目录其余后台页正常。属插件打包问题。
+5. `Sy_update` / `Sy_Plugin_sy_update_edition` / `Sy_Plugin_sy_update_log` 建站起就是空表（binlog 只有 `CREATE TABLE`），不是被谁删的；2.8+ 走热更新插件，不再用这些表。
+
+## 六、验证口径
+
+- `sloplint`：12 个规则 CSS + `layouts` + `pages` + `components`，`--genre atmospheric --render --url http://localhost:3210/post/6` → `0 FAIL`，仅剩 `WARN 77`（详情页只有一个 hero + footer，结构本身如此）。
+- 路由烟测：`/ /login /rank /search /compose /post/6 /post/1 /section/2 /user/2 /rank?mode=circle` 全 200，`/post/99999` → 404。
+- 线上：`https://web.tbwork.cn` 同套路由全 200；CSS 由 Nuxt inline 进 HTML，抽查 `slab__mark` `lg-submit` `pd__title` `notice__row` `prof__inner` `rr__shot` 均在。
+- 构建：`nuxt build` Σ 2.68 MB / 647 kB gzip。

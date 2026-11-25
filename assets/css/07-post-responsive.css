@@ -1,0 +1,32 @@
+/* Hallmark · shape: Split Studio · genre: atmospheric · theme: Spore (deal 3/3, seed gta6-gaming-community-web-b732·949dc48f·2026-11-23·r0) · job: join · draw: 03b3d0 · axes: photo × split × join · contrast: dark ground, one pink · fold: headline + live thread · v2.0.0
+   pre-emit critique (P_H_E_S_R_V_): P profile · H hierarchy · E emphasis · S spacing · R rhythm · V voice · _ weakest: 中文显示字体靠宋体栈补强
+*/
+/* 07-post-responsive —— 帖子详情断点与减弱动效
+   顺序敏感：由 assets/css/index.css 按编号引入，改动先后会改变层叠结果。 */
+
+@media(max-width:60rem) {
+  .pd__inner{padding-inline:var(--space-md)}
+  .pd__body{font-size:var(--text-md)}
+  .pd__body p{max-width:56ch}
+  .pd__title{max-width:22ch}
+}
+
+@media(max-width:40rem) {
+  .pd{padding-block:var(--space-md) var(--section-gap-s)}
+  .pd-c__head{gap:var(--space-sm)}
+  .pd-c__modes{order:3}
+  .pd-c__write{order:2;margin-left:auto}
+  .pd__bar{gap:var(--space-2xs)}
+  .pd__act{font-size:var(--text-xs);padding:var(--space-2xs) var(--space-xs)}
+  .pd__title{font-size:var(--text-2xl);max-width:20ch}
+  .pd__follow{margin-left:0}
+  .pd__views{margin-left:0}
+  .pd-cm{grid-template-columns:28px minmax(0,1fr)}
+  .pd-cm__ava img{height:28px;width:28px}
+  .pd-c__write{margin-left:0}
+  .pd__share{grid-auto-flow:row}
+}
+
+@media(prefers-reduced-motion:reduce) {
+  .pd__act,.pd__tier,.pd__panel-btn,.pd-c__mode,.pd-cm__act,.pd-form__tool,.pd__body a{transition:none}
+}

@@ -1,0 +1,233 @@
+/* Hallmark · shape: Split Studio · genre: atmospheric · theme: Spore (deal 3/3, seed gta6-gaming-community-web-b732·949dc48f·2026-11-23·r0) · job: join · draw: 03b3d0 · axes: photo × split × join · contrast: dark ground, one pink · fold: headline + live thread · v2.0.0
+   pre-emit critique (P_H_E_S_R_V_): P profile · H hierarchy · E emphasis · S spacing · R rhythm · V voice · _ weakest: 中文显示字体靠宋体栈补强
+*/
+/* 01-shell —— 按钮、搜索条、外壳与导航
+   顺序敏感：由 assets/css/index.css 按编号引入，改动先后会改变层叠结果。 */
+
+.slab {
+  background:var(--color-paper);
+  border-bottom:var(--rule-hair) solid var(--color-rule);
+  position:sticky;
+  top:0;
+  z-index:var(--z-sticky-nav);
+}
+
+.slab__inner {
+  align-items:center;
+  display:flex;
+  gap:var(--space-lg);
+  min-height:64px;
+}
+
+.slab__mark {
+  color:var(--color-ink);
+  font-family:var(--font-display);
+  font-size:var(--text-lg);
+  letter-spacing:var(--tracking-display);
+  text-decoration:none;
+}
+
+.slab__mark span {
+  color:var(--color-muted);
+  font-family:var(--font-body);
+  font-size:var(--text-xs);
+  letter-spacing:.02em;
+  margin-left:var(--space-xs);
+}
+
+.slab__links {
+  align-items:center;
+  color:var(--color-ink-2);
+  display:flex;
+  font-size:var(--text-sm);
+  gap:var(--space-lg);
+  margin-left:auto;
+}
+
+.slab__links a {
+  border-bottom:1px solid transparent;
+  padding-block:var(--space-2xs);
+  text-decoration:none;
+  transition:color var(--dur-micro) var(--ease-out),border-color var(--dur-micro) var(--ease-out);
+  white-space:nowrap;
+}
+
+.slab__links a:hover {
+  border-bottom-color:var(--color-accent);
+  color:var(--color-ink);
+}
+
+.pill {
+  align-items:center;
+  background:transparent;
+  border:1.5px solid var(--color-ink-2);
+  border-radius:var(--radius-pill);
+  color:var(--color-ink);
+  display:inline-flex;
+  font-size:var(--text-sm);
+  font-weight:500;
+  gap:var(--space-xs);
+  padding:var(--space-sm) var(--space-lg);
+  text-decoration:none;
+  transition:border-color var(--dur-micro) var(--ease-out),background-color var(--dur-micro) var(--ease-out),color var(--dur-micro) var(--ease-out);
+  white-space:nowrap;
+}
+
+.pill:hover {
+  color:var(--color-accent-2);
+}
+
+.pill--fill,.pill:hover {
+  border-color:var(--color-accent);
+}
+
+.pill--fill {
+  background:var(--color-accent);
+  color:var(--color-accent-ink);
+}
+
+.pill--fill:hover {
+  background:var(--color-accent-2);
+  border-color:var(--color-accent-2);
+  color:var(--color-accent-ink);
+}
+
+.pill--nav {
+  font-size:var(--text-xs);
+  padding:var(--space-xs) var(--space-md);
+}
+
+.pill:active {
+  background:var(--color-paper-3);
+  color:var(--color-ink);
+}
+
+.pill--fill:active,.pill:active {
+  border-color:var(--color-accent-2);
+}
+
+.pill--fill:active {
+  background:var(--color-accent-2);
+  color:var(--color-accent-ink);
+}
+
+.vice-search {
+  align-items:center;
+  display:flex;
+  gap:var(--space-sm);
+  margin:var(--space-lg) auto var(--space-4xl);
+  max-width:46rem;
+  padding-inline:var(--gutter);
+}
+
+.vice-search input {
+  background:var(--color-paper-2);
+  border:1.5px solid var(--color-ink-2);
+  border-radius:var(--radius-pill);
+  color:var(--color-ink);
+  flex:1;
+  font:inherit;
+  min-width:0;
+  padding:var(--space-sm) var(--space-lg);
+  white-space:nowrap;
+}
+
+.vice-search input::-moz-placeholder {
+  color:var(--color-muted);
+}
+
+.vice-search input::placeholder {
+  color:var(--color-muted);
+}
+
+.vice-search__go {
+  background:var(--color-accent);
+  border:0;
+  border-radius:var(--radius-pill);
+  color:var(--color-accent-ink);
+  cursor:pointer;
+  font:inherit;
+  padding:var(--space-sm) var(--space-lg);
+  white-space:nowrap;
+}
+
+.vice {
+  align-items:end;
+  display:grid;
+  isolation:isolate;
+  margin-top:var(--space-lg);
+  min-height:clamp(24rem,55svh,36rem);
+  overflow:hidden;
+  position:relative;
+}
+
+.vice__img {
+  height:100%;
+  -o-object-fit:cover;
+  object-fit:cover;
+  width:100%;
+  z-index:0;
+}
+
+.vice__img,.vice__scrim {
+  inset:0;
+  position:absolute;
+}
+
+.vice__scrim {
+  background:linear-gradient(to top,var(--color-scrim-1) 6%,var(--color-scrim-2) 46%,var(--color-scrim-3) 100%),linear-gradient(to right,var(--color-scrim-4) 0,var(--color-scrim-5) 62%);
+  z-index:1;
+}
+
+.vice__body {
+  color:var(--color-ink);
+  display:grid;
+  gap:var(--space-2xs);
+  padding-block:var(--space-2xl);
+  position:relative;
+  z-index:2;
+}
+
+.vice__kicker {
+  color:var(--color-accent-2);
+  display:block;
+  font-size:var(--text-xs);
+  margin-bottom:var(--space-sm);
+}
+
+.vice__word {
+  color:var(--color-ink);
+  font-size:clamp(3.25rem,9vw,7rem);
+  line-height:.94;
+  margin:0;
+  text-shadow:0 2px 24px var(--color-shadow-word);
+}
+
+.vice__sub,.vice__word {
+  font-family:var(--font-display);
+}
+
+.vice__sub {
+  align-items:baseline;
+  border-top:1px solid var(--color-rule-inverse);
+  color:var(--color-accent);
+  display:flex;
+  flex-wrap:wrap;
+  font-size:var(--text-lead);
+  gap:var(--space-md);
+  letter-spacing:.08em;
+  max-width:34rem;
+  padding-top:var(--space-sm);
+}
+
+.vice__sub span {
+  color:var(--color-ink-2);
+  font-family:var(--font-body);
+  font-size:var(--text-sm);
+  letter-spacing:0;
+}
+
+.vice__avail {
+  color:var(--color-accent-2);
+}
+

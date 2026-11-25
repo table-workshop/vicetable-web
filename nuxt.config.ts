@@ -1,7 +1,7 @@
 export default defineNuxtConfig({
   ssr: true,
   compatibilityDate: '2026-11-01',
-  css: ['~/assets/site.css'],
+  css: ['~/assets/css/index.css'],
   devtools: { enabled: false },
   app: {
     head: {
