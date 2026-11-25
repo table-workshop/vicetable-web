@@ -159,11 +159,73 @@ export interface StarAd {
 
 /** 前台可见开关（App utils/multiAppInfo.js 把 SProMultiApp/info 映射成 dsof/dsstyle/shareof/assetsname） */
 export interface StarAppSwitch {
+  name?: string
+  logo?: string
   tippingEnabled?: number
   tippingUserDisplayMode?: number
   shareEnabled?: number
   currencyName?: string
   uploadCapabilities?: unknown
+  /** 文章模块开关 → App 的 wzof（0 关 / 1 内容 / 2 论坛共用），见 utils/multiAppInfo.js:79 */
+  switchArticle?: number
+  /** 圈子模块开关 → App 的 tzof（同上） */
+  switchForum?: number
+  /** 商城开关 → App 的 shopof（1 卖家视角 / 2 买家视角），见 utils/multiAppInfo.js:81 */
+  switchShop?: number
+  switchShopPublish?: number
+  switchVip?: number
+  switchPay?: number
+  inviteRewardDescription?: string
+  vipPrivilegeDescription?: string
+  checkInPageDescription?: string
+  taskPageDescription?: string
+}
+
+/** 「我的」页数字摘要（GET SProUsers/userData，App pages/tabPage/user.vue:988 getUserData） */
+export interface StarMeData {
+  assets: number
+  points: number
+  experience: number
+  /** App 只存不用，语义不明，故不参与渲染 */
+  isClock: number
+  fanNum: number
+  followNum: number
+  likeNum: number
+  postNum: number
+  postCommentNum: number
+  contentsNum: number
+  commentsNum: number
+  created: number
+  systemBan: number
+  fanListVisible: number
+  followListVisible: number
+}
+
+/** 一条奖励（签到 / 任务都用这个形状） */
+export interface StarRewardItem {
+  type: 'assets' | 'experience' | string
+  amount: number
+}
+
+/** GET task/signin/config（App pages/user/signin.vue:279 loadConfig） */
+export interface StarSigninConfig {
+  enabled: boolean
+  signedToday: boolean
+  continuousDays: number
+  totalDays: number
+  pageDescription?: string
+  dailyRewards?: { day: number; rewards: StarRewardItem[] }[]
+  continuousBonuses?: { requireDays: number; rewards: StarRewardItem[]; claimed?: boolean }[]
+  totalBonuses?: { requireDays: number; rewards: StarRewardItem[]; claimed?: boolean }[]
+  todayPreview?: { day?: number; rewards?: StarRewardItem[] }
+}
+
+/** POST task/signin 的回执 */
+export interface StarSigninResult {
+  totalDays?: number
+  continuousDays?: number
+  rewards?: StarRewardItem[]
+  bonusRewards?: StarRewardItem[]
 }
 
 /**

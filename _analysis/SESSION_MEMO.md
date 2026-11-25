@@ -69,7 +69,21 @@
 
 **已知的 lint 口径**：`sloplint --render` 的 `REFLEX 77`/`WARN 77` 是「落地页应该有 5–9 个有分量的 section」。帖子详情页与圈子页是一个 hero + 一条内容流（帖子/评论），结构上就只有 2–3 个 section，所以这两个 URL 会稳定报 `WARN 77`（`section` 数量不足）；榜单页补了「节奏条 + 圈子榜」两块后 `--url /rank` 是干净的。全站口径用 `--url /`：**clean, 0 FAIL, 0 REFLEX, 0 WARN across 34 files**。
 
-## 四、删掉的垃圾
+## 四、「我的」页（个人中心）
+
+对齐 App `StarAPP源码/ViceTable/pages/tabPage/user.vue`，按用户要求**不做「管理中心 / 圈子管理中心」**，且**需要新增页面的入口先标「待开放」**（不给死链）。
+
+- `composables/useMeCenter.ts`：取数 + 动作。`appTask`（`SProMultiApp/info`）**无论登录与否都取**，否则未登录时宫格会少「我的店铺」；登录后并发 `SProUsers/userData`（余额/数字，`isClock` 实测不是「今日已签」，不能用来判签到态）、`SProUsers/userInfo{key:uid}`（`introduce` 只有这里有）、`task/signin/config`（`enabled` / `signedToday` / `continuousDays`）。`signin()` 走 `task/signin` + `buildClaimSign(uid,'signin')`（`CLAIM_SECRET` 与 App 一致），成功后 `refresh()` + `auth.refresh()`。
+- 首屏是「封面」：大圆头像（加载失败退回首字母）+ 名字（VIP 用强调色）+ 10 字截断介绍 + 等级 + 签到按钮 + **事实条**（帖子 / 粉丝 / 关注 / 经验，未登录一律破折号，几何不跳）。事实条是网页端新增：App 首屏只有头像和名字，撑不满一屏。
+- `components/me/`：`MeIdentity` / `MeVipBar` / `MeWallet` / `MeGrid` / `MeRows`，全部只吃 props、发事件。`MeRows` 最后一行是「退出登录」（`auth.logout()` → `/`）。
+- `assets/css/12-me.css`：`.me` 容器（五个 `<section>` 直接挂 `main`，不要包一层 `div`）、`.me-hero*`、`.me-vip*`、`.me-wallet*`、`.me-h`、`.me-grid*`、`.me-rows*`。
+
+**lint 上的两个坑**（都在 `sloplint-render.mjs`）：
+
+1. section 探测是 `querySelectorAll('section, main > div, footer')` 后**按包含关系去重**。原来 `main.me > div.container > 5×section`，那个 `main > div` 把五个 section 全吞了 → 只剩 1 + footer = 2，报 `WARN 77`，且间距按整个 div 算 → 报 `REFLEX 79`「490px of nothing」。改成五个 `<section>` 直接挂 `main` 后恢复正常。
+2. `REFLEX 44c`（hero 必须占满首屏到 ≥0.84 屏）与 `REFLEX 79`（hero 最后一行内容到下一段之间不许有 >160px 空白）是一对约束：光给 hero 加 `min-height` 再垂直居中，空白留在盒子内部，44c 过了 79 必炸。真正的解法是**把内容做大**（头像 208px、名字 `--text-display-s`、事实条 `--text-2xl`、居中堆叠），让内容自己长到约 680px，hero 盒子自然结束在 811px（1440x900），空白只有 89px。
+
+## 五、删掉的垃圾
 
 `scripts/{crop,leaves,measure,patch-row,patch-sect}.cjs`、`scripts/recover-css.mjs`、`composables/{useContentBlocks,usePostMedia,useStarApi}.ts`、`.hallmark/` 里的一次性草稿与注入脚本；`assets/css/01-foundation.css` 里与 `base.css` 重复的重置块（`box-sizing`、`overflow-x`、`::-moz-selection`、`img/svg/video`、`tabular-nums`、三处 `:root` 断点、reduced-motion）；`pages/index.vue` 与 `pages/user/[uid].vue` 里没人调用的 `stamp()`；`PostCard.vue` 自带的 `num()`；`pages/user/[uid].vue` 里已无引用的 `richToText` 导入。
 
@@ -83,7 +97,7 @@
 
 复核：13 个 CSS 文件删除后 `{` 与 `}` 数量仍相等、首行 stamp 都在；未用 import 扫描 0 条；`console.log` / `TODO` / `FIXME` / 注释掉的代码 0 条；仓库内无 `.bak/.orig/.old/*~/.rej` 之类备份文件。
 
-## 五、只报告、不修的 API 问题
+## 六、只报告、不修的 API 问题
 
 1. `GET systemStarPro/app` 任何 key 都回「应用不存在或密钥错误」→ 手机验证码登录、三方登录、`verifyLevel` 图形验证码在网页端与 App 端都拿不到。
 2. `GET SProForum/userPurview` 不传 `uid` 时回落到站点第一个用户的任命（`purview:5`）→ 调用方必须显式带 uid，未登录就不要请求。
@@ -91,9 +105,11 @@
 4. 后台 `admin/updateAdmin.php` 缺头部模板（`<!DOCTYPE html>` 出现在第 69 行、无 `<head>`、不引 `app.min.css`）且缺登录校验；同目录其余后台页正常。属插件打包问题。
 5. `Sy_update` / `Sy_Plugin_sy_update_edition` / `Sy_Plugin_sy_update_log` 建站起就是空表（binlog 只有 `CREATE TABLE`），不是被谁删的；2.8+ 走热更新插件，不再用这些表。
 
-## 六、验证口径
+## 七、验证口径
 
 - `sloplint`：12 个规则 CSS + `layouts` + `pages` + `components`，`--genre atmospheric --render --url http://localhost:3210/post/6` → `0 FAIL`，仅剩 `WARN 77`（详情页只有一个 hero + footer，结构本身如此）。
 - 路由烟测：`/ /login /rank /search /compose /post/6 /post/1 /section/2 /user/2 /rank?mode=circle` 全 200，`/post/99999` → 404。
 - 线上：`https://web.tbwork.cn` 同套路由全 200；CSS 由 Nuxt inline 进 HTML，抽查 `slab__mark` `lg-submit` `pd__title` `notice__row` `prof__inner` `rr__shot` 均在。
-- 构建：`nuxt build` Σ 2.68 MB / 647 kB gzip。
+- 「我的」页：`--url / /rank /post/6 /me` → `0 FAIL, 0 REFLEX, 2 WARN across 41 files and 4 URLs`（两条 `WARN 77` 都是结构性：`/me` 匿名态只有 hero + 宫格 + footer = 3 段，`/post/6` 是 hero + 评论流 = 2 段；不为凑 section 数造内容）。
+- 「我的」页浏览器实测（puppeteer，登录态用探针账号）：`name=ProbeMe`、事实条 `0/0/0/305`、钱包 `9,029 金币`、宫格 6 格、竖排 3 行、`待开放` 标记 8 处；点签到 → `已签到` + `已连续签到 1 天` + 钱包变 `9,029`；退出后回到 `还没登录`。线上同样跑通（`https://web.tbwork.cn` 登录 → `/me` → 退出）。
+- 构建：`nuxt build` Σ 2.72 MB / 657 kB gzip。
