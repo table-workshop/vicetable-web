@@ -184,7 +184,8 @@ export async function useHomeFeed() {
     }
   }
 
-  return reactive({
+  // 交回 refs（不是 reactive）：页面解构后用 ref 才能保住响应性，模板里自动解包。
+  return {
     swiper,
     swiperAd,
     notice,
@@ -198,5 +199,5 @@ export async function useHomeFeed() {
     busy,
     hasMore,
     loadMore
-  })
+  }
 }

@@ -62,6 +62,15 @@
 .rank__lead{color:var(--color-ink-2);margin-top:var(--space-md);max-width:48ch;}
 .rank__acts{display:flex;flex-wrap:wrap;gap:var(--space-sm);margin-top:var(--space-xl);}
 
+/* 数据条：榜单页与圈子页共用的三格数字 */
+.stat-strip{display:grid;gap:var(--space-md);grid-template-columns:repeat(3,minmax(0,1fr));margin:0;}
+.stat-strip--four{grid-template-columns:repeat(4,minmax(0,1fr));}
+.stat-strip__cell{display:grid;gap:var(--space-2xs);}
+.stat-strip__k{color:var(--color-muted);font-size:var(--text-xs);}
+.stat-strip__v{color:var(--color-ink);font-size:var(--text-sm);margin:0;}
+.rank-sched{padding-block:var(--space-2xl);}
+.rank-sched__h{font-size:var(--text-section);}
+.rank-sched .stat-strip{margin-top:var(--space-xl);}
 .rank-feed{padding-block-start:var(--space-2xl);}
 .rank-bar{align-items:center;border-bottom:var(--rule-hair) solid var(--color-rule);display:flex;flex-wrap:wrap;gap:var(--space-md);justify-content:space-between;padding-bottom:var(--space-md);}
 .rank-bar__tabs{display:flex;flex-wrap:wrap;gap:var(--space-2xs);}
@@ -69,9 +78,9 @@
 .rank-bar__btn:hover{color:var(--color-ink);}
 .rank-bar__btn.is-on{border-bottom-color:var(--color-accent);color:var(--color-ink);}
 .rank-bar__picks{display:flex;flex-wrap:wrap;gap:var(--space-2xs);}
-.rank-chip{border:1px solid var(--color-rule);border-radius:var(--radius-pill);color:var(--color-ink-2);font-size:var(--text-sm);padding:var(--space-3xs) var(--space-md);text-decoration:none;}
-.rank-chip:hover{border-color:var(--color-accent);color:var(--color-accent-2);}
-.rank-chip.is-on{background-color:var(--color-accent);border-color:var(--color-accent);color:var(--color-accent-ink);}
+.tag-chip{border:1px solid var(--color-rule);border-radius:var(--radius-pill);color:var(--color-ink-2);font-size:var(--text-sm);padding:var(--space-3xs) var(--space-md);text-decoration:none;}
+.tag-chip:hover{border-color:var(--color-accent);color:var(--color-accent-2);}
+.tag-chip.is-on{background-color:var(--color-accent);border-color:var(--color-accent);color:var(--color-accent-ink);}
 .rank-wait{color:var(--color-accent-2);font-size:var(--text-sm);margin-top:var(--space-lg);}
 
 .rank-rows{border-top:var(--rule-hair) solid var(--color-rule);margin-top:var(--space-lg);}
@@ -87,6 +96,11 @@
 .rr__dot{color:var(--color-rule);}
 .rr__heat{align-items:center;color:var(--color-accent-2);display:inline-flex;font-size:var(--text-sm);gap:var(--space-3xs);}
 .rr__fire{font-size:var(--text-2xs);}
+
+@media (max-width:40rem){
+  .stat-strip,
+  .stat-strip--four{grid-template-columns:minmax(0,1fr);}
+}
 .rank-loading{color:var(--color-muted);font-size:var(--text-sm);padding-block:var(--space-xl);text-align:center;}
 
 .modal{align-items:center;background-color:var(--color-scrim-4);display:grid;inset:0;padding:var(--space-lg);place-items:center;position:fixed;z-index:var(--z-modal);}

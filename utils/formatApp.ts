@@ -46,6 +46,15 @@ export function formatNumber(n?: number | null): string {
   return String(Math.floor(v))
 }
 
+/** 榜单热度：保留一位小数，过千写 k、过万写 w（App featuredRank 行尾同款） */
+export function heatOf(n?: number | null): string {
+  const v = Number(n)
+  if (!Number.isFinite(v)) return '0.0'
+  if (v >= 10000) return (v / 10000).toFixed(1) + 'w'
+  if (v >= 1000) return (v / 1000).toFixed(1) + 'k'
+  return v.toFixed(1)
+}
+
 /** 与 App utils/api.js:1743 getLever 同款分档 */
 export function levelOf(experience?: number | null): number {
   const e = Number(experience || 0)

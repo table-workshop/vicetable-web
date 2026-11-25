@@ -56,6 +56,19 @@
 
 坑：composable 里 `onMounted` 必须注册在第一个 `await` 之前，否则 Vue 报 `onMounted is called when there is no active component instance`。
 
+## 三之三、榜单页与圈子页拆分
+
+`pages/rank.vue` 308 → 191 行，`pages/section/[id].vue` 268 → 117 行。取数与动作分别进 `composables/useRankBoard.ts`（`RANK_PERIODS` / `mode` / `period` / `sectionId` / `filterOfficial` / `shown` / `metaLine` / `waitLine` / `computedLine` / `tipLines` / `schedule` / `fetchRank` / `pickPeriod` / `pickCircle` / `toggleOfficial`）与 `composables/useSectionDetail.ts`（`SECTION_ORDERS` / `posts` / `topList` / `signin` / `joined` / `switchTab` / `loadMore` / `toggleFollow` / `doSignin`）。榜单热度格式化抽到 `utils/formatApp.ts` 的 `heatOf(n)`（一位小数，过千 k、过万 w）。
+
+**两个坑**：
+
+1. composable 里连着 `await useAsyncData(...)` 两次会炸：第二次调用时已经离开同步段，Nuxt 实例丢失，报 `[nuxt] A composable that requires access to the Nuxt instance was called outside of a plugin, Nuxt hook, Nuxt middleware, or Vue setup function`（HTTP 500）。修法是把两个 `useAsyncData(...)` 都在同一个同步段里发起，再 `await Promise.all([a, b])`。
+2. composable 不能 `return reactive({...})` 让页面解构：`const { posts } = reactive(...)` 拿到的是**快照**，之后 `posts.concat(...)` 不会回流到视图（首页「更多」、榜单切页签、圈子切 tab 全都会点了没反应）。要 `return { ...refs }`，页面解构后仍是 ref，模板自动解包、脚本里照常 `.value`。
+
+榜单页新增两块真数据：`榜单什么时候换`（本期 / 上次统计 / 下次更新，来自 `rankMeta` 的 `periodLabel`/`computedAt`/`nextUpdateAt`）与 `换一个圈子看榜`（圈子 chips + 三格数字），共用 `.stat-strip` 数据条；`.rank-chip` 改名 `.tag-chip` 表示「通用标签胶囊」。圈子页去掉重复的数字块（原本 hero 底部已有一份），只留 hero + 帖子流。
+
+**已知的 lint 口径**：`sloplint --render` 的 `REFLEX 77`/`WARN 77` 是「落地页应该有 5–9 个有分量的 section」。帖子详情页与圈子页是一个 hero + 一条内容流（帖子/评论），结构上就只有 2–3 个 section，所以这两个 URL 会稳定报 `WARN 77`（`section` 数量不足）；榜单页补了「节奏条 + 圈子榜」两块后 `--url /rank` 是干净的。全站口径用 `--url /`：**clean, 0 FAIL, 0 REFLEX, 0 WARN across 34 files**。
+
 ## 四、删掉的垃圾
 
 `scripts/{crop,leaves,measure,patch-row,patch-sect}.cjs`、`scripts/recover-css.mjs`、`composables/{useContentBlocks,usePostMedia,useStarApi}.ts`、`.hallmark/` 里的一次性草稿与注入脚本；`assets/css/01-foundation.css` 里与 `base.css` 重复的重置块（`box-sizing`、`overflow-x`、`::-moz-selection`、`img/svg/video`、`tabular-nums`、三处 `:root` 断点、reduced-motion）；`pages/index.vue` 与 `pages/user/[uid].vue` 里没人调用的 `stamp()`；`PostCard.vue` 自带的 `num()`；`pages/user/[uid].vue` 里已无引用的 `richToText` 导入。

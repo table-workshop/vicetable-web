@@ -1,0 +1,213 @@
+import type { StarList, StarPost, StarSectionDetail, StarSigninConfig, StarModerator } from '~/types/starpro'
+import { buildClaimSign } from '~/utils/claimSign'
+
+/** 圈子页的排序页签，对齐 App `pages/forum/home.vue` 的 tab 顺序 */
+export const SECTION_ORDERS = [
+  { key: 'recommend', label: '精华' },
+  { key: 'created', label: '最新' },
+  { key: 'replyTime', label: '回复' },
+  { key: 'views', label: '最热' },
+  { key: 'likes', label: '获赞' }
+] as const
+
+const PAGE_SIZE = 10
+
+/**
+ * 圈子详情页的取数与动作。视图在 pages/section/[id].vue。
+ * 登录态走 useAuth()：vt_token 是 httpOnly，useCookie 在浏览器里读不到。
+ */
+export async function useSectionDetail(sectionId: number) {
+  const bff = useBff()
+  const auth = useAuth()
+  const route = useRoute()
+
+  const id = sectionId
+  const token = computed(() => (auth.logged ? 'session' : ''))
+  const uid = computed(() => (auth.user?.uid ? String(auth.user.uid) : ''))
+
+  const tab = ref(1)
+  const busy = ref(false)
+  const note = ref('')
+  const page = ref(1)
+
+  // 与 App pages/forum/home.vue:1141-1148 同款：精华 tab 传 isrecommend:1，
+  // 同时 order 回落成 created（后端的 order=recommend 拿不到数据）。
+  function searchFor(key: string) {
+    if (key === 'recommend') return { section: id, status: '1', isTop: '0', isrecommend: 1 }
+    return { section: id, status: '1', isTop: '0', order: key }
+  }
+  function orderFor(key: string) {
+    return key === 'recommend' ? 'created' : key
+  }
+  const order = computed(() => SECTION_ORDERS[tab.value].key)
+
+  // 两个 useAsyncData 必须都在同一个同步段里发起：一旦先 await 一个，
+  // 后续再调 useAsyncData 就拿不到 Nuxt 实例（会报 "A composable that requires access
+  // to the Nuxt instance was called outside of a plugin…"）。
+  const main = useAsyncData('section-' + id, async () => {
+    const [info, posts, signin] = await Promise.all([
+      bff.get<{ code: number; data?: StarSectionDetail }>('/SProForum/sectionInfo', { id }),
+      bff.get<StarList<StarPost>>('/SProForum/postList', {
+        searchParams: JSON.stringify(searchFor('created')),
+        limit: PAGE_SIZE,
+        page: 1,
+        order: 'created'
+      }),
+      bff.get<{ code: number; data?: StarSigninConfig }>('/task/sectionSignin/config', { sectionId: id })
+    ])
+    return {
+      info: info?.data ?? null,
+      posts: posts?.code === 1 ? posts.data : [],
+      total: posts?.total ?? 0,
+      signin: signin?.data ?? null
+    }
+  })
+
+  const topsTask = useAsyncData('section-top-' + id, async () => {
+    const [g, s] = await Promise.all([
+      bff.get<StarList<StarPost>>('/SProForum/postList', {
+        searchParams: JSON.stringify({ status: '1', isTop: '2' }),
+        limit: 5,
+        page: 1
+      }),
+      bff.get<StarList<StarPost>>('/SProForum/postList', {
+        searchParams: JSON.stringify({ section: id, status: '1', isTop: '1' }),
+        limit: 5,
+        page: 1
+      })
+    ])
+    const mark = (list?: StarPost[], flag?: string) => (list || []).map(p => ({ ...p, isTop: Number(flag) }))
+    return [...mark(g?.code === 1 ? g.data : [], '2'), ...mark(s?.code === 1 ? s.data : [], '1')]
+  })
+
+  const [{ data, error, refresh }, { data: tops }] = await Promise.all([main, topsTask])
+
+  const info = ref<StarSectionDetail | null>(data.value?.info ?? null)
+  const posts = ref<StarPost[]>(data.value?.posts ?? [])
+  const total = ref<number>(data.value?.total ?? 0)
+  const signin = ref<StarSigninConfig | null>(data.value?.signin ?? null)
+  const done = computed(() => posts.value.length >= total.value)
+
+  const topList = ref<StarPost[]>(tops.value ?? [])
+
+  if (!info.value && error.value) {
+    throw createError({ statusCode: 502, statusMessage: '圈子取不到' })
+  }
+
+  const joined = computed(() => Number(info.value?.isFollow || 0) === 1)
+  const signed = computed(() => signin.value?.signedToday === true)
+  const signinOpen = computed(() => {
+    const s = signin.value
+    if (!s) return false
+    return !(s.enabled === false || s.enabled === 0)
+  })
+  const moderators = computed<StarModerator[]>(() => info.value?.moderators ?? [])
+  const signinDays = computed(() => Number(info.value?.clockNum ?? 0))
+  const backSrc = computed(() => info.value?.bg || info.value?.pic || '')
+
+  async function switchTab(i: number) {
+    if (i === tab.value || busy.value) return
+    tab.value = i
+    busy.value = true
+    note.value = ''
+    try {
+      const res = await bff.get<StarList<StarPost>>('/SProForum/postList', {
+        searchParams: JSON.stringify(searchFor(SECTION_ORDERS[i].key)),
+        limit: PAGE_SIZE,
+        page: 1,
+        order: orderFor(SECTION_ORDERS[i].key)
+      })
+      posts.value = res?.code === 1 ? res.data : []
+      total.value = res?.total ?? posts.value.length
+      page.value = 1
+    } finally {
+      busy.value = false
+    }
+  }
+
+  async function loadMore() {
+    if (busy.value || done.value) return
+    busy.value = true
+    try {
+      const next = page.value + 1
+      const res = await bff.get<StarList<StarPost>>('/SProForum/postList', {
+        searchParams: JSON.stringify(searchFor(order.value)),
+        limit: PAGE_SIZE,
+        page: next,
+        order: orderFor(order.value)
+      })
+      if (res?.code === 1 && res.data.length) {
+        posts.value = posts.value.concat(res.data)
+        page.value = next
+        total.value = res.total ?? total.value
+      } else {
+        total.value = posts.value.length
+      }
+    } finally {
+      busy.value = false
+    }
+  }
+
+  async function toggleFollow() {
+    if (!token.value) {
+      await navigateTo('/login?from=' + encodeURIComponent(route.fullPath))
+      return
+    }
+    if (busy.value) return
+    busy.value = true
+    try {
+      const type = joined.value ? 0 : 1
+      const res = await bff.get<{ code: number; msg?: string }>('/SProForum/sectionFollow', { sectionId: id, type })
+      note.value = res?.msg || (res?.code === 1 ? '好了' : '操作没成功')
+      if (res?.code === 1) await refresh()
+    } finally {
+      busy.value = false
+    }
+  }
+
+  async function doSignin() {
+    if (!token.value) {
+      await navigateTo('/login?from=' + encodeURIComponent(route.fullPath))
+      return
+    }
+    if (busy.value) return
+    busy.value = true
+    note.value = ''
+    try {
+      const sign = uid.value ? buildClaimSign(uid.value, 'section_signin') : {}
+      const res = await bff.post<{ code: number; msg?: string; data?: StarSigninConfig }>('/task/sectionSignin', {
+        sectionId: id,
+        ...sign
+      })
+      note.value = res?.msg || (res?.code === 1 ? '签到成功' : '签到没成功')
+      if (res?.code === 1) await refresh()
+    } finally {
+      busy.value = false
+    }
+  }
+
+  // 交回 refs（不是 reactive）：页面解构后用 ref 才能保住响应性，模板里自动解包。
+  return {
+    id,
+    tab,
+    busy,
+    note,
+    info,
+    posts,
+    total,
+    signin,
+    topList,
+    done,
+    joined,
+    signed,
+    signinOpen,
+    moderators,
+    signinDays,
+    backSrc,
+    refresh,
+    switchTab,
+    loadMore,
+    toggleFollow,
+    doSignin
+  }
+}
