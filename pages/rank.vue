@@ -32,7 +32,9 @@ type RankMeta = {
 }
 
 const fromSection = Number(route.query.section || 0) || 0
-const mode = ref<Mode>(fromSection ? 'circle' : 'global')
+// ?mode=circle 供首页「所有圈子」入口用：直接进圈子榜，圈子在下面列全。
+const wantsCircle = route.query.mode === 'circle'
+const mode = ref<Mode>(fromSection || wantsCircle ? 'circle' : 'global')
 const period = ref<Period>((route.query.period as Period) || 'week')
 const sectionId = ref<number>(fromSection)
 const filterOfficial = ref(false)
@@ -84,6 +86,11 @@ async function fetchRank(reset = true) {
     more.value = false
   }
 }
+
+// 首页「所有圈子」进来时带 ?mode=circle 但没指定圈子：默认落到第一个圈子，
+// 这样圈子榜不会退化成全站榜（App goAllSection 跳的 /pages/forum/section 是圈子列表页，
+// 网页端没有这一页，用圈子榜的圈子列表顶替）。
+if (mode.value === 'circle' && !sectionId.value) sectionId.value = circles.value[0]?.id || 0
 
 await fetchRank(true)
 

@@ -15,14 +15,35 @@
       </div>
     </section>
 
-    <section v-if="swiper.length" class="band" aria-label="轮播">
+    <!-- 轮播 + 公告同属一块（App pages/tabPage/home.vue:53-57 的公告条就紧贴在轮播与置顶之间，
+         不单独占一段）。后台 SProMultiApp/info 没有 gonggao_of 这个键（旧 opset 才带），
+         所以以 noticeContent 非空为准，不去猜开关。 -->
+    <section v-if="swiper.length || swiperAd.length || notice" class="band" aria-label="轮播与公告">
       <div class="container">
-        <div class="rail rail--slides">
+        <div v-if="swiper.length || swiperAd.length" class="rail rail--slides">
           <a v-for="p in swiper" :key="'s' + p.id" class="slide" :href="`/post/${p.id}`">
             <img v-if="img(p)" :src="img(p)" :alt="p.title" loading="lazy" />
             <span class="slide__cap">{{ cut(p.title, 40) }}</span>
           </a>
+          <!-- 与 App pages/tabPage/home.vue:1872-1884 同款：swiperTzList = swiper.concat(swiperAdList)，
+               广告图排在帖子后面。后台 adimg2 当前 adimage_sl=0，所以这块通常是空的。 -->
+          <a
+            v-for="(a, i) in swiperAd"
+            :key="'sa' + i"
+            class="slide"
+            :href="a.url || '/#circles'"
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+          >
+            <img :src="a.img" alt="轮播广告" loading="lazy" />
+            <span class="slide__cap">{{ a.cap }}</span>
+          </a>
         </div>
+
+        <p v-if="notice" class="notice__row">
+          <span class="notice__tag">公告</span>
+          <span class="notice__text" :title="notice">{{ notice }}</span>
+        </p>
       </div>
     </section>
 
@@ -53,6 +74,9 @@
       <div class="container">
         <div class="sec-head">
           <h2>圈子推荐</h2>
+          <!-- 与 App pages/tabPage/home.vue:97-101 同款：标题右侧「所有圈子」跳到圈子总览。
+               网页端没有 /pages/forum/section 的对应页，链到榜单页的圈子榜（那里列了全部圈子）。 -->
+          <a href="/rank?mode=circle">所有圈子</a>
         </div>
         <div class="sects">
           <a v-for="s in sections" :key="'s' + s.id" class="sect" :href="`/section/${s.id}`">
@@ -102,7 +126,24 @@
           <h2>最新发布</h2>
         </div>
         <div class="pcs">
-          <PostCard v-for="p in all" :key="'l' + p.id" :post="p" />
+          <template v-for="r in rows" :key="r.key">
+            <!-- 与 App pages/components/forumCardItem.vue:2 同款：isAds==1 时整张卡跳到广告地址，
+                 标题用 name、标签写「广告」。后台 type=0 目前没有数据，所以平时不会出现。 -->
+            <a
+              v-if="r.ad"
+              class="pc pc--ads"
+              :href="r.ad.url || '/#circles'"
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+            >
+              <img v-if="r.ad.img" class="pc__adsimg" :src="r.ad.img" :alt="r.ad.name || '广告'" loading="lazy" />
+              <div class="pc__main">
+                <p class="pc__adstag">广告</p>
+                <p class="pc__title">{{ r.ad.name || '推广位' }}</p>
+              </div>
+            </a>
+            <PostCard v-else :post="r.post" />
+          </template>
         </div>
         <div class="more-row">
           <button v-if="hasMore" class="pill" type="button" :disabled="busy" @click="loadMore">
@@ -130,8 +171,14 @@ const list = (order: string, limit: number, extra: Record<string, string> = {}) 
     ...(order ? { order } : {})
   })
 
+/**
+ * 首页的四个数据源之外，App 还额外吃三样东西（都不在 postList 里）：
+ *  - 轮播广告图：插件 PHP 接口 adimg2（另一个域名，走 /api/ads/image 代理）
+ *  - 公告：SProMultiApp/info 的 noticeContent
+ *  - 推流广告：SProAds/adsList type=0
+ */
 const { data } = await useAsyncData('home', async () => {
-  const [swiper, top, grid, hot, recent, sect, latest] = await Promise.all([
+  const [swiper, top, grid, hot, recent, sect, latest, adImage, appInfo, ads, me] = await Promise.all([
     api.get<StarList<StarPost>>('/SProForum/postList', {
       searchParams: JSON.stringify({ isswiper: '1' }),
       limit: 5,
@@ -150,11 +197,26 @@ const { data } = await useAsyncData('home', async () => {
       limit: 8,
       page: 1
     }),
-    list('created', 10)
+    list('created', 6),
+    $fetch<{ code: number; data: { img: string; url: string }[] }>('/api/ads/image').catch(() => ({ code: 0, data: [] })),
+    api
+      .get<{ code: number; data?: Record<string, unknown> }>('/SProMultiApp/info', { key: 'NrhhpE5P' })
+      .catch(() => null),
+    api
+      .get<StarList<Record<string, unknown>>>('/SProAds/adsList', {
+        searchParams: JSON.stringify({ type: 0 }),
+        limit: 100,
+        page: 1
+      })
+      .catch(() => null),
+    // 推流广告只给非会员看（App pages/tabPage/home.vue:2019 `isvip == 0` 才插）
+    api.get<{ code: number; data?: { isvip?: number } }>('/SProUsers/userStatus').catch(() => null)
   ])
 
   // 与 App pages/tabPage/home.vue:1895-1945 同款：圈子推荐只取 isrecommend:1，
   // 不再合并全量 sectionList（那是网页端自己补齐数据，会与 App 不一致）。
+  const noticeRaw = String((appInfo?.data as Record<string, unknown> | undefined)?.noticeContent ?? '').trim()
+
   return {
     swiper: (swiper?.code === 1 ? swiper.data : []).filter(p => !!img(p)),
     top: top?.code === 1 ? top.data : [],
@@ -163,20 +225,30 @@ const { data } = await useAsyncData('home', async () => {
     recent: recent?.code === 1 ? recent.data : [],
     sections: sect?.code === 1 ? sect.data : [],
     latest: latest?.code === 1 ? latest.data : [],
-    latestTotal: latest?.total ?? 0
+    latestTotal: latest?.total ?? 0,
+    // App pages/tabPage/home.vue:1872-1884：swiperTzList = swiper.concat(swiperAdList)，
+    // 广告图排在帖子后面；adimage_sl 为 0 时这里天然是空数组。
+    swiperAd: (adImage?.code === 1 ? adImage.data : []).map(a => ({ ...a, cap: '广告' })),
+    notice: noticeRaw,
+    pushAds: ads?.code === 1 ? ads.data : [],
+    // 未登录时 userStatus 回 code 0，就当非会员（App 里未登录也看不到广告位以外的东西，这里是 0）
+    isVip: Number(me?.data?.isvip ?? 0) || 0
   }
 })
 
 const swiper = computed(() => data.value?.swiper ?? [])
+const swiperAd = computed(() => data.value?.swiperAd ?? [])
+const notice = computed(() => data.value?.notice ?? '')
 const top = computed(() => data.value?.top ?? [])
 const grid = computed(() => data.value?.grid ?? [])
 const hot = computed(() => data.value?.hot ?? [])
 const recent = computed(() => data.value?.recent ?? [])
 const sections = computed(() => data.value?.sections ?? [])
+const pushAds = computed(() => data.value?.pushAds ?? [])
 
 const page = ref(1)
 const extra = ref<StarPost[]>([])
-// 用后端返回的 total 判到底，不用「刚好 10 条」猜（API 已给 total）
+// 用后端返回的 total 判到底，不用「刚好 6 条」猜（API 已给 total）
 const total = computed(() => data.value?.latestTotal ?? 0)
 const busy = ref(false)
 const done = ref(false)
@@ -190,7 +262,45 @@ const all = computed(() => {
     return true
   })
 })
-const hasMore = computed(() => !done.value && (total.value ? all.value.length < total.value : all.value.length >= 10))
+// App homeDataConfig.dataLimits.bottomLoadPageSize = 6（pages/tabPage/home.vue:341）
+const PER_PAGE = 6
+const hasMore = computed(() => !done.value && (total.value ? all.value.length < total.value : all.value.length >= PER_PAGE))
+
+/**
+ * 列表里随机插一条推流广告。
+ * App pages/tabPage/home.vue:2015-2045 的做法是：非 VIP、且后台有 type=0 的推流广告时，
+ * 取 rand = floor(random * len)，在遍历到第 rand 条之后再 push 一条 isAds=1 的广告。
+ * 网页端 SSR 拿不到 localStorage，也不能在渲染期 roll 随机数（会和客户端不一致），
+ * 所以整条链路放到 onMounted 里算一次。
+ */
+type Row = { key: string; post: StarPost; ad?: { img: string; url?: string; name?: string } }
+const adIndex = ref(-1)
+const isVip = ref(Number(data.value?.isVip ?? 0))
+
+const rows = computed<Row[]>(() => {
+  const list = all.value
+  const out: Row[] = []
+  const ad = pushAds.value[0]
+  for (let i = 0; i < list.length; i++) {
+    const p = list[i]
+    out.push({ key: 'p' + p.id, post: p })
+    if (ad && i === adIndex.value) {
+      out.push({
+        key: 'ad' + i,
+        post: p,
+        ad: { img: String(ad.img || ''), url: String(ad.url || ''), name: String(ad.name || '') }
+      })
+    }
+  }
+  return out
+})
+
+onMounted(() => {
+  // 只有非会员才看得到推流广告（App: isvip == 0 才插）
+  if (isVip.value === 0 && pushAds.value.length && all.value.length) {
+    adIndex.value = Math.floor(Math.random() * all.value.length)
+  }
+})
 
 useHead({
   title: 'ViceTable · Table Workshop 的 GTA6 社区',
@@ -204,7 +314,7 @@ async function loadMore() {
     const next = page.value + 1
     const real = await api.get<StarList<StarPost>>('/SProForum/postList', {
       searchParams: JSON.stringify({ status: '1' }),
-      limit: 10,
+      limit: PER_PAGE,
       page: next,
       order: 'created'
     })

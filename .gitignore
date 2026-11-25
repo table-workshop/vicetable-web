@@ -52,4 +52,8 @@ _md5test.mts
 Thumbs.db
 .idea/
 .vscode/
-*.local
+*.local.hallmark/adcheck.cjs
+.hallmark/shot.cjs
+.hallmark/h2.html
+.hallmark/on.html
+.hallmark/onlinecheck.cjs
