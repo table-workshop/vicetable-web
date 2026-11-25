@@ -38,6 +38,7 @@ _md5test.mts
 .hallmark/p6-auth.html
 .hallmark/p6b.html
 .hallmark/p6c.html
+.hallmark/p6check.cjs
 .hallmark/t.png
 
 # os / editor
