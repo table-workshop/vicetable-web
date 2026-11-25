@@ -136,12 +136,6 @@ export interface StarRewardLog {
 }
 
 /** /SProForum/postInfo 的提交回执（App 读 msg + visible） */
-export interface StarCommentSubmit {
-  code: number
-  msg: string
-  data?: { visible?: boolean; status?: number; id?: number }
-}
-
 /** 付费阅读商品（App pages/forum/info.vue:2736-2778 getShopList 只取 type==4） */
 export interface StarShopItem {
   id: number
@@ -170,18 +164,6 @@ export interface StarAppSwitch {
   shareEnabled?: number
   currencyName?: string
   uploadCapabilities?: unknown
-}
-
-export interface StarSession {
-  token: string
-  uid: number
-  name: string
-  screenName: string
-  avatar: string
-  group: string
-  isvip: number
-  vip: number
-  experience: number
 }
 
 /**

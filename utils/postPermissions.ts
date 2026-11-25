@@ -4,25 +4,12 @@
  */
 export const PURVIEW_MIN = { REVIEW: 1, EXECUTE: 2, OPERATE: 3, OWNER: 4, GLOBAL: 5 } as const
 
-export const PURVIEW_ROLE_LIST: Record<number, string> = {
-  1: '审核员',
-  2: '执行员',
-  3: '副圈主',
-  4: '圈主',
-  5: '圈主管理员'
-}
-
 export function isSiteAdmin(group?: string | null): boolean {
   const g = String(group || '').toLowerCase()
   return g === 'administrator' || g === 'editor'
 }
 
 /** 站点管理员直接拿 5，否则用后端返回的本圈 purview */
-export function effectivePurview(group: string | null | undefined, purview: number): number {
-  if (isSiteAdmin(group)) return PURVIEW_MIN.GLOBAL
-  return Math.max(0, Number(purview) || 0)
-}
-
 export type PostPermCtx = {
   isAuthor: boolean
   purview: number

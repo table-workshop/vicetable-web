@@ -64,7 +64,6 @@
 
 /* 数据条：榜单页与圈子页共用的三格数字 */
 .stat-strip{display:grid;gap:var(--space-md);grid-template-columns:repeat(3,minmax(0,1fr));margin:0;}
-.stat-strip--four{grid-template-columns:repeat(4,minmax(0,1fr));}
 .stat-strip__cell{display:grid;gap:var(--space-2xs);}
 .stat-strip__k{color:var(--color-muted);font-size:var(--text-xs);}
 .stat-strip__v{color:var(--color-ink);font-size:var(--text-sm);margin:0;}
@@ -98,8 +97,6 @@
 .rr__fire{font-size:var(--text-2xs);}
 
 @media (max-width:40rem){
-  .stat-strip,
-  .stat-strip--four{grid-template-columns:minmax(0,1fr);}
 }
 .rank-loading{color:var(--color-muted);font-size:var(--text-sm);padding-block:var(--space-xl);text-align:center;}
 
