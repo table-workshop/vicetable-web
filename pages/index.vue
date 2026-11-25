@@ -16,8 +16,12 @@
     </section>
 
     <!-- 轮播 + 公告同属一块（App pages/tabPage/home.vue:53-57 的公告条就紧贴在轮播与置顶之间，
-         不单独占一段）。后台 SProMultiApp/info 没有 gonggao_of 这个键（旧 opset 才带），
-         所以以 noticeContent 非空为准，不去猜开关。 -->
+         不单独占一段）。
+         数据源：`SProMultiApp/info` 的 `noticeContent` —— 后台字段表里它是
+         `{"key":"noticeContent","labelCn":"公告内容","description":"首页滚动公告显示内容，支持简单 HTML/CSS"}`
+         （`typecho_multi_app.publicFieldMeta`，categoryId=home），也就是新版后台「公告内容」这一项；
+         后台首页设置里那栏「滚动公告 / Noticeswitch」是 2.5 及以下旧版才生效的，已废弃不用。
+         v2 配置里没有公告开关键，所以以内容非空为准，不去猜开关。 -->
     <section v-if="swiper.length || swiperAd.length || notice" class="band" aria-label="轮播与公告">
       <div class="container">
         <div v-if="swiper.length || swiperAd.length" class="rail rail--slides">
@@ -213,9 +217,13 @@ const { data } = await useAsyncData('home', async () => {
     api.get<{ code: number; data?: { isvip?: number } }>('/SProUsers/userStatus').catch(() => null)
   ])
 
-  // 与 App pages/tabPage/home.vue:1895-1945 同款：圈子推荐只取 isrecommend:1，
-  // 不再合并全量 sectionList（那是网页端自己补齐数据，会与 App 不一致）。
-  const noticeRaw = String((appInfo?.data as Record<string, unknown> | undefined)?.noticeContent ?? '').trim()
+  // 公告正文：后台字段 noticeContent（labelCn「公告内容」，description 写的是
+  // 「首页滚动公告显示内容，支持简单 HTML/CSS」）。App 用 `<uni-notice-bar :text>` 当纯文本渲染，
+  // 这里同样不 v-html —— 只把标签剥掉留文字，避免后台填的 HTML 在单行条里露出尖括号。
+  const noticeRaw = String((appInfo?.data as Record<string, unknown> | undefined)?.noticeContent ?? '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
 
   return {
     swiper: (swiper?.code === 1 ? swiper.data : []).filter(p => !!img(p)),
