@@ -27,8 +27,17 @@ export function useBff() {
     return unwrap<T>(raw(path, { query: params as Record<string, string> }))
   }
 
+  /**
+   * 与 App `utils/net.js` 同款：POST 一律 x-www-form-urlencoded。
+   * 后端只认表单体，JSON 体会回「你没有操作权限」；对象/数组值按 App 习惯 JSON.stringify。
+   */
   function post<T>(path: string, body: Record<string, unknown> = {}) {
-    return unwrap<T>(raw(path, { method: 'POST', body }))
+    const form = new URLSearchParams()
+    for (const [k, v] of Object.entries(body)) {
+      if (v === undefined || v === null) continue
+      form.set(k, typeof v === 'object' ? JSON.stringify(v) : String(v))
+    }
+    return unwrap<T>(raw(path, { method: 'POST', body: form }))
   }
 
   return { get, post }

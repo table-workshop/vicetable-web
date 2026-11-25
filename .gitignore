@@ -40,6 +40,11 @@ _md5test.mts
 .hallmark/p6c.html
 .hallmark/p6check.cjs
 .hallmark/t.png
+.hallmark/pd2at.cjs
+.hallmark/pd2check.cjs
+.hallmark/pd2clamp.cjs
+.hallmark/pd2narrow.cjs
+.hallmark/pd2-*.png
 
 # os / editor
 .DS_Store

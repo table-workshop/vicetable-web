@@ -142,6 +142,27 @@ export interface StarCommentSubmit {
   data?: { visible?: boolean; status?: number; id?: number }
 }
 
+/** 付费阅读商品（App pages/forum/info.vue:2736-2778 getShopList 只取 type==4） */
+export interface StarShopItem {
+  id: number
+  type: number
+  price: number
+  vipDiscount?: number
+  name?: string
+  intro?: string
+  pic?: string
+}
+
+/** 首页横幅广告（App pages/tabPage/home.vue:1071-1090 getAdsList type=1） */
+export interface StarAd {
+  img: string
+  url?: string
+  urltype?: number
+  name?: string
+  intro?: string
+  type?: number
+}
+
 /** 前台可见开关（App utils/multiAppInfo.js 把 SProMultiApp/info 映射成 dsof/dsstyle/shareof/assetsname） */
 export interface StarAppSwitch {
   tippingEnabled?: number

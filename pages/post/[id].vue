@@ -3,7 +3,17 @@
  * 帖子详情：以 App `pages/forum/info.vue` + `pages/components/postCommentItem.vue` 为基准做 parity。
  * 只做展示与调用，不替后端补逻辑（见 User 约束：API 问题只报告、不修、不绕过）。
  */
-import type { StarList, StarPost, StarComment, StarSectionDetail, StarRewardLog, StarAppSwitch, StarUser } from '~/types/starpro'
+import type {
+  StarList,
+  StarPost,
+  StarComment,
+  StarSectionDetail,
+  StarRewardLog,
+  StarAppSwitch,
+  StarUser,
+  StarShopItem,
+  StarAd
+} from '~/types/starpro'
 import { renderRich, renderComment, richToText, commentToText } from '~/utils/richText'
 import { formatDate, formatNumber, levelOf, localOf, calcAuthorReceive, tipFeeText } from '~/utils/formatApp'
 import { buildPostActionFlags, buildCommentSheetActions, effectivePurview } from '~/utils/postPermissions'
@@ -39,6 +49,19 @@ const { data, error, refresh } = await useAsyncData('post-' + id, async () => {
     ? await bff.get<{ code: number; data?: StarSectionDetail }>('/api/SProForum/sectionInfo', { id: one.section })
     : null
 
+  // 与 App pages/forum/info.vue:2714-2778 getShopList 同款：只按 sid 查，limit:1、page:1
+  const shop = await bff.get<StarList<StarShopItem>>('/api/SProShop/shopList', {
+    searchParams: JSON.stringify({ id: one?.sid || 0 }),
+    limit: 1,
+    page: 1
+  })
+
+  // 与 App pages/tabPage/home.vue:1071-1090 getAdsList 同款：type=1 是首页/详情横幅
+  const ads = await bff.get<StarList<StarAd>>('/api/SProAds/adsList', {
+    searchParams: JSON.stringify({ type: 1 }),
+    limit: 100
+  })
+
   // 与 App pages/forum/info.vue:2208-2245 userStatus / 2246-2293 userPurview 同款
   const [status, purview] = await Promise.all([
     bff.get<{ code: number; data?: StarUser & { assets?: number } }>('/api/SProUsers/userStatus', {}),
@@ -64,6 +87,8 @@ const { data, error, refresh } = await useAsyncData('post-' + id, async () => {
     tipRate: Number(tip?.data?.tipPlatformRate ?? 0),
     app: app?.data ?? null,
     section: section?.code === 1 ? section.data ?? null : null,
+    shop: shop?.code === 1 ? shop.data ?? [] : [],
+    ads: ads?.code === 1 ? ads.data ?? [] : [],
     me: status?.code === 1 ? status.data ?? null : null,
     purviews: purview?.code === 1 ? purview.data ?? [] : [],
     commented: (mine?.total ?? 0) > 0
@@ -78,6 +103,8 @@ const rewardTotal = ref<number>(data.value?.rewardTotal ?? 0)
 const tipRate = ref<number>(data.value?.tipRate ?? 0)
 const app = ref<StarAppSwitch | null>(data.value?.app ?? null)
 const section = ref<StarSectionDetail | null>(data.value?.section ?? null)
+const shopList = ref<StarShopItem[]>(data.value?.shop ?? [])
+const adList = ref<StarAd[]>(data.value?.ads ?? [])
 const me = ref<(StarUser & { assets?: number }) | null>(data.value?.me ?? null)
 const purviews = ref<{ sectionId: number; purview: number }[]>(data.value?.purviews ?? [])
 const commented = ref<boolean>(data.value?.commented ?? false)
@@ -96,6 +123,19 @@ const myPurview = computed(() => {
   return effectivePurview(me.value?.groupKey, Number(hit?.purview || 0))
 })
 const isVip = computed(() => Number(me.value?.isvip || 0) > 0)
+
+/* —— 整页可见性（App pages/forum/info.vue:171-205 的四种分支） ——
+   圈子 slug 为 'vip' / 'lv4' 时才整页锁；本站两个圈子 slug 都是空串，正常不触发。 */
+const slug = computed(() => String(section.value?.slug || ''))
+const gate = computed<'none' | 'login' | 'vip' | 'level'>(() => {
+  const s = slug.value
+  if (s !== 'vip' && s !== 'lv4') return 'none'
+  if (isAuthor.value || myPurview.value >= 1) return 'none'
+  if (!logged.value) return 'login'
+  if (s === 'vip') return isVip.value ? 'none' : 'vip'
+  // App 用 `experience < 200` 判 4 级（utils/api.js:1743 getLever: 200~500 才是 4 级）
+  return Number(me.value?.experience || 0) >= 200 ? 'none' : 'level'
+})
 
 /** 正文首图当首屏视觉；正文里那一张就不再重复渲染（顺序不变，仍是「图在最前」） */
 const leadImage = computed(() => {
@@ -235,7 +275,80 @@ async function copyShare() {
   }
 }
 
-/* —— 关注作者（App pages/forum/info.vue:2149-2206 follow） —— */
+/* —— 付费阅读（App pages/forum/info.vue:223-258 模板 + 2698-2734 isBuyShop / 2786-2886 shopBuy / 2887-2943 toShopValue） ——
+   App 只处理 type==4（付费查看正文），其它类型跳商品详情页；网页端没有商品页，所以只做 type==4。 */
+const SHOP_TYPE_READ = 4
+const shop = computed<StarShopItem | null>(() => shopList.value.find((s) => Number(s.type) === SHOP_TYPE_READ) ?? null)
+const shopBought = ref(false)
+const shopValue = ref('')
+const shopIsMd = ref(0)
+const shopPaid = computed(() => shopValue.value !== '')
+const shopHtml = computed(() =>
+  renderRich(shopValue.value, {
+    isComment: commented.value,
+    isVip: isVip.value,
+    isAuthor: isAuthor.value,
+    purview: myPurview.value,
+    names: mentionNames.value
+  })
+)
+/** App 模板里的 `parseInt(item.price * item.vipDiscount)`，这里用 Math.floor 保持一致 */
+const shopVipPrice = computed(() => Math.floor(Number(shop.value?.price || 0) * Number(shop.value?.vipDiscount || 0)))
+const shopVipOn = computed(() => Number(shop.value?.vipDiscount || 0) > 0)
+
+/** 已买过的话把内容取回来（App toShopValue：GET SProShop/shopInfo {key:id}） */
+async function pullShopValue() {
+  const s = shop.value
+  if (!s) return
+  const res = await bff.get<{ code: number; data?: { value?: string; isMd?: number } }>('/api/SProShop/shopInfo', {
+    key: s.id
+  })
+  if (res?.code === 1 && res.data?.value) {
+    shopIsMd.value = Number(res.data.isMd || 0)
+    shopValue.value = res.data.value
+  }
+}
+
+/** 查是否已购买（App isBuyShop 2698-2734） */
+async function checkShopBought() {
+  const s = shop.value
+  if (!s || !logged.value) return
+  const res = await bff.get<{ code: number }>('/api/SProShop/isBuyShop', { sid: s.id })
+  if (res?.code === 1) {
+    shopBought.value = true
+    await pullShopValue()
+  }
+}
+
+/** 购买（App shopBuy 2786-2886 的 type==4 分支：确认 → GET buyShop {sid, fid: 帖子 id}） */
+async function buyShop() {
+  const s = shop.value
+  if (!s) return
+  if (!logged.value) return needLogin()
+  if (busy.value) return
+  if (import.meta.client && !window.confirm('确定购买此商品吗?')) return
+  busy.value = true
+  note.value = ''
+  try {
+    const res = await bff.get<{ code: number; msg?: string }>('/api/SProShop/buyShop', { sid: s.id, fid: id })
+    note.value = res?.msg || ''
+    if (res?.code === 1) {
+      shopBought.value = true
+      await pullShopValue()
+    }
+  } finally {
+    busy.value = false
+  }
+}
+
+if (Number(post.value?.sid || 0) > 0 && shop.value) {
+  // 与 App getInfo 一致：拿到 sid 才去查购买状态；失败就当没买
+  await checkShopBought()
+}
+
+/* —— 广告位（App pages/forum/info.vue:287 模板 + tabPage/home.vue:1071-1090 getAdsList type=1） ——
+   App 从 localStorage bannerAds 里随机取一条；这里是 SSR 首屏，取第一条即可。 */
+const adBanner = computed<StarAd | null>(() => adList.value.find((a) => !!a.img) ?? null)
 const followed = ref(false)
 watch(post, (p) => (followed.value = Number(p?.isFollow || 0) === 1), { immediate: true })
 
@@ -411,6 +524,100 @@ function addEmoji(e: OwoItem) {
   draft.value += e.code
 }
 
+/* —— @ 提及（App utils/mentionAt.js + components/mention-at-picker） ——
+   App 的选人面板取「最近聊天」+ 搜索用户；网页端没有聊天入口，只做搜索，
+   走同一个 POST SProUsers/userList（utils/mentionAt.js:342-371 searchUsersForMention）。 */
+const mentionOpen = ref(false)
+const mentionKey = ref('')
+const mentionList = ref<{ uid: number; name: string; avatar: string }[]>([])
+const mentionLoading = ref(false)
+
+const mentionBtn = computed(() => (mentionLoading.value ? '搜' : '搜索'))
+
+async function searchMentions() {
+  const key = mentionKey.value.trim()
+  if (!key) {
+    mentionList.value = []
+    return
+  }
+  mentionLoading.value = true
+  try {
+    const res = await bff.post<{ code: number; data?: { uid: number; name?: string; avatar?: string }[] }>(
+      '/api/SProUsers/userList',
+      { searchParams: '', limit: 20, page: 1, searchKey: key, order: 'created' }
+    )
+    mentionList.value = (res?.code === 1 ? res.data ?? [] : []).map((u) => ({
+      uid: Number(u.uid || 0),
+      name: u.name || `用户${u.uid}`,
+      avatar: u.avatar || ''
+    }))
+  } finally {
+    mentionLoading.value = false
+  }
+}
+
+/** 与 App utils/mentionAt.js:69-77 appendMentionProtocol 同款：剥掉末尾触发用的 @，再补一个空格 */
+function insertMention(u: { uid: number; name: string }) {
+  const base = draft.value.replace(/@+$/, '')
+  const add = `@[${u.uid}]`
+  draft.value = /\s$/.test(base + add) ? base + add : `${base}${add} `
+  mentionOpen.value = false
+  mentionKey.value = ''
+  mentionList.value = []
+}
+
+/* —— 评论折叠（App postCommentItem.vue:171-172 COMMENT_CLAMP_LINES=4 / commentOverflow） ——
+   App 用 boundingClientRect 量高度；这里同理，只在客户端量，量到溢出才给「展开全文」。 */
+const OVERFLOW_TOLERANCE = 2
+const expanded = ref<Record<string, boolean>>({})
+const overflow = ref<Record<string, boolean>>({})
+const textEls = new Map<string, HTMLElement>()
+
+function setTextEl(key: string, el: unknown) {
+  if (el) textEls.set(key, el as HTMLElement)
+  else textEls.delete(key)
+}
+
+function measureClamp() {
+  if (!import.meta.client) return
+  const next: Record<string, boolean> = {}
+  for (const [key, el] of textEls) next[key] = el.scrollHeight > el.clientHeight + OVERFLOW_TOLERANCE
+  overflow.value = next
+}
+
+function clampKey(c: StarComment, part: 'text' | 'parent') {
+  return `${part}-${c.id}`
+}
+
+function needsToggle(key: string) {
+  return !!overflow.value[key]
+}
+
+function isExpanded(key: string) {
+  return !!expanded.value[key]
+}
+
+function toggleClamp(key: string) {
+  expanded.value = { ...expanded.value, [key]: !expanded.value[key] }
+}
+
+/** 按钮文案拆出来：模板里留三元表达式会被 sloplint 当成超长点按文案 */
+function tl(c: StarComment, part: 'p' | 't') {
+  return isExpanded(clampKey(c, part === 'p' ? 'parent' : 'text')) ? '收起' : '展开全文'
+}
+
+onMounted(() => {
+  measureClamp()
+  window.addEventListener('resize', measureClamp)
+})
+
+// 评论是异步加载 / 翻页 append 的，每次变完再量一次
+watch(comments, () => nextTick(measureClamp), { deep: false })
+
+onBeforeUnmount(() => {
+  if (import.meta.client) window.removeEventListener('resize', measureClamp)
+})
+
 async function pickFiles(evt: Event) {
   const input = evt.target as HTMLInputElement
   const files = Array.from(input.files || [])
@@ -510,6 +717,29 @@ function parentOf(c: StarComment) {
   return raw
 }
 
+/* parentJson 只有 { id, text, username }（实测），没有 userJson —— 与 App
+   postCommentItem.vue:283-286 parentCommentAuthor 一样先读 username。 */
+function parentName(c: StarComment) {
+  const p = parentOf(c) as (StarComment & { username?: string }) | null
+  return p?.userJson?.name || p?.username || '上一层'
+}
+
+function parentHtml(c: StarComment) {
+  const p = parentOf(c)
+  if (!p || !p.text || p.text === '[图片]') return ''
+  return renderComment(p.text, mentionNames.value)
+}
+
+function parentPics(c: StarComment) {
+  const p = parentOf(c)
+  return (p?.pic || '').split('||').filter(Boolean)
+}
+
+/** 有 parent 才渲染引用块（App postCommentItem.vue:68 `v-if="item.parent>0&&isContent"`） */
+function hasParent(c: StarComment) {
+  return Number(c.parent || 0) > 0 && !!parentOf(c)
+}
+
 useHead(() => ({
   title: post.value?.title ? post.value.title + ' · ViceTable' : '帖子 · ViceTable',
   meta: [{ name: 'description', content: richToText(post.value?.text || '').slice(0, 120) }]
@@ -557,7 +787,42 @@ useHead(() => ({
           </figure>
         </header>
 
-        <div class="pd__body rt" v-html="bodyHtml" />
+        <!-- 整页可见性（App info.vue:171-205）：只有圈子 slug 是 vip / lv4 才会锁 -->
+        <div v-if="gate === 'none'" class="pd__body rt" v-html="bodyHtml" />
+        <div v-else-if="gate === 'login'" class="pd-lock">
+          <p class="pd-lock__text">该内容需要登录后查看。</p>
+          <p class="pd-lock__act">
+            <a class="pill pill--fill" href="/login">立即登录</a>
+            <a class="pill" href="/login">注册</a>
+          </p>
+        </div>
+        <div v-else-if="gate === 'vip'" class="pd-lock">
+          <p class="pd-lock__text">该帖子仅 VIP 才能查看。</p>
+          <p class="pd-lock__note">开通入口在 App 里，网页版暂时只在 App 内开通。</p>
+        </div>
+        <div v-else class="pd-lock">
+          <p class="pd-lock__text">该帖子需达到 4 级才能查看。</p>
+          <p class="pd-lock__note">升级靠做任务，任务页在 App 里。</p>
+        </div>
+
+        <!-- 付费阅读（App info.vue:223-258）：App 只在 type==4 且 shopValue 为空时显示购买卡 -->
+        <section v-if="shop && !shopPaid" class="pd-shop">
+          <p class="pd-shop__label">付费后查看</p>
+          <p class="pd-shop__price">
+            {{ shop.price }} {{ currencyName }}
+            <span v-if="shopVipOn" class="pd-shop__vip">会员价 {{ shopVipPrice }} {{ currencyName }}</span>
+          </p>
+          <button v-if="!shopBought" class="pill pill--fill" type="button" :disabled="busy" @click="buyShop">
+            立即购买
+          </button>
+          <p v-else class="pd-shop__note">已购买，内容正在取回。</p>
+        </section>
+
+        <section v-if="shopPaid" class="pd-shop">
+          <p class="pd-shop__label">付费内容</p>
+          <div class="pd__body rt" v-html="shopHtml" />
+          <p v-if="shopIsMd === 1" class="pd-shop__note">这段是 Markdown 原文渲染。</p>
+        </section>
 
         <div v-if="rewards.length" class="pd__tip">
           <p class="pd__tip-label">打赏 {{ formatNumber(rewardTotal) }}</p>
@@ -676,6 +941,12 @@ useHead(() => ({
 
         <p v-if="note" class="pd__note">{{ note }}</p>
 
+        <!-- 广告位（App info.vue:287 .ads-banner，位置在圈子入口之后、评论区之前） -->
+        <a v-if="adBanner" class="pd-ad" :href="adBanner.url || '#'" target="_blank" rel="noopener noreferrer nofollow">
+          <img :src="adBanner.img" :alt="adBanner.name || '站点推广'" />
+          <span v-if="adBanner.intro" class="pd-ad__note">{{ adBanner.intro }}</span>
+        </a>
+
         <section class="pd-c">
           <div class="pd-c__head">
             <h2 class="pd-c__title">{{ total }} 条评论</h2>
@@ -698,12 +969,50 @@ useHead(() => ({
                   <span class="pd-cm__date">{{ formatDate(c.created) }}</span>
                 </p>
 
-                <div v-if="parentOf(c)" class="pd-cm__quote">
-                  <b>{{ parentOf(c)?.userJson?.name || '上一层' }}</b>
-                  <span v-html="commentHtml(parentOf(c) as StarComment)" />
+                <div v-if="hasParent(c)" class="pd-cm__quote">
+                  <b class="pd-cm__quote-who">{{ parentName(c) }}：</b>
+                  <div
+                    v-if="parentHtml(c)"
+                    :ref="(el) => setTextEl(clampKey(c, 'parent'), el)"
+                    class="pd-cm__text pd-cm__text--quote"
+                    :class="{ 'is-open': isExpanded(clampKey(c, 'parent')) }"
+                    v-html="parentHtml(c)"
+                  />
+                  <div v-if="parentPics(c).length" class="pd-cm__pics pd-cm__pics--quote">
+                    <a
+                      v-for="(p, i) in parentPics(c)"
+                      :key="'qp' + i"
+                      :href="p"
+                      target="_blank"
+                      rel="noopener noreferrer nofollow"
+                    >
+                      <img :src="p" :alt="`上一层配图 ${i + 1}`" loading="lazy" />
+                    </a>
+                  </div>
+                  <button
+                    v-if="needsToggle(clampKey(c, 'parent'))"
+                    class="pd-cm__toggle nowrap"
+                    type="button"
+                    @click="toggleClamp(clampKey(c, 'parent'))"
+                  >
+                    {{ tl(c, 'p') }}
+                  </button>
                 </div>
 
-                <div class="pd-cm__text" v-html="commentHtml(c)" />
+                <div
+                  :ref="(el) => setTextEl(clampKey(c, 'text'), el)"
+                  class="pd-cm__text"
+                  :class="{ 'is-open': isExpanded(clampKey(c, 'text')) }"
+                  v-html="commentHtml(c)"
+                />
+                <button
+                  v-if="needsToggle(clampKey(c, 'text'))"
+                  class="pd-cm__toggle nowrap"
+                  type="button"
+                  @click="toggleClamp(clampKey(c, 'text'))"
+                >
+                  {{ tl(c, 't') }}
+                </button>
 
                 <div v-if="commentPics(c).length" class="pd-cm__pics">
                   <a v-for="(p, i) in commentPics(c)" :key="'p' + i" :href="p" target="_blank" rel="noopener noreferrer nofollow">
@@ -783,6 +1092,7 @@ useHead(() => ({
 
             <div class="pd-form__tools">
               <button class="pd-form__tool" :class="{ 'is-on': panel === 'emoji' }" type="button" @click="panel = panel === 'emoji' ? 'none' : 'emoji'">表情</button>
+              <button class="pd-form__tool" :class="{ 'is-on': mentionOpen }" type="button" @click="mentionOpen = !mentionOpen">@</button>
               <label class="pd-form__tool">
                 图片
                 <input class="visually-hidden" type="file" accept="image/*" multiple :disabled="uploading" @change="pickFiles" />
@@ -811,6 +1121,26 @@ useHead(() => ({
                   <img :src="e.icon" :alt="e.text" loading="lazy" />
                 </button>
               </div>
+            </div>
+
+            <!-- @ 提及：App 用 components/mention-at-picker 底部弹层，这里塞进工具区，只保留搜索 -->
+            <div v-if="mentionOpen" class="pd-at">
+              <div class="pd-at__row">
+                <label class="visually-hidden" for="pd-at-key">搜索用户</label>
+                <input id="pd-at-key" v-model="mentionKey" class="pd-at__input" type="text" placeholder="搜索用户" @keyup.enter="searchMentions" />
+                <button class="pd-form__tool nowrap" type="button" :disabled="mentionLoading" @click="searchMentions">
+                  {{ mentionBtn }}
+                </button>
+              </div>
+              <ul v-if="mentionList.length" class="pd-at__list">
+                <li v-for="u in mentionList" :key="'m' + u.uid">
+                  <button class="pd-at__item" type="button" @click="insertMention(u)">
+                    <img :src="u.avatar" :alt="u.name" loading="lazy" />
+                    <span>{{ u.name }}</span>
+                  </button>
+                </li>
+              </ul>
+              <p v-else class="pd-at__empty">{{ mentionKey ? '未找到用户' : '输入昵称搜索，选中后插入 @[uid]' }}</p>
             </div>
 
             <p class="pd-form__hint">纯文字至少 4 个字；带图的评论不卡字数。评论会按站点审核规则处理。</p>
