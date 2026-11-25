@@ -4,7 +4,8 @@
     <ul class="me-rows__list">
       <li v-for="entry in entries" :key="entry.key" class="me-row">
         <span class="me-row__label">{{ entry.label }}</span>
-        <span class="me-row__soon">待开放</span>
+        <NuxtLink v-if="entry.to" class="me-row__go" :to="entry.to">去改</NuxtLink>
+        <span v-else class="me-row__soon">待开放</span>
       </li>
       <li class="me-row">
         <button class="me-row__btn" type="button" :disabled="busy" @click="$emit('logout')">

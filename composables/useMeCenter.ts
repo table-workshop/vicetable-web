@@ -193,7 +193,7 @@ export async function useMeCenter() {
     const shopof = Number(app.value?.switchShop ?? 0)
     const list: MeEntry[] = []
     if (shopof === 1) list.push({ key: 'order', label: '我的订单' })
-    list.push({ key: 'profile', label: '个人资料' })
+    list.push({ key: 'profile', label: '个人资料', to: '/settings/profile' })
     list.push({ key: 'identify', label: '实名认证' })
     if (shopof === 2) list.push({ key: 'safe', label: '账号安全' })
     return list

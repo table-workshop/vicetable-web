@@ -20,11 +20,10 @@ const followHint = computed(() => (props.followed ? '已经关注了，再点一
 
     <div class="us-act-grid">
       <template v-if="mySelf">
-        <div class="us-act">
+        <NuxtLink class="us-act" to="/settings/profile">
           <p class="us-act__label">编辑资料</p>
-          <p class="us-act__hint">改头像、昵称、介绍要先有编辑页，现在还没做。</p>
-          <span class="us-act__soon">待开放</span>
-        </div>
+          <p class="us-act__hint">头像、昵称、介绍都在编辑页改。</p>
+        </NuxtLink>
         <NuxtLink class="us-act" to="/me">
           <p class="us-act__label">去「我的」</p>
           <p class="us-act__hint">签到、金币、订单这些都在个人中心。</p>
@@ -39,7 +38,7 @@ const followHint = computed(() => (props.followed ? '已经关注了，再点一
         <div class="us-act">
           <p class="us-act__label">关注 TA</p>
           <p class="us-act__hint">{{ followHint }}</p>
-          <button class="us-btn us-btn--main nowrap" type="button" :disabled="busy" @click="emit('follow')">
+          <button class="pill pill--fill nowrap" type="button" :disabled="busy" @click="emit('follow')">
             {{ followLabel }}
           </button>
         </div>

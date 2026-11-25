@@ -96,6 +96,20 @@
 - `assets/css/13-user.css`：`.us`、`.us-cover*`、`.us-acts/.us-act*`（三卡网格，60rem 两列、40rem 单列，否则 320px 下「关注」按钮换行报 `FAIL 49a`）、`.us-tabs*`、`.us-list/.us-space*`。
 - `assets/css/01-shell.css` 补了 `.nowrap { white-space: nowrap; }`：此前全站多处按钮挂着 `nowrap` class，但类本身不存在，等于装饰。
 
+## 四之三、编辑资料页
+
+对齐 App `StarAPP源码/ViceTable/pages/user/useredit.vue`（1482 行）的 `type=setInfo` 分支。App 这一页是三分支（`setInfo` 修改资料 / `setSafe` 账号安全 / `setPw` 改密码），网页端只做 `setInfo`；另外两个是独立页，按「需要新增页面的暂时不做」留待后续。
+
+- 路由：`pages/settings/profile.vue` → `/settings/profile`。**不能叫 `pages/me/edit.vue`**：`pages/me.vue` 已存在，Nuxt 会把 `me/edit.vue` 当嵌套子路由，渲染出来仍是 `me.vue`（表现为 `<title>` 是「我的」、页面里一个 `.pe-title` 都找不到）。换目录后未登录请求由服务端 302 到 `/login?from=/settings/profile`。
+- `composables/useProfileEdit.ts`：`useAsyncData` 并发 `SProUsers/userStatus`（名字/简介/性别/头像/背景图/邮箱/手机）、`identify/identifyStatus{uid}`（实名/蓝V 状态码 1 通过 / -1 审核中 / 0 未认证）、`SProMultiApp/info`（`switchConsumerIdentify` / `switchCompanyIdentify` 决定认证卡出不出现，逻辑同 App `utils/multiAppExtensions.js`）。`save()` 走 `bff.get('/SProUsers/userEdit', {params: JSON.stringify({screenName,introduce,url})})`；`uploadAvatar()` 传 `/api/upload` 拿 URL 后立刻 `save(true)`（与 App「上传完立刻保存」一致）。
+- 字段规则照 App：名字 ≤10 字且不能含空白；简介 ≤200 字、**超过 5 行在提交时截断**（`normalizeIntro`：先 `substring(0,200)` 再 `split('\n').slice(0,5).join('\n')`），输入时就提示「已超 5 行，提交时会自动截取」；性别三档 `bm`（不展示）/`man`/`woman`，空值按 `bm`。
+- **`SProUsers/userStatus` 不返回 `lvrz/lvrzName/smrz`**：这三个只在 `SProUsers/userInfo{key}` 里，所以认证徽标不能只靠 status。
+- `SProUsers/userEdit` 用 GET 带 `params` 和 POST 表单都能写（实测两次都回 `操作成功`）；网页端统一走 GET + `params`，让 BFF 自动把 token 拼进 query。
+- 组件：`components/profile/{ProfileFace,ProfileBasics,ProfileIntro,ProfileVerify}.vue`，页面只排版；`ProfileVerify` 在没有开关时整块不渲染。
+- 样式 `assets/css/14-profile-edit.css`：`.pe*` 一套。**按钮复用全站 `.pill` + `.pill--fill`**——先前自造 `.pe-btn--fill` 与 `UserActions` 的 `.us-btn--main` 一起被判 `WARN F4`「两种实心主按钮配方」，`.us-btn--main` 已删、关注按钮也改回 `.pill--fill`。卡片的 recipe 用 `--radius: 10px` + `--color-paper-3`，避免与 `.rt-card/.pd-form/.me-wallet/.us-act` 撞成 `WARN F7`「同一容器配方 6 处」。
+- 折叠形态：这一页是表单页，首屏没有大图可放，hero 记为 `ledge(/settings/profile)`（44a 的原文就允许「Ledge sits low on purpose；在 stamp 里写 Ledge」），因此不做 `min-height` 硬撑首屏：hero 自然结束在 685px（1440x900），「基本」卡从 805px 起可见。
+- 入口：`/me` 的「个人资料」行变成 `a[href="/settings/profile"]`（文案「去改」），`/user/{自己}` 的「编辑资料」卡也是真链接；两处都实测跳得进去。
+
 ## 五、删掉的垃圾
 
 `scripts/{crop,leaves,measure,patch-row,patch-sect}.cjs`、`scripts/recover-css.mjs`、`composables/{useContentBlocks,usePostMedia,useStarApi}.ts`、`.hallmark/` 里的一次性草稿与注入脚本；`assets/css/01-foundation.css` 里与 `base.css` 重复的重置块（`box-sizing`、`overflow-x`、`::-moz-selection`、`img/svg/video`、`tabular-nums`、三处 `:root` 断点、reduced-motion）；`pages/index.vue` 与 `pages/user/[uid].vue` 里没人调用的 `stamp()`；`PostCard.vue` 自带的 `num()`；`pages/user/[uid].vue` 里已无引用的 `richToText` 导入；`assets/css/08-pages.css` 里整套旧个人主页样式 `.prof*`（1159 字节，随 `/user/[uid]` 重写一并退役）。
@@ -127,7 +141,9 @@
 - 「我的」页浏览器实测（puppeteer，登录态用探针账号）：`name=ProbeMe`、事实条 `0/0/0/305`、钱包 `9,029 金币`、宫格 6 格、竖排 3 行、`待开放` 标记 8 处；点签到 → `已签到` + `已连续签到 1 天` + 钱包变 `9,029`；退出后回到 `还没登录`。线上同样跑通（`https://web.tbwork.cn` 登录 → `/me` → 退出）。
 - 用户主页：`--url / /user/2 /me /post/6` → `0 FAIL, 0 REFLEX, 3 WARN across 46 files and 4 URLs`（三条 `WARN 77` 全是结构性段数：`/user/2` 4 段、`/me` 3 段、`/post/6` 2 段）。
 - 用户主页浏览器实测（puppeteer，探针账号 `webprobe2` → uid=6，测完已删）：`/user/2` 显示 `TableWork` + `VIP` + `Lv.6` + `已实名` + `已实名/站长` 标签 + `UID: 2` → 点「复制」得 `ID 已复制：2`；关注 → `已关注` + 提示改为「已经关注了，再点一下取消。」→ 再点 → 回到「关注」，`typecho_fan` 回到 0 行；`/user/6` 走本人分支（编辑资料 / 去「我的」/ 账号安全）；匿名上下文同样看到关注卡（点击会跳登录）。`/user/99999` → 404「404 - 这个用户不存在」。
-- 构建：`nuxt build` Σ 2.74 MB / 661 kB gzip。
+- 编辑资料页：`--url / /me /user/2` → `0 FAIL, 2 WARN across 52 file(s) and 3 URL(s)`（仅剩 `/me` 3 段、`/user/2` 4 段的 `WARN 77`）。**`/settings/profile` 进不了 render lint**——sloplint 用匿名浏览器，这一页会 302 到 `/login`，量到的是登录页；几何改由 puppeteer 直接量（hero 129→685、内容底 621、下一段 805）。
+- 编辑资料页浏览器实测（puppeteer，探针账号 `webprobe3` → uid=7，测完已删）：改名 + 选性别「女」+ 简介写 6 行 → 保存按钮解禁、提示「改了还没保存。」、字数 `23/200`、「已超 5 行，提交时会自动截取」；点保存后提示「保存好了」、简介只剩前 5 行、字数回 `19/200`，DB 里 `screenName=ProbeEditZ`、`url=woman`、`introduce` 五行。三个入口都点得进去（`/me`「去改」、`/user/7`「编辑资料」、匿名 302 到 `/login?from=/settings/profile`）。线上同套流程复验通过。
+- 构建：`nuxt build` Σ 2.77 MB / 667 kB gzip。
 
 ### 线上核验（本轮）
 
