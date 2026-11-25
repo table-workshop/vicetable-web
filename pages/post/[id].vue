@@ -22,11 +22,14 @@ import { OWO_GROUPS, owoItems, type OwoItem } from '~/utils/owo'
 const route = useRoute()
 const id = Number(route.params.id)
 const bff = useBff()
-const token = useCookie<string | null>('vt_token')
-const uid = useCookie<string | null>('vt_uid')
-const myUid = computed(() => Number(uid.value || 0))
+/**
+ * 登录态只从 useAuth() 取：`vt_token` 是 httpOnly，先前用 useCookie 读它必然是 null，
+ * 「我是不是作者 / 是不是管理员 / 有没有解锁 [hide]」全都会判错（匿名看到管理菜单就是这个原因）。
+ */
+const auth = useAuth()
+const myUid = computed(() => Number(auth.user?.uid || 0))
 
-const { data, error, refresh } = await useAsyncData('post-' + id, async () => {
+const { data, error, refresh } = await useAsyncData('post-' + id + '-' + myUid.value, async () => {
   // 与 App pages/forum/info.vue:1736-1770 同款：评论主列表只传 forumid，
   // 只有「只看楼主」才加 uid —— 后端把 uid 当作者过滤，误传 0 会清空列表。
   const [post, comments, reward, tip, app] = await Promise.all([
@@ -62,11 +65,16 @@ const { data, error, refresh } = await useAsyncData('post-' + id, async () => {
     limit: 100
   })
 
-  // 与 App pages/forum/info.vue:2208-2245 userStatus / 2246-2293 userPurview 同款
-  const [status, purview] = await Promise.all([
-    bff.get<{ code: number; data?: StarUser & { assets?: number } }>('/api/SProUsers/userStatus', {}),
-    myUid.value ? bff.get<{ code: number; data?: { sectionId: number; purview: number }[] }>('/api/SProForum/userPurview', { uid: myUid.value }) : null
-  ])
+  // 与 App pages/forum/info.vue:2246-2293 userPurview 同款。
+  // 必须带上「我自己的 uid」且只在登录后调用：不传 uid 时后端会回落到站点第一个用户的任命，
+  // 这正是之前「任何访客都被判成 sectionId=2 的圈主管理员」的成因。
+  // userStatus 不再单独请求 —— 登录态快照（auth.user）就是它，由 server/api/auth/session 维护。
+  const purview = myUid.value
+    ? await bff.get<{ code: number; data?: { sectionId: number; purview: number }[] }>(
+        '/api/SProForum/userPurview',
+        { uid: myUid.value }
+      )
+    : null
 
   // 与 App pages/forum/info.vue:1683-1728 getIsCommentsList 同款：判断「我评论过没有」，
   // 用于解锁 [hide]。这里 uid 就是「我的评论」语义，不是主列表。
@@ -89,7 +97,6 @@ const { data, error, refresh } = await useAsyncData('post-' + id, async () => {
     section: section?.code === 1 ? section.data ?? null : null,
     shop: shop?.code === 1 ? shop.data ?? [] : [],
     ads: ads?.code === 1 ? ads.data ?? [] : [],
-    me: status?.code === 1 ? status.data ?? null : null,
     purviews: purview?.code === 1 ? purview.data ?? [] : [],
     commented: (mine?.total ?? 0) > 0
   }
@@ -105,7 +112,6 @@ const app = ref<StarAppSwitch | null>(data.value?.app ?? null)
 const section = ref<StarSectionDetail | null>(data.value?.section ?? null)
 const shopList = ref<StarShopItem[]>(data.value?.shop ?? [])
 const adList = ref<StarAd[]>(data.value?.ads ?? [])
-const me = ref<(StarUser & { assets?: number }) | null>(data.value?.me ?? null)
 const purviews = ref<{ sectionId: number; purview: number }[]>(data.value?.purviews ?? [])
 const commented = ref<boolean>(data.value?.commented ?? false)
 
@@ -116,7 +122,8 @@ if (!post.value) {
   throw createError({ statusCode: 404, statusMessage: '帖子不存在' })
 }
 
-const logged = computed(() => !!token.value && !!myUid.value)
+const me = computed<StarUser | null>(() => auth.user as StarUser | null)
+const logged = computed(() => auth.logged)
 const isAuthor = computed(() => Number(post.value?.authorId || 0) === myUid.value && myUid.value > 0)
 const myPurview = computed(() => {
   const hit = purviews.value.find((p) => Number(p.sectionId) === Number(post.value?.section))

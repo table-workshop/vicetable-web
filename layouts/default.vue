@@ -4,11 +4,14 @@
       <div class="container slab__inner">
         <a class="slab__mark" href="/">ViceTable<span>Table Workshop</span></a>
         <nav class="slab__links" aria-label="主导航">
-            <a href="/#circles">圈子</a>
+          <a href="/#circles">圈子</a>
           <a href="/search">搜索</a>
-          <NuxtLink v-if="logged" to="/compose">发帖</NuxtLink>
-          <NuxtLink to="/login">{{ logged ? '我的账号' : '登录' }}</NuxtLink>
-          <a v-if="!logged" class="pill pill--nav" href="/login?mode=register">注册</a>
+          <NuxtLink v-if="auth.logged" to="/compose">发帖</NuxtLink>
+          <NuxtLink v-if="auth.logged" :to="`/user/${auth.user?.uid ?? 0}`">我的账号</NuxtLink>
+          <NuxtLink v-else to="/login">登录</NuxtLink>
+          <button v-if="auth.logged" class="pill pill--nav pill--quiet nowrap" type="button" :disabled="busy" @click="signOut">
+            {{ quitLabel }}
+          </button>
         </nav>
       </div>
     </header>
@@ -51,6 +54,23 @@
 </template>
 
 <script setup lang="ts">
-const token = useCookie<string | null>('vt_token')
-const logged = computed(() => Boolean(token.value))
+/**
+ * 登录态一律从 useAuth() 取（服务端 /api/auth/session 签发的快照）。
+ * 不要在这里用 useCookie('vt_token')：那是 httpOnly cookie，
+ * 浏览器读不到，客户端导航后会误判成未登录 —— 之前就是这个坑。
+ */
+const auth = useAuth()
+const busy = ref(false)
+const quitLabel = computed(() => (busy.value ? '退出中' : '退出'))
+
+async function signOut() {
+  if (busy.value) return
+  busy.value = true
+  try {
+    await auth.logout()
+    await navigateTo('/')
+  } finally {
+    busy.value = false
+  }
+}
 </script>

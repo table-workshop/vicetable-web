@@ -166,6 +166,8 @@ import { plainText } from '~/composables/useContentBlocks'
 import { postImages } from '~/composables/usePostMedia'
 
 const api = useStarApi()
+/** 登录态来自服务端签发的快照，不再客户端读 httpOnly cookie */
+const auth = useAuth()
 
 const list = (order: string, limit: number, extra: Record<string, string> = {}) =>
   api.get<StarList<StarPost>>('/SProForum/postList', {
@@ -182,7 +184,7 @@ const list = (order: string, limit: number, extra: Record<string, string> = {}) 
  *  - 推流广告：SProAds/adsList type=0
  */
 const { data } = await useAsyncData('home', async () => {
-  const [swiper, top, grid, hot, recent, sect, latest, adImage, appInfo, ads, me] = await Promise.all([
+  const [swiper, top, grid, hot, recent, sect, latest, adImage, appInfo, ads] = await Promise.all([
     api.get<StarList<StarPost>>('/SProForum/postList', {
       searchParams: JSON.stringify({ isswiper: '1' }),
       limit: 5,
@@ -212,9 +214,7 @@ const { data } = await useAsyncData('home', async () => {
         limit: 100,
         page: 1
       })
-      .catch(() => null),
-    // 推流广告只给非会员看（App pages/tabPage/home.vue:2019 `isvip == 0` 才插）
-    api.get<{ code: number; data?: { isvip?: number } }>('/SProUsers/userStatus').catch(() => null)
+      .catch(() => null)
   ])
 
   // 公告正文：后台字段 noticeContent（labelCn「公告内容」，description 写的是
@@ -242,8 +242,8 @@ const { data } = await useAsyncData('home', async () => {
     swiperAd: (adImage?.code === 1 ? adImage.data : []).map(a => ({ ...a, cap: '广告' })),
     notice: noticeRaw,
     pushAds: ads?.code === 1 ? ads.data : [],
-    // 未登录时 userStatus 回 code 0，就当非会员（App 里未登录也看不到广告位以外的东西，这里是 0）
-    isVip: Number(me?.data?.isvip ?? 0) || 0
+    // 未登录 → 0（按非会员处理，与 App `isvip == 0` 才插推流广告一致）
+    isVip: Number(auth.user?.isvip ?? 0) || 0
   }
 })
 

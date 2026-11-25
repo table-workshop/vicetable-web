@@ -30,22 +30,10 @@ _md5test.mts
 .hallmark/before.txt
 .hallmark/compare.html
 
-# one-off drafting scratch used while rewriting the post page
-.hallmark/pd-a.css
-.hallmark/pd-b.css
-.hallmark/patch-pd.cjs
-.hallmark/p6.html
-.hallmark/p6-auth.html
-.hallmark/p6b.html
-.hallmark/p6c.html
-.hallmark/p6check.cjs
-.hallmark/t.png
-.hallmark/pd2at.cjs
-.hallmark/pd2check.cjs
-.hallmark/pd2clamp.cjs
-.hallmark/pd2narrow.cjs
-.hallmark/pd2-*.png
-.hallmark/pd3*.cjs
+# one-off drafts / probes used while iterating on pages (never part of the app)
+.hallmark/*
+!.hallmark/.gitignore
+!.hallmark/salt
 
 # os / editor
 .DS_Store
@@ -53,10 +41,3 @@ Thumbs.db
 .idea/
 .vscode/
 *.local
-.hallmark/adcheck.cjs
-.hallmark/shot.cjs
-.hallmark/h2.html
-.hallmark/on.html
-.hallmark/idx.html
-.hallmark/onlinecheck.cjs
-.hallmark/final.cjs

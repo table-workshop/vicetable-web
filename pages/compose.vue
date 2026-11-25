@@ -64,8 +64,9 @@
 import type { StarList, StarSection } from '~/types/starpro'
 
 const api = useStarApi()
-const token = useCookie<string | null>('vt_token')
-const logged = computed(() => !!token.value)
+// vt_token 是 httpOnly，useCookie 读不到；登录态统一从 useAuth() 取
+const auth = useAuth()
+const logged = computed(() => auth.logged)
 
 const { data: sections } = await useAsyncData('compose-sections', async () => {
   // 与 App 圈子选择页 pages/forum/section.vue:188-193 同款：limit 50 / page 1

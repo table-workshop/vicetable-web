@@ -6,8 +6,11 @@ import { buildClaimSign } from '~/utils/claimSign'
 const route = useRoute()
 const id = Number(route.params.id)
 const bff = useBff()
-const token = useCookie<string | null>('vt_token')
-const uid = useCookie<string | null>('vt_uid')
+// 登录态走 useAuth()：vt_token 是 httpOnly，useCookie 在浏览器里读不到，
+// 之前「已加入圈子却显示成未登录、点关注被踢去登录页」就是这个原因。
+const auth = useAuth()
+const token = computed(() => (auth.logged ? 'session' : ''))
+const uid = computed(() => (auth.user?.uid ? String(auth.user.uid) : ''))
 
 const ORDERS = [
   { key: 'recommend', label: '精华' },

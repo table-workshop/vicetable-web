@@ -1,60 +1,174 @@
 <template>
-  <main>
-    <section class="auth">
-      <div class="container auth__inner">
-        <div class="auth__copy">
-          <h1>进来坐</h1>
-          <p class="lead">用社区账号登录。发帖、回复、签到、上传，都认这一个身份。</p>
+  <main class="lg">
+    <section class="lg__stage">
+      <div class="container lg__inner">
+        <div class="lg__copy">
+          <h1 class="lg__title">进来坐</h1>
+          <p class="lg__lead">
+            网页端和 App 用同一个账号，发帖、回帖、签到、上传都认这一个身份。
+          </p>
+          <ul class="lg__facts">
+            <li><b>不用重新注册</b>在 App 里注册过的号，这里直接登。</li>
+            <li><b>登录态存在服务器</b>浏览器里看不到你的 token，换设备也不会串号。</li>
+          </ul>
         </div>
 
-        <form class="auth__form" novalidate @submit.prevent="submit">
-          <div class="field">
-            <label for="name">账号</label>
-            <input id="name" v-model="name" name="name" autocomplete="username" required />
-          </div>
-          <div class="field">
-            <label for="password">密码</label>
-            <input
-              id="password"
-              v-model="password"
-              name="password"
-              type="password"
-              autocomplete="current-password"
-              required
-            />
+        <div class="lg__panel">
+          <!-- 已登录：直接给出口，不再重复画表单 -->
+          <div v-if="auth.logged" class="lg-card">
+            <div class="lg-card__who">
+              <span class="lg-card__face" aria-hidden="true">
+                <img v-if="auth.user?.avatar" :src="auth.user.avatar" alt="" fetchpriority="high" />
+                <span v-else>{{ initial }}</span>
+              </span>
+              <div>
+                <p class="lg-card__name">{{ auth.user?.screenName || auth.user?.name }}</p>
+                <p class="lg-card__meta">{{ roleText }}</p>
+              </div>
+            </div>
+            <div class="lg-card__acts">
+              <NuxtLink class="pill pill--fill" :to="`/user/${auth.user?.uid ?? 0}`">我的账号</NuxtLink>
+              <button class="pill pill--quiet nowrap" type="button" :disabled="busy" @click="signOut">
+                {{ quitLabel }}
+              </button>
+            </div>
+            <button class="lg-card__link" type="button" :disabled="busy" @click="signOutForget">
+              退出并让这台设备忘掉我
+            </button>
           </div>
 
-          <p v-if="error" class="auth__error" role="alert">{{ error }}</p>
+          <!-- 记住登录：一键登回来（App 的 showSavedLogin 快捷页同款） -->
+          <div v-else-if="rememberCard && !formOpen" class="lg-card">
+            <p class="lg-card__hint">上次在这台设备登录过</p>
+            <div class="lg-card__who">
+              <span class="lg-card__face" aria-hidden="true">
+                <img v-if="rememberCard.avatar" :src="rememberCard.avatar" alt="" fetchpriority="high" />
+                <span v-else>{{ rememberInitial }}</span>
+              </span>
+              <div>
+                <p class="lg-card__name">{{ rememberCard.name }}</p>
+                <p class="lg-card__meta">记住登录 30 天内有效</p>
+              </div>
+            </div>
+            <div class="lg-card__acts">
+              <button class="pill pill--fill nowrap" type="button" :disabled="busy" @click="quickLogin">
+                {{ quickLabel }}
+              </button>
+              <button class="pill pill--quiet" type="button" :disabled="busy" @click="formOpen = true">
+                换个账号
+              </button>
+            </div>
+            <p v-if="error" class="lg-error" role="alert">{{ error }}</p>
+          </div>
 
-          <button class="pill pill--fill" type="submit" :disabled="busy" :aria-busy="busy">
-            <span>{{ busy ? '等' : '登录' }}</span>
-          </button>
-        </form>
+          <!-- 密码登录 -->
+          <form v-else class="lg-card" novalidate @submit.prevent="submit">
+            <label class="lg-field">
+              <span>账号</span>
+              <input
+                v-model="name"
+                name="name"
+                autocomplete="username"
+                inputmode="text"
+                required
+                placeholder="手机号 / 邮箱 / 用户名"
+              />
+            </label>
+
+            <label class="lg-field">
+              <span>密码</span>
+              <input
+                v-model="password"
+                name="password"
+                type="password"
+                autocomplete="current-password"
+                required
+                placeholder="用户密码"
+              />
+            </label>
+
+            <label class="lg-check">
+              <input v-model="remember" type="checkbox" name="remember" />
+              <span>记住这台设备，30 天内免密登录</span>
+            </label>
+
+            <p v-if="error" class="lg-error" role="alert">{{ error }}</p>
+
+            <button class="pill pill--fill lg-submit" type="submit" :disabled="busy" :aria-busy="busy">
+              {{ submitLabel }}
+            </button>
+
+            <p class="lg-note">
+              还没有账号？先装 App 注册，或者联系圈主开通。网页端暂不开放自助注册。
+            </p>
+            <button v-if="rememberCard" class="lg-card__link" type="button" @click="formOpen = false">
+              回到上次登录的账号
+            </button>
+          </form>
+        </div>
       </div>
     </section>
   </main>
 </template>
 
 <script setup lang="ts">
+/**
+ * 登录页。
+ *
+ * 与 App `pages/user/login.vue` 的对应关系：
+ *  - 密码登录 → `onPwdMainBtn()` → `login()`（form 里是 `params=JSON.stringify({name,password,deviceId,deviceName,deviceType})`）；
+ *  - 「记住这台设备」→ `promptRememberThen()` 勾选后补 `remember: 1`，后端回 `rememberToken`；
+ *  - 快捷页 → `showSavedLogin` / `loginWithSavedExec()`（autoLogin）；
+ *  - 退出 → App 没有显式退出入口，这里补 `SProUsers/signOut`。
+ *
+ * 手机验证码登录与三方登录（QQ/微信/微博）故意不做：
+ * App 的开关来自 `systemStarPro/app`，而那个接口在当前部署下永远回
+ * {"msg":"应用不存在或密钥错误","code":0}（`utils/api.js` 里 `appKey` 是空串），
+ * 所以 App 自己也显示不出这两个登录方式。没有开关就不该凭空造按钮。
+ */
+const auth = useAuth()
+
 const name = ref('')
 const password = ref('')
-const error = ref('')
+const remember = ref(true)
 const busy = ref(false)
+const error = ref('')
+const formOpen = ref(false)
+
+const rememberCard = computed(() => auth.state.remember)
+
+const initial = computed(() => (auth.user?.screenName || auth.user?.name || '我').slice(0, 1))
+const rememberInitial = computed(() => (rememberCard.value?.name || '我').slice(0, 1))
+
+const submitLabel = computed(() => (busy.value ? '登录中' : '登录'))
+const quitLabel = computed(() => (busy.value ? '退出中' : '退出登录'))
+const quickLabel = computed(() => (busy.value ? '登录中' : '登录此账号'))
+const roleText = computed(() => {
+  const g = (auth.user?.groupKey || '').toLowerCase()
+  const roleMap: Record<string, string> = {
+    administrator: '站点管理员',
+    editor: '站点编辑',
+    contributor: '作者',
+    subscriber: '成员'
+  }
+  const role = roleMap[g] || '社区成员'
+  const vip = (auth.user?.isvip ?? 0) > 0 ? ' · 会员' : ''
+  return `Lv.${levelOf(auth.user?.experience ?? 0)} · ${role}${vip}`
+})
 
 async function submit() {
-  if (!name.value.trim() || !password.value) {
+  if (busy.value) return
+  error.value = ''
+  const n = name.value.trim()
+  if (!n || !password.value) {
     error.value = '账号和密码都要填'
     return
   }
   busy.value = true
-  error.value = ''
   try {
-    const res = await $fetch<{ code: number; msg: string }>('/api/auth/login', {
-      method: 'POST',
-      body: { name: name.value.trim(), password: password.value }
-    })
+    const res = await auth.login({ name: n, password: password.value, remember: remember.value })
     if (res.code === 1) {
-      await navigateTo('/')
+      await navigateTo(auth.afterLoginTarget())
       return
     }
     error.value = res.msg || '登录没有通过'
@@ -64,6 +178,55 @@ async function submit() {
     busy.value = false
   }
 }
+
+async function quickLogin() {
+  if (busy.value) return
+  error.value = ''
+  busy.value = true
+  try {
+    const res = await auth.remember()
+    if (res.code === 1) {
+      await navigateTo(auth.afterLoginTarget())
+      return
+    }
+    error.value = res.msg || '记住登录已失效，请输入密码'
+    formOpen.value = true
+  } catch {
+    error.value = '网络或反代出问题，稍后再试'
+  } finally {
+    busy.value = false
+  }
+}
+
+async function signOut() {
+  if (busy.value) return
+  busy.value = true
+  try {
+    await auth.logout()
+    await navigateTo('/')
+  } finally {
+    busy.value = false
+  }
+}
+
+async function signOutForget() {
+  if (busy.value) return
+  busy.value = true
+  try {
+    await auth.forget()
+    formOpen.value = true
+  } finally {
+    busy.value = false
+  }
+}
+
+// 已经是登录状态就别再显示「上次登录」卡片
+watch(
+  () => auth.logged,
+  (v) => {
+    if (v) formOpen.value = false
+  }
+)
 
 useHead({ title: '登录 · ViceTable' })
 </script>

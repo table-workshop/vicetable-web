@@ -183,3 +183,25 @@ export interface StarSession {
   vip: number
   experience: number
 }
+
+/**
+ * 网页端登录态快照：由 server/utils/auth.ts 用 `SProUsers/userStatus`（带 token）
+ * 拉满后签进 httpOnly cookie `vt_sess`，前端只读不改。
+ * 字段名对齐 userStatus 的返回，不再经过 App 那层 `group → groupKey` 映射。
+ */
+export interface AuthUser {
+  uid: number
+  name: string
+  screenName: string
+  avatar: string
+  groupKey: string
+  isvip: number
+  vip: number
+  experience: number
+  assets: number
+  fanNum: number
+  followNum: number
+  bantime: number
+  /** 快照写入时间（秒） */
+  iat: number
+}
