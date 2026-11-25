@@ -30,6 +30,16 @@ _md5test.mts
 .hallmark/before.txt
 .hallmark/compare.html
 
+# one-off drafting scratch used while rewriting the post page
+.hallmark/pd-a.css
+.hallmark/pd-b.css
+.hallmark/patch-pd.cjs
+.hallmark/p6.html
+.hallmark/p6-auth.html
+.hallmark/p6b.html
+.hallmark/p6c.html
+.hallmark/t.png
+
 # os / editor
 .DS_Store
 Thumbs.db

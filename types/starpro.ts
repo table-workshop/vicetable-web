@@ -18,6 +18,12 @@ export interface StarUser {
   isvip: number
   smrz: number
   lvrzName: string
+  /** 以下字段 postInfo / postCommentList 的 userJson 里带，App 也直接用 */
+  experience?: number
+  vip?: number
+  lvrz?: number
+  local?: string
+  bantime?: number
 }
 
 export interface StarPost {
@@ -28,17 +34,29 @@ export interface StarPost {
   created: number
   modified: number
   isImageTextPost: number
+  isMd: number
   videoPost: number
   videoUrl: string
   videoimg: string
+  videoPoster?: string
   images: string[]
   videos: string[]
   views: number
   likes: number
+  isLikes: number
+  isMark: number
+  marksNum: number
+  isFollow: number
   commentsNum: number
   replyTime: number
   isTop: number
   isrecommend: number
+  isswiper: number
+  status: number
+  /** 作者 uid（App 用它判断 isAuthor，比自己拿 userJson 比对更可靠） */
+  authorId?: number
+  sid?: number
+  lvrz?: number
   heatScore?: number
   userJson?: StarUser
   sectionJson?: StarSection
@@ -97,6 +115,40 @@ export interface StarComment {
   text: string
   created: number
   userJson?: StarUser
+  /** postCommentList 真实字段（App postCommentItem 全用到） */
+  uid?: number
+  parent?: number
+  section?: number
+  likes?: number
+  isLikes?: number
+  status?: number
+  pic?: string
+  mentions?: string
+  postJson?: { id: number; title?: string }
+  parentJson?: string | StarComment | null
+}
+
+/** 打赏记录（postRewardList） */
+export interface StarRewardLog {
+  num?: number
+  created?: number
+  userJson?: StarUser
+}
+
+/** /SProForum/postInfo 的提交回执（App 读 msg + visible） */
+export interface StarCommentSubmit {
+  code: number
+  msg: string
+  data?: { visible?: boolean; status?: number; id?: number }
+}
+
+/** 前台可见开关（App utils/multiAppInfo.js 把 SProMultiApp/info 映射成 dsof/dsstyle/shareof/assetsname） */
+export interface StarAppSwitch {
+  tippingEnabled?: number
+  tippingUserDisplayMode?: number
+  shareEnabled?: number
+  currencyName?: string
+  uploadCapabilities?: unknown
 }
 
 export interface StarSession {

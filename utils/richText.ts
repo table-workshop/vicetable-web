@@ -1,0 +1,324 @@
+/**
+ * 帖子 / 评论正文渲染：逐条对齐 App pages/forum/info.vue 的 markExpand（1298-1485）。
+ *
+ * App 的做法是「字符串替换 + 直接 v-html」，因为 mp-html 会自己兜住脏 HTML。
+ * 网页端没有那一层，所以这里做两件事：
+ *   1) sanitizeRich 先把用户 HTML 过成白名单（标签、href/src 协议、去掉 style/on*）；
+ *   2) markExpand 再按 App 的十二条规则生成受控标签。
+ * 顺序与 App 一致：getInfo() 里先设 authorId，再渲染，因为 [hide]/[vip] 依赖作者与权限。
+ */
+import { owoAll } from '~/utils/owo'
+
+export type RichCtx = {
+  /** 我是否已经评论过（解锁 [hide]） */
+  isComment: boolean
+  /** 我是否是会员（解锁 [vip]） */
+  isVip: boolean
+  /** 我是否是本帖作者 */
+  isAuthor: boolean
+  /** 我在本圈的权限（>=1 可看隐藏内容） */
+  purview: number
+  /** @[uid] → 昵称 */
+  names?: Record<string, string>
+}
+
+const ALLOWED = new Set([
+  'p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'del', 'h1', 'h2', 'h3', 'h4',
+  'ul', 'ol', 'li', 'blockquote', 'a', 'img', 'video', 'audio', 'code', 'pre',
+  'span', 'div', 'hr', 'figure', 'figcaption', 'table', 'thead', 'tbody', 'tr', 'th', 'td'
+])
+
+const VOID = new Set(['br', 'hr', 'img'])
+
+const ATTR_OK: Record<string, string[]> = {
+  a: ['href'],
+  img: ['src', 'alt'],
+  video: ['src', 'poster'],
+  audio: ['src']
+}
+
+export function escapeHtml(s: string): string {
+  return String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+}
+
+function safeUrl(raw: string): string {
+  const v = String(raw || '').trim()
+  if (!v) return ''
+  if (/^(https?:)?\/\//i.test(v)) return v.startsWith('//') ? `https:${v}` : v
+  if (v.startsWith('/')) return v
+  return ''
+}
+
+/** 用户 HTML → 白名单 HTML（去 style / on* / 脚本 / 外链协议外的 href） */
+export function sanitizeRich(html: string): string {
+  const src = String(html || '')
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<style[\s\S]*?<\/style>/gi, '')
+    .replace(/<!--[\s\S]*?-->/g, '')
+  return src.replace(/<[^>]+>|([^<]+)/g, (match, text: string | undefined) => {
+    if (text !== undefined) return text
+    const m = match.match(/^<\/?\s*([a-zA-Z0-9]+)/)
+    if (!m) return ''
+    const tag = m[1].toLowerCase()
+    if (!ALLOWED.has(tag)) return ''
+    const isClose = /^<\//.test(match)
+    if (isClose) return `</${tag}>`
+    const selfClose = VOID.has(tag)
+    const attrs: string[] = []
+    for (const key of ATTR_OK[tag] || []) {
+      const found = match.match(new RegExp(`\\s${key}\\s*=\\s*("([^"]*)"|'([^']*)')`, 'i'))
+      if (!found) continue
+      const value = found[2] ?? found[3] ?? ''
+      const clean = key === 'alt' ? escapeHtml(value) : safeUrl(value)
+      if (!clean) continue
+      attrs.push(`${key}="${clean}"`)
+    }
+    if (tag === 'img' && !attrs.some((a) => a.startsWith('src='))) return ''
+    return `<${tag}${attrs.length ? ' ' + attrs.join(' ') : ''}${selfClose ? ' />' : '>'}`
+  })
+}
+
+/** <p>a</p><p>b</p> / <br> → 纯文本多行（App decodeBlockText） */
+function decodeBlockText(raw: string): string {
+  return String(raw || '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/p>\s*<p[^>]*>/gi, '\n')
+    .replace(/<\/?p[^>]*>/gi, '')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, '&')
+    .trim()
+}
+
+/** 从「名称: xxx / 链接: yyy」里取字段（App pickValue） */
+function pickValue(text: string, keys: string[]): string {
+  const lines = String(text || '').split(/\n+/)
+  for (const line of lines) {
+    const idx = line.search(/[:：]/)
+    if (idx < 0) continue
+    const key = line.slice(0, idx).trim().toLowerCase()
+    if (keys.some((k) => key === k.toLowerCase())) return line.slice(idx + 1).trim()
+  }
+  return ''
+}
+
+function firstUrl(text: string): string {
+  const m = String(text || '').match(/https?:\/\/[^\s'"<>]+/i)
+  return m ? m[0] : ''
+}
+
+function fileCard(name: string, url: string, pw: string): string {
+  const title = escapeHtml(name || '附件')
+  const href = safeUrl(url)
+  const code = pw && pw !== '无' ? `<span class="rt-card__pw">提取码 ${escapeHtml(pw)}</span>` : ''
+  return `<div class="rt-card"><span class="rt-card__name">${title}</span>${code}${
+    href ? `<a class="rt-card__get" href="${href}" target="_blank" rel="noopener noreferrer nofollow">下载</a>` : ''
+  }</div>`
+}
+
+function audioBlock(src: string, poster: string, name: string, author: string): string {
+  const href = safeUrl(src)
+  if (!href) return ''
+  const cover = safeUrl(poster)
+  return `<figure class="rt-audio">${
+    cover ? `<img class="rt-audio__cover" src="${cover}" alt="" loading="lazy" />` : ''
+  }<figcaption class="rt-audio__meta"><span class="rt-audio__name">${escapeHtml(name || '音频')}</span>${
+    author ? `<span class="rt-audio__author">${escapeHtml(author)}</span>` : ''
+  }</figcaption><audio controls preload="none" src="${href}"></audio></figure>`
+}
+
+/** 表情：147 个代号 → 行内图（App markExpand 第 10 步） */
+const EMOJI = owoAll()
+  .slice()
+  .sort((a, b) => b.code.length - a.code.length)
+
+function emojiInText(text: string): string {
+  let out = text
+  for (const item of EMOJI) {
+    if (out.indexOf(item.code) === -1) continue
+    const img = `<img class="rt-emoji" src="${item.icon}" alt="${escapeHtml(item.text)}" loading="lazy" />`
+    out = out.split(item.code).join(img)
+  }
+  return out
+}
+
+/** 只在文本节点里替换，避免破坏标签属性 */
+function mapTextNodes(html: string, fn: (text: string) => string): string {
+  return html.replace(/<[^>]+>|[^<]+/g, (chunk) => (chunk.startsWith('<') ? chunk : fn(chunk)))
+}
+
+/** 裸链接自动成 a（App markExpand 第 11 步）；跳过 src=/poster= 与已有 a 内文本 */
+function linkify(html: string): string {
+  let inAnchor = false
+  return html.replace(/<[^>]+>|[^<]+/g, (chunk) => {
+    if (chunk.startsWith('<')) {
+      if (/^<a\b/i.test(chunk)) inAnchor = true
+      else if (/^<\/a>/i.test(chunk)) inAnchor = false
+      return chunk
+    }
+    if (inAnchor) return chunk
+    return chunk.replace(/(^|[\s(])(https?:\/\/[^\s'"<>）)]+)/g, (_, pre: string, url: string) => {
+      const tail = url.replace(/[.,;:!?]+$/, '')
+      const rest = url.slice(tail.length)
+      return `${pre}<a href="${tail}" target="_blank" rel="noopener noreferrer nofollow">${tail}</a>${rest}`
+    })
+  })
+}
+
+/** @[uid] → 深蓝 @昵称（App renderMentionsInHtml，色值 #1565c0） */
+function mentions(html: string, names: Record<string, string> = {}): string {
+  return mapTextNodes(html, (text) =>
+    text.replace(/@\[(\d+)\]/g, (_, id: string) => {
+      const label = names[id] || `用户${id}`
+      return `<a class="rt-mention" href="/user/${id}">@${escapeHtml(label)}</a>`
+    })
+  )
+}
+
+/**
+ * 正文渲染主入口：sanitize → markExpand 十二条 → 表情 → 链接 → @提及。
+ * App 是 `mp-html` 直接吃字符串；网页端输出受控 HTML 给 v-html。
+ */
+export function renderRich(raw: string, ctx: RichCtx): string {
+  const canSeeHidden = ctx.isComment || ctx.isAuthor || ctx.purview >= 1
+  const canSeeVip = ctx.isVip || ctx.isAuthor || ctx.purview >= 1
+
+  let html = sanitizeRich(raw)
+
+  // 1 [link]文本|链接[/link]
+  html = html.replace(/\[link\]([\s\S]*?)\[\/link\]/gi, (_, body: string) => {
+    const plain = decodeBlockText(body)
+    const url = safeUrl(pickValue(plain, ['链接', 'url', 'URL']) || firstUrl(plain))
+    const label = pickValue(plain, ['文本', '标题', 'text', 'label']) || plain.split('\n')[0]
+    if (!url) return escapeHtml(plain)
+    return `<a class="rt-link" href="${url}" target="_blank" rel="noopener noreferrer nofollow">${escapeHtml(
+      label || url
+    )}</a>`
+  })
+
+  // 2 [music]…[/music]
+  html = html.replace(/\[music\]([\s\S]*?)\[\/music\]/gi, (_, body: string) => {
+    const plain = decodeBlockText(body)
+    return audioBlock(
+      pickValue(plain, ['音乐链接', '音频链接', '链接', 'src', 'url', 'URL']) || firstUrl(plain),
+      pickValue(plain, ['封面', 'cover', 'poster']),
+      pickValue(plain, ['名称', '歌名', 'name', 'title']),
+      pickValue(plain, ['作者', '歌手', 'author'])
+    )
+  })
+
+  // 3 [file]…[/file]
+  html = html.replace(/\[file\]([\s\S]*?)\[\/file\]/gi, (_, body: string) => {
+    const plain = decodeBlockText(body)
+    return fileCard(
+      pickValue(plain, ['名称', '文件名', 'name', 'title']),
+      pickValue(plain, ['附件链接', '下载链接', '链接', 'url', 'URL']) || firstUrl(plain),
+      pickValue(plain, ['提取码', '密码', 'pw', 'code'])
+    )
+  })
+
+  // 4-7 alt="…|type=video|url|audio|file" 的媒体占位图
+  html = html.replace(/<img\b[^>]*alt="([^"]*)"[^>]*>/gi, (whole: string, alt: string) => {
+    if (!/type\s*=/i.test(alt)) return whole
+    const type = (pickValue(alt.replace(/\|/g, '\n'), ['type']) || '').toLowerCase()
+    if (type === 'video') {
+      const src = safeUrl(pickValue(alt.replace(/\|/g, '\n'), ['src']))
+      const poster = safeUrl(pickValue(alt.replace(/\|/g, '\n'), ['poster']))
+      if (!src) return ''
+      return `<video class="rt-video" controls preload="none" playsinline src="${src}"${
+        poster ? ` poster="${poster}"` : ''
+      }></video>`
+    }
+    if (type === 'url') {
+      const href = safeUrl(pickValue(alt.replace(/\|/g, '\n'), ['src']) || firstUrl(alt))
+      const text = pickValue(alt.replace(/\|/g, '\n'), ['text']) || href
+      if (!href) return ''
+      return `<a class="rt-link" href="${href}" target="_blank" rel="noopener noreferrer nofollow">${escapeHtml(
+        text
+      )}</a>`
+    }
+    if (type === 'audio') {
+      return audioBlock(
+        pickValue(alt.replace(/\|/g, '\n'), ['src']) || firstUrl(alt),
+        pickValue(alt.replace(/\|/g, '\n'), ['poster']),
+        pickValue(alt.replace(/\|/g, '\n'), ['name']),
+        pickValue(alt.replace(/\|/g, '\n'), ['author'])
+      )
+    }
+    if (type === 'file') {
+      return fileCard(
+        pickValue(alt.replace(/\|/g, '\n'), ['name']),
+        pickValue(alt.replace(/\|/g, '\n'), ['src']) || firstUrl(alt),
+        pickValue(alt.replace(/\|/g, '\n'), ['pw'])
+      )
+    }
+    return whole
+  })
+
+  // 8 [hide]…[/hide]
+  html = html.replace(/\[hide\]([\s\S]*?)\[\/hide\]/gi, (_, body: string) =>
+    canSeeHidden
+      ? `<div class="rt-hidden">${body}</div>`
+      : '<p class="rt-locked">该内容评论后显示</p>'
+  )
+
+  // 9 [vip]…[/vip]
+  html = html.replace(/\[vip\]([\s\S]*?)\[\/vip\]/gi, (_, body: string) =>
+    canSeeVip ? `<div class="rt-vip">${body}</div>` : '<p class="rt-locked rt-locked--vip">该内容仅会员可查看</p>'
+  )
+
+  // 10 表情
+  html = mapTextNodes(html, emojiInText)
+  // 11 裸链接
+  html = linkify(html)
+  // 12 @提及
+  html = mentions(html, ctx.names)
+
+  return html
+}
+
+/** 正文纯文本（用于 SEO / 摘要） */
+export function richToText(raw: string): string {
+  return decodeBlockText(String(raw || '').replace(/\[(hide|vip)\]/gi, '').replace(/\[\/(hide|vip)\]/gi, ''))
+}
+
+/**
+ * 评论正文渲染：对齐 App `utils/cuEditorUtil.js:648 renderCommentForDisplay`
+ * —— 解实体 → 去标签（评论只留纯文本）→ 丢空行 → 提及 → 表情 → 换行转 br。
+ * 不做 sanitizeRich：评论在 App 里也是「纯文本 + 表情图」，没有富文本结构。
+ */
+export function renderComment(raw: string, names: Record<string, string> = {}): string {
+  let text = String(raw || '')
+  text = text.replace(/\|\|rn\|\|/g, '\n').replace(/\r\n/g, '\r\n').replace(/\r\n/g, '\n')
+  text = text
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&nbsp;/g, ' ')
+  text = text.replace(/<\/?(style|script|link|iframe|object|embed|meta|base|form|svg|math|head|body|html)\b[^>]*>/gi, '')
+  text = text.replace(/<[^>]*>/g, '')
+  text = text
+    .split('\n')
+    .filter((line) => line.trim() !== '')
+    .join('\n')
+  let html = escapeHtml(text)
+  html = emojiInText(html)
+  html = mentions(html, names)
+  return html.replace(/\n/g, '<br />')
+}
+
+/** 评论纯文本（列表摘要 / 复制） */
+export function commentToText(raw: string): string {
+  return String(raw || '')
+    .replace(/\|\|rn\|\|/g, ' ')
+    .replace(/<[^>]*>/g, '')
+    .trim()
+}
