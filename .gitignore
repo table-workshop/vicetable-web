@@ -45,6 +45,7 @@ _md5test.mts
 .hallmark/pd2clamp.cjs
 .hallmark/pd2narrow.cjs
 .hallmark/pd2-*.png
+.hallmark/pd3*.cjs
 
 # os / editor
 .DS_Store
