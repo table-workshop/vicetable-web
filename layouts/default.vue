@@ -7,8 +7,8 @@
           <a href="/#circles">圈子</a>
           <a href="/search">搜索</a>
           <NuxtLink v-if="auth.logged" to="/compose">发帖</NuxtLink>
-          <NuxtLink v-if="auth.logged" to="/me">我的</NuxtLink>
-          <NuxtLink v-else to="/login">登录</NuxtLink>
+          <NuxtLink to="/me">我的</NuxtLink>
+          <NuxtLink v-if="!auth.logged" to="/login">登录</NuxtLink>
           <button v-if="auth.logged" class="pill pill--nav pill--quiet nowrap" type="button" :disabled="busy" @click="signOut">
             {{ quitLabel }}
           </button>
