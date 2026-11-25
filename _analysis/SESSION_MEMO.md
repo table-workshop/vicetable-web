@@ -73,6 +73,16 @@
 
 `scripts/{crop,leaves,measure,patch-row,patch-sect}.cjs`、`scripts/recover-css.mjs`、`composables/{useContentBlocks,usePostMedia,useStarApi}.ts`、`.hallmark/` 里的一次性草稿与注入脚本；`assets/css/01-foundation.css` 里与 `base.css` 重复的重置块（`box-sizing`、`overflow-x`、`::-moz-selection`、`img/svg/video`、`tabular-nums`、三处 `:root` 断点、reduced-motion）；`pages/index.vue` 与 `pages/user/[uid].vue` 里没人调用的 `stamp()`；`PostCard.vue` 自带的 `num()`；`pages/user/[uid].vue` 里已无引用的 `richToText` 导入。
 
+### 零引用样式与无用导出（共 39 条规则 + 4 个导出）
+
+做法：把 `assets/css/*.css` 里所有 class 选择器抽出来，和 `*.vue` / `*.ts` 里出现过的 class（含 `:class` 表达式与模板字符串）比对；动态拼接的（`pc--${mode}`、`pc--${density}`）保留，其余逐条人工复核后按「选择器全是死类」整块删除。
+
+删掉的样式：`.card--lg`、`.circle` / `.circle__thumb` / `.circle__go` / `.circle__nums` / `.circles`、`.statement*`（`__inner` `__note` `__figures` `__cols`）、`.ledge*`、`.live*`（`__name` `__foot` `__title`）、`.no-data`、`.content-shop`、`.rail__item` / `.rail__label`（`.rail` 本身仍在用）、`.row` / `.rows` / `.row__title` / `.row__sub` / `.row__tail`、`.stat-strip--four`。
+
+删掉的导出：`utils/postPermissions.ts` 的 `PURVIEW_ROLE_LIST`、`effectivePurview`；`types/starpro.ts` 的 `StarCommentSubmit`、`StarSession`。
+
+复核：13 个 CSS 文件删除后 `{` 与 `}` 数量仍相等、首行 stamp 都在；未用 import 扫描 0 条；`console.log` / `TODO` / `FIXME` / 注释掉的代码 0 条；仓库内无 `.bak/.orig/.old/*~/.rej` 之类备份文件。
+
 ## 五、只报告、不修的 API 问题
 
 1. `GET systemStarPro/app` 任何 key 都回「应用不存在或密钥错误」→ 手机验证码登录、三方登录、`verifyLevel` 图形验证码在网页端与 App 端都拿不到。
