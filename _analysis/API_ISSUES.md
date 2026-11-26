@@ -1,0 +1,335 @@
+# StarPro / ViceTable 后端 API 问题清单
+
+> 提交对象：后端作者（Java 服务 + PHP 后台）
+> 采集方式：直连 `gtaapi.tbwork.cn`（服务器内 `127.0.0.1:8080`，带 `Host: gtaapi.tbwork.cn`）逐条实测，每条都附「复现」与「实测输出」，不是看代码猜的。
+> 采集时间：2026-11-27
+> 说明：本清单只报告、不修改任何接口；网页端遇到这些问题时一律按接口原样接受（例如多打一次 `sectionInfo`），没有绕过或篡改数据。
+
+## 总览
+
+共 **18 项**：🔴 严重 4 项 / 🟠 中 7 项 / 🟡 轻微 4 项 / ℹ️ 约定与说明 3 项。
+
+| 编号 | 严重度 | 接口 | 一句话 |
+|---|---|---|---|
+| 1 | 🔴 | `SProChat/myChat` | 结果被缓存且数据变化不失效，`setRead` 也清不掉 |
+| 2 | 🔴 | `SProUsers/unreadNum` | 缓存不失效，新消息不计数（返回 `msg:"cache"`） |
+| 3 | 🔴 | `SProForum/userPurview` | 不传 `uid` 回落成站点第一个用户的 `purview:5` |
+| 4 | 🔴 | `systemStarPro/app` | 任何 key 都「应用不存在或密钥错误」 |
+| 5 | 🟠 | `SProUsers/userStatus` | 缺 `lvrz / lvrzName / smrz`，App 却从这个接口读 |
+| 6 | 🟠 | `SProForum/postInfo` | 缺 `sectionJson`，而列表接口是有的 |
+| 7 | 🟠 | `upload/full` | token 同时出现在 query 与 form 时误报「未登录」 |
+| 8 | 🟠 | `upload/full` | 扩展名白名单过宽（`.txt` 可上传并拿到外链） |
+| 9 | 🟠 | `identify/identifyStatus` | 无鉴权即可查任意 uid 的实名/蓝V状态 |
+| 10 | 🟠 | 多个写接口 | 允许 GET 写数据（`userEdit`/`setRead`/`signOut`…），可 CSRF |
+| 11 | 🟠 | 全部接口 | 不回 CORS 头，浏览器端无法直连 |
+| 12 | 🟡 | `typecho_inbox` / `typecho_chat` | `uid`/`touid` 语义反直觉，`toid` 命名不一致 |
+| 13 | 🟡 | `SProUsers/userLogin` | 参数必须塞进表单字段 `params`（JSON 串） |
+| 14 | 🟡 | `task/signin` | `claimSign` 密钥在客户端，等于可伪造 |
+| 15 | 🟡 | 后台 `admin/updateAdmin.php` | 缺 `<head>`、缺登录校验 |
+| 16 | ℹ️ | `Sy_update*` 三表 | 建站即空表，2.8+ 已不用 |
+| 17 | ℹ️ | `SProChat/myChat` | 只返回私聊，群聊（`type=1`）不在数组里 |
+| 18 | ℹ️ | 全部 GET 接口 | 参数必须进 query，放 body 会被丢弃 |
+
+---
+
+## 🔴 1. `SProChat/myChat` 缓存不失效 —— 「已读了却一直显示未读」的直接原因
+
+**接口**：`GET SProChat/myChat?token=&limit=&page=&order=lastTime`
+
+**现象**
+
+- 数据库里会话已是 `myUnRead=0`，接口仍然返回 `myUnRead=7`；
+- 改了 `lastTime` 与最新消息，接口仍返回旧的 `lastTime` / 旧预览；
+- App 端会话列表因此 2–3 小时不刷新（轮询 2/5/10 秒也没用，轮询拿到的是同一份缓存）。
+
+**实测（同一账号同参数连续调用）**
+
+```
+DB myUnRead = 7            → myChat #1 返回 myUnRead 7      （新数据，正确）
+DB 改成 0                  → myChat #2 返回 myUnRead 7      ← 陈旧
+DB lastTime=1795713671     → myChat #3 返回 lastTime 1795713648  ← 陈旧
+```
+
+**根因**
+
+1. `myChat` 的查询结果被缓存。在真实账号上能观测到 Redis 键 `typecho_myChat_{uid}_lastTime_1_30`（list 类型，`TTL≈7657s`，即 **2–3 小时**）。
+2. 清空全部 `typecho_*` 键之后仍能复现陈旧响应，说明**除了 Redis 还有进程内缓存**（或多层缓存），只在 TTL 到期时才刷新。
+3. `SProUsers/setRead` 只清了 `typecho_unreadNum_{uid}`，**没有清 `typecho_myChat_*`**；收到新消息、删除会话时也没有失效。
+
+**影响**
+
+- 点「全部已读」后，会话行角标与红点继续显示，用户看起来「怎么点都消不掉」；
+- 被删除的会话仍留在列表里（缓存里存的是旧数组）；
+- 新消息的预览与时间不更新，看起来像「消息发不出去/收不到」。
+
+**复现**
+
+```bash
+# 用任意账号
+curl -s -H 'Host: gtaapi.tbwork.cn' \
+  "http://127.0.0.1:8080/SProChat/myChat?token=$T&limit=30&page=1&order=lastTime"
+# 直接改库：UPDATE typecho_chat SET myUnRead=0 WHERE uid=$UID;
+# 再调一次，返回的 myUnRead 仍是旧值
+```
+
+**建议**
+
+- `setRead`、收到新消息、删除会话时，按 `uid` 清 `typecho_myChat_{uid}_*`；
+- 会话列表这类「必须实时」的数据，缓存 TTL 建议 ≤ 10 秒，或直接不缓存；
+- 若保留缓存，请在响应里加 `X-Cache: HIT/MISS` 便于排查。
+
+---
+
+## 🔴 2. `SProUsers/unreadNum` 缓存不失效 —— 新消息不计数
+
+**接口**：`GET SProUsers/unreadNum?token=`
+
+**现象**：往 `typecho_inbox` 插一条未读通知后，接口仍返回 `total:0`，并带 `msg:"cache"`。
+
+**实测**
+
+```
+插入 1 条未读 inbox（touid=当前账号）
+→ unreadNum 返回 {"total":0,...}   msg="cache"
+→ 库里 SELECT COUNT(*) FROM typecho_inbox WHERE touid=? AND isread=0 = 1
+```
+
+**根因**：`unreadNum` 结果被缓存（命中时 `msg` 字段直接回 `cache`），新通知写入时没有失效对应键。
+
+**影响**：导航角标、消息入口数字不涨；用户以为没有新消息。反过来，缓存里如果留着已删除会话的计数，就会像「消不掉的未读」（与第 1 条同源）。
+
+**建议**：写通知（`typecho_inbox` 插入）、`setRead`、会话变更时清 `typecho_unreadNum_{uid}`；`msg:"cache"` 这种调试字段建议不要出现在业务响应里。
+
+---
+
+## 🔴 3. `SProForum/userPurview` 不传 `uid` 会回落成「站点第一个用户」的任命
+
+**接口**：`GET SProForum/userPurview?uid=`
+
+**现象**
+
+```
+GET userPurview              → [{id:1, uid:2, sectionId:2, purview:5, appointedBy:2}]   ← 匿名请求也拿到了别人的 5 级任命
+GET userPurview?uid=2        → 同上
+GET userPurview?uid=12       → []
+```
+
+**根因**：`uid` 缺省时 SQL 没有 `WHERE uid=?` 条件，直接取到表里第一行（本站第一行就是 `uid=2, purview=5`，即圈主/站长级任命）。
+
+**影响**：这是**提权级别**的问题。任何匿名调用方只要不带 `uid`，就会拿到 `purview:5`；客户端如果照着渲染，会把访客显示成「圈主管理员」，并放出管理菜单（下架、置顶、推荐等入口）。网页端第一版就踩过这个坑（「管理 9」），现在改成「未登录不请求、登录必带 uid」。
+
+**建议**：`uid` 必填，缺失直接返回 `[]` 或 `{"code":0,"msg":"缺少参数"}`；同时校验 `token` 与 `uid` 是否一致。
+
+---
+
+## 🔴 4. `systemStarPro/app` 任何 key 都失败
+
+**接口**：`GET/POST systemStarPro/app?key=`
+
+**实测（四种姿势全部失败）**
+
+```
+key=NrhhpE5P   → {"code":0,"msg":"应用不存在或密钥错误"}
+key=（空）      → {"code":0,"msg":"应用不存在或密钥错误"}
+key=NoSuchKeyQA→ {"code":0,"msg":"应用不存在或密钥错误"}
+POST 同上       → {"code":0,"msg":"应用不存在或密钥错误"}
+```
+
+**影响**：手机验证码登录、微信/QQ/微博三方登录、图形验证码（`verifyLevel`）全都拿不到配置——App 登录页这几个入口点了没反应或直接报错；网页端因此**没有做**验证码与三方登录（不是不想做，是这个接口拿不到数据）。
+
+**建议**：确认 2.8 版本的 `appKey` 生成规则/表名是否变更；若该接口已被 `SProMultiApp/info` 取代，请在文档里标废弃并让客户端改，别返回「密钥错误」。
+
+---
+
+## 🟠 5. `SProUsers/userStatus` 缺 `lvrz / lvrzName / smrz`
+
+**接口**：`GET SProUsers/userStatus?token=`
+
+**实测返回的键（27 个）**
+
+```
+assets avatar bantime canViewFanList canViewFollowList created experience
+fanListVisible fanNum followListVisible followNum groupKey introduce ip
+isMultiDevice isvip likeNum local mail name phone points screenName uid url userBg vip
+```
+
+`lvrz`（蓝V）、`lvrzName`（认证名）、`smrz`（实名）三个字段**都不在**；它们只出现在 `SProUsers/userInfo?key=`。
+
+**但 App 是从 userStatus 读的**：
+
+- `StarAPP源码/ViceTable/pages/user/useredit.vue:743-744`
+  ```js
+  that.lvrz = d.lvrz || 0;
+  that.lvrzName = d.lvrzName || '';
+  ```
+  （`d` 即 `userStatus` 的 `data`）
+- 同一文件 `:709-710` 又从 `userInfo` 读了一遍，才把值补对。
+
+**影响**：只按注释实现（照 userStatus 读）的客户端，编辑资料页 / 账号安全页的「蓝V认证」永远显示「未认证」；网页端也只能多打一次 `userInfo`。
+
+**建议**：`userStatus` 补齐 `lvrz / lvrzName / smrz`（与 `userInfo` 同源），或明确文档化「认证状态只在 `userInfo`」。
+
+---
+
+## 🟠 6. `SProForum/postInfo` 缺 `sectionJson`（列表接口有，详情没有）
+
+**实测**
+
+```
+GET SProForum/postList?...  → 元素含 sectionJson {id,name,slug,...}
+GET SProForum/postInfo?id=  → 顶层键里没有 sectionJson；只有 section(=1) 与 sid(=0)
+仅在 postList 的键: ['sectionJson']
+仅在 postInfo 的键: ['isMark','lvrz','mentions','smrz']
+```
+
+**影响**：详情页拿不到分区 `slug`，就无法判断 `vip` / `lv4` 这两个特殊分区（对应「付费可见」「等级可见」的正文锁）。App 的做法是再请求一次 `sectionInfo`（`pages/forum/info.vue:1638`）。字段两端不一致，客户端容易写成「列表正常、详情白屏/无锁」。
+
+**建议**：`postInfo` 补 `sectionJson`（与 `postList` 同构），或统一规定「详情不下发分区对象」。
+
+---
+
+## 🟠 7. `upload/full`：token 同时出现在 query 与 form 时，误报「未登录」
+
+**实测**
+
+```
+token 只在 query  → 200，166 字节，{"msg":"上传成功","code":1,"data":{...,"url":"https://img.tbwork.cn/..."}}
+token 只在 form   → 200，166 字节，上传成功
+token 两处都带    → 200，54 字节，{"msg":"用户未登录或Token验证失败","code":0}
+```
+
+**根因**：从两处各取一次 token，拼成 `token` 参数时变成了 `t1,t2` 之类的非法值，鉴权自然失败；但错误文案写的是「未登录」，误导性很强。
+
+**影响**：客户端把 token 顺手放两处（很常见的写法）就会突然「上传不了」，排查方向会被文案带偏（以为是登录态失效）。
+
+**建议**：`query` 与 `form` 任取其一（query 优先），不要拼接；错误文案区分「缺少 token」「token 无效」「token 重复提交」。
+
+---
+
+## 🟠 8. `upload/full` 扩展名白名单过宽
+
+**实测**
+
+```
+a.txt  → {"msg":"上传成功","code":1,"data":{"url":"https://img.tbwork.cn/upload/2026/11/27/xxxx.txt",...}}
+a.svg  → {"msg":"不支持上传该文件类型","code":0}
+a.js   → {"msg":"不支持上传该文件类型","code":0}
+a.html → {"msg":"不支持上传该文件类型","code":0}
+```
+
+**影响**：图片接口允许 `.txt` 等非图片落地到 CDN 并返回公开直链，可被当作免费文件床（存储滥用、内容不可控）。当前 `.svg/.html/.js` 已被拒，风险不在存储型 XSS，而在「任意内容托管」。
+
+**建议**：白名单收敛为 `jpg/jpeg/png/gif/webp`；服务端二次校验 magic bytes 与解码结果，而不是只看扩展名。
+
+---
+
+## 🟠 9. `identify/identifyStatus` 无鉴权即可查任意用户
+
+**实测**
+
+```
+GET identify/identifyStatus            → {"code":0,"msg":"参数错误"}
+GET identify/identifyStatus?uid=2      → {"code":1,"data":{"identifyConsumer":1,"identifyCompany":1}}   ← 没有任何 token
+```
+
+**影响**：可批量遍历 uid，统计「哪些账号已实名 / 已过蓝V」，属于隐私面信息泄露。
+
+**建议**：要求 `token`，且只允许查自己（或管理员查他人）。
+
+---
+
+## 🟠 10. 写操作允许 GET，可被 CSRF
+
+**实测（全部成功改动了服务端状态）**
+
+```
+GET SProUsers/userEdit?token=&params={"screenName":"ProbeApiGET",...}  → {"code":1}  库里的 screenName 真的变了
+GET SProUsers/setRead?token=                                          → {"code":1}  未读被清零
+GET SProUsers/signOut?token=                                          → {"msg":"退出成功","code":1}
+```
+
+同类还有 `SProUsers/follow`、`SProForum/postCommentDelete`、`SProForum/postCommentReview`、`SProForum/postMarks` 等（App 与网页端目前都用 GET 调用）。
+
+**影响**：只要用户浏览器里带着可用的 token（URL 携带或 cookie），第三方页面用一个 `<img src="...">` 就能替他关注、删评论、退出登录。
+
+**建议**：写接口只接受 POST（或 PUT/DELETE），并校验 `Origin/Referer`；token 不要长期放在可被 `<img>` 触发的 URL 上。
+
+---
+
+## 🟠 11. 接口不回 CORS 头，浏览器无法直连
+
+**实测**（带 `Origin: https://web.tbwork.cn`）
+
+```
+GET /SProMultiApp/info → 200，响应头里没有 Access-Control-Allow-Origin
+```
+
+**影响**：任何纯前端（Vue/React）项目都无法直接调用，必须自建 BFF 代理（本网页端就是这么做的：`server/api/[...path].ts` + `server/api/upload.post.ts`）。同一问题也存在于广告接口 `gtaadmin.tbwork.cn/Plugins/sy_starpro/api.php?act=adimg2`。
+
+**建议**：若要支持 Web 端，统一加 CORS（明确白名单域名 + 预检支持）；不加也没问题，但请在文档里写明「仅限 App/服务端调用」。
+
+---
+
+## 🟡 12. `typecho_inbox.uid` 是「发起人」、`touid` 才是「收件人」；`typecho_chat` 却用 `toid`
+
+- `typecho_inbox`：`uid` = 动作发起人（系统消息是 0），`touid` = 收件人。写反了会把通知塞进别人的收件箱（我在测试时就误写进过站长账号，已清理）。
+- `typecho_chat`：收件方列名是 **`toid`**，不是 `touid`；而 `typecho_inbox` / `typecho_fan` 用的是 `touid`。
+
+**建议**：统一命名（都叫 `toid` 或都叫 `touid`），或在表注释里写清方向。
+
+---
+
+## 🟡 13. 登录接口的参数要塞进表单字段 `params`（JSON 串）
+
+**实测**
+
+```
+POST SProUsers/userLogin  表单直接给 name/password       → {"code":0,"msg":"请输入正确的参数"}
+POST SProUsers/userLogin  表单给 params={"name":..,"password":..} → {"code":1,"msg":"登录成功"}
+```
+
+`userEdit` 也是如此（`params={"screenName":..,"introduce":..,"url":..}`）。GET/POST 都一样。
+
+**影响**：新接入方几乎必然踩一次；错误文案「请输入正确的参数」也不提示缺的是 `params`。
+
+**建议**：同时兼容「平铺表单字段」与 `params`；错误文案指出缺失字段名。
+
+---
+
+## 🟡 14. 签到签名 `claimSign` 的密钥在客户端
+
+`task/signin` 需要 `claimSign`（`md5(secret|uid|action|timestamp)`），而 secret `55wkHXpW8QsG6AVXN5T4` 同时硬编码在 App 包与网页端里，任何客户端都能算出来。
+
+**影响**：该校验只能挡「没读过客户端代码的人」，挡不住重放/伪造；如果后续有更多动作复用同一密钥（如领奖、退款），风险会放大。
+
+**建议**：改为服务端下发一次性 nonce（带短有效期并绑定 uid+action），或直接用 token 鉴权 + 服务端时间窗。
+
+---
+
+## 🟡 15. 后台 `admin/updateAdmin.php` 缺 `<head>` 且缺登录校验
+
+- `<!DOCTYPE html>` 出现在第 69 行，没有 `<head>`，不引 `app.min.css` → 页面裸样式；
+- 同目录其它后台页都有登录校验，这一页没有。
+
+**建议**：按同类后台页补齐模板头部与鉴权中间件。
+
+---
+
+## ℹ️ 16. `Sy_update` / `Sy_Plugin_sy_update_edition` / `Sy_Plugin_sy_update_log` 三张表为空
+
+建站起就是空表（binlog 里只有 `CREATE TABLE`），2.8+ 走热更新插件，不再使用这三张表。不是被谁删的，无需处理，列出来免排查。
+
+## ℹ️ 17. `SProChat/myChat` 只返回私聊
+
+`typecho_chat.type=1` 的群聊不会出现在 `myChat` 数组里（实测建了群聊行也不返回）。客户端要展示群聊需另用群聊接口。App 端「群聊助手」入口就是独立页面。
+
+## ℹ️ 18. GET 接口的参数必须放 query
+
+用 `curl -X GET --data 'token=...'` 时，参数落进 body 被 Tomcat 丢弃，表现像「token 全部失效 / 用户未登录」。参数一律拼进 URL query。
+
+---
+
+## 附：本清单未涉及、但实测可用的接口
+
+以下接口在本次对接中反复验证正常，列出来便于作者判断「哪些不用查」：
+`SProUsers/userInfo`、`SProUsers/userData`、`SProUsers/userEdit`（能写，见第 10 条）、`SProUsers/isFollow`、`SProUsers/follow`、`SProUsers/userPurview?uid=`（带 uid 正常）、`SProUsers/inbox`（GET/POST 均可）、`SProUsers/setRead`、`SProUsers/unreadNum`（新鲜时正确）、`SProChat/myChat`（首次查询正确）、`SProForum/postList`、`SProForum/postInfo`、`SProForum/postCommentList`、`SProForum/postComments`、`SProForum/sectionList`、`SProForum/sectionInfo`、`SProForum/featuredRankList`、`SProShop/shopList`、`SProShop/shopInfo`、`SProShop/isBuyShop`、`SProShop/buyShop`、`SProAds/adsList`、`SProMultiApp/info`、`task/signin/config`、`task/signin`、`task/list`、`identify/identifyStatus`、`upload/full`（token 单处时）。

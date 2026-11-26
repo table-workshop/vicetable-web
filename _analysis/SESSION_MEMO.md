@@ -190,11 +190,16 @@ lint 与实现坑：
 
 ## 六、只报告、不修的 API 问题
 
-1. `GET systemStarPro/app` 任何 key 都回「应用不存在或密钥错误」→ 手机验证码登录、三方登录、`verifyLevel` 图形验证码在网页端与 App 端都拿不到。
-2. `GET SProForum/userPurview` 不传 `uid` 时回落到站点第一个用户的任命（`purview:5`）→ 调用方必须显式带 uid，未登录就不要请求。
-3. 探针姿势：GET 接口的参数必须拼进 query，用 `curl -X GET --data` 会落进 body 被丢弃，看起来像「token 全部失效」。
-4. 后台 `admin/updateAdmin.php` 缺头部模板（`<!DOCTYPE html>` 出现在第 69 行、无 `<head>`、不引 `app.min.css`）且缺登录校验；同目录其余后台页正常。属插件打包问题。
-5. `Sy_update` / `Sy_Plugin_sy_update_edition` / `Sy_Plugin_sy_update_log` 建站起就是空表（binlog 只有 `CREATE TABLE`），不是被谁删的；2.8+ 走热更新插件，不再用这些表。
+完整清单（18 项，含根因、复现命令、实测输出、建议修法）见 `web/_analysis/API_ISSUES.md`，可直接交作者。这里只记与网页端实现直接相关的四条：
+
+1. **`SProChat/myChat` 与 `SProUsers/unreadNum` 缓存不失效** —— 两条都是服务端缓存没在写操作（`setRead`、新消息、删会话）时清除。`myChat` 的 Redis 键为 `typecho_myChat_{uid}_{order}_{page}_{limit}`（list，TTL 2–3 小时），清空后仍有陈旧响应，说明还有进程内缓存。这是「已读了却一直显示未读」的服务端一半原因；网页端的一半（`badge` 回落求和）已在本轮修掉。
+2. **`GET SProForum/userPurview` 不传 `uid` 回落到站点第一个用户的任命（`purview:5`）** —— 提权级别。网页端因此规定：未登录不请求、登录必须带 uid（`usePostDetail.ts`）。
+3. **`GET systemStarPro/app` 任何 key 都回「应用不存在或密钥错误」** —— 手机验证码登录、三方登录、`verifyLevel` 图形验证码全都拿不到配置，网页端因此没做这两类登录。
+4. **`SProUsers/userStatus` 缺 `lvrz/lvrzName/smrz`** —— App `pages/user/useredit.vue:743-744` 从这个接口读，所以编辑资料页还得再打一次 `SProUsers/userInfo` 才拿得到认证状态；网页端同样多打一次。
+
+另外三条只在文档里记、实现上照原样接受：`SProForum/postInfo` 缺 `sectionJson`（列表有，详情没有，故网页端单独请求 `sectionInfo`）；`upload/full` 的 token 只能出现在 query 或 form 其中一处（两处都带会回「用户未登录或Token验证失败」）；写接口允许 GET（`userEdit`/`setRead`/`signOut` 实测都能用 GET 改状态）。
+
+探针纪律：GET 接口的参数必须拼进 query，用 `curl -X GET --data` 会落进 body 被丢弃，看起来像「token 全部失效」——这条不是 API bug，是排查坑。
 
 ## 七、验证口径
 
