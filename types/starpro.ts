@@ -104,7 +104,8 @@ export interface StarSectionDetail extends StarSection {
   moderators?: StarModerator[]
 }
 
-export interface StarSigninConfig {
+/** GET task/sectionSignin/config（圈子签到，与全站 task/signin/config 不同一套字段） */
+export interface StarSectionSigninConfig {
   enabled: boolean | number
   sectionId: number
   signedToday?: boolean

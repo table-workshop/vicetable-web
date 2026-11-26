@@ -14,14 +14,9 @@
  * 而网页端各页面需要的是 `groupKey`/`assets`/`fanNum` 等 userStatus 才有的字段，
  * 两者差一层映射，不如登录当场就问清楚。
  */
-import {
-  apiPost,
-  fetchMe,
-  writeAuthSession,
-  deviceIdOf,
-  DEVICE_NAME,
-  DEVICE_TYPE
-} from '../../utils/auth'
+import { apiPost } from '../../utils/upstream'
+import { fetchMe } from '../../utils/auth'
+import { writeAuthSession, deviceIdOf, DEVICE_NAME, DEVICE_TYPE } from '../../utils/session'
 import type { AuthUser } from '~/types/starpro'
 
 interface LoginData {

@@ -8,7 +8,8 @@
  * GET 时 token 落在 body 里会被丢掉（实测：GET 回「用户未登录或Token验证失败」，
  * POST 回「退出成功」）。清 cookie 无论上游成功与否都要做，否则用户会卡在「退不出去」。
  */
-import { apiPost, clearAuthCookies, readAuthSession } from '../../utils/auth'
+import { apiPost } from '../../utils/upstream'
+import { clearAuthCookies, readAuthSession } from '../../utils/session'
 
 export default defineEventHandler(async (event) => {
   const { token } = readAuthSession(event)

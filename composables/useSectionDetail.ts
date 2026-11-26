@@ -1,4 +1,4 @@
-import type { StarList, StarPost, StarSectionDetail, StarSigninConfig, StarModerator } from '~/types/starpro'
+import type { StarList, StarPost, StarSectionDetail, StarSectionSigninConfig, StarModerator } from '~/types/starpro'
 import { buildClaimSign } from '~/utils/claimSign'
 
 /** 圈子页的排序页签，对齐 App `pages/forum/home.vue` 的 tab 顺序 */
@@ -53,7 +53,7 @@ export async function useSectionDetail(sectionId: number) {
         page: 1,
         order: 'created'
       }),
-      bff.get<{ code: number; data?: StarSigninConfig }>('/task/sectionSignin/config', { sectionId: id })
+      bff.get<{ code: number; data?: StarSectionSigninConfig }>('/task/sectionSignin/config', { sectionId: id })
     ])
     return {
       info: info?.data ?? null,
@@ -85,7 +85,7 @@ export async function useSectionDetail(sectionId: number) {
   const info = ref<StarSectionDetail | null>(null)
   const posts = ref<StarPost[]>([])
   const total = ref<number>(0)
-  const signin = ref<StarSigninConfig | null>(null)
+  const signin = ref<StarSectionSigninConfig | null>(null)
 
   /**
    * 关注/签到成功后调 refresh() 只会刷新 useAsyncData 的 data，
@@ -198,7 +198,7 @@ export async function useSectionDetail(sectionId: number) {
     note.value = ''
     try {
       const sign = uid.value ? buildClaimSign(uid.value, 'section_signin') : {}
-      const res = await bff.post<{ code: number; msg?: string; data?: StarSigninConfig }>('/task/sectionSignin', {
+      const res = await bff.post<{ code: number; msg?: string; data?: StarSectionSigninConfig }>('/task/sectionSignin', {
         sectionId: id,
         ...sign
       })

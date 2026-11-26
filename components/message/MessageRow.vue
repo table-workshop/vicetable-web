@@ -1,0 +1,82 @@
+<template>
+  <li class="msg-row">
+    <a v-if="kind === 'chat' && chat" class="msg-row__link" :href="href" @click.prevent="emit('open')">
+      <span class="msg-row__face">
+        <img
+          v-if="chat.userJson?.avatar && !broken"
+          class="msg-row__img"
+          :src="chat.userJson.avatar"
+          :alt="chat.userJson?.name || '会话'"
+          width="44"
+          height="44"
+          @error="broken = true"
+        />
+        <template v-else>{{ initialOf(chat.userJson?.name) }}</template>
+        <span v-if="chat.userJson?.isOnline === 1" class="msg-row__dot" aria-hidden="true" />
+      </span>
+      <span class="msg-row__body">
+        <span class="msg-row__top">
+          <span class="msg-row__name">{{ chat.userJson?.name || '会话' }}</span>
+          <span class="msg-row__time">{{ chatStamp(chat.lastTime) }}</span>
+        </span>
+        <span class="msg-row__pre">{{ chatPreview(chat) }}</span>
+      </span>
+      <span v-if="unread > 0" class="msg-row__badge">{{ unread > 99 ? '99+' : unread }}</span>
+      <span v-else class="msg-row__blank" aria-hidden="true" />
+    </a>
+
+    <template v-else>
+      <span class="msg-row__face" :class="kind === 'system' ? 'msg-row__face--system' : 'msg-row__face--group'" aria-hidden="true">
+        {{ kind === 'system' ? '系' : '群' }}
+      </span>
+      <span class="msg-row__body">
+        <span class="msg-row__top">
+          <span class="msg-row__name">{{ kind === 'system' ? '系统消息' : '群聊助手' }}</span>
+          <span v-if="stamp" class="msg-row__time">{{ stamp }}</span>
+        </span>
+        <span class="msg-row__pre">{{ preview }}</span>
+      </span>
+      <span v-if="unread > 0" class="msg-row__badge">{{ unread > 99 ? '99+' : unread }}</span>
+      <span v-else class="msg-soon">待开放</span>
+    </template>
+  </li>
+</template>
+
+<script setup lang="ts">
+/**
+ * 消息列表的一行，三种形态（对齐 App `msg.vue` 的列表）：
+ *  - `system` 系统消息：最后一条做预览，点进去是通知列表（页面未做，标待开放）
+ *  - `group`  群聊助手：`isshowgroup==1` 时才有
+ *  - `chat`   私信会话：左键交给父组件就地打开，href 保留专属页地址，
+ *             这样中键 / 右键「在新标签打开」拿到的就是 `/chat/{id}`
+ */
+import type { StarChat } from '~/types/starpro'
+import { chatPreview, chatStamp } from '~/utils/chatMsg'
+
+const props = defineProps<{
+  kind: 'system' | 'group' | 'chat'
+  chat?: StarChat
+  stamp?: string
+  preview?: string
+  unread?: number
+}>()
+
+const emit = defineEmits<{ open: [] }>()
+
+/** 头像挂了就退回首字母 */
+const broken = ref(false)
+
+const unread = computed(() => Number(props.unread || 0))
+
+const href = computed(() => {
+  const chat = props.chat
+  if (!chat) return ''
+  const uid = Number(chat.toid || chat.userJson?.uid || 0)
+  const name = encodeURIComponent(chat.userJson?.name || '')
+  return '/chat/' + chat.id + '?uid=' + uid + '&name=' + name
+})
+
+function initialOf(name?: string) {
+  return (name || '·').trim().charAt(0).toUpperCase()
+}
+</script>

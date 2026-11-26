@@ -78,7 +78,7 @@ export function usePostShop(opts: {
     const s = shop.value
     if (!s) return
     if (!opts.logged.value) {
-      await navigateTo('/login')
+      await navigateTo('/login?from=' + encodeURIComponent('/post/' + opts.id))
       return
     }
     await opts.feedback.run(
@@ -87,11 +87,13 @@ export function usePostShop(opts: {
           sid: s.id,
           fid: opts.id
         })
-        opts.feedback.note.value = res?.msg || ''
-        if (res?.code === 1) {
-          shopBought.value = true
-          await pullValue()
+        if (res?.code !== 1) {
+          opts.feedback.note.value = res?.msg || '购买没成功'
+          return
         }
+        shopBought.value = true
+        opts.feedback.note.value = res?.msg || '买好了，正文已解锁'
+        await pullValue()
       },
       '确定购买此商品吗?'
     )

@@ -8,9 +8,6 @@
  *  - vt_token 是 httpOnly cookie，浏览器读不到，必须由服务端塞进 query。
  * 所以这里原样转发原始字节（含 boundary），token 走 query。
  */
-const API_HOST = 'gtaapi.tbwork.cn'
-const API_ORIGIN = `https://${API_HOST}`
-
 export default defineEventHandler(async (event) => {
   const token = getCookie(event, 'vt_token') || ''
   const type = getHeader(event, 'content-type') || ''

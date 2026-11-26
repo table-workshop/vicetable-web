@@ -379,3 +379,43 @@ lint 与实现坑：
 - 浏览器回归（探针 `webprobe12` → uid=17，本地 3210）：发帖 `POST /api/SProForum/post` 200 且跳回首页；评论配图 `POST /api/upload` 200 且 `.pd-form__pic` 出现；点赞 `赞 1 → 赞 2` 且提示「点了个赞」；搜索框回车后 `window.__mark` 不丢（客户端导航）；退出登录后面板 `.msg` 消失；`ERRORS []`。
 - 探针 uid=17 的帖子/评论/会话/日志与 Redis `_17` 键全部删除，`typecho_users` 只剩 uid=2、`typecho_chat` 只剩 2 行。
 - 线上 `https://web.tbwork.cn` 已重新部署：`/ /login /me /rank /search /compose /user/2 /post/6 /post/1` 全 200，匿名 `/chat/1` 302。
+
+## 十、第三轮审计（2026-11-27）：一文件一职责到底、删残留与我自己造的 bug
+
+### 扫描口径与结论
+
+- 导出扫描（`export` 符号 × 跨文件引用）：**零外部引用的导出 = 0**，也没有「没人 import 的文件」——上一轮收窄后没再长出死导出。
+- CSS class 扫描：7 条「疑似死样式」里 5 条是**动态拼接**（`pc--${mode}`/`pc--${density}`、`us-space__pics--${n}`），2 条只出现在注释里（`content-shop`/`no-data`，注释写的是对应 App 行号）。结论：**CSS 已无死规则，别再删**。
+- 令牌扫描发现真 bug：`--text-base`、`--text-2xs` **从未声明**，三处 `font-size` 静默失效（`.grid2 .card--lg img`、`02-home.css:224`、`.rr__fire`）→ 改 `--text-md`/`--text-xs`；同时删掉 11 个零引用令牌（`--ease-in`、`--ease-in-out`、`--dur-long`、`--color-success`、`--z-raised`、`--z-sticky`、`--z-toast`、`--z-tooltip`、`--font-outlier`、`--shadow-card`、`--grain`），`00-tokens.css` 从 75 条声明降到 64 条。
+
+### 拆分（一个文件一件事）
+
+| 原来 | 现在 |
+| --- | --- |
+| `server/utils/auth.ts`（207 行：HTTP + 签名 + cookie + 用户映射） | `upstream.ts`（`apiGet/apiPost`，改用 `res.json()`）、`session.ts`（cookie 名、`seal/unseal`、读写会话、设备号）、`auth.ts`（只剩 `fetchMe`） |
+| `useMessages.ts` 里的聊天文案 | 并进 `utils/chatMsg.ts`（`chatPreview/chatStamp`），`useMessages` 只留状态与动作 |
+| `MessageDrawer.vue`（208 行：面板壳 + 三格 + 行渲染） | `MessageDigest.vue`（三格）、`MessageRow.vue`（系统/群聊/会话三种行，自带 href、头像回退、角标），`MessageDrawer` 只留开合、滚动锁、Esc |
+| 登录回跳逻辑散在 `useAuth` + `login.vue` | `utils/loginTarget.ts` 的 `loginTarget(from, origin, referrer)` 纯函数 |
+
+另：`server/api/[...path].ts`、`upload.post.ts` 里重复声明的 `API_HOST/API_ORIGIN` 删掉，改用 Nitro 自动导入。
+
+### 本轮修掉的我自己造的 bug（6 条）
+
+1. **`?from=` 从来没生效**：十几个地方跳 `/login?from=…`，登录页却只认 `document.referrer` → 客户端导航登录后回错页。→ `loginTarget()`。
+2. **`sheetFor` 是死状态**：`useCommentThread` 里声明、赋值、返回，没人读。→ 删。
+3. **`load(false)` 的 busy 拦截**：`if (loadingMore.value) return` 让「只看楼主」在翻页时静默失效 → `if (loadingMore.value && !reset) return`。
+4. **成功提示为空**：`like/remove/review/moderate/follow/buy` 都是 `res.msg || ''`，而这些接口成功时 `msg` 是空串 → 成功写死文案，失败才用 `res.msg`；`moderate` 改成失败不关菜单。
+5. **`usePostFollow`/`useCommentThread`/`usePostShop` 登录跳转丢回跳路径** → 统一带 `?from=`（`usePostFollow` 为此新增 `id` 入参）。
+6. **`StarSigninConfig` 声明了两次**（全站 `task/signin/config` 与圈子 `task/sectionSignin/config` 字段完全不同，TS 会做接口合并，读代码的人会被骗）→ 圈子那个改名 `StarSectionSigninConfig`。
+7. **自己发的消息让会话又亮红点**：`rowUnread` 只比 `lastTime`，而发消息会把 `lastTime` 推到现在 → 服务端缓存里的旧 `myUnRead` 又被显示出来。→ 最后一条是「我」发的就直接算已读。
+
+### 验证
+
+- `nuxt build` → **Σ 2.87 MB / 689 kB gzip**（拆文件后多了一个 chunk 的元数据开销）。
+- `sloplint`（17 个规则 CSS + `layouts` + `pages` + `components`，`--url / /me /user/2 /post/6`）→ **`0 FAIL, 6 WARN across 63 file(s) and 4 URL(s)`**，仍是 `WARN 77`×3 + `F7`×2 + `F15`（主题级结构项，非本轮引入）。
+- 浏览器回归（探针 `webprobe13` → uid=18，本地 3210）：`/login?from=/post/6` 登录后落在 `/post/6` ✓；首页开面板 → 标题「消息」、3 行（系统消息 1 未读 / 群聊助手 / TableWork）✓；点会话行就地打开（URL 仍是 `/`，`.msgchat` 出现，对方名正确）✓；面板内发消息行数 +1 且末条是自己 ✓；返回列表后**会话行角标清零、系统消息角标保留**（正是第 7 条修的效果）✓；帖子页评论「赞 1 → 赞 2」且提示「点了个赞」✓；`ERRORS []`。
+- 探针 uid=18 的 `typecho_chat`(15)/`typecho_chat_msg`(15)/`typecho_inbox`/`remember_token`/`userlog`/`fan` 与 Redis `_18` 键全删，`typecho_users` 只剩 uid=2。
+
+### 这一轮只报告、没动的
+
+- `SProChat/myChat` 仍有 2–3 小时 Redis 缓存且 `setRead` 不失效它（API 第 20 条）。网页端只能靠 `lastMsg.uid` 与本地 `readMap` 兜住显示，服务端该在 `setRead`/`sendMsg` 后删键。

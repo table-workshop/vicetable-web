@@ -6,18 +6,18 @@
  *                             POST `SProUsers/autoLogin`，body 是 rememberToken + params{deviceId}）
  * POST /api/auth/forget    → 退出并忘掉这台设备（清 vt_rt / vt_rm）
  */
+import { apiPost } from '../../utils/upstream'
+import { fetchMe } from '../../utils/auth'
 import {
-  apiPost,
   clearRemember,
   clearAuthCookies,
   deviceIdOf,
-  fetchMe,
   readAuthSession,
   writeAuthSession,
   CK_RT,
   DEVICE_NAME,
   DEVICE_TYPE
-} from '../../utils/auth'
+} from '../../utils/session'
 import type { AuthUser } from '~/types/starpro'
 
 interface AutoLoginData {

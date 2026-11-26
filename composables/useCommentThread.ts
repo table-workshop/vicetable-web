@@ -33,7 +33,8 @@ export function useCommentThread(opts: {
   const moreLabel = computed(() => (loadingMore.value ? '等' : '更多评论'))
 
   async function load(reset = false) {
-    if (loadingMore.value) return
+    // 「只看楼主」与「重取第一页」必须能打断进行中的翻页，否则切了页签列表一动不动
+    if (loadingMore.value && !reset) return
     loadingMore.value = true
     try {
       // 只有「只看楼主」才把 uid 塞进 searchParams：后端把 uid 当作者过滤，误传 0 会清空列表
@@ -65,8 +66,6 @@ export function useCommentThread(opts: {
     await load(true)
   }
 
-  const sheetFor = ref<number | null>(null)
-
   function sheetActions(c: StarComment) {
     return buildCommentSheetActions({
       group: opts.group.value,
@@ -80,7 +79,7 @@ export function useCommentThread(opts: {
 
   async function like(c: StarComment) {
     if (!opts.logged.value) {
-      await navigateTo('/login')
+      await navigateTo('/login?from=' + encodeURIComponent('/post/' + opts.id))
       return
     }
     if (Number(c.isLikes || 0) === 1) {
@@ -91,36 +90,37 @@ export function useCommentThread(opts: {
     const res = await bff.post<{ code: number; msg?: string }>('/SProForum/postCommentLike', {
       id: c.id
     })
-    if (res?.code === 1) c.likes = Number(c.likes || 0) + 1
-    else c.isLikes = 0
-    opts.feedback.note.value = res?.msg || ''
+    if (res?.code === 1) {
+      c.likes = Number(c.likes || 0) + 1
+      opts.feedback.note.value = '点了个赞'
+      return
+    }
+    c.isLikes = 0
+    opts.feedback.note.value = res?.msg || '点赞没成功'
   }
 
   async function remove(c: StarComment) {
-    sheetFor.value = null
     await opts.feedback.run(async () => {
       const res = await bff.get<{ code: number; msg?: string }>('/SProForum/postCommentDelete', {
         id: c.id
       })
-      opts.feedback.note.value = res?.msg || ''
+      opts.feedback.note.value = res?.code === 1 ? '评论删掉了' : res?.msg || '删除没成功'
       if (res?.code === 1) await load(true)
     }, '确定要删除该评论吗')
   }
 
   async function review(c: StarComment) {
-    sheetFor.value = null
     await opts.feedback.run(async () => {
       const res = await bff.get<{ code: number; msg?: string }>('/SProForum/postCommentReview', {
         id: c.id,
         postid: opts.id
       })
-      opts.feedback.note.value = res?.msg || ''
+      opts.feedback.note.value = res?.code === 1 ? '审核通过了' : res?.msg || '审核没成功'
       if (res?.code === 1) await load(true)
     }, '确定要通过审核吗？')
   }
 
   async function copy(c: StarComment) {
-    sheetFor.value = null
     const ok = await copyText(commentToText(c.text || ''))
     opts.feedback.note.value = ok ? '复制成功' : '复制没成功'
   }
@@ -132,7 +132,6 @@ export function useCommentThread(opts: {
     loadingMore,
     done,
     moreLabel,
-    sheetFor,
     load,
     reload,
     setOnlyOwner,

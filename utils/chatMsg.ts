@@ -4,6 +4,7 @@
  * 面板内嵌会话（`components/message/MessageChat.vue`）共用这一份，避免各写一套。
  */
 import { shanghaiParts, shanghaiYear } from '~/utils/time'
+import type { StarChat } from '~/types/starpro'
 
 /** 一条消息的长度上限，对齐 App chat.vue 输入框的 300 */
 export const MSG_MAX_LENGTH = 300
@@ -72,4 +73,30 @@ export function transferOf(text?: string): { amount: number; remark: string } {
     /* 不是 JSON，走原文 */
   }
   return { amount: 0, remark: raw }
+}
+
+/** 会话最后一条消息的预览文案（对齐 App msg.vue 模板分支：0 文本 / 1 图 / 2 语音 / 4 系统 / 5 转账） */
+export function chatPreview(chat: StarChat): string {
+  const msg = chat.lastMsg
+  if (!msg) return '暂无消息'
+  if (msg.type === 1) return '[图片]'
+  if (msg.type === 2) return '[语音]'
+  if (msg.type === 5) return '[转账]'
+  if (msg.type !== 0) return '[消息]'
+  return (msg.text || '').replace(/<[^>]*>/g, '').trim() || '暂无消息'
+}
+
+/** 会话行的时间（对齐 App `chatFormatDate`）：今天给时分，其它给月日 */
+export function chatStamp(ts: number): string {
+  if (!ts) return ''
+  const time = new Intl.DateTimeFormat('zh-CN', {
+    timeZone: 'Asia/Shanghai',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23'
+  }).format(new Date(ts * 1000))
+  const { year, month, day } = shanghaiParts(ts)
+  const today = shanghaiParts(new Date())
+  if (year === today.year && month === today.month && day === today.day) return time
+  return month + '-' + day
 }

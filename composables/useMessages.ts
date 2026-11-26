@@ -11,7 +11,6 @@
  * 按「需要新增页面的暂时不做」统一标「待开放」，只有「全部已读」是能真干的动作。
  */
 import type { StarChat, StarInboxItem, StarUnread } from '~/types/starpro'
-import { shanghaiParts } from '~/utils/time'
 
 /** App 一次拿 30 条会话（`msg.vue` 里 `limit: 30`，为性能只显示最近 30 条） */
 const CHAT_LIMIT = 30
@@ -30,32 +29,6 @@ const EMPTY_UNREAD: StarUnread = {
 
 /** 每个会话「读到哪一条」存在 localStorage（按账号分开），跨刷新保留；单位是秒，和接口的 lastTime 对齐 */
 const READ_KEY = 'vt-msg-read'
-
-/** 会话最后一条消息的预览文案（对齐 App 模板里的分支：0 文本 / 1 图 / 2 语音 / 4 系统 / 5 转账） */
-export function chatPreview(chat: StarChat): string {
-  const msg = chat.lastMsg
-  if (!msg) return '暂无消息'
-  if (msg.type === 1) return '[图片]'
-  if (msg.type === 2) return '[语音]'
-  if (msg.type === 5) return '[转账]'
-  if (msg.type !== 0) return '[消息]'
-  return (msg.text || '').replace(/<[^>]*>/g, '').trim() || '暂无消息'
-}
-
-/** 会话时间：今天给时分，其它给月日（App `chatFormatDate`） */
-export function chatStamp(ts: number): string {
-  if (!ts) return ''
-  const time = new Intl.DateTimeFormat('zh-CN', {
-    timeZone: 'Asia/Shanghai',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23'
-  }).format(new Date(ts * 1000))
-  const { year, month, day } = shanghaiParts(ts)
-  const today = shanghaiParts(new Date())
-  if (year === today.year && month === today.month && day === today.day) return time
-  return month + '-' + day
-}
 
 export function useMessages() {
   const auth = useAuth()
@@ -155,6 +128,8 @@ export function useMessages() {
   function rowUnread(chat: StarChat): number {
     const n = Number(chat.myUnRead || 0)
     if (n <= 0) return 0
+    // 最后一条是我自己发的：这条会话不可能有对我的未读，服务端缓存里的 myUnRead 是旧的
+    if (Number(chat.lastMsg?.uid || 0) === Number(auth.user?.uid || 0)) return 0
     const read = Number(readMap.value[String(chat.id || 0)] || 0)
     return Number(chat.lastTime || 0) > read ? n : 0
   }
@@ -270,7 +245,5 @@ export function useMessages() {
     markChatRead,
     hydrateRead,
     // 工具
-    chatPreview,
-    chatStamp,
   }
 }

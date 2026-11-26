@@ -94,7 +94,7 @@
 .rr__meta{color:var(--color-muted);display:flex;flex-wrap:wrap;font-size:var(--text-xs);gap:var(--space-2xs);}
 .rr__dot{color:var(--color-rule);}
 .rr__heat{align-items:center;color:var(--color-accent-2);display:inline-flex;font-size:var(--text-sm);gap:var(--space-3xs);}
-.rr__fire{font-size:var(--text-2xs);}
+.rr__fire{font-size:var(--text-xs);}
 
 @media (max-width:40rem){
 }

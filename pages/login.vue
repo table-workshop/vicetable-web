@@ -126,7 +126,10 @@
  * {"msg":"应用不存在或密钥错误","code":0}（`utils/api.js` 里 `appKey` 是空串），
  * 所以 App 自己也显示不出这两个登录方式。没有开关就不该凭空造按钮。
  */
+import { loginTarget } from '~/utils/loginTarget'
+
 const auth = useAuth()
+const route = useRoute()
 
 const name = ref('')
 const password = ref('')
@@ -156,6 +159,13 @@ const roleText = computed(() => {
   return `Lv.${levelOf(auth.user?.experience ?? 0)} · ${role}${vip}`
 })
 
+/** 登录成功后回哪儿：`?from=` 优先，其次 referrer（规则在 utils/loginTarget.ts） */
+function nextTarget() {
+  const origin = import.meta.client ? location.origin : ''
+  const referrer = import.meta.client ? document.referrer : ''
+  return loginTarget(route.query.from, origin, referrer)
+}
+
 async function submit() {
   if (busy.value) return
   error.value = ''
@@ -168,7 +178,7 @@ async function submit() {
   try {
     const res = await auth.login({ name: n, password: password.value, remember: remember.value })
     if (res.code === 1) {
-      await navigateTo(auth.afterLoginTarget())
+      await navigateTo(nextTarget())
       return
     }
     error.value = res.msg || '登录没有通过'
@@ -186,7 +196,7 @@ async function quickLogin() {
   try {
     const res = await auth.remember()
     if (res.code === 1) {
-      await navigateTo(auth.afterLoginTarget())
+      await navigateTo(nextTarget())
       return
     }
     error.value = res.msg || '记住登录已失效，请输入密码'

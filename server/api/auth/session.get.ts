@@ -11,13 +11,13 @@
  * `SProUsers/userStatus` 重新拉一份；回源失败（token 失效/被封禁）就清干净 cookie，
  * 让前端直接看到「未登录」而不是拿着假身份渲染管理菜单。
  */
+import { fetchMe } from '../../utils/auth'
 import {
   clearAuthCookies,
-  fetchMe,
   readRememberInfo,
   readAuthSession,
   writeAuthSession
-} from '../../utils/auth'
+} from '../../utils/session'
 import type { AuthUser } from '~/types/starpro'
 
 const SNAPSHOT_TTL = 300

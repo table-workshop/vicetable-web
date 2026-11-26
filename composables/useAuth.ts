@@ -122,17 +122,6 @@ export function useAuth() {
     return g === 'administrator' || g === 'editor'
   })
 
-  /** 登录后要去的地方：没指定就回首页（App 是 back()，网页没有页栈就用 referrer） */
-  function afterLoginTarget(): string {
-    if (import.meta.client) {
-      const ref = document.referrer
-      if (ref && ref.startsWith(location.origin) && !ref.includes('/login')) {
-        return ref.slice(location.origin.length) || '/'
-      }
-    }
-    return '/'
-  }
-
   /**
    * 用 reactive 包一层：模板里 `auth.logged` / `auth.user?.uid` 才能直接拿到值。
    * （如果把 ref 裸挂在对象上，模板里的 `auth.logged` 拿到的是 ref 对象本身，
@@ -151,7 +140,6 @@ export function useAuth() {
     remember,
     logout,
     forget,
-    refresh,
-    afterLoginTarget
+    refresh
   })
 }

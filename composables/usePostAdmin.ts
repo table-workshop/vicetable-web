@@ -55,12 +55,14 @@ export function usePostAdmin(opts: {
         path === 'postDelete'
           ? await bff.get<{ code: number; msg?: string }>(`/SProForum/${path}`, body)
           : await bff.post<{ code: number; msg?: string }>(`/SProForum/${path}`, body)
-      opts.feedback.note.value = res?.msg || ''
-      adminOpen.value = false
-      if (res?.code === 1) {
-        if (path === 'postDelete') await navigateTo('/')
-        else await opts.refresh()
+      if (res?.code !== 1) {
+        opts.feedback.note.value = res?.msg || '操作没成功'
+        return
       }
+      adminOpen.value = false
+      opts.feedback.note.value = res?.msg || '操作成功了'
+      if (path === 'postDelete') await navigateTo('/')
+      else await opts.refresh()
     }, confirmText)
   }
 

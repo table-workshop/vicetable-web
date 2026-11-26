@@ -75,7 +75,7 @@ const shopApi = usePostShop({
 const like = usePostLikeMark({ id, post, logged, busy: feedback.busy, note: feedback.note })
 const reward = usePostReward({ id, app, tipRate, logged, busy: feedback.busy, note: feedback.note, refresh })
 const share = usePostShare({ id, post, app, note: feedback.note })
-const follow = usePostFollow({ post, logged, busy: feedback.busy, note: feedback.note })
+const follow = usePostFollow({ id, post, logged, busy: feedback.busy, note: feedback.note })
 const admin = usePostAdmin({ id, post, isAuthor, purview, group, feedback, refresh })
 
 /** 广告位：App 取第一条带图横幅，没有就不占位 */

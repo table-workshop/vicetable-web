@@ -5,9 +5,6 @@
  *  2) token 收在 httpOnly cookie（vt_token）里，由服务端补齐 token 参数，浏览器拿不到明文 token；
  *  3) 统一 no-store，避免 CDN 缓存个性化数据。
  */
-const API_HOST = 'gtaapi.tbwork.cn'
-const API_ORIGIN = `https://${API_HOST}`
-
 /** 后台那套接口有四种传参姿势，token 分别落在 query / params JSON / form 字段里 */
 function withTokenInParams(json: string | undefined, token: string): string | undefined {
   if (!json) return json
