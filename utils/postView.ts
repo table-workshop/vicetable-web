@@ -7,7 +7,7 @@ export function leadImageOf(post: StarPost | null): string {
   return m ? m[1] : ''
 }
 
-export function textWithoutLead(post: StarPost | null, lead: string): string {
+function textWithoutLead(post: StarPost | null, lead: string): string {
   const raw = post?.text || ''
   return lead ? raw.replace(/^\s*<p>\s*<img[^>]*>\s*<\/p>/i, '') : raw
 }

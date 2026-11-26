@@ -37,7 +37,7 @@ const ATTR_OK: Record<string, string[]> = {
   audio: ['src']
 }
 
-export function escapeHtml(s: string): string {
+function escapeHtml(s: string): string {
   return String(s ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -54,7 +54,7 @@ function safeUrl(raw: string): string {
 }
 
 /** 用户 HTML → 白名单 HTML（去 style / on* / 脚本 / 外链协议外的 href） */
-export function sanitizeRich(html: string): string {
+function sanitizeRich(html: string): string {
   const src = String(html || '')
     .replace(/<script[\s\S]*?<\/script>/gi, '')
     .replace(/<style[\s\S]*?<\/style>/gi, '')

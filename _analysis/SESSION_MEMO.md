@@ -280,3 +280,61 @@ lint 与实现坑：
 ### 线上核验（本轮）
 
 `/ /user/2 /me /login /rank /post/6 /section/2 /search /compose` 全 200，`/user/99999` → 404；`/user/2` 产物里 `us-cover` 14、`us-act` 24、`us-tabcell` 4、`us-chip` 10、`pc__title` 13 处，`UID: 2` 与「Ta还没有个人介绍哦」都在。
+
+## 八、全项目审计（2026-11-27）
+
+目标按操作者的四条铁律执行：功能对标 App、真实 API bug 只报告、一个文件一件事、自己造成的 bug 必须根源修复（不许兜底/兼容）。
+
+### 扫描口径
+
+写了临时脚本 `.hallmark/audit.py`，对 `web/` 下全部 `.ts/.vue`（排除 `node_modules/.nuxt/.output/.hallmark/public/_analysis`）做三件事：抽取每个文件的导出符号、跨文件按词边界判「有没有人用」、再把 CSS class 选择器与模板/脚本里出现过的 class 比对（模板字符串动态拼接的保留）。结论：**没有「完全没人用」的导出，也没有没人 import 的文件**；问题集中在「只在本文件内用却写成 export」与「同一段逻辑在多个文件里各写一遍」。
+
+### 收窄导出（`export` → 文件内）
+
+`COMMENT_PAGE_SIZE`、`MIN_TEXT_LENGTH`、`CHAT_LIMIT`、`READ_KEY`、`SHOP_TYPE_READ`、`HOME_PAGE_SIZE`、`USER_PAGE_SIZE`、`normGender`、`normalizeIntro`、`verifyLabel`、`md5`、`CLAIM_SECRET`、`OWO`、`textWithoutLead`、`parseParent`、`escapeHtml`、`sanitizeRich`、`seal`、`unseal`、`apiGet`，以及 `postPermissions.ts` 里 11 个只被 `buildPostActionFlags` 自己用的 `canXxx` 与 `PURVIEW_MIN`。只出现在导出函数签名里的类型（`AuthState`、`MeCenterData`、`PostDetailData`、`RankMeta`、`PostPermCtx`、`CommentSheetCtx`、`RichCtx`、`RichOptions`、`MentionUser`、`HomeAdRow`、`UpstreamResult`）保持 export，它们是对外契约的一部分。
+
+### 删掉的兼容/死代码
+
+- `server/utils/auth.ts`：`CK_LEGACY_UID = 'vt_uid'` 常量、写完会话后的 `deleteCookie(vt_uid)`、`clearAuthCookies` 里的同名项。网页端从不读 `vt_uid`，这段是给旧版本收尾用的，按「不留兼容代码」删除；现在只清 `vt_token` 与 `vt_sess`。文件头注释同步改成「登录态只由服务端读写，客户端不参与判定」。
+- `assets/css/02-home.css`：16 条零引用规则（`.grid2 .card--lg img`、`.section__head*`、`.circle__thumb img`、`.circle h3/p`、`.circle__nums b`、`.statement*` 的 `h2/p/b/span/h3`），分组选择器收成 `.foot__grid a:active,.slab__links a:active`，`@media` 里的 `.statement__figures b` 一并删。
+- `assets/css/00-base.css`：reduced-motion 重置由 `*:not(.keep-motion)…` 改成 `*, *::before, *::after`——`.keep-motion` 全站没有任何元素在用。
+
+### 重复逻辑合并
+
+- **`utils/chatMsg.ts`（新）**：`MSG_MAX_LENGTH`、`MSG_POLL_MS`、`dayKey`、`dayLabel`、`msgStamp`、`isPlayableAudio`、`transferOf`。此前 `ChatBubble` 自己写了一份语音后缀正则与转账 JSON 解析、`MessageChat` 又写一份转账解析、`useChatThread` 再写一份时间格式；现在四处共用一份。
+- **`utils/clipboard.ts`（新）**：`copyText(text): Promise<boolean>`。`useUserSpace.copyUid`、`useCommentThread.copy`、`usePostShare.copyShare` 三处各自 try/catch 的写法收敛成一份实现。
+
+### 自己造成的 5 个 bug（都做了根源修复）
+
+1. **复制 UID 谎报成功**：`copyUid` 是 fire-and-forget，`clipboard.writeText` 被拒也照样提示「ID 已复制」。改成 `await copyText()` 按结果提示（失败说「复制没成功，手动选一下」）。
+2. **单会话读完角标不消失 + 读一个灭全部**：原来用全局时间戳 `readAt` 和 `lastTime` 比。改为按会话记账——`readMap = useState('msg-read-map')`、`stampChat/stampAllRead/persistRead/hydrateRead/markChatRead`，localStorage 键 `vt-msg-read`。打开会话（专属页或面板）都会 `markChatRead(chatid)`。
+3. **面板里的会话不轮询**：`MessageChat` 只在挂载时取一次，App 和专属页都是 3 秒轮询，属于功能阉割。补 `MSG_POLL_MS` 轮询（仅页面可见时）、`onBeforeUnmount` 清定时器、进面板先 `markChatRead` 再 `setRead().then(load)`。
+4. **专属页重复轮询**：`pages/chat/[id].vue` 原本两个 `onMounted`（一个滚底+setRead、一个起定时器）。合并成一个，并加 `panelOwnsThisChat()`——面板正在看同一会话时页面不再重复请求。
+5. **上传接口把 JSON 当文本返回（最严重）**：`server/api/upload.post.ts` 结尾 `return await res.text()`，`$fetch` 拿到的是字符串，`res.data.url` 恒 undefined，所以**聊天发图与换头像一直是静默失败的**。改成 `return JSON.parse(text)`；两个调用点（`useChatThread.sendImage`、`useProfileEdit.uploadAvatar`）的 `data?: {url?:string} | string` 兼容联合类型收成正的 `{ data?: { url?: string } }`。
+
+另外三处 `as unknown as` 也一并清掉：乐观消息不再硬塞 `userJson`（自己的气泡不渲染头像/名字，没人读它）、`usePostDetail` 的 `default: () => null as unknown as PostDetailData` 直接去掉、上传路由的 `body as unknown as BodyInit` 改成 `new Blob([...])`。现在全仓 `as any` / `as unknown as` / `@ts-ignore` / `console.*` / `TODO` / `FIXME` 均为 0。
+
+### 另外两处 lint 真实违规
+
+把 `assets/css/00-tokens.css` 一起纳入 lint 目标后才暴露（此前排除它，令牌不可见所以 `24a` 不触发）：
+
+- `24a`：`.us-name__vip` 的 `0.1rem 0.5rem`、`.us-cover` 的 `9rem`、`.slab__bell-n` 与 `.msg-row__badge` 的 `0 4px` → 全部换成 `var(--space-3xs/--space-xs/--space-4xl/--space-2xs)`。
+- `67`：`.me-vip__mark` 的 `0.08em` 字距 + 13px 属「标签角色不该加字距」→ 改 `font-family: var(--font-body)`、`letter-spacing: normal`。
+- `41`：`.me-hero__face` / `.pe-card` / `.ct-form__panel` 深色底没写文字色 → 补 `color: var(--color-ink)`。
+- `F6`：`.us-stats b` 数字选择器用 display 字号 → 补 `font-variant-numeric: tabular-nums`。
+
+### 本地残留
+
+删掉 `.hallmark/`（29 MB 截图与探针脚本）、`_dev.log`、`.dev.log`；重写 `.gitignore`，只留 `node_modules`、`.nuxt/.output/dist/.data/.cache`、`*.log`、`.hallmark/` 与系统/编辑器项，历史上一次性脚本文件名（`_fix.cjs`、`_probe.cjs`、`_md5test.mts` 等）全部移除。
+
+### 新增的 API 问题（只报告）
+
+`API_ISSUES.md` 第 20 条：`SProChat/myChat` 的 Redis 缓存不失效。网页端与 App 都不该拿到旧会话，但服务端在 `setRead`、`sendMsg`、建会话后都没删 `typecho_myChat_{uid}_{order}_{page}_{limit}`（TTL 2–3 小时），所以「读了还显示未读」「删掉的账号还在列表里」都可能是它引起的。网页端因此只用 `unreadNum.total` 当导航角标来源。
+
+### 本轮验证
+
+- `sloplint`（18 个 CSS，含 `00-tokens.css`，+ `layouts` + `pages` + `components`，`--url / /me /user/2 /post/6`）→ `0 FAIL, 6 WARN across 62 file(s) and 4 URL(s)`。剩下 6 条都是主题级结构项：`WARN 77` ×3（`/me` 3 段、`/post/6` 2 段、`/user/2` 4 段）、`F7` ×2（全站胶囊圆角与容器配方）、`F15`（三段式栏间距 64/24/32）。
+- `nuxt build` → Σ 2.86 MB / 687 kB gzip；仓库无 `tsconfig.json`，`nuxi typecheck` 不可用，以 build 作为类型门禁。
+- 回归脚本 `.hallmark/audit-check.cjs`（探针 `webprobe11` → uid=16、会话 14）：`TEXT 8 → 9`、`IMG 4 → 5`（图片真的发出去并且 `.ct-shot` 有 `naturalWidth`）、`.msg-row__link` 的 href 是 `/chat/14?uid=2&name=TableWork`、面板内会话渲染 11–14 行、点开后 `location.href` 仍是 `/`（面板不跳页）、刷新后导航角标为空、`ERRORS []`。
+- 已读回弹专项 `.hallmark/read-flow.cjs`：`navBefore 2 → rowBefore 2 → 面板 14 行 → 返回后 rowAfter 空 → 刷新 navAfterReload 空`。本地与线上（`https://web.tbwork.cn`）各跑一遍，结果一致。
+- 线上路由：`/ /login /me /rank /user/2 /post/6 /search /compose` 全 200，匿名 `/chat/14` → 302。

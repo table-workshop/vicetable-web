@@ -6,7 +6,7 @@ import { renderComment } from '~/utils/richText'
  * 后端 `parentJson` 实测是 `{ id, text, username }`（没有 userJson、没有 pic），
  * 与 App `pages/components/postCommentItem.vue:283-286` 读 `parentCommentAuthor` 一致。
  */
-export function parseParent(c: StarComment): (StarComment & { username?: string }) | null {
+function parseParent(c: StarComment): (StarComment & { username?: string }) | null {
   const raw = c.parentJson
   if (!raw) return null
   if (typeof raw === 'string') {

@@ -1,4 +1,5 @@
 import type { StarAppSwitch, StarPost } from '~/types/starpro'
+import { copyText } from '~/utils/clipboard'
 
 /**
  * 分享。
@@ -23,15 +24,8 @@ export function usePostShare(opts: {
 
   async function copyShare() {
     shareOpen.value = false
-    if (!import.meta.client) return
-    try {
-      await navigator.clipboard.writeText(
-        `${opts.post.value?.title || ''} - ViceTable | 链接：${shareUrl.value}`
-      )
-      opts.note.value = '链接复制成功'
-    } catch {
-      opts.note.value = '复制没成功，手动选一下地址栏'
-    }
+    const ok = await copyText(`${opts.post.value?.title || ''} - ViceTable | 链接：${shareUrl.value}`)
+    opts.note.value = ok ? '链接复制成功' : '复制没成功，手动选一下地址栏'
   }
 
   return { shareOpen, shareOn, shareUrl, weiboUrl, copyShare }

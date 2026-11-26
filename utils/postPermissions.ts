@@ -2,9 +2,9 @@
  * 帖子 / 评论的操作权限：逐条对齐 App utils/forumPostPermissions.js。
  * 阈值不能改——App 与后台是一套（PURVIEW_MIN 就是后台 purview 的语义）。
  */
-export const PURVIEW_MIN = { REVIEW: 1, EXECUTE: 2, OPERATE: 3, OWNER: 4, GLOBAL: 5 } as const
+const PURVIEW_MIN = { REVIEW: 1, EXECUTE: 2, OPERATE: 3, OWNER: 4, GLOBAL: 5 } as const
 
-export function isSiteAdmin(group?: string | null): boolean {
+function isSiteAdmin(group?: string | null): boolean {
   const g = String(group || '').toLowerCase()
   return g === 'administrator' || g === 'editor'
 }
@@ -20,17 +20,17 @@ export type PostPermCtx = {
   isswiper?: number | boolean | string
 }
 
-export const canEditPost = (c: PostPermCtx) => c.isAuthor || c.purview >= PURVIEW_MIN.OPERATE
-export const canDeletePost = (c: PostPermCtx) => c.isAuthor || c.purview >= PURVIEW_MIN.EXECUTE
-export const canReviewPost = (c: PostPermCtx) => c.purview >= PURVIEW_MIN.REVIEW
-export const canSetSectionTop = (c: PostPermCtx) => c.purview >= PURVIEW_MIN.OPERATE
-export const canSetGlobalTop = (c: PostPermCtx) => c.purview >= PURVIEW_MIN.GLOBAL
-export const canSetPostSwiper = (c: PostPermCtx) => c.purview >= PURVIEW_MIN.GLOBAL
-export const canRecommendPost = (c: PostPermCtx) => c.purview >= PURVIEW_MIN.OPERATE
-export const canLockPost = (c: PostPermCtx) => c.purview >= PURVIEW_MIN.EXECUTE
-export const canBanUser = (c: PostPermCtx) => c.purview >= PURVIEW_MIN.GLOBAL
-export const canDeleteComment = (c: PostPermCtx) => c.purview >= PURVIEW_MIN.EXECUTE
-export const canReviewComment = (c: PostPermCtx) => c.purview >= PURVIEW_MIN.REVIEW
+const canEditPost = (c: PostPermCtx) => c.isAuthor || c.purview >= PURVIEW_MIN.OPERATE
+const canDeletePost = (c: PostPermCtx) => c.isAuthor || c.purview >= PURVIEW_MIN.EXECUTE
+const canReviewPost = (c: PostPermCtx) => c.purview >= PURVIEW_MIN.REVIEW
+const canSetSectionTop = (c: PostPermCtx) => c.purview >= PURVIEW_MIN.OPERATE
+const canSetGlobalTop = (c: PostPermCtx) => c.purview >= PURVIEW_MIN.GLOBAL
+const canSetPostSwiper = (c: PostPermCtx) => c.purview >= PURVIEW_MIN.GLOBAL
+const canRecommendPost = (c: PostPermCtx) => c.purview >= PURVIEW_MIN.OPERATE
+const canLockPost = (c: PostPermCtx) => c.purview >= PURVIEW_MIN.EXECUTE
+const canBanUser = (c: PostPermCtx) => c.purview >= PURVIEW_MIN.GLOBAL
+const canDeleteComment = (c: PostPermCtx) => c.purview >= PURVIEW_MIN.EXECUTE
+const canReviewComment = (c: PostPermCtx) => c.purview >= PURVIEW_MIN.REVIEW
 
 /** App buildPostActionFlags：管理菜单按这个决定显示哪些项 */
 export function buildPostActionFlags(c: PostPermCtx) {

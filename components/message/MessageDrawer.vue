@@ -181,12 +181,12 @@ watch(() => auth.logged, (on) => { if (on) msg.load() })
 
 /** 换账号（退出再登录）时，「已读到哪」是按 uid 存的，要跟着换一份 */
 watch(() => auth.user?.uid, () => {
-  msg.hydrateReadAt()
+  msg.hydrateRead()
   if (auth.logged) msg.load()
 })
 
 onMounted(() => {
-  msg.hydrateReadAt()
+  msg.hydrateRead()
   mq = window.matchMedia('(max-width: 64rem)')
   syncNarrow()
   mq.addEventListener('change', syncNarrow)

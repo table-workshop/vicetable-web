@@ -1,7 +1,8 @@
 import type { StarList, StarPost, StarProfile, StarSpace } from '~/types/starpro'
+import { copyText } from '~/utils/clipboard'
 
 /** 每页条数（App `pages/contents/userinfo.vue` 帖子与动态都是 limit 10） */
-export const USER_PAGE_SIZE = 10
+const USER_PAGE_SIZE = 10
 
 export type UserTab = 'post' | 'space'
 
@@ -164,12 +165,10 @@ export async function useUserSpace(uid: number) {
     }
   }
 
-  function copyUid() {
+  async function copyUid() {
     const text = String(profile.value?.uid || uid)
-    if (import.meta.client && navigator.clipboard) {
-      navigator.clipboard.writeText(text).catch(() => undefined)
-    }
-    feedback.note.value = 'ID 已复制：' + text
+    const ok = await copyText(text)
+    feedback.note.value = ok ? 'ID 已复制：' + text : '复制没成功，手动选一下'
   }
 
   return {

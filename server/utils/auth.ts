@@ -1,13 +1,10 @@
 /**
  * 网页端登录态的唯一权威实现。
  *
- * 为什么要这一层：
- *  - `vt_token` 是 httpOnly cookie，浏览器里 `document.cookie` 读不到，
- *    页面里用 `useCookie('vt_token')` 判断登录永远是 false（客户端导航后立刻失真）。
- *  - `vt_uid` 原先不是 httpOnly，任何脚本都能改，页面又拿它去问
- *    `SProForum/userPurview`，等于把「我是不是管理员」交给客户端自己填。
- *
- * 所以改成：登录态只由服务端读写。
+ * 登录态只由服务端读写，客户端不参与判定：
+ *  - 凭据是 httpOnly cookie，页面里的 `document.cookie` 根本读不到它，
+ *    所以「我是谁」不能靠页面自己去猜，否则客户端导航后立刻失真；
+ *  - 用户身份也不从客户端传来的 uid 取值，否则等于把「我是不是管理员」交给客户端自己填。
  *  - `vt_token`    → 真正的凭据（httpOnly），只有服务端能拿到，BFF 用它补 token；
  *  - `vt_sess`     → 服务端签名的资料快照（httpOnly），页面靠它知道「我是谁」，
  *                    客户端改不动（HMAC 校验失败就当未登录）；
@@ -29,8 +26,6 @@ export const CK_SESS = 'vt_sess'
 export const CK_RT = 'vt_rt'
 export const CK_RM = 'vt_rm'
 export const CK_DID = 'vt_did'
-/** 老 cookie，只用于读取后清理，不再作为任何判断依据 */
-export const CK_LEGACY_UID = 'vt_uid'
 
 const DAY = 60 * 60 * 24
 
@@ -52,12 +47,12 @@ function mac(payload: string): string {
 }
 
 /** 把任意对象签成 `<base64url>.<hmac>`，客户端能看不能改 */
-export function seal(obj: unknown): string {
+function seal(obj: unknown): string {
   const body = Buffer.from(JSON.stringify(obj), 'utf-8').toString('base64url')
   return `${body}.${mac(body)}`
 }
 
-export function unseal<T>(raw?: string | null): T | null {
+function unseal<T>(raw?: string | null): T | null {
   if (!raw) return null
   const dot = raw.lastIndexOf('.')
   if (dot <= 0) return null
@@ -74,7 +69,7 @@ export function unseal<T>(raw?: string | null): T | null {
 }
 
 /** 上游 GET：参数走 query（App 的 uni.request 在 GET 时也是这样发的） */
-export async function apiGet<T = Record<string, unknown>>(
+async function apiGet<T = Record<string, unknown>>(
   path: string,
   params: Record<string, unknown> = {}
 ): Promise<UpstreamResult<T>> {
@@ -162,8 +157,6 @@ export function writeAuthSession(
 ) {
   setCookie(event, CK_TOKEN, token, { ...baseCookie, maxAge: 30 * DAY })
   setCookie(event, CK_SESS, seal(user), { ...baseCookie, maxAge: 7 * DAY })
-  // 老的明文 uid 立刻作废，避免继续被人用旧 cookie 冒充
-  deleteCookie(event, CK_LEGACY_UID, { path: '/' })
   if (opts.rememberToken) {
     setCookie(event, CK_RT, opts.rememberToken, { ...baseCookie, maxAge: 30 * DAY })
     if (opts.rememberInfo) {
@@ -183,7 +176,7 @@ export function readAuthSession(event: H3Event): {
 }
 
 export function clearAuthCookies(event: H3Event) {
-  for (const name of [CK_TOKEN, CK_SESS, CK_LEGACY_UID]) {
+  for (const name of [CK_TOKEN, CK_SESS]) {
     deleteCookie(event, name, { path: '/' })
   }
 }

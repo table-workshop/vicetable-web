@@ -108,8 +108,7 @@ export async function usePostDetail(id: number) {
         purviews: purview?.code === 1 ? purview.data ?? [] : [],
         commented: (mine?.total ?? 0) > 0
       }
-    },
-    { default: () => null as unknown as PostDetailData }
+    }
   )
 
   const post = computed<StarPost | null>(() => data.value?.post ?? null)

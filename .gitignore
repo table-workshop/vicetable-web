@@ -1,41 +1,20 @@
-# deps
+# 依赖
 node_modules/
-.pnpm-store/
 
-# nuxt build output
+# 构建产物
 .nuxt/
 .output/
 dist/
 .data/
 .cache/
 
-# dev / build logs
+# 本地 dev / 构建日志
 *.log
-_dev.log
-_dev.err
 
-# one-off debug & patch scripts (not part of the app)
-_fix.cjs
-_fix2.cjs
-_fix3.cjs
-_probe.cjs
-_probe2.cjs
-_t.cjs
-_md5test.mts
+# 设计与截图草稿（本地调试用，不进仓库）
+.hallmark/
 
-# hallmark render artifacts (screenshots, compare pages)
-.hallmark/shots/
-.hallmark/before/
-.hallmark/before.json
-.hallmark/before.txt
-.hallmark/compare.html
-
-# one-off drafts / probes used while iterating on pages (never part of the app)
-.hallmark/*
-!.hallmark/.gitignore
-!.hallmark/salt
-
-# os / editor
+# 系统 / 编辑器
 .DS_Store
 Thumbs.db
 .idea/

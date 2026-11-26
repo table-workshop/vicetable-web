@@ -26,7 +26,7 @@ const S = [
 const K: number[] = []
 for (let i = 0; i < 64; i++) K.push(Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296) >>> 0)
 
-export function md5(input: string): string {
+function md5(input: string): string {
   const bytes = toUtf8Bytes(input)
   const bitLen = bytes.length * 8
   bytes.push(0x80)
@@ -86,7 +86,7 @@ export function md5(input: string): string {
  * 也必须与后台 taskSystemJson.system.claimSecret 相同（当前服务端已启用校验，
  * 不一致会返回「领取凭证已过期，请重试」）。后台轮换密钥时同步改这一行。
  */
-export const CLAIM_SECRET = '55wkHXpW8QsG6AVXN5T4'
+const CLAIM_SECRET = '55wkHXpW8QsG6AVXN5T4'
 
 export function buildClaimSign(uid: number | string, actionKey: string) {
   const claimTs = Math.floor(Date.now() / 1000)

@@ -26,12 +26,17 @@ export default defineEventHandler(async (event) => {
 
   const body = (await readRawBody(event, false)) as Buffer | undefined
 
+  // 原样转发原始字节（含 multipart boundary）。Buffer 不是合法 BodyInit，
+  // 包成 Blob 既保留字节又满足 fetch 的类型。
   const res = await fetch(`${API_ORIGIN}/upload/full?token=${encodeURIComponent(token)}`, {
     method: 'POST',
     headers: { host: API_HOST, 'content-type': type },
-    body: body as unknown as BodyInit
+    body: new Blob([body ?? Buffer.alloc(0)])
   })
 
   setHeader(event, 'cache-control', 'no-store')
-  return await res.text()
+  // 上游回的是 JSON 文本；这里必须解析成对象再返回，否则客户端拿到字符串、
+  // 取不到 data.url（图片/头像上传都会静默失败）。
+  const text = await res.text()
+  return JSON.parse(text)
 })

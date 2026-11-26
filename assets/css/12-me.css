@@ -13,7 +13,7 @@
 .me-hero { display: grid; gap: var(--space-xl); justify-items: center; text-align: center; }
 .me-hero > .crumb { justify-self: start; }
 .me-hero__id { justify-items: center; display: grid; gap: var(--space-xl); grid-template-columns: minmax(0, 1fr); }
-.me-hero__face { background: var(--color-paper-3); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-pill); display: grid; height: 208px; overflow: hidden; place-items: center; width: 208px; }
+.me-hero__face { background: var(--color-paper-3); border: var(--rule-hair) solid var(--color-rule); color: var(--color-ink); border-radius: var(--radius-pill); display: grid; height: 208px; overflow: hidden; place-items: center; width: 208px; }
 .me-hero__face img { height: 100%; object-fit: cover; width: 100%; }
 .me-hero__initial { color: var(--color-accent-2); font-family: var(--font-display); font-size: var(--text-3xl); }
 .me-hero__text { display: grid; gap: var(--space-2xs); justify-items: center; }
@@ -51,7 +51,7 @@
 
 .me-vip { align-items: center; border-block: var(--rule-hair) solid var(--color-rule); display: grid; gap: var(--space-2xs) var(--space-md); grid-template-columns: minmax(0, 1fr) auto; padding-block: var(--space-md); }
 .me-vip__text { color: var(--color-accent-2); font-size: var(--text-md); margin: 0; }
-.me-vip__mark { background: var(--color-accent); border-radius: var(--radius-pill); color: var(--color-accent-ink); font-size: var(--text-xs); letter-spacing: 0.08em; margin: 0; padding: var(--space-3xs) var(--space-sm); }
+.me-vip__mark { background: var(--color-accent); border-radius: var(--radius-pill); color: var(--color-accent-ink); font-family: var(--font-body); font-size: var(--text-xs); letter-spacing: normal; margin: 0; padding: var(--space-3xs) var(--space-sm); }
 .me-vip__note { color: var(--color-muted); font-size: var(--text-xs); grid-column: 1 / -1; margin: 0; }
 
 .me-wallet { align-items: center; background: var(--color-paper-2); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); display: grid; gap: var(--space-md); grid-template-columns: minmax(0, 1fr) auto; padding: var(--space-lg); }

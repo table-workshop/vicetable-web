@@ -23,7 +23,7 @@
 
 .us-name { margin: 0; display: flex; align-items: baseline; gap: var(--space-sm); font-family: var(--font-display); font-size: var(--text-display-s); font-weight: var(--display-weight); letter-spacing: var(--tracking-display); color: var(--color-ink); }
 .us-cover.is-vip .us-name { color: var(--color-accent-2); }
-.us-name__vip { padding: 0.1rem 0.5rem; border-radius: var(--radius-pill); background: var(--color-accent); color: var(--color-accent-ink); font-family: var(--font-body); font-size: var(--text-xs); letter-spacing: normal; }
+.us-name__vip { padding: var(--space-3xs) var(--space-xs); border-radius: var(--radius-pill); background: var(--color-accent); color: var(--color-accent-ink); font-family: var(--font-body); font-size: var(--text-xs); letter-spacing: normal; }
 
 .us-meta { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); color: var(--color-ink-2); font-size: var(--text-sm); }
 .us-meta__uid { color: var(--color-ink-2); }
@@ -41,7 +41,7 @@
 
 .us-stats { margin: 0; padding: var(--space-md) 0 0; display: flex; gap: var(--space-2xl); list-style: none; border-top: var(--rule-hair) solid var(--color-rule); width: 100%; }
 .us-stats li { display: grid; gap: var(--space-2xs); }
-.us-stats b { font-family: var(--font-display); font-size: var(--text-2xl); font-weight: var(--display-weight); color: var(--color-ink); }
+.us-stats b { font-family: var(--font-display); font-size: var(--text-2xl); font-weight: var(--display-weight); color: var(--color-ink); font-variant-numeric: tabular-nums; }
 .us-stats span { color: var(--color-muted); font-size: var(--text-xs); }
 
 /* 动作条：自己看是编辑资料，别人看是关注 + 占位 */
@@ -91,7 +91,7 @@
 
 @media (max-width: 60rem) {
   .us { padding-inline: var(--space-xl); }
-  .us-cover { padding-top: 9rem; }
+  .us-cover { padding-top: var(--space-4xl); }
   .us-cover__banner { height: 13rem; }
   .us-face, .us-face img, .us-face__initial { width: 7.5rem; height: 7.5rem; }
   .us-face__initial { font-size: 2.25rem; }

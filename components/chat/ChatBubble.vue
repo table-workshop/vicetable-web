@@ -5,7 +5,7 @@
  * 管理员在群里才有的「删除/禁言」不在此实现（网页端不做群聊）。
  */
 import type { StarChatMsg } from '~/types/starpro'
-import { msgStamp } from '~/composables/useChatThread'
+import { isPlayableAudio, msgStamp, transferOf } from '~/utils/chatMsg'
 import { renderRich } from '~/utils/richText'
 
 const props = defineProps<{
@@ -29,24 +29,10 @@ const html = computed(() =>
   })
 )
 
-const playable = computed(() => {
-  const url = String(props.msg.url || '')
-  return /\.(mp3|m4a|aac|wav|amr|ogg|webm)$/i.test(url.split('?')[0])
-})
+const playable = computed(() => isPlayableAudio(props.msg.url))
 
 /** 转账消息的正文是 JSON（金额/备注），解析失败就原样展示 */
-const transfer = computed(() => {
-  const raw = String(props.msg.text || '')
-  try {
-    const v = JSON.parse(raw) as { amount?: number; remark?: string }
-    if (v && typeof v === 'object') {
-      return { amount: Number(v.amount || 0), remark: String(v.remark || '') }
-    }
-  } catch {
-    /* 不是 JSON，走原文 */
-  }
-  return { amount: 0, remark: raw }
-})
+const transfer = computed(() => transferOf(props.msg.text))
 
 const broken = ref(false)
 const face = computed(() => (broken.value ? '' : props.peerAvatar))

@@ -16,7 +16,7 @@ export interface HomeAdRow {
 }
 
 /** App homeDataConfig.dataLimits.bottomLoadPageSize = 6（pages/tabPage/home.vue:341） */
-export const HOME_PAGE_SIZE = 6
+const HOME_PAGE_SIZE = 6
 
 export async function useHomeFeed() {
   const api = useBff()

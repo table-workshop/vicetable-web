@@ -4,7 +4,7 @@
  * App 还有语音录制、转账、@ 提及、群聊分享面板——网页端这些都要新增协议或新增页面，一律标待开放。
  */
 import { OWO_GROUPS, owoItems, type OwoItem } from '~/utils/owo'
-import { MSG_MAX_LENGTH } from '~/composables/useChatThread'
+import { MSG_MAX_LENGTH } from '~/utils/chatMsg'
 
 const props = defineProps<{
   disabled: boolean

@@ -2,7 +2,7 @@ import type { StarComment } from '~/types/starpro'
 import { OWO_GROUPS, owoItems, type OwoItem } from '~/utils/owo'
 
 /** 纯文字评论的最少字数（App `pages/forum/info.vue:1075-1085` 同款） */
-export const MIN_TEXT_LENGTH = 4
+const MIN_TEXT_LENGTH = 4
 
 export interface MentionUser {
   uid: number

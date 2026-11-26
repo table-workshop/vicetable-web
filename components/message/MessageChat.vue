@@ -4,6 +4,7 @@
  * 「全屏」才去 `/chat/{id}`（那边有图片、表情、翻旧消息、关注提示）。
  */
 import type { StarChat, StarChatMsg } from '~/types/starpro'
+import { MSG_MAX_LENGTH, MSG_POLL_MS, dayKey, dayLabel, msgStamp, transferOf } from '~/utils/chatMsg'
 
 const props = defineProps<{ chat: StarChat }>()
 const emit = defineEmits<{ (e: 'back'): void }>()
@@ -44,14 +45,7 @@ const rows = computed(() => {
 const isMine = (uid: number) => Number(uid) === Number(auth.user?.uid || 0)
 const shot = (msg: StarChatMsg) => String(msg.url || '')
 
-function transfer(msg: StarChatMsg) {
-  try {
-    const parsed = JSON.parse(String(msg.text || '{}'))
-    return { amount: Number(parsed.amount || 0), remark: String(parsed.remark || '') }
-  } catch {
-    return { amount: 0, remark: '' }
-  }
-}
+const transfer = (msg: StarChatMsg) => transferOf(msg.text)
 
 function toBottom() {
   nextTick(() => {
@@ -85,9 +79,20 @@ function leave() {
   void thread.setRead()
 }
 
+/** 和专属页一样每 3 秒看一眼新消息，页面不在前台就不轮询 */
+let timer: ReturnType<typeof setInterval> | null = null
+
 onMounted(() => {
   toBottom()
-  thread.setRead().then(() => inbox.load())
+  inbox.markChatRead(chatid.value)
+  void thread.setRead().then(() => inbox.load())
+  timer = setInterval(() => {
+    if (document.visibilityState === 'visible') void thread.load(false)
+  }, MSG_POLL_MS)
+})
+
+onBeforeUnmount(() => {
+  if (timer) clearInterval(timer)
 })
 
 watch(

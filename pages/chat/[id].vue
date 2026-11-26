@@ -5,7 +5,7 @@
  * 不做（都属「需要新增页面/协议」）：群聊、@ 提及选人、语音录制、转账发起、聊天记录页、
  * 拉黑/举报/删除聊天室（App 在 `pages/chat/info.vue`，网页端顶栏只保留「对方主页」）。
  */
-import { MSG_POLL_MS, dayKey, dayLabel } from '~/composables/useChatThread'
+import { MSG_POLL_MS, dayKey, dayLabel } from '~/utils/chatMsg'
 
 const route = useRoute()
 const auth = useAuth()
@@ -60,21 +60,26 @@ function onScroll() {
 /** 进会话即标记已读，并把导航上的未读数同步刷新（服务端 setRead 后 unreadNum 归零） */
 const messagesBox = useMessages()
 
-onMounted(() => {
-  toBottom()
-  chat.setRead().then(() => messagesBox.load())
-})
+/** 面板里正在看同一个会话时由面板轮询，这里就不再重复请求 */
+function panelOwnsThisChat(): boolean {
+  const on = messagesBox.active.value
+  return messagesBox.open.value && !!on && Number(on.id) === chatid
+}
 
 let timer: ReturnType<typeof setInterval> | null = null
+
 onMounted(() => {
+  toBottom()
+  messagesBox.markChatRead(chatid)
+  void chat.setRead().then(() => messagesBox.load())
   timer = setInterval(() => {
-    if (document.visibilityState === 'visible') chat.load(false)
+    if (document.visibilityState === 'visible' && !panelOwnsThisChat()) void chat.load(false)
   }, MSG_POLL_MS)
 })
 
 onBeforeUnmount(() => {
   if (timer) clearInterval(timer)
-  chat.setRead()
+  void chat.setRead()
 })
 
 watch(

@@ -2,9 +2,10 @@ import type { StarComment } from '~/types/starpro'
 import type { StarList } from '~/types/starpro'
 import { commentToText } from '~/utils/richText'
 import { buildCommentSheetActions } from '~/utils/postPermissions'
+import { copyText } from '~/utils/clipboard'
 import { commentUid } from '~/utils/comment'
 
-export const COMMENT_PAGE_SIZE = 10
+const COMMENT_PAGE_SIZE = 10
 
 /**
  * 评论列表：分页、只看楼主、点赞、删除、审核、复制。
@@ -120,13 +121,8 @@ export function useCommentThread(opts: {
 
   async function copy(c: StarComment) {
     sheetFor.value = null
-    if (!import.meta.client) return
-    try {
-      await navigator.clipboard.writeText(commentToText(c.text || ''))
-      opts.feedback.note.value = '复制成功'
-    } catch {
-      opts.feedback.note.value = '复制没成功'
-    }
+    const ok = await copyText(commentToText(c.text || ''))
+    opts.feedback.note.value = ok ? '复制成功' : '复制没成功'
   }
 
   return {

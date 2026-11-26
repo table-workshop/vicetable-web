@@ -13,7 +13,7 @@
 import type { StarChat, StarInboxItem, StarUnread } from '~/types/starpro'
 
 /** App 一次拿 30 条会话（`msg.vue` 里 `limit: 30`，为性能只显示最近 30 条） */
-export const CHAT_LIMIT = 30
+const CHAT_LIMIT = 30
 
 const EMPTY_UNREAD: StarUnread = {
   total: 0,
@@ -27,8 +27,8 @@ const EMPTY_UNREAD: StarUnread = {
   forumModeratorTodo: 0,
 }
 
-/** 「已读到哪一刻」存在 localStorage（按账号分开），跨刷新保留；单位是秒，和接口的 lastTime 对齐 */
-export const READ_KEY = 'vt-msg-read-at'
+/** 每个会话「读到哪一条」存在 localStorage（按账号分开），跨刷新保留；单位是秒，和接口的 lastTime 对齐 */
+const READ_KEY = 'vt-msg-read'
 
 /** 会话最后一条消息的预览文案（对齐 App 模板里的分支：0 文本 / 1 图 / 2 语音 / 4 系统 / 5 转账） */
 export function chatPreview(chat: StarChat): string {
@@ -69,8 +69,12 @@ export function useMessages() {
   const groupOn = useState<boolean>('msg-group', () => false)
   /** 面板里正在看哪个会话：null = 会话列表，非 null = 内嵌会话详情 */
   const active = useState<StarChat | null>('msg-active', () => null)
-  /** 上次点「全部已读」的时刻（秒）。接口的会话列表有 2–3 小时缓存，光靠服务端数字会一直显示未读 */
-  const readAt = useState<number>('msg-read-at', () => 0)
+  /**
+   * 每个会话读到哪一条：`{ [chatid]: lastTime }`。
+   * 接口的会话列表有 2–3 小时缓存，`setRead` 不会失效它，光看 `myUnRead` 会一直显示未读，
+   * 所以在本地按会话记一份「读到的时间点」，只有更新的消息（lastTime 更大）才重新亮。
+   */
+  const readMap = useState<Record<string, number>>('msg-read-map', () => ({}))
 
   /** 互动消息 = 评论 + @ 提醒（App `interactionUnread`） */
   const interactionUnread = computed(() => Number(unread.value.comment || 0) + Number(unread.value.atMention || 0))
@@ -132,8 +136,8 @@ export function useMessages() {
     const res = await bff.get<{ code: number; msg?: string }>('/SProUsers/setRead')
     marking.value = false
     if (res?.code === 1) {
-      // 先记下「读到这一刻」，再去服务端对齐：即使 myChat 还是旧缓存，行上的角标也不会再冒出来
-      stampReadAt()
+      // 先按会话记下「读到哪一条」，再去服务端对齐：即使 myChat 还是旧缓存，行上的角标也不会再冒出来
+      stampAllRead()
       chats.value = chats.value.map((c) => ({ ...c, myUnRead: 0, otherUnRead: 0 }))
       unread.value = { ...EMPTY_UNREAD }
       note.value = '都标记成已读了'
@@ -147,23 +151,50 @@ export function useMessages() {
   function rowUnread(chat: StarChat): number {
     const n = Number(chat.myUnRead || 0)
     if (n <= 0) return 0
-    return Number(chat.lastTime || 0) > readAt.value ? n : 0
+    const read = Number(readMap.value[String(chat.id || 0)] || 0)
+    return Number(chat.lastTime || 0) > read ? n : 0
   }
 
   function readKey() {
     return READ_KEY + (auth.user?.uid ? '-' + auth.user.uid : '')
   }
 
-  /** 客户端从 localStorage 恢复「已读到哪」（SSR 拿不到，服务端渲染时按 0 处理） */
-  function hydrateReadAt() {
-    if (!import.meta.client) return
-    const raw = localStorage.getItem(readKey())
-    readAt.value = raw ? Number(raw) || 0 : 0
+  /** 把一个会话记成「读到最后这一条」 */
+  function stampChat(chat: StarChat) {
+    const id = String(chat.id || 0)
+    const last = Number(chat.lastTime || 0)
+    if (!id || !last) return
+    readMap.value = { ...readMap.value, [id]: Math.max(last, Number(readMap.value[id] || 0)) }
   }
 
-  function stampReadAt() {
-    readAt.value = Math.floor(Date.now() / 1000)
-    if (import.meta.client) localStorage.setItem(readKey(), String(readAt.value))
+  function stampAllRead() {
+    chats.value.forEach(stampChat)
+    persistRead()
+  }
+
+  function persistRead() {
+    if (import.meta.client) localStorage.setItem(readKey(), JSON.stringify(readMap.value))
+  }
+
+  /** 客户端从 localStorage 恢复读态（SSR 拿不到，服务端渲染时按「全未读」处理） */
+  function hydrateRead() {
+    if (!import.meta.client) return
+    try {
+      const raw = JSON.parse(localStorage.getItem(readKey()) || '{}') as Record<string, number>
+      readMap.value = raw && typeof raw === 'object' ? raw : {}
+    } catch {
+      localStorage.removeItem(readKey())
+      readMap.value = {}
+    }
+  }
+
+  /** 进某个会话（专属页或面板里的内嵌）就算读过这一条，行上的角标随之消失 */
+  function markChatRead(id: number) {
+    const chat = chats.value.find((c) => Number(c.id) === Number(id))
+    if (!chat) return
+    stampChat(chat)
+    persistRead()
+    chats.value = chats.value.map((c) => (Number(c.id) === Number(id) ? { ...c, myUnRead: 0 } : c))
   }
 
   /** 在面板里打开某个会话（不跳页）；点「全屏」才进 /chat/{id} */
@@ -211,7 +242,6 @@ export function useMessages() {
     hasBadge,
     systemPreview,
     empty,
-    readAt,
     // 动作
     load,
     markAllRead,
@@ -221,7 +251,8 @@ export function useMessages() {
     openChat,
     back,
     rowUnread,
-    hydrateReadAt,
+    markChatRead,
+    hydrateRead,
     // 工具
     chatPreview,
     chatStamp,

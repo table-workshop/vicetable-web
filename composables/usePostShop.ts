@@ -2,7 +2,7 @@ import type { StarPost, StarShopItem } from '~/types/starpro'
 import { renderRich } from '~/utils/richText'
 
 /** 只处理「付费查看正文」这一类商品（App `pages/forum/info.vue:223-258` + `2786-2886`） */
-export const SHOP_TYPE_READ = 4
+const SHOP_TYPE_READ = 4
 
 /**
  * 付费阅读。

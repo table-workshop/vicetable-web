@@ -339,6 +339,19 @@ curl -s "http://gtaapi.tbwork.cn/SProChat/msgSetRead?chatid=11&token=<TOKEN>"
 mysql -uroot tb -e "SELECT myUnRead FROM typecho_chat WHERE id=11"   # 已变成 0
 ```
 
+## ⚠️ 20. `SProChat/myChat` 有 2–3 小时服务端缓存，且 `setRead` / 新消息都不失效它
+
+`GET SProChat/myChat` 的响应被 Redis 缓存（键 `typecho_myChat_{uid}_{order}_{page}_{limit}`，实测 TTL 7000–10000 秒），而 `SProUsers/setRead`、点开会话、收到新消息都不会删除该键。表现为：**已经全部读过，刷新后角标又亮回来**；甚至缓存里还留着已被删除账号的会话。
+
+网页端因此改为「本地按会话记录已读时间戳」，只把 `unreadNum.total` 当作导航角标的来源，不再拿 `myChat` 里的 `myUnRead` 反推。建议服务端在 `setRead` / `sendMsg` / 建会话后删掉对应缓存键。
+
+复现：
+
+```bash
+redis-cli --scan --pattern '*myChat_2_*'     # typecho_myChat_2_lastTime_1_30
+redis-cli ttl typecho_myChat_2_lastTime_1_30 # 7000+
+```
+
 ---
 
 ## 附：本清单未涉及、但实测可用的接口

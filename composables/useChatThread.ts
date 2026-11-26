@@ -9,10 +9,9 @@
  *  - `SProChat/msgSetRead{chatid}` 回 `code:0` 但服务端确实标记已读（只报告不修）。
  */
 import type { StarChatMsg, StarUser } from '~/types/starpro'
+import { MSG_MAX_LENGTH } from '~/utils/chatMsg'
 
-export const MSG_PAGE_SIZE = 20
-export const MSG_MAX_LENGTH = 300
-export const MSG_POLL_MS = 3000
+const MSG_PAGE_SIZE = 20
 
 interface MsgPage {
   code?: number
@@ -25,62 +24,6 @@ interface SendResult {
   code?: number
   msg?: string
   data?: { id?: number; created?: number; text?: string; url?: string; type?: number }
-}
-
-/** Asia/Shanghai 的日期键，用于判断「要不要插日期分隔」 */
-export function dayKey(ts: number): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Shanghai',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit'
-  }).format(new Date(ts * 1000))
-}
-
-/** 日期分隔行的文案：今天 / 昨天 / 同一年只给月日 */
-export function dayLabel(day: string): string {
-  const today = dayKey(Date.now() / 1000)
-  if (day === today) return '今天'
-  if (day === dayKey(Date.now() / 1000 - 86400)) return '昨天'
-  const [y, m, d] = day.split('-')
-  const thisYear = String(new Date().getFullYear())
-  return y === thisYear ? `${Number(m)}月${Number(d)}日` : `${y}年${Number(m)}月${Number(d)}日`
-}
-
-/** 对齐 App `formatDate`：今天只给时间，昨天给「昨天」，一周内给周几，更早给日期 */
-export function msgStamp(ts: number): string {
-  if (!ts) return ''
-  const now = Date.now()
-  const key = dayKey(ts)
-  const time = new Intl.DateTimeFormat('zh-CN', {
-    timeZone: 'Asia/Shanghai',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false
-  }).format(new Date(ts * 1000))
-  if (key === dayKey(now / 1000)) return time
-  if (key === dayKey(now / 1000 - 86400)) return `昨天 ${time}`
-  if (now / 1000 - ts < 6 * 86400) {
-    const week = new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Shanghai', weekday: 'short' }).format(
-      new Date(ts * 1000)
-    )
-    return `${week} ${time}`
-  }
-  const year = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai', year: 'numeric' }).format(
-    new Date(ts * 1000)
-  )
-  const md = new Intl.DateTimeFormat('zh-CN', {
-    timeZone: 'Asia/Shanghai',
-    month: '2-digit',
-    day: '2-digit'
-  }).format(new Date(ts * 1000))
-  return year === String(new Date().getFullYear()) ? `${md} ${time}` : `${year}年${md} ${time}`
-}
-
-/** 语音消息只渲染不录制：能播的只认这几种后缀，其余按「暂不支持」展示 */
-export function isPlayableAudio(url?: string): boolean {
-  const clean = String(url || '').split('?')[0].toLowerCase()
-  return /\.(mp3|m4a|aac|wav|amr|ogg|webm)$/.test(clean)
 }
 
 /**
@@ -210,7 +153,6 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
       uid: Number(auth.user?.uid || 0),
       type: 0,
       created: Math.floor(Date.now() / 1000),
-      userJson: (auth.user as unknown as StarUser) || undefined,
       ...msg
     }
     messages.value.push(local)
@@ -261,11 +203,11 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
     try {
       const form = new FormData()
       form.append('file', file)
-      const res = (await $fetch('/api/upload', { method: 'POST', body: form })) as
-        | { code?: number; msg?: string; data?: { url?: string } | string }
-        | null
-      const rawUrl = res?.data
-      const url = typeof rawUrl === 'string' ? rawUrl : String(rawUrl?.url || '')
+      const res = await $fetch<{ code?: number; msg?: string; data?: { url?: string } }>(
+        '/api/upload',
+        { method: 'POST', body: form }
+      )
+      const url = String(res?.data?.url || '')
       if (!url) {
         feedback.note.value = res?.msg || '图片没传上去'
         return false

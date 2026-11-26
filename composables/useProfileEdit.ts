@@ -21,13 +21,13 @@ export const GENDERS: { value: Gender; label: string }[] = [
 ]
 
 /** App `normUrl`：空值一律当 bm（不展示） */
-export function normGender(value: unknown): Gender {
+function normGender(value: unknown): Gender {
   const v = String(value ?? '')
   return v === 'man' || v === 'woman' ? v : 'bm'
 }
 
 /** App `normalizeIntroduce`：先截 200 字，再截到 5 行 */
-export function normalizeIntro(value: unknown): string {
+function normalizeIntro(value: unknown): string {
   let text = value == null ? '' : String(value)
   if (text.length > INTRO_MAX) text = text.slice(0, INTRO_MAX)
   const lines = text.split('\n')
@@ -35,7 +35,7 @@ export function normalizeIntro(value: unknown): string {
 }
 
 /** App `getSmVerifyText` / `getLvVerifyText`：1 通过、-1 审核中、其它未认证 */
-export function verifyLabel(code: number, done: string): string {
+function verifyLabel(code: number, done: string): string {
   if (code === 1) return done
   if (code === -1) return '审核中'
   return '未认证'
@@ -180,11 +180,11 @@ export async function useProfileEdit() {
       const form = new FormData()
       form.set('file', file)
       form.set('scene', 'profile')
-      const res = (await $fetch('/api/upload', { method: 'POST', body: form })) as
-        | { code?: number; msg?: string; data?: { url?: string } | string }
-        | null
-      const raw = res?.data
-      const url = typeof raw === 'string' ? raw : String(raw?.url || '')
+      const res = await $fetch<{ code?: number; msg?: string; data?: { url?: string } }>(
+        '/api/upload',
+        { method: 'POST', body: form }
+      )
+      const url = String(res?.data?.url || '')
       if (!url) {
         feedback.note.value = res?.msg || '头像没传上去'
         return
