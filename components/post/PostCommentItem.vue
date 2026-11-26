@@ -1,15 +1,15 @@
 <template>
   <li :id="`pc-${comment.id}`" class="pd-cm">
-    <a class="pd-cm__ava" :href="`/user/${uid}`">
+    <NuxtLink class="pd-cm__ava" :to="`/user/${uid}`">
       <img
         :src="comment.userJson?.avatar || ''"
         :alt="comment.userJson?.name || '评论者'"
         fetchpriority="high"
       />
-    </a>
+    </NuxtLink>
     <div class="pd-cm__body">
       <p class="pd-cm__head">
-        <a class="pd-cm__who" :href="`/user/${uid}`">{{ comment.userJson?.name || '用户已注销' }}</a>
+        <NuxtLink class="pd-cm__who" :to="`/user/${uid}`">{{ comment.userJson?.name || '用户已注销' }}</NuxtLink>
         <span v-if="Number(comment.userJson?.isvip || 0) > 0" class="pd-cm__vip">会员</span>
         <span class="pd-cm__date">{{ formatDate(comment.created) }}</span>
       </p>
@@ -65,7 +65,7 @@
           <button class="pd-cm__act" type="button" @click="moreOpen = !moreOpen">更多</button>
           <ul v-if="moreOpen" class="pd-cm__sheet">
             <li v-for="a in actions" :key="a.key">
-              <a v-if="a.key === 'ban'" class="pd-cm__sheet-btn" :href="`/user/${uid}`">{{ a.label }}</a>
+              <NuxtLink v-if="a.key === 'ban'" class="pd-cm__sheet-btn" :to="`/user/${uid}`">{{ a.label }}</NuxtLink>
               <button
                 v-else
                 class="pd-cm__sheet-btn"

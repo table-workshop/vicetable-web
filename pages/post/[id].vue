@@ -100,8 +100,8 @@ useHead(() => ({
   <main v-if="post" class="pd">
     <div class="container pd__inner">
       <p class="crumb">
-        <a href="/">首页</a> /
-        <a v-if="section" :href="`/section/${section.id}`">{{ section.name }}</a>
+        <NuxtLink to="/">首页</NuxtLink> /
+        <NuxtLink v-if="section" :to="`/section/${section.id}`">{{ section.name }}</NuxtLink>
         <span v-else>帖子</span>
       </p>
 

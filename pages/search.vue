@@ -2,7 +2,7 @@
   <main>
     <section class="page-head">
       <div class="container">
-        <p class="crumb"><a href="/">首页</a> / 搜索</p>
+        <p class="crumb"><NuxtLink to="/">首页</NuxtLink> / 搜索</p>
         <h1>{{ q ? '搜「' + q + '」' : '搜一帖' }}</h1>
         <form class="search" action="/search" method="get">
           <label class="visually-hidden" for="q">关键词</label>
@@ -21,7 +21,7 @@
         <div v-if="hits.length" class="pcs">
           <PostCard v-for="p in hits" :key="'p' + p.id" :post="p" />
         </div>
-        <p v-else class="empty">没搜到。换个说法，或者<a href="/#circles">直接翻圈子</a>。</p>
+        <p v-else class="empty">没搜到。换个说法，或者<NuxtLink to="/#circles">直接翻圈子</NuxtLink>。</p>
       </div>
     </section>
 

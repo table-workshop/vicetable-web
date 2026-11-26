@@ -25,10 +25,10 @@
     <section v-if="swiper.length || swiperAd.length || notice" class="band" aria-label="轮播与公告">
       <div class="container">
         <div v-if="swiper.length || swiperAd.length" class="rail rail--slides">
-          <a v-for="p in swiper" :key="'s' + p.id" class="slide" :href="`/post/${p.id}`">
+          <NuxtLink v-for="p in swiper" :key="'s' + p.id" class="slide" :to="`/post/${p.id}`">
             <img v-if="img(p)" :src="img(p)" :alt="p.title" loading="lazy" />
             <span class="slide__cap">{{ cutText(p.title, 40) }}</span>
-          </a>
+          </NuxtLink>
           <!-- 与 App pages/tabPage/home.vue:1872-1884 同款：swiperTzList = swiper.concat(swiperAdList)，
                广告图排在帖子后面。后台 adimg2 当前 adimage_sl=0，所以这块通常是空的。 -->
           <a
@@ -57,11 +57,11 @@
           <h2>全站置顶</h2>
         </div>
         <div class="rail">
-          <a v-for="p in top" :key="'t' + p.id" class="card card--sm" :href="`/post/${p.id}`">
+          <NuxtLink v-for="p in top" :key="'t' + p.id" class="card card--sm" :to="`/post/${p.id}`">
             <img v-if="img(p)" :src="img(p)" :alt="p.title" loading="lazy" />
             <span class="card__sec">{{ p.sectionJson?.name || '社区' }}</span>
             <span class="card__title">{{ cutText(p.title, 34) }}</span>
-          </a>
+          </NuxtLink>
         </div>
       </div>
     </section>
@@ -80,16 +80,16 @@
           <h2>圈子推荐</h2>
           <!-- 与 App pages/tabPage/home.vue:97-101 同款：标题右侧「所有圈子」跳到圈子总览。
                网页端没有 /pages/forum/section 的对应页，链到榜单页的圈子榜（那里列了全部圈子）。 -->
-          <a href="/rank?mode=circle">所有圈子</a>
+          <NuxtLink to="/rank?mode=circle">所有圈子</NuxtLink>
         </div>
         <div class="sects">
-          <a v-for="s in sections" :key="'s' + s.id" class="sect" :href="`/section/${s.id}`">
+          <NuxtLink v-for="s in sections" :key="'s' + s.id" class="sect" :to="`/section/${s.id}`">
             <span class="sect__face" :style="s.pic ? { backgroundImage: `url(${s.pic})` } : {}">
               <template v-if="!s.pic">{{ s.name.charAt(0) }}</template>
             </span>
             <span class="sect__name">{{ s.name }}</span>
             <span class="sect__num">{{ s.followNum || 0 }} 人加入</span>
-          </a>
+          </NuxtLink>
         </div>
       </div>
     </section>
@@ -100,7 +100,7 @@
           <h2>近期热帖</h2>
         </div>
         <div class="rail">
-          <a v-for="p in hot" :key="'h' + p.id" class="card card--md" :href="`/post/${p.id}`">
+          <NuxtLink v-for="p in hot" :key="'h' + p.id" class="card card--md" :to="`/post/${p.id}`">
             <img v-if="img(p)" :src="img(p)" :alt="p.title" loading="lazy" />
             <span class="card__sec">{{ p.sectionJson?.name || '社区' }}</span>
             <span class="card__title">{{ cutText(p.title, 40) }}</span>
@@ -108,7 +108,7 @@
               <span>{{ p.views || 0 }} 浏览</span>
               <span>{{ p.likes || 0 }} 赞</span>
             </span>
-          </a>
+          </NuxtLink>
         </div>
       </div>
     </section>

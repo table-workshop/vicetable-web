@@ -45,7 +45,7 @@ const facts = computed(() => [props.groupLabel, props.gender, props.local].filte
     </div>
 
     <div class="us-cover__id">
-      <p class="crumb"><a href="/">首页</a> / 用户</p>
+      <p class="crumb"><NuxtLink to="/">首页</NuxtLink> / 用户</p>
 
       <div class="us-face">
         <img v-if="face" :src="face" :alt="name + ' 的头像'" width="160" height="160" fetchpriority="high" decoding="async" @error="broken = true" />

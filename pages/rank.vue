@@ -37,7 +37,7 @@ const author = (p: StarPost) => p.userJson?.screenName || p.userJson?.name || '�
   <main>
     <section class="rank">
       <div class="container rank__inner">
-        <p class="crumb"><a href="/">首页</a> / <a href="/#circles">圈子</a> / 榜单</p>
+        <p class="crumb"><NuxtLink to="/">首页</NuxtLink> / <NuxtLink to="/#circles">圈子</NuxtLink> / 榜单</p>
         <p v-if="metaLine" class="rank__period">{{ metaLine }}</p>
         <h1>精选排行榜</h1>
         <p class="lead rank__lead">
@@ -54,9 +54,9 @@ const author = (p: StarPost) => p.userJson?.screenName || p.userJson?.name || '�
           >
             过滤官方
           </button>
-          <a v-if="mode === 'circle' && sectionId" class="pill pill--quiet nowrap" :href="`/section/${sectionId}`">
+          <NuxtLink v-if="mode === 'circle' && sectionId" class="pill pill--quiet nowrap" :to="`/section/${sectionId}`">
             回到圈子
-          </a>
+          </NuxtLink>
         </div>
       </div>
     </section>
@@ -97,23 +97,23 @@ const author = (p: StarPost) => p.userJson?.screenName || p.userJson?.name || '�
             </button>
           </div>
           <div v-if="mode === 'circle'" class="rank-bar__picks">
-            <a
+            <NuxtLink
               v-for="c in circles"
               :key="'c' + c.id"
               class="tag-chip"
               :class="sectionId === c.id ? 'is-on' : ''"
-              :href="`/rank?period=${period}&section=${c.id}`"
+              :to="`/rank?period=${period}&section=${c.id}`"
               @click.prevent="pickCircle(c.id); watchPeriod(period)"
             >
               {{ c.name }}
-            </a>
+            </NuxtLink>
           </div>
         </div>
 
         <p v-if="waitLine" class="rank-wait">{{ waitLine }}</p>
 
         <div v-if="shown.length" class="rank-rows">
-          <a v-for="(p, i) in shown" :key="'rr' + p.id" class="rr" :href="`/post/${p.id}`">
+          <NuxtLink v-for="(p, i) in shown" :key="'rr' + p.id" class="rr" :to="`/post/${p.id}`">
             <span class="rr__no num" :class="i < 3 ? 'rr__no--top' : ''">{{ i + 1 }}</span>
             <span v-if="cover(p)" class="rr__shot">
               <img :src="cover(p)" :alt="p.title" loading="lazy" />
@@ -132,12 +132,12 @@ const author = (p: StarPost) => p.userJson?.screenName || p.userJson?.name || '�
               {{ heatOf(p.heatScore) }}
               <span class="rr__fire">▲</span>
             </span>
-          </a>
+          </NuxtLink>
         </div>
 
         <div v-else-if="!loading" class="empty--panel">
           <p>{{ ready ? '暂无榜单数据。' : waitLine || '榜单统计中，请稍后再来。' }}</p>
-          <a class="pill pill--quiet nowrap" href="/">先去首页看看</a>
+          <NuxtLink class="pill pill--quiet nowrap" to="/">先去首页看看</NuxtLink>
         </div>
 
         <p v-if="loading" class="rank-loading">正在取榜…</p>
@@ -166,16 +166,16 @@ const author = (p: StarPost) => p.userJson?.screenName || p.userJson?.name || '�
           </div>
         </dl>
         <div class="rank-bar__picks">
-          <a
+          <NuxtLink
             v-for="c in circles"
             :key="'rc' + c.id"
             class="tag-chip"
             :class="mode === 'circle' && sectionId === c.id ? 'is-on' : ''"
-            :href="`/rank?period=${period}&section=${c.id}`"
+            :to="`/rank?period=${period}&section=${c.id}`"
             @click.prevent="pickCircle(c.id); watchPeriod(period)"
           >
             {{ c.name }}
-          </a>
+          </NuxtLink>
         </div>
       </div>
     </section>

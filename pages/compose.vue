@@ -2,7 +2,7 @@
   <main>
     <section class="page-head">
       <div class="container">
-        <p class="crumb"><a href="/">首页</a> / 发帖</p>
+        <p class="crumb"><NuxtLink to="/">首页</NuxtLink> / 发帖</p>
         <h1>起一帖</h1>
         <p class="page-head__lead">标题写清这一帖在讲什么，正文随便写，选一个圈子发出去。</p>
       </div>
@@ -11,7 +11,7 @@
     <section class="section">
       <div class="container compose">
         <div v-if="!logged" class="reply__gate">
-          先<a href="/login">登录</a>，回来再写。
+          先<NuxtLink to="/login">登录</NuxtLink>，回来再写。
         </div>
 
         <form v-else class="compose__card" @submit.prevent="submit">

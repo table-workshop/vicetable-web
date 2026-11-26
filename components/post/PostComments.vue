@@ -59,7 +59,7 @@
       @mention="composer.insertMention"
       @files="composer.pickFiles"
     />
-    <p v-else-if="!logged" class="pd-form__gate">想评论得先<a href="/login">登录</a>。账号还是 App 那个。</p>
+    <p v-else-if="!logged" class="pd-form__gate">想评论得先<NuxtLink to="/login">登录</NuxtLink>。账号还是 App 那个。</p>
     <p v-else class="pd-form__gate">
       <button class="pill" type="button" @click="composer.open()">写评论</button>
       <span class="pd-form__gate-note">纯文字至少 4 个字。</span>

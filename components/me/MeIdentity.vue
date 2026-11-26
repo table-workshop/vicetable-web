@@ -1,6 +1,6 @@
 <template>
   <section class="me-hero">
-    <p class="crumb"><a href="/">首页</a> / 我的</p>
+    <p class="crumb"><NuxtLink to="/">首页</NuxtLink> / 我的</p>
     <div class="me-hero__id">
       <div class="me-hero__face">
         <img

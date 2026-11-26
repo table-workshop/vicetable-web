@@ -8,7 +8,7 @@
     </button>
     <button v-if="tippingOn" class="pd__act" type="button" @click="emit('reward')">打赏</button>
     <button v-if="shareOn" class="pd__act" type="button" @click="emit('share')">分享</button>
-    <a class="pd__act" :href="`/section/${sectionId}`">圈子</a>
+    <NuxtLink class="pd__act" :to="`/section/${sectionId}`">圈子</NuxtLink>
     <span class="pd__views">{{ viewsText }}</span>
     <button v-if="adminCount" class="pill pill--quiet pd__admin" type="button" @click="emit('admin')">
       管理 {{ adminCount }}

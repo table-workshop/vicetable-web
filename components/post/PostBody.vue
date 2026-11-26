@@ -4,7 +4,7 @@
   <div v-else-if="gate === 'login'" class="pd-lock">
     <p class="pd-lock__text">该内容需要登录后查看。</p>
     <p class="pd-lock__act">
-      <a class="pill pill--fill" href="/login">立即登录</a>
+      <NuxtLink class="pill pill--fill" to="/login">立即登录</NuxtLink>
     </p>
   </div>
   <div v-else-if="gate === 'vip'" class="pd-lock">

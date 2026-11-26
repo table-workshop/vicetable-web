@@ -39,7 +39,7 @@ useHead(() => ({
       <img v-if="backSrc" class="sch__bg" :src="backSrc" :alt="info?.name || '圈子封面'" fetchpriority="high" />
       <div class="sch__scrim" />
       <div class="container sch__inner">
-        <p class="crumb sch__crumb"><a href="/">首页</a> / <a href="/#circles">圈子</a></p>
+        <p class="crumb sch__crumb"><NuxtLink to="/">首页</NuxtLink> / <NuxtLink to="/#circles">圈子</NuxtLink></p>
 
         <div class="sch__row">
           <span class="sch__face">
@@ -59,12 +59,12 @@ useHead(() => ({
         </div>
 
         <div class="sch__foot">
-          <a v-if="moderators.length" class="sch__mods" :href="`/user/${moderators[0]?.uid}`">
+          <NuxtLink v-if="moderators.length" class="sch__mods" :to="`/user/${moderators[0]?.uid}`">
             <span class="sch__avatars">
               <img v-for="m in moderators.slice(0, 4)" :key="'m' + m.uid" :src="m.userJson?.avatar || ''" :alt="m.userJson?.name || '圈主'" />
             </span>
             <span>{{ moderators.length }} 位圈主</span>
-          </a>
+          </NuxtLink>
           <p class="sch__nums">
             <span>{{ info?.postNum ?? total }} 条帖子</span>
             <span>签到 {{ signinDays }} 人</span>
@@ -92,7 +92,7 @@ useHead(() => ({
               {{ o.label }}
             </button>
           </div>
-          <a class="sch-tabs__rank" :href="`/rank?period=week&section=${id}`">本周榜单</a>
+          <NuxtLink class="sch-tabs__rank" :to="`/rank?period=week&section=${id}`">本周榜单</NuxtLink>
         </div>
 
         <div v-if="topList.length" class="sch-top">
@@ -110,7 +110,7 @@ useHead(() => ({
         </div>
 
         <div class="sch-send">
-          <a class="pill pill--fill" :href="`/compose?section=${id}`">在这个圈子发帖</a>
+          <NuxtLink class="pill pill--fill" :to="`/compose?section=${id}`">在这个圈子发帖</NuxtLink>
         </div>
       </div>
     </section>

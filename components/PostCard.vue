@@ -28,21 +28,21 @@ function cut(text: string, n: number) {
 
 <template>
   <article class="pc" :class="[`pc--${mode}`, `pc--${density}`]">
-    <a v-if="mode === 'thumb'" class="pc__thumb" :href="`/post/${post.id}`">
+    <NuxtLink v-if="mode === 'thumb'" class="pc__thumb" :to="`/post/${post.id}`">
       <img :src="imgs[0]" :alt="post.title" fetchpriority="high" decoding="async" />
-    </a>
+    </NuxtLink>
 
     <div class="pc__main">
-      <a class="pc__title" :href="`/post/${post.id}`">{{ cut(post.title, 72) }}</a>
+      <NuxtLink class="pc__title" :to="`/post/${post.id}`">{{ cut(post.title, 72) }}</NuxtLink>
 
       <p class="pc__meta">
-        <a class="pc__who" :href="userHref">
+        <NuxtLink class="pc__who" :to="userHref">
           <img v-if="post.userJson?.avatar" class="pc__ava" :src="post.userJson.avatar" :alt="post.userJson?.name || '作者头像'" loading="lazy" />
           <span v-else class="pc__ava pc__ava--txt">{{ (post.userJson?.name || '匿').slice(0, 1) }}</span>
           <b>{{ post.userJson?.name || '匿名' }}</b>
-        </a>
+        </NuxtLink>
         <span class="pc__sep">/</span>
-        <a class="pc__sec" :href="sectionHref">{{ sectionName }}</a>
+        <NuxtLink class="pc__sec" :to="sectionHref">{{ sectionName }}</NuxtLink>
         <span class="pc__sep">/</span>
         <span>{{ when }}</span>
         <span class="pc__sep">/</span>
@@ -52,10 +52,10 @@ function cut(text: string, n: number) {
       </p>
 
       <div v-if="showStrip" class="pc__strip">
-        <a v-for="(src, i) in shown" :key="src + i" class="pc__shot" :href="`/post/${post.id}`">
+        <NuxtLink v-for="(src, i) in shown" :key="src + i" class="pc__shot" :to="`/post/${post.id}`">
           <img :src="src" :alt="`${post.title} 第 ${i + 1} 张`" loading="lazy" />
           <span v-if="i === 2 && imgs.length > 3" class="pc__more">+{{ imgs.length - 3 }}</span>
-        </a>
+        </NuxtLink>
       </div>
 
       <p v-if="excerpt" class="pc__text">{{ excerpt }}</p>

@@ -3,16 +3,16 @@
     <h1 class="pd__title">{{ post.title || '无标题' }}</h1>
 
     <div class="pd__byline">
-      <a class="pd__ava" :href="authorHref">
+      <NuxtLink class="pd__ava" :to="authorHref">
         <img :src="post.userJson?.avatar || ''" :alt="post.userJson?.name || '作者'" />
-      </a>
-      <a
+      </NuxtLink>
+      <NuxtLink
         class="pd__who"
         :class="{ 'is-vip': Number(post.userJson?.isvip || 0) > 0 }"
-        :href="authorHref"
+        :to="authorHref"
       >
         {{ post.userJson?.name || '用户已注销' }}
-      </a>
+      </NuxtLink>
       <span class="pd__lv">Lv.{{ levelOf(post.userJson?.experience) }}</span>
       <span v-if="Number(post.userJson?.lvrz || post.lvrz || 0) === 1" class="pd__badge">认证</span>
       <span v-if="Number(post.isrecommend || 0) === 1" class="pd__badge pd__badge--hot">精华</span>

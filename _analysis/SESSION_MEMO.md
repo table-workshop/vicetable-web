@@ -115,6 +115,8 @@
 App 的「消息」是 tabBar 第 4 个 tab（`pages/tabPage/msg.vue`，826 行）。网页端按需求做成**贴边面板**（不是独立页面、也不是模态抽屉）：
 `layouts/default.vue` 里导航加「消息」按钮（带未读数字），点开 `components/message/MessageDrawer.vue` 从右侧滑入 dock 在视口右边，同时根节点加 `.shell--msg` 让整页 `padding-right: var(--side-panel)` —— **首页让位而不是被盖住**，面板开着照样能滚、能点导航。无遮罩、不锁 `body` 滚动，只有 ≤64rem 窄屏才退化成整屏面板并锁滚动。
 
+**面板跨页面常驻**：`msg.open` 是 `useState`，`MessageDrawer` 挂在 layout 里，layout 在客户端路由间不会重建 → 面板天然不关。但前提是**站内跳转必须是客户端导航**：原来的站内链接大量是裸 `<a href="/...">`，一点就是整页刷新，`useState` 归零、面板被关掉（这也是「切页面面板就消失」的真正原因）。已把 34 处站内 `<a>` 换成 `<NuxtLink>`（`layouts/default.vue` 的导航与页脚、`PostCard`、`PostHeader`、`PostCommentItem`、`PostActionBar`、`index/rank/search/compose/section/post` 页面、`MeIdentity`、`UserCover` 的面包屑）；外链（微博分享、广告、评论区图片、`gta.tbwork.cn`）保持 `<a>` —— 它们跳出去本来就会离开应用。
+
 抖音（`https://www.douyin.com/` → 抖音精选电脑版）实测：匿名点「消息」直接弹登录框，拿不到面板 DOM；能测到的是「面板 356px 固定贴右、点开后 `body` overflow hidden」。所以形态是按「不遮挡 + 可继续操作」自己定的：dock + 让位，比抖音的浮层更适合内容站。
 
 结构（与 App 逐块对齐）：
@@ -149,7 +151,8 @@ lint 与实现坑：
 
 验证：
 
-- 本地 puppeteer（探针账号 `webprobe5` → uid=9，测完已删）：关闭态页面满宽 1440；打开态面板 `x=1080 w=360`、页面 `right=1080`、`body.style.overflow` 仍为空；滚轮 `scrollY 0 → 700`、点导航「搜索」能跳转 → **面板开着页面照样能操作**；375 宽面板铺满且这时才锁滚动。导航未读数、三格数字、系统消息角标、私聊预览与「全部已读」归零都和 App 一致。匿名打开是「去登录 / 登录后这里才有私信和通知。」。
+- 本地 puppeteer（探针账号 `webprobe6` → uid=10，测完已删）：在面板打开状态下依次点 `/` → `/post/6` → `/search` → `/me` → `/`，每一步 `panel:true`、`pageRight:1080`、`aria-expanded:true`，且事先打在 `window.__mark` 上的值一直是 `7`（证明全程客户端导航、没整页刷新）；点 `×` 后 `panel:false`、`pageRight:1440`。
+- 关闭态页面满宽 1440；打开态面板 `x=1080 w=360`、页面 `right=1080`、`body.style.overflow` 仍为空；滚轮 `scrollY 0 → 700`、点导航「搜索」能跳转 → **面板开着页面照样能操作**；375 宽面板铺满且这时才锁滚动。导航未读数、三格数字、系统消息角标、私聊预览与「全部已读」归零都和 App 一致。匿名打开是「去登录 / 登录后这里才有私信和通知。」。
 - 线上 `https://web.tbwork.cn` 同套流程复验通过（面板 `x=1080 w=360`、页面 `right=1080`、`body` 未锁、面板开着 `scrollY` 能涨）；`/ /login /me /rank /user/2 /post/6 /search /compose` 全 200。
 - 构建：`nuxt build` Σ 2.79 MB / 672 kB gzip。sloplint：`0 FAIL, 3 WARN across 54 file(s) and 4 URL(s)`，三条都是同一结构性 `WARN 77`（`/me` 3 段、`/post/6` 2 段、`/user/2` 4 段）。
 

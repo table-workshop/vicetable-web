@@ -2,10 +2,10 @@
   <div class="shell" :class="{ 'shell--msg': open }">
     <header class="slab">
       <div class="container slab__inner">
-        <a class="slab__mark" href="/">ViceTable<span>Table Workshop</span></a>
+        <NuxtLink class="slab__mark" to="/">ViceTable<span>Table Workshop</span></NuxtLink>
         <nav class="slab__links" aria-label="主导航">
-          <a href="/#circles">圈子</a>
-          <a href="/search">搜索</a>
+          <NuxtLink to="/#circles">圈子</NuxtLink>
+          <NuxtLink to="/search">搜索</NuxtLink>
           <NuxtLink v-if="auth.logged" to="/compose">发帖</NuxtLink>
           <button
             class="slab__bell nowrap"
@@ -39,8 +39,8 @@
           <div>
             <h3>社区</h3>
             <ul>
-              <li><a href="/#circles">圈子</a></li>
-              <li><a href="/search">搜索</a></li>
+              <li><NuxtLink to="/#circles">圈子</NuxtLink></li>
+              <li><NuxtLink to="/search">搜索</NuxtLink></li>
             </ul>
           </div>
           <div>
@@ -52,7 +52,7 @@
           <div>
             <h3>关于</h3>
             <ul>
-              <li><a href="/login">登录</a></li>
+              <li><NuxtLink to="/login">登录</NuxtLink></li>
             </ul>
           </div>
         </div>
