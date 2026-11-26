@@ -27,6 +27,9 @@ const EMPTY_UNREAD: StarUnread = {
   forumModeratorTodo: 0,
 }
 
+/** 「已读到哪一刻」存在 localStorage（按账号分开），跨刷新保留；单位是秒，和接口的 lastTime 对齐 */
+export const READ_KEY = 'vt-msg-read-at'
+
 /** 会话最后一条消息的预览文案（对齐 App 模板里的分支：0 文本 / 1 图 / 2 语音 / 4 系统 / 5 转账） */
 export function chatPreview(chat: StarChat): string {
   const msg = chat.lastMsg
@@ -64,16 +67,18 @@ export function useMessages() {
   const chats = useState<StarChat[]>('msg-chats', () => [])
   const system = useState<StarInboxItem | null>('msg-system', () => null)
   const groupOn = useState<boolean>('msg-group', () => false)
+  /** 上次点「全部已读」的时刻（秒）。接口的会话列表有 2–3 小时缓存，光靠服务端数字会一直显示未读 */
+  const readAt = useState<number>('msg-read-at', () => 0)
 
   /** 互动消息 = 评论 + @ 提醒（App `interactionUnread`） */
   const interactionUnread = computed(() => Number(unread.value.comment || 0) + Number(unread.value.atMention || 0))
 
-  const badge = computed(() => {
-    if (!auth.logged) return 0
-    const total = Number(unread.value.total || 0)
-    if (total > 0) return total
-    return chats.value.reduce((sum, c) => sum + Number(c.myUnRead || 0), 0)
-  })
+  /**
+   * 导航上的未读数只认 `unreadNum.total`（服务端按库算）。
+   * 不要回落到会话的 `myUnRead` 求和：`myChat` 结果被服务端缓存 2–3 小时且 setRead 不会失效它，
+   * 一旦回落，用户点了「全部已读」也会被旧缓存顶回来，永远消不掉。
+   */
+  const badge = computed(() => (auth.logged ? Number(unread.value.total || 0) : 0))
   const badgeText = computed(() => (badge.value > 99 ? '99+' : badge.value > 0 ? String(badge.value) : ''))
   const hasBadge = computed(() => badge.value > 0)
 
@@ -125,12 +130,38 @@ export function useMessages() {
     const res = await bff.get<{ code: number; msg?: string }>('/SProUsers/setRead')
     marking.value = false
     if (res?.code === 1) {
+      // 先记下「读到这一刻」，再去服务端对齐：即使 myChat 还是旧缓存，行上的角标也不会再冒出来
+      stampReadAt()
       chats.value = chats.value.map((c) => ({ ...c, myUnRead: 0, otherUnRead: 0 }))
       unread.value = { ...EMPTY_UNREAD }
       note.value = '都标记成已读了'
+      await load()
       return
     }
     note.value = res?.msg || '没标记成功，待会儿再试'
+  }
+
+  /** 会话行上的未读：本地读过之后，只有更新的消息（lastTime 更大）才重新显示 */
+  function rowUnread(chat: StarChat): number {
+    const n = Number(chat.myUnRead || 0)
+    if (n <= 0) return 0
+    return Number(chat.lastTime || 0) > readAt.value ? n : 0
+  }
+
+  function readKey() {
+    return READ_KEY + (auth.user?.uid ? '-' + auth.user.uid : '')
+  }
+
+  /** 客户端从 localStorage 恢复「已读到哪」（SSR 拿不到，服务端渲染时按 0 处理） */
+  function hydrateReadAt() {
+    if (!import.meta.client) return
+    const raw = localStorage.getItem(readKey())
+    readAt.value = raw ? Number(raw) || 0 : 0
+  }
+
+  function stampReadAt() {
+    readAt.value = Math.floor(Date.now() / 1000)
+    if (import.meta.client) localStorage.setItem(readKey(), String(readAt.value))
   }
 
   function close() {
@@ -167,12 +198,15 @@ export function useMessages() {
     hasBadge,
     systemPreview,
     empty,
+    readAt,
     // 动作
     load,
     markAllRead,
     close,
     toggle,
     show,
+    rowUnread,
+    hydrateReadAt,
     // 工具
     chatPreview,
     chatStamp,

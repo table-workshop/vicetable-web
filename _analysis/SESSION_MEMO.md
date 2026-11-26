@@ -131,6 +131,24 @@ App 的「消息」是 tabBar 第 4 个 tab（`pages/tabPage/msg.vue`，826 行�
 | 无（App 是三格横排图标） | 面板只有 360px，三格横排文字挤成两行 → 改三行：数字左、名称与说明中、待开放右 |
 | 消息页搜索、会话详情、关注列表、系统通知详情 | 都是新页面，按口径标「待开放」 |
 
+「已读了却一直显示未读」的根因（2026-11-27 修）：
+
+1. **服务端把会话列表缓存 2–3 小时，`setRead` 不会失效它**。Redis 里的键是 `typecho_myChat_{uid}_{order}_{page}_{limit}`（list，TTL 7000–10000s）、`typecho_unreadNum_{uid}`、`typecho_unReadMsg_{uid}`。`SProUsers/setRead` 会清 `unreadNum`，但**不清 `myChat`**，所以列表里的 `myUnRead` 一直是旧的。
+2. **网页端自己又把这份旧数据当成未读数**：`badge` 原来是「`unread.total` 为 0 时回落到各会话 `myUnRead` 求和」。`setRead` 后服务端 total 归零、本地也清零，但下一次 `load()` 从缓存里拿回 `myUnRead:2` → 角标又冒出来，永远消不掉。
+3. **登录后导航数字不出现**：`MessageDrawer` 在 layout 里，登录跳转时 layout 不重建 → `onMounted` 那次 `auth.logged` 可能还是 false，`load()` 没执行，只有点开面板才会取数。
+
+修法（都在网页端，没碰接口）：
+
+- `badge` 只认 `unreadNum.total`，删掉「回落求和」这个兜底。
+- 新增 `readAt`（秒，`localStorage` 键 `vt-msg-read-at-{uid}`，按账号分开）：点「全部已读」时记下当前时刻，会话行的角标只在 `chat.lastTime > readAt` 时显示 —— 旧缓存里的 `myUnRead` 再也不会复活，而真来了新消息（`lastTime` 变大）照样亮。
+- `markAllRead` 成功后 `stampReadAt()` → 清零 → 再 `load()` 与服务端对齐。
+- `MessageDrawer` 补 `watch(() => auth.logged)` 与 `watch(() => auth.user?.uid)`：登录/换账号都重新 `hydrateReadAt()` + `load()`。
+- 只用 `unreadNum` 不等于可以靠它做行角标：行角标仍以 `myUnRead` 为准，但被 `readAt` 约束。
+
+**接口侧待修（只记录不动）**：`SProChat/myChat` 的 Redis 缓存没有在 `setRead`、也没有在别人发新消息时失效，最坏情况列表 2–3 小时不更新；建议后端在 `setRead` 与收到新消息时按 uid 清 `typecho_myChat_*`。
+
+数据侧：本次还清掉了早期探针留下的 `typecho_myChat_{2,8,9,10}_*`、`typecho_unreadNum_*`、`typecho_unReadMsg_*`、`typecho_userkeywebprobe*`、`typecho_USER_SESSIONS:{3,4,6,7,8,9,10}` 等键 —— 已删账号的会话（「ProbeMsg」）就是从这里冒出来的。
+
 数据语义（踩过才确认）：
 
 - `typecho_inbox` 的 `uid` 是**动作发起人**，`touid` 才是**收件人**。给某人造一条通知要写 `touid=收件人`；写反了会插进别人的收件箱（实测插到站长账号里，已当场删掉）。接口返回里还会拼好 `userJson` 与 `actionType`。
