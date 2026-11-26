@@ -210,6 +210,19 @@ lint 与实现坑：
 - 语音消息：App 用自己的录音上传，浏览器侧格式（webm/opus）服务端回「不支持的语音格式」，所以网页端**只渲染已有语音、不提供录音**，播放用 `<audio>`，链接后缀不在白名单里就显示「这条语音暂时听不了」。
 - 转账（`type:5`）只渲染卡片，不做发起；@ 提及、管理员删除/禁言、拉黑/举报/删除聊天室属于 `pages/chat/info.vue` 那一套，先标待开放。
 
+### 两块都能翻到第一条（历史消息）
+
+专属页 `/chat/{id}` 和面板里的会话都要能一路往上翻到最早一条（App 也这样，只是面板没有独立入口；用户明确要求「面板不能阉割」）。做法三件套，页面与 `MessageChat.vue` 写法一致：
+
+1. **滚到顶部自动加载**：列表绑 `@scroll.passive`，`scrollTop < 48` 且 `hasMore && !loadingOlder` 时调 `thread.loadOlder(listEl)`；顶部另外留一颗「看更早的」按钮兜底。
+2. **补滚动偏移**：旧消息插在列表顶部，`loadOlder(scroller)` 里先记 `prevHeight/prevTop`，`finally` 里 `await nextTick()` 后 `scroller.scrollTop = scrollHeight - prevHeight + prevTop`，否则画面会往下跳一屏。
+3. **`stick` 贴底判定**：只有「距底 < 120px」时才在消息数变化时 `toBottom()`；否则翻历史会被新消息轮询拽回底部。
+
+配套两个坑（都是本轮修的）：
+
+- **轮询不能覆盖 `hasMore`**。`load(false)` 拉的是第 1 页，其 `hasMore` 恒为「还有更早的」，翻到底之后只要轮询一次公式就把「看更早的」按钮又翻出来。现在只有 `reset=true` 才写 `hasMore`。
+- **SSR 首屏会渲染成空会话**。`useChatThreadCore` 用 `watch(data, apply, { immediate: true })` 同步一次，但 SSR 里 watch 不会在 render 前再 flush，`await core.ready` 之后 messages 仍是空的 → 服务端输出 `.ct-empty`、客户端水合后发现应有气泡，Vue 报 `Hydration node mismatch: rendered on server: [node Comment] / expected on client: p`。修法：把 `apply` 以 `sync` 暴露出去，`useChatThread` 在 `await core.ready` 后显式 `core.sync()`。另外 `useAsyncData` 的 key 只带 `chatid`，别带 `uid`——两端解析登录态的时刻不同会算出不同 key，同样会 mismatch。
+
 ### 两个布局坑
 
 1. 聊天页要「页头 + 可滚列表 + 输入区」三行撑满视口：`.ct{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:calc(100svh - 4rem)}`，中间那行必须 `minmax(0,1fr)`，否则列表会把父级撑高、整页出现双滚动条。
@@ -261,7 +274,8 @@ lint 与实现坑：
 - 会话详情：`--url / /me /user/2 /post/6` → `0 FAIL, 3 WARN across 59 file(s) and 4 URL(s)`（三条仍是结构性 `WARN 77`：`/me` 3 段、`/post/6` 2 段、`/user/2` 4 段）。`/chat/**` 需登录，不进 render lint。
 - 面板内会话（puppeteer，探针账号 `webprobe9` → uid=14，测完已删）：点会话行 → 页面 URL 不变（`/` 仍在 `/`）、右栏出现 `.msgchat`、标题变「会话」、7 条消息 + 「今天」分隔、面板内发一条后行数 +1 且草稿清空；「返回」回列表、Esc 两级、点「全屏」→ `/chat/12?uid=2&name=TableWork` 且面板收起。1440 下 `.page/.slab/footer` 宽 1080、面板 1080→1440、`documentElement.scrollWidth == clientWidth`（无横向溢出）；375 下面板铺满 375、`body` 锁滚动。线上同样复验。
 - 会话详情浏览器实测（puppeteer，探针账号 `webprobe8` → uid=13，测完已删）：进页自动滚到底（`listScroll.top = ch - h`）、发文本后行数 +1 且末条是自己、表情面板四组 59 个图标点选后草稿变 `::(呵呵)`、连轮 7 秒无重复行、`ERRORS []`；消息面板会话行点开 → 抽屉关闭 + 进 `/chat/11?uid=2&name=TableWork`；用户主页「发私信」→ 同一会话；匿名 `/chat/11` → `302 /login?from=%2Fchat%2F11%3Fuid%3D2`。线上同套流程复验通过。
-- 构建：`nuxt build` Σ 2.86 MB / 685 kB gzip。
+- 历史消息（puppeteer，探针账号 `webprobe10` → uid=15、会话 id=13、45 条三页，测完已删）：专属页与面板各从 20 条开始，滚到顶反复触发 → 两边都拿到 **45 条、最早一条「历史消息 01」、`看更早的` 按钮消失**；锚定实测 `scrollTop 1394 → 1675`、顶部可见行仍是「历史消息 22」，说明旧消息插在前面的同时画面没跳。第一页 `hasMore` 恒 true 的坑修掉后，翻到底不会再被轮询顶起来；`Hydration node mismatch` 归零。
+- 构建：`nuxt build` Σ 2.86 MB / 687 kB gzip。
 
 ### 线上核验（本轮）
 

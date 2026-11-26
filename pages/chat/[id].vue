@@ -47,6 +47,16 @@ function toBottom() {
   el.scrollTop = el.scrollHeight
 }
 
+/** 是否贴在底部：只有贴底时来新消息才自动滚，翻旧消息时不许被拽回去 */
+const stick = ref(true)
+
+function onScroll() {
+  const el = listEl.value
+  if (!el) return
+  stick.value = el.scrollHeight - el.scrollTop - el.clientHeight < 120
+  if (el.scrollTop < 48 && hasMore.value && !loadingOlder.value) void chat.loadOlder(el)
+}
+
 /** 进会话即标记已读，并把导航上的未读数同步刷新（服务端 setRead 后 unreadNum 归零） */
 const messagesBox = useMessages()
 
@@ -69,7 +79,9 @@ onBeforeUnmount(() => {
 
 watch(
   () => messages.value.length,
-  () => nextTick(toBottom)
+  () => {
+    if (stick.value) nextTick(toBottom)
+  }
 )
 
 async function onSend(text: string) {
@@ -106,12 +118,12 @@ useHead({ title: () => name.value + ' · 私信 | ViceTable' })
         type="button"
         class="pill pill--quiet ct-older nowrap"
         :disabled="loadingOlder"
-        @click="chat.loadOlder()"
+        @click="chat.loadOlder(listEl)"
       >
         {{ olderLabel }}
       </button>
 
-      <ol v-if="!empty" ref="listEl" class="ct-list">
+      <ol v-if="!empty" ref="listEl" class="ct-list" @scroll.passive="onScroll">
         <template v-for="row in rows" :key="row.key">
           <li v-if="row.showDay" class="ct-day">
             <span>{{ dayLabel(row.day) }}</span>

@@ -92,8 +92,10 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
   const auth = useAuth()
   const feedback = useFeedback()
 
+  // key 只带 chatid：带上 uid 会因为在服务端/客户端解析登录态的时刻不同而算出不同 key，
+  // 首屏 hydration 拿不到同一份数据 → Vue 报 mismatch 并整棵重渲染。
   const pending = useAsyncData(
-    'chat-' + chatid + '-' + (auth.user?.uid || 0),
+    'chat-' + chatid,
     async () => {
       const [list, follow, info] = await Promise.all([
         bff.get<MsgPage>('/SProChat/msgList', { chatid, limit: MSG_PAGE_SIZE, page: 1, forceRefresh: 1 }),
@@ -167,14 +169,21 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
       hasMore.value = Boolean(res.hasMore)
       sortMessages()
     } else {
+      // 轮询拿的是第 1 页：它的 hasMore 只说明「还有更早的」，不能用来覆盖翻页进度，
+      // 否则翻到底之后轮询一次又把「看更早的」按钮翻出来。
       merge(Array.isArray(res.data) ? res.data : [], false)
-      hasMore.value = Boolean(res.hasMore)
     }
   }
 
-  async function loadOlder() {
+  /**
+   * 往前翻一页旧消息。传了滚动容器就把位置锚住——
+   * 旧消息是插在列表顶部的，不补偏移的话画面会往下跳一屏。
+   */
+  async function loadOlder(scroller?: HTMLElement | null) {
     if (loadingOlder.value || !hasMore.value) return
     loadingOlder.value = true
+    const prevHeight = scroller?.scrollHeight || 0
+    const prevTop = scroller?.scrollTop || 0
     try {
       const next = page.value + 1
       const res = await bff.get<MsgPage>('/SProChat/msgList', { chatid, limit: MSG_PAGE_SIZE, page: next })
@@ -184,6 +193,10 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
       hasMore.value = Boolean(res.hasMore)
     } finally {
       loadingOlder.value = false
+      if (scroller) {
+        await nextTick()
+        scroller.scrollTop = scroller.scrollHeight - prevHeight + prevTop
+      }
     }
   }
 
@@ -304,6 +317,8 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
     sendText,
     sendImage,
     toggleFollow,
+    /** 数据落地后手动同步一次：SSR 里 watch 不会在 render 前 flush，不调用会渲染成空会话 */
+    sync: apply,
     ready: (async () => {
       await pending
     })(),
@@ -316,5 +331,6 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
 export async function useChatThread(chatid: number, peerUid: number) {
   const core = useChatThreadCore(chatid, peerUid)
   await core.ready
+  core.sync()
   return core
 }

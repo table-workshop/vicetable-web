@@ -14,7 +14,7 @@ const auth = useAuth()
 const chatid = computed(() => Number(props.chat.id || 0))
 const peerUid = computed(() => Number(props.chat.toid || props.chat.userJson?.uid || 0))
 const thread = useChatThreadCore(chatid.value, peerUid.value)
-const { messages, empty, sending } = thread
+const { messages, empty, sending, hasMore, loadingOlder } = thread
 
 const peerName = computed(() => thread.peer.value?.name || props.chat.userJson?.name || '对方')
 const fullLink = computed(
@@ -60,6 +60,18 @@ function toBottom() {
   })
 }
 
+/** 贴底才跟着新消息走；往上翻旧消息时不许被拽回底部 */
+const stick = ref(true)
+
+function onScroll() {
+  const el = listEl.value
+  if (!el) return
+  stick.value = el.scrollHeight - el.scrollTop - el.clientHeight < 120
+  if (el.scrollTop < 48 && hasMore.value && !loadingOlder.value) void thread.loadOlder(el)
+}
+
+const olderLabel = computed(() => (loadingOlder.value ? '正在翻' : '看更早的'))
+
 async function submit() {
   const text = draft.value
   if (!text.trim() || sending.value) return
@@ -78,7 +90,12 @@ onMounted(() => {
   thread.setRead().then(() => inbox.load())
 })
 
-watch(() => messages.value.length, toBottom)
+watch(
+  () => messages.value.length,
+  () => {
+    if (stick.value) toBottom()
+  }
+)
 </script>
 
 <template>
@@ -89,8 +106,17 @@ watch(() => messages.value.length, toBottom)
       <NuxtLink class="msgchat__full nowrap" :to="fullLink" @click="inbox.close()">全屏</NuxtLink>
     </div>
 
-    <div ref="listEl" class="msgchat__list">
+    <div ref="listEl" class="msgchat__list" @scroll.passive="onScroll">
       <p v-if="empty" class="msgchat__blank">还没有聊过，说句话试试。</p>
+      <button
+        v-if="hasMore"
+        class="pill pill--quiet mc-older nowrap"
+        type="button"
+        :disabled="loadingOlder"
+        @click="thread.loadOlder(listEl)"
+      >
+        {{ olderLabel }}
+      </button>
       <template v-for="row in rows" :key="row.key">
         <p v-if="row.kind === 'day'" class="mc-day">{{ row.text }}</p>
         <div v-else class="mc-row" :class="{ 'mc-row--mine': isMine(row.msg.uid) }">
