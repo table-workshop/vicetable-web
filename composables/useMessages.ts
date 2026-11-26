@@ -67,6 +67,8 @@ export function useMessages() {
   const chats = useState<StarChat[]>('msg-chats', () => [])
   const system = useState<StarInboxItem | null>('msg-system', () => null)
   const groupOn = useState<boolean>('msg-group', () => false)
+  /** 面板里正在看哪个会话：null = 会话列表，非 null = 内嵌会话详情 */
+  const active = useState<StarChat | null>('msg-active', () => null)
   /** 上次点「全部已读」的时刻（秒）。接口的会话列表有 2–3 小时缓存，光靠服务端数字会一直显示未读 */
   const readAt = useState<number>('msg-read-at', () => 0)
 
@@ -164,6 +166,16 @@ export function useMessages() {
     if (import.meta.client) localStorage.setItem(readKey(), String(readAt.value))
   }
 
+  /** 在面板里打开某个会话（不跳页）；点「全屏」才进 /chat/{id} */
+  function openChat(chat: StarChat) {
+    active.value = chat
+  }
+
+  /** 从内嵌会话退回列表 */
+  function back() {
+    active.value = null
+  }
+
   function close() {
     open.value = false
   }
@@ -190,6 +202,7 @@ export function useMessages() {
     chats,
     system,
     groupOn,
+    active,
     // 派生
     digest,
     interactionUnread,
@@ -205,6 +218,8 @@ export function useMessages() {
     close,
     toggle,
     show,
+    openChat,
+    back,
     rowUnread,
     hydrateReadAt,
     // 工具

@@ -2,9 +2,10 @@
   <Teleport to="body">
     <aside v-if="msg.open.value" id="msg-panel" class="msg" role="complementary" aria-label="消息">
       <header class="msg__head">
-        <h2 class="msg__title">消息</h2>
+        <h2 class="msg__title">{{ msg.active.value ? '会话' : '消息' }}</h2>
         <div class="msg__acts">
           <button
+            v-if="!msg.active.value"
             class="pill pill--quiet msg__mark nowrap"
             type="button"
             :disabled="msg.marking.value || !logged"
@@ -16,7 +17,11 @@
         </div>
       </header>
 
-      <div class="msg__body">
+      <div v-if="msg.active.value && logged" class="msg__body msg__body--chat">
+        <MessageChat :chat="msg.active.value" @back="msg.back()" />
+      </div>
+
+      <div v-else class="msg__body">
         <p v-if="!logged" class="msg__gate">
           <NuxtLink class="pill pill--fill nowrap" to="/login?from=/">去登录</NuxtLink>
           <span>登录后这里才有私信和通知。</span>
@@ -60,7 +65,7 @@
             </li>
 
             <li v-for="chat in msg.chats.value" :key="chat.id" class="msg-row">
-              <NuxtLink class="msg-row__link" :to="chatLink(chat)" @click="msg.close()">
+              <a class="msg-row__link" :href="chatLink(chat)" @click.prevent="msg.openChat(chat)">
               <span class="msg-row__face">
                 <img
                   v-if="chat.userJson?.avatar && !broken.has(chat.id)"
@@ -83,7 +88,7 @@
               </span>
               <span v-if="msg.rowUnread(chat) > 0" class="msg-row__badge">{{ msg.rowUnread(chat) > 99 ? '99+' : msg.rowUnread(chat) }}</span>
               <span v-else class="msg-row__blank" aria-hidden="true" />
-              </NuxtLink>
+              </a>
             </li>
           </ul>
 
@@ -119,14 +124,17 @@ const markLabel = computed(() => (msg.marking.value ? '标记中' : '全部已�
 const closeLabel = computed(() => (msg.open.value ? '收起消息' : '打开消息'))
 const systemPreview = computed(() => msg.systemPreview.value)
 const systemUnread = computed(() => Number(msg.unread.value.system || 0))
-const systemStamp = computed(() => (msg.system.value?.created ? chatStamp(msg.system.value.created) : ''))
-
-/** 会话行跳转：id 是 chatid，uid 是对方（服务端字段叫 toid） */
+/**
+ * 左键在面板里就地打开会话；href 仍是专属页面的地址，
+ * 这样中键 / 右键「在新标签打开」拿到的就是 `/chat/{id}`。
+ */
 function chatLink(chat: { id: number; toid?: number; userJson?: { uid?: number; name?: string } }) {
   const uid = Number(chat.toid || chat.userJson?.uid || 0)
   const name = encodeURIComponent(chat.userJson?.name || '')
   return '/chat/' + chat.id + '?uid=' + uid + '&name=' + name
 }
+
+const systemStamp = computed(() => (msg.system.value?.created ? chatStamp(msg.system.value.created) : ''))
 
 /** 窄屏时面板占满一屏，这时才需要锁住后面的页面 */
 const narrow = ref(false)
@@ -145,9 +153,17 @@ function initialOf(name?: string) {
   return (name || '·').trim().charAt(0).toUpperCase()
 }
 
+/** Esc：在会话里先退回列表，再按一次才收起面板 */
 function onKey(event: KeyboardEvent) {
-  if (event.key === 'Escape' && msg.open.value) msg.close()
+  if (event.key !== 'Escape' || !msg.open.value) return
+  if (msg.active.value) msg.back()
+  else msg.close()
 }
+
+/** 收起面板时回到列表（下次打开还是从消息总览开始） */
+watch(() => msg.open.value, (on) => {
+  if (!on) msg.back()
+})
 
 watch(() => msg.open.value, (on) => {
   syncScrollLock()

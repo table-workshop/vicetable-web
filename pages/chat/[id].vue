@@ -5,7 +5,7 @@
  * 不做（都属「需要新增页面/协议」）：群聊、@ 提及选人、语音录制、转账发起、聊天记录页、
  * 拉黑/举报/删除聊天室（App 在 `pages/chat/info.vue`，网页端顶栏只保留「对方主页」）。
  */
-import { MSG_POLL_MS, dayKey } from '~/composables/useChatThread'
+import { MSG_POLL_MS, dayKey, dayLabel } from '~/composables/useChatThread'
 
 const route = useRoute()
 const auth = useAuth()
@@ -36,12 +36,6 @@ const rows = computed(() => {
     return { key: String(msg.id ?? msg.created + '-' + i), msg, day, showDay }
   })
 })
-
-function dayText(day: string): string {
-  const [y, m, d] = day.split('-')
-  const thisYear = String(new Date().getFullYear())
-  return y === thisYear ? `${Number(m)}月${Number(d)}日` : `${y}年${Number(m)}月${Number(d)}日`
-}
 
 const olderLabel = computed(() => (loadingOlder.value ? '正在翻' : '看更早的'))
 
@@ -120,7 +114,7 @@ useHead({ title: () => name.value + ' · 私信 | ViceTable' })
       <ol v-if="!empty" ref="listEl" class="ct-list">
         <template v-for="row in rows" :key="row.key">
           <li v-if="row.showDay" class="ct-day">
-            <span>{{ dayText(row.day) }}</span>
+            <span>{{ dayLabel(row.day) }}</span>
           </li>
           <ChatBubble
             :msg="row.msg"

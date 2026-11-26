@@ -37,6 +37,16 @@ export function dayKey(ts: number): string {
   }).format(new Date(ts * 1000))
 }
 
+/** 日期分隔行的文案：今天 / 昨天 / 同一年只给月日 */
+export function dayLabel(day: string): string {
+  const today = dayKey(Date.now() / 1000)
+  if (day === today) return '今天'
+  if (day === dayKey(Date.now() / 1000 - 86400)) return '昨天'
+  const [y, m, d] = day.split('-')
+  const thisYear = String(new Date().getFullYear())
+  return y === thisYear ? `${Number(m)}月${Number(d)}日` : `${y}年${Number(m)}月${Number(d)}日`
+}
+
 /** 对齐 App `formatDate`：今天只给时间，昨天给「昨天」，一周内给周几，更早给日期 */
 export function msgStamp(ts: number): string {
   if (!ts) return ''
@@ -73,12 +83,16 @@ export function isPlayableAudio(url?: string): boolean {
   return /\.(mp3|m4a|aac|wav|amr|ogg|webm)$/.test(clean)
 }
 
-export async function useChatThread(chatid: number, peerUid: number) {
+/**
+ * 同步版：不 await `useAsyncData`，供消息面板里的内嵌会话用（异步 setup 会要求 Suspense）。
+ * 页面用下面的 `useChatThread`（await 完再拿派生值）。
+ */
+export function useChatThreadCore(chatid: number, peerUid: number) {
   const bff = useBff()
   const auth = useAuth()
   const feedback = useFeedback()
 
-  const { data, error, refresh } = await useAsyncData(
+  const pending = useAsyncData(
     'chat-' + chatid + '-' + (auth.user?.uid || 0),
     async () => {
       const [list, follow, info] = await Promise.all([
@@ -95,6 +109,7 @@ export async function useChatThread(chatid: number, peerUid: number) {
       }
     }
   )
+  const { data, error, refresh } = pending
 
   const messages = ref<StarChatMsg[]>([])
   const hasMore = ref(false)
@@ -289,7 +304,17 @@ export async function useChatThread(chatid: number, peerUid: number) {
     sendText,
     sendImage,
     toggleFollow,
+    ready: (async () => {
+      await pending
+    })(),
     note: feedback.note,
     busy: feedback.busy
   }
+}
+
+/** 页面版：等首屏数据落地再返回（`<script setup>` 同步读 default 会拿到 null） */
+export async function useChatThread(chatid: number, peerUid: number) {
+  const core = useChatThreadCore(chatid, peerUid)
+  await core.ready
+  return core
 }

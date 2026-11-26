@@ -174,6 +174,15 @@ lint 与实现坑：
 - 线上 `https://web.tbwork.cn` 同套流程复验通过（面板 `x=1080 w=360`、页面 `right=1080`、`body` 未锁、面板开着 `scrollY` 能涨）；`/ /login /me /rank /user/2 /post/6 /search /compose` 全 200。
 - 构建：`nuxt build` Σ 2.79 MB / 672 kB gzip。sloplint：`0 FAIL, 3 WARN across 54 file(s) and 4 URL(s)`，三条都是同一结构性 `WARN 77`（`/me` 3 段、`/post/6` 2 段、`/user/2` 4 段）。
 
+### 面板里的会话（就地打开，不跳页）
+
+会话列表点一行**不离开当前页**：右栏切换成会话视图（`components/message/MessageChat.vue`），左侧页面照常可滚可点。要全屏才点右上角「全屏」，那才进 `/chat/{id}`（专属页面有图片、表情、翻旧消息、关注提示）。
+
+- 状态：`useMessages` 里 `active`（`useState('msg-active')`）+ `openChat(chat)` / `back()`；收起面板时 `back()`，下次打开回到消息总览。
+- 取数：`useChatThreadCore(chatid, peerUid)` —— 与页面共用的 `useChatThread` 只差「不 await `useAsyncData`」。面板组件是在点击后才挂载的，async setup 会要求 Suspense 边界，所以这里走同步版，用 `watch(messages)` 自己滚到底。
+- 行本身是 `<a :href="chatLink(chat)" @click.prevent="msg.openChat(chat)">`：左键就地打开，中键/右键「在新标签打开」拿到的仍是专属页面地址。**不要用 `<NuxtLink>` 加 `.prevent`**——NuxtLink 自己的导航监听排在前面，`preventDefault` 拦不住，实测点一下页面就跳走了。
+- Esc 两级：会话里退回列表，再按一次收起面板。窄屏（≤64rem）面板本来就整屏，行为一致。
+
 ## 四之五、会话详情（私聊）
 
 对齐 App `pages/chat/chat.vue`（6101 行）的**功能语义**，不搬它的手势、键盘顶起、滚动补偿那一套——那些是 App 原生环境的东西，网页端换成「视口高度 + 只有消息列表滚动」。
@@ -250,6 +259,7 @@ lint 与实现坑：
 - 编辑资料页：`--url / /me /user/2` → `0 FAIL, 2 WARN across 52 file(s) and 3 URL(s)`（仅剩 `/me` 3 段、`/user/2` 4 段的 `WARN 77`）。**`/settings/profile` 进不了 render lint**——sloplint 用匿名浏览器，这一页会 302 到 `/login`，量到的是登录页；几何改由 puppeteer 直接量（hero 129→685、内容底 621、下一段 805）。
 - 编辑资料页浏览器实测（puppeteer，探针账号 `webprobe3` → uid=7，测完已删）：改名 + 选性别「女」+ 简介写 6 行 → 保存按钮解禁、提示「改了还没保存。」、字数 `23/200`、「已超 5 行，提交时会自动截取」；点保存后提示「保存好了」、简介只剩前 5 行、字数回 `19/200`，DB 里 `screenName=ProbeEditZ`、`url=woman`、`introduce` 五行。三个入口都点得进去（`/me`「去改」、`/user/7`「编辑资料」、匿名 302 到 `/login?from=/settings/profile`）。线上同套流程复验通过。
 - 会话详情：`--url / /me /user/2 /post/6` → `0 FAIL, 3 WARN across 59 file(s) and 4 URL(s)`（三条仍是结构性 `WARN 77`：`/me` 3 段、`/post/6` 2 段、`/user/2` 4 段）。`/chat/**` 需登录，不进 render lint。
+- 面板内会话（puppeteer，探针账号 `webprobe9` → uid=14，测完已删）：点会话行 → 页面 URL 不变（`/` 仍在 `/`）、右栏出现 `.msgchat`、标题变「会话」、7 条消息 + 「今天」分隔、面板内发一条后行数 +1 且草稿清空；「返回」回列表、Esc 两级、点「全屏」→ `/chat/12?uid=2&name=TableWork` 且面板收起。1440 下 `.page/.slab/footer` 宽 1080、面板 1080→1440、`documentElement.scrollWidth == clientWidth`（无横向溢出）；375 下面板铺满 375、`body` 锁滚动。线上同样复验。
 - 会话详情浏览器实测（puppeteer，探针账号 `webprobe8` → uid=13，测完已删）：进页自动滚到底（`listScroll.top = ch - h`）、发文本后行数 +1 且末条是自己、表情面板四组 59 个图标点选后草稿变 `::(呵呵)`、连轮 7 秒无重复行、`ERRORS []`；消息面板会话行点开 → 抽屉关闭 + 进 `/chat/11?uid=2&name=TableWork`；用户主页「发私信」→ 同一会话；匿名 `/chat/11` → `302 /login?from=%2Fchat%2F11%3Fuid%3D2`。线上同套流程复验通过。
 - 构建：`nuxt build` Σ 2.86 MB / 685 kB gzip。
 
