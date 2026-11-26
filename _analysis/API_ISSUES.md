@@ -327,6 +327,18 @@ POST SProUsers/userLogin  表单给 params={"name":..,"password":..} → {"code"
 
 用 `curl -X GET --data 'token=...'` 时，参数落进 body 被 Tomcat 丢弃，表现像「token 全部失效 / 用户未登录」。参数一律拼进 URL query。
 
+## ℹ️ 19. `SProChat/msgSetRead` 成功却回 `code:0`
+
+`GET SProChat/msgSetRead?chatid=11` 返回 `{"msg":"操作成功","code":0}`，但服务端确实把该会话的 `myUnRead` 清零了。App 端 `chat.vue` 只判 `res.code == 1`，于是这次调用在客户端等于空转（本地未读数靠自己清）。建议：成功时回 `code:1`，或在文档里明确「code 0 也算成功」。
+
+复现：
+
+```bash
+curl -s "http://gtaapi.tbwork.cn/SProChat/msgSetRead?chatid=11&token=<TOKEN>"
+# {"msg":"操作成功","code":0}
+mysql -uroot tb -e "SELECT myUnRead FROM typecho_chat WHERE id=11"   # 已变成 0
+```
+
 ---
 
 ## 附：本清单未涉及、但实测可用的接口

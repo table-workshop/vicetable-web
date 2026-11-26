@@ -77,7 +77,14 @@ useHead(() => ({ title: displayName.value + ' · ViceTable' }))
       @copy="copyUid"
     />
 
-    <UserActions :my-self="isSelf" :followed="followed" :busy="busy" @follow="toggleFollow" />
+    <UserActions
+      :my-self="isSelf"
+      :followed="followed"
+      :busy="busy"
+      :peer-uid="uid"
+      :peer-name="displayName"
+      @follow="toggleFollow"
+    />
 
     <section class="us-list">
       <UserTabs :tabs="tabs" :active="tab" @pick="pickTab" />

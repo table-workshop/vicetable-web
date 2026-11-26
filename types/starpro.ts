@@ -24,6 +24,27 @@ export interface StarUser {
   lvrz?: number
   local?: string
   bantime?: number
+  /** `SProUsers/userInfo` 会带，会话详情用来显示在线 */
+  isOnline?: number
+  screenName?: string
+  introduce?: string
+}
+
+/** 私聊单条消息（`SProChat/msgList{chatid,limit,page}`，data 按 created 正序，末条最新） */
+export interface StarChatMsg {
+  id?: number
+  uid: number
+  cid?: number
+  /** 0 文本 / 1 图片 / 2 语音 / 4 系统提示 / 5 转账 */
+  type: number
+  text?: string
+  url?: string
+  duration?: number
+  size?: number
+  previewText?: string
+  created: number
+  mentions?: number[]
+  userJson?: StarUser
 }
 
 export interface StarPost {

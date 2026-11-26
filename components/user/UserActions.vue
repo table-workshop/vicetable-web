@@ -3,9 +3,14 @@ const props = defineProps<{
   mySelf: boolean
   followed: boolean
   busy: boolean
+  peerUid: number
+  peerName: string
 }>()
 
 const emit = defineEmits<{ follow: [] }>()
+
+const chat = useOpenChat()
+const chatLabel = computed(() => (chat.busy.value ? '开中' : '发私信'))
 
 const followLabel = computed(() => {
   if (props.busy) return '处理中'
@@ -44,8 +49,10 @@ const followHint = computed(() => (props.followed ? '已经关注了，再点一
         </div>
         <div class="us-act">
           <p class="us-act__label">私信</p>
-          <p class="us-act__hint">网页端还没有会话页，先把入口留着。</p>
-          <span class="us-act__soon">待开放</span>
+          <p class="us-act__hint">{{ chat.note.value || '聊两句，只有你们两个人看得到。' }}</p>
+          <button class="pill pill--quiet nowrap" type="button" :disabled="chat.busy.value" @click="chat.open(peerUid, peerName)">
+            {{ chatLabel }}
+          </button>
         </div>
         <div class="us-act">
           <p class="us-act__label">举报</p>

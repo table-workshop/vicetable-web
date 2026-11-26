@@ -60,6 +60,7 @@
             </li>
 
             <li v-for="chat in msg.chats.value" :key="chat.id" class="msg-row">
+              <NuxtLink class="msg-row__link" :to="chatLink(chat)" @click="msg.close()">
               <span class="msg-row__face">
                 <img
                   v-if="chat.userJson?.avatar && !broken.has(chat.id)"
@@ -82,11 +83,12 @@
               </span>
               <span v-if="msg.rowUnread(chat) > 0" class="msg-row__badge">{{ msg.rowUnread(chat) > 99 ? '99+' : msg.rowUnread(chat) }}</span>
               <span v-else class="msg-row__blank" aria-hidden="true" />
+              </NuxtLink>
             </li>
           </ul>
 
           <p v-if="msg.empty.value" class="msg__note">还没有人和你私信。</p>
-          <p class="msg__tail">点开会话、看关注列表、系统通知详情的页面还没做，这里先把消息汇总出来。</p>
+          <p class="msg__tail">会话可以直接点开。关注列表、系统通知详情、群聊列表要先做对应页面，这里先标待开放。</p>
         </template>
 
         <p v-if="msg.note.value" class="msg__note msg__note--live">{{ msg.note.value }}</p>
@@ -118,6 +120,13 @@ const closeLabel = computed(() => (msg.open.value ? '收起消息' : '打开消�
 const systemPreview = computed(() => msg.systemPreview.value)
 const systemUnread = computed(() => Number(msg.unread.value.system || 0))
 const systemStamp = computed(() => (msg.system.value?.created ? chatStamp(msg.system.value.created) : ''))
+
+/** 会话行跳转：id 是 chatid，uid 是对方（服务端字段叫 toid） */
+function chatLink(chat: { id: number; toid?: number; userJson?: { uid?: number; name?: string } }) {
+  const uid = Number(chat.toid || chat.userJson?.uid || 0)
+  const name = encodeURIComponent(chat.userJson?.name || '')
+  return '/chat/' + chat.id + '?uid=' + uid + '&name=' + name
+}
 
 /** 窄屏时面板占满一屏，这时才需要锁住后面的页面 */
 const narrow = ref(false)

@@ -174,6 +174,43 @@ lint 与实现坑：
 - 线上 `https://web.tbwork.cn` 同套流程复验通过（面板 `x=1080 w=360`、页面 `right=1080`、`body` 未锁、面板开着 `scrollY` 能涨）；`/ /login /me /rank /user/2 /post/6 /search /compose` 全 200。
 - 构建：`nuxt build` Σ 2.79 MB / 672 kB gzip。sloplint：`0 FAIL, 3 WARN across 54 file(s) and 4 URL(s)`，三条都是同一结构性 `WARN 77`（`/me` 3 段、`/post/6` 2 段、`/user/2` 4 段）。
 
+## 四之五、会话详情（私聊）
+
+对齐 App `pages/chat/chat.vue`（6101 行）的**功能语义**，不搬它的手势、键盘顶起、滚动补偿那一套——那些是 App 原生环境的东西，网页端换成「视口高度 + 只有消息列表滚动」。
+
+### 结构
+
+| 文件 | 职责 |
+| --- | --- |
+| `pages/chat/[id].vue` | 只编排：校验 chatid、未登录跳登录、拼日期分隔行、滚到底、3 秒轮询、进出各标一次已读 |
+| `composables/useChatThread.ts` | 全部取数与动作：`msgList`（20 条/页）、`isFollow`、`userInfo`、`sendText`/`sendImage`、`loadOlder`、`setRead`、`toggleFollow` |
+| `composables/useOpenChat.ts` | 「发私信」按钮的入口逻辑：`getPrivateChat` 拿 chatid 再跳 `/chat/{chatid}?uid=&name=` |
+| `components/chat/ChatHeader.vue` | 返回、对方头像/名字/在线状态、「对方主页」胶囊 |
+| `components/chat/ChatBubble.vue` | 一条消息的六种形态（文本/图片/语音/系统提示/转账/其它） |
+| `components/chat/ChatComposer.vue` | 输入区：OwO 表情四组、图片上传、300 字上限、回车发送 |
+| `assets/css/16-chat.css` | 该页全部样式（带 stamp，`hero: settled(/) ledge(/chat)`） |
+
+入口两处：消息面板的会话行（`/chat/{chat.id}?uid={toid}&name=`）、用户主页「发私信」（先 `getPrivateChat` 换 chatid）。
+
+### 接口语义（实测）
+
+- `SProChat/getPrivateChat?touid={uid}` 的 `data` **直接就是 chatid**（不是对象）。
+- `SProChat/msgList?chatid=&limit=20&page=1&forceRefresh=1`：**page 1 是最新一页，页内按 `created` 正序（末条最新）**；翻旧页要把结果拼在**前面**并按 `id` 去重；`hasMore` 取响应字段。
+- `SProChat/sendMsg` 用 form：文本 `{chatid, msg, type:0}`、图片 `{chatid, url, type:1}`、语音 `{chatid, url, type:2, duration}`。成功回 `data{id, created, text|url}`，用它回填乐观消息。
+- `SProChat/msgSetRead?chatid=` 回 `code:0`（`msg:"操作成功"`）但服务端确实把 `myUnRead` 清零 —— 见第六节，只报告不修；网页端只发请求、不看 code。
+- 语音消息：App 用自己的录音上传，浏览器侧格式（webm/opus）服务端回「不支持的语音格式」，所以网页端**只渲染已有语音、不提供录音**，播放用 `<audio>`，链接后缀不在白名单里就显示「这条语音暂时听不了」。
+- 转账（`type:5`）只渲染卡片，不做发起；@ 提及、管理员删除/禁言、拉黑/举报/删除聊天室属于 `pages/chat/info.vue` 那一套，先标待开放。
+
+### 两个布局坑
+
+1. 聊天页要「页头 + 可滚列表 + 输入区」三行撑满视口：`.ct{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:calc(100svh - 4rem)}`，中间那行必须 `minmax(0,1fr)`，否则列表会把父级撑高、整页出现双滚动条。
+2. `.ct-list` 要 `align-content:start`。少了它，grid 会把行高拉开，消息少的时候气泡被均匀撒在整列上，看起来像「空了一大片」。
+
+### lint 口径
+
+- 模板里别写长三元：`{{ uploading ? '传图中' : sending ? '发送中' : '发送' }}` 会被 `check49` 按**源码长度**判成「点按文案太长」，抽成 `sendLabel`/`chatLabel`/`olderLabel` 三个 computed 后源码变成 `{{ sendLabel }}` 就过了。`.nowrap` 那条规则对 `check49` 的 `covered()` 不生效（单条声明 + 选择器要能对上元素 class），所以真正的解法是缩短源码，不是加 nowrap。
+- 该页需登录，sloplint 匿名浏览器会 302 到 `/login`，因此不参与 `--url` 渲染检查（stamp 里记 `ledge(/chat)`）。
+
 ## 五、删掉的垃圾
 
 `scripts/{crop,leaves,measure,patch-row,patch-sect}.cjs`、`scripts/recover-css.mjs`、`composables/{useContentBlocks,usePostMedia,useStarApi}.ts`、`.hallmark/` 里的一次性草稿与注入脚本；`assets/css/01-foundation.css` 里与 `base.css` 重复的重置块（`box-sizing`、`overflow-x`、`::-moz-selection`、`img/svg/video`、`tabular-nums`、三处 `:root` 断点、reduced-motion）；`pages/index.vue` 与 `pages/user/[uid].vue` 里没人调用的 `stamp()`；`PostCard.vue` 自带的 `num()`；`pages/user/[uid].vue` 里已无引用的 `richToText` 导入；`assets/css/08-pages.css` 里整套旧个人主页样式 `.prof*`（1159 字节，随 `/user/[uid]` 重写一并退役）。
@@ -212,7 +249,9 @@ lint 与实现坑：
 - 用户主页浏览器实测（puppeteer，探针账号 `webprobe2` → uid=6，测完已删）：`/user/2` 显示 `TableWork` + `VIP` + `Lv.6` + `已实名` + `已实名/站长` 标签 + `UID: 2` → 点「复制」得 `ID 已复制：2`；关注 → `已关注` + 提示改为「已经关注了，再点一下取消。」→ 再点 → 回到「关注」，`typecho_fan` 回到 0 行；`/user/6` 走本人分支（编辑资料 / 去「我的」/ 账号安全）；匿名上下文同样看到关注卡（点击会跳登录）。`/user/99999` → 404「404 - 这个用户不存在」。
 - 编辑资料页：`--url / /me /user/2` → `0 FAIL, 2 WARN across 52 file(s) and 3 URL(s)`（仅剩 `/me` 3 段、`/user/2` 4 段的 `WARN 77`）。**`/settings/profile` 进不了 render lint**——sloplint 用匿名浏览器，这一页会 302 到 `/login`，量到的是登录页；几何改由 puppeteer 直接量（hero 129→685、内容底 621、下一段 805）。
 - 编辑资料页浏览器实测（puppeteer，探针账号 `webprobe3` → uid=7，测完已删）：改名 + 选性别「女」+ 简介写 6 行 → 保存按钮解禁、提示「改了还没保存。」、字数 `23/200`、「已超 5 行，提交时会自动截取」；点保存后提示「保存好了」、简介只剩前 5 行、字数回 `19/200`，DB 里 `screenName=ProbeEditZ`、`url=woman`、`introduce` 五行。三个入口都点得进去（`/me`「去改」、`/user/7`「编辑资料」、匿名 302 到 `/login?from=/settings/profile`）。线上同套流程复验通过。
-- 构建：`nuxt build` Σ 2.77 MB / 667 kB gzip。
+- 会话详情：`--url / /me /user/2 /post/6` → `0 FAIL, 3 WARN across 59 file(s) and 4 URL(s)`（三条仍是结构性 `WARN 77`：`/me` 3 段、`/post/6` 2 段、`/user/2` 4 段）。`/chat/**` 需登录，不进 render lint。
+- 会话详情浏览器实测（puppeteer，探针账号 `webprobe8` → uid=13，测完已删）：进页自动滚到底（`listScroll.top = ch - h`）、发文本后行数 +1 且末条是自己、表情面板四组 59 个图标点选后草稿变 `::(呵呵)`、连轮 7 秒无重复行、`ERRORS []`；消息面板会话行点开 → 抽屉关闭 + 进 `/chat/11?uid=2&name=TableWork`；用户主页「发私信」→ 同一会话；匿名 `/chat/11` → `302 /login?from=%2Fchat%2F11%3Fuid%3D2`。线上同套流程复验通过。
+- 构建：`nuxt build` Σ 2.86 MB / 685 kB gzip。
 
 ### 线上核验（本轮）
 

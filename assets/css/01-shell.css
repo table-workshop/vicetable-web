@@ -232,4 +232,6 @@
 }
 
 /* 不换行：按钮与胶囊标签的文案一律单行 */
-.nowrap { white-space: nowrap; }
+.nowrap {
+  white-space: nowrap;
+}
