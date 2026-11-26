@@ -8,7 +8,7 @@
  *    服务端会校验语音格式，浏览器侧不自造（网页端语音发送标待开放）。
  *  - `SProChat/msgSetRead{chatid}` 回 `code:0` 但服务端确实标记已读（只报告不修）。
  */
-import type { StarChatMsg, StarUser } from '~/types/starpro'
+import type { StarChat, StarChatMsg, StarUser } from '~/types/starpro'
 import { MSG_MAX_LENGTH } from '~/utils/chatMsg'
 
 const MSG_PAGE_SIZE = 20
@@ -40,16 +40,41 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
   const pending = useAsyncData(
     'chat-' + chatid,
     async () => {
-      const [list, follow, info] = await Promise.all([
-        bff.get<MsgPage>('/SProChat/msgList', { chatid, limit: MSG_PAGE_SIZE, page: 1, forceRefresh: 1 }),
-        peerUid ? bff.get<{ code?: number }>('/SProUsers/isFollow', { touid: peerUid }) : Promise.resolve(null),
-        peerUid ? bff.get<StarUser>('/SProUsers/userInfo', { key: peerUid }) : Promise.resolve(null)
+      const list = await bff.get<MsgPage>('/SProChat/msgList', {
+        chatid,
+        limit: MSG_PAGE_SIZE,
+        page: 1,
+        forceRefresh: 1
+      })
+      const page = Array.isArray(list?.data) ? list.data : []
+      // 对端 uid 以消息为准：URL 上的 uid 可能来自旧链接、也可能是服务端 myChat 的 toid
+      //（那个字段是「我自己」）。消息里第一个不是我就发消息的人，才是这段会话的对方。
+      const mine = Number(auth.user?.uid || 0)
+      const fromMsgs = page.find((m) => Number(m.uid || 0) !== mine)?.uid
+      const hint = Number(peerUid || 0)
+      let peer = Number(fromMsgs || (hint && hint !== mine ? hint : 0))
+      if (!peer) {
+        // 深链进来又只有我一个人发过言时，从会话列表里认出对方（列表行的 userJson 才是对端）
+        const rooms = await bff.get<{ data?: StarChat[] }>('/SProChat/myChat', {
+          limit: 30,
+          page: 1,
+          order: 'lastTime'
+        })
+        const hit = (rooms?.data || []).find((c) => Number(c.id) === chatid)
+        peer = Number(hit?.userJson?.uid || 0)
+      }
+      const [follow, info] = await Promise.all([
+        peer ? bff.get<{ code?: number }>('/SProUsers/isFollow', { touid: peer }) : Promise.resolve(null),
+        // userInfo 和其余接口一样是 { code, data } 信封，别直接当 StarUser 用（否则 peer 恒 null，
+        // 顶栏就没名字、没头像、永远「离线」）
+        peer ? bff.get<{ code?: number; data?: StarUser }>('/SProUsers/userInfo', { key: peer }) : Promise.resolve(null)
       ])
       return {
-        page: Array.isArray(list?.data) ? list.data : [],
+        page,
         hasMore: Boolean(list?.hasMore),
         followed: follow ? Number(follow.code) === 1 : null,
-        peer: info && info.uid ? info : null,
+        peer: info?.data && info.data.uid ? info.data : null,
+        peerUid: Number(info?.data?.uid || peer || 0),
         ok: Number(list?.code) === 1
       }
     }
@@ -238,7 +263,12 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
       return
     }
     const type = followed.value ? 0 : 1
-    const res = await bff.get<{ code?: number; msg?: string }>('/SProUsers/follow', { touid: peerUid, type })
+    const target = Number(data.value?.peerUid || peerUid || 0)
+    if (!target) {
+      feedback.note.value = '拿不到对方是谁，刷新一下'
+      return
+    }
+    const res = await bff.get<{ code?: number; msg?: string }>('/SProUsers/follow', { touid: target, type })
     if (Number(res?.code) === 1) {
       followed.value = type === 1
       feedback.note.value = type === 1 ? '关注上了' : '取消关注了'
@@ -248,6 +278,7 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
   }
 
   return {
+    peerUid: computed(() => Number(data.value?.peerUid || peerUid || 0)),
     peer,
     messages,
     hasMore,

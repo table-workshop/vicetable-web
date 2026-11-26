@@ -71,7 +71,8 @@ const unread = computed(() => Number(props.unread || 0))
 const href = computed(() => {
   const chat = props.chat
   if (!chat) return ''
-  const uid = Number(chat.toid || chat.userJson?.uid || 0)
+  // 服务端 myChat 的 toid 是「我自己」，对方在 userJson.uid（见 SESSION_MEMO「消息抽屉」）
+  const uid = Number(chat.userJson?.uid || chat.uid || 0)
   const name = encodeURIComponent(chat.userJson?.name || '')
   return '/chat/' + chat.id + '?uid=' + uid + '&name=' + name
 })

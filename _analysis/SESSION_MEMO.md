@@ -419,3 +419,23 @@ lint 与实现坑：
 ### 这一轮只报告、没动的
 
 - `SProChat/myChat` 仍有 2–3 小时 Redis 缓存且 `setRead` 不失效它（API 第 20 条）。网页端只能靠 `lastMsg.uid` 与本地 `readMap` 兜住显示，服务端该在 `setRead`/`sendMsg` 后删键。
+
+## 十一、会话详情：对端 uid 的三个连锁 bug（2026-11-27）
+
+用户报的三条（关注提示「你不能关注自己」、点「对方主页」进了自己的主页、对方明明在线却显示离线）是**同一个根因**：
+
+1. **`SProChat/myChat` 的 `toid` 是「我自己」不是对端**。服务端按看的人重排：`uid` = 对方、`toid` = 当前用户。`MessageRow` 里 `chat.toid || chat.userJson?.uid` 取到的是自己 → 点会话进 `/chat/{id}?uid=<我>` → 关注自己、主页是自己。
+2. **`useChatThread` 把 `SProUsers/userInfo` 当裸对象用**。它和其余接口一样是 `{ code, data }` 信封，`info.uid` 恒 undefined → `peer` 恒 null → 顶栏没名字没头像、`isOnline` 永远读不到 → 一直「离线」。
+3. 深链（URL 里没带 `uid`）时没有别的来源。
+
+修法（都不是兜底，是把数据源换对）：
+
+- `MessageRow` / `MessageChat` 的对端 uid 改成 `chat.userJson?.uid || chat.uid`，并把 `StarChat.toid` 的注释写成实情，防止下次又踩。
+- `useChatThread` 的 `userInfo` 按信封取 `info.data`。
+- `peerUid` 以**消息里第一个不是我的人**为准（URL 上的 uid 只当提示，且忽略等于自己的值）；一条消息都没有再从 `myChat` 列表里按 chatid 认人。`toggleFollow` 用这个解析结果，拿不到就提示「拿不到对方是谁，刷新一下」而不是发一个 `touid=0` 的请求。
+
+验证（线上 `https://web.tbwork.cn`，两个探针号 20/21 各自独立浏览器上下文）：
+- 故意把 URL 写成自己的 uid（`/chat/17?uid=20&name=Wrong`）→ 顶栏仍是 `ProbeR5`、对方主页 `/user/21`、关注按钮可用（点完「关注上了」）。
+- 深链 `/chat/17`（不带 uid）→ 从会话列表认出对端，顶栏 `ProbeR4在线`。
+- 两号同时在线的场景下 `.ct-who__status` 显示「在线」，登出后回「离线」。
+- `ERRORS []`；`sloplint` 静态 `0 FAIL, 3 WARN`（F7×2、F15，主题级）。

@@ -13,7 +13,7 @@ const inbox = useMessages()
 const auth = useAuth()
 
 const chatid = computed(() => Number(props.chat.id || 0))
-const peerUid = computed(() => Number(props.chat.toid || props.chat.userJson?.uid || 0))
+const peerUid = computed(() => Number(props.chat.userJson?.uid || props.chat.uid || 0))
 const thread = useChatThreadCore(chatid.value, peerUid.value)
 const { messages, empty, sending, uploading, hasMore, loadingOlder } = thread
 

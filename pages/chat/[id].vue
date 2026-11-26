@@ -11,13 +11,13 @@ const route = useRoute()
 const auth = useAuth()
 
 const chatid = Number(route.params.id || 0)
-const peerUid = Number(route.query.uid || 0)
+const peerHint = Number(route.query.uid || 0)
 
 if (!chatid) throw createError({ statusCode: 404, statusMessage: '会话不存在' })
 if (!auth.logged) await navigateTo('/login?from=' + encodeURIComponent(route.fullPath))
 
-const chat = await useChatThread(chatid, peerUid)
-const { peer, messages, hasMore, loadingOlder, sending, uploading, notFollowed, empty, note } = chat
+const chat = await useChatThread(chatid, peerHint)
+const { peer, peerUid, messages, hasMore, loadingOlder, sending, uploading, notFollowed, empty, note } = chat
 const messagesBox = useMessages()
 
 const fallbackName = String(route.query.name || '')

@@ -338,6 +338,7 @@ export interface StarChat {
   id: number
   /** 我 */
   uid: number
+  /** 服务端按「看的人」重排：uid=对方、toid=我自己（不是对端，别用它当 peer uid） */
   toid: number
   /** 0 私聊 / 1 群聊（myChat 只回私聊） */
   type: number
