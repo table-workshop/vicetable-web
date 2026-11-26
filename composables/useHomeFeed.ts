@@ -57,17 +57,14 @@ export async function useHomeFeed() {
         page: 1
       }),
       list('created', HOME_PAGE_SIZE),
-      $fetch<{ code: number; data: { img: string; url: string }[] }>('/api/ads/image').catch(() => ({ code: 0, data: [] })),
-      api
-        .get<{ code: number; data?: Record<string, unknown> }>('/SProMultiApp/info', { key: 'NrhhpE5P' })
-        .catch(() => null),
-      api
-        .get<StarList<Record<string, unknown>>>('/SProAds/adsList', {
-          searchParams: JSON.stringify({ type: 0 }),
-          limit: 100,
-          page: 1
-        })
-        .catch(() => null)
+      // 代理路由与 apiGet 都自带失败分支（返回 code:0），这里不再叠一层 catch
+      $fetch<{ code: number; data: { img: string; url: string }[] }>('/api/ads/image'),
+      api.get<{ code: number; data?: Record<string, unknown> }>('/SProMultiApp/info', { key: 'NrhhpE5P' }),
+      api.get<StarList<Record<string, unknown>>>('/SProAds/adsList', {
+        searchParams: JSON.stringify({ type: 0 }),
+        limit: 100,
+        page: 1
+      })
     ])
 
     // 公告正文：后台字段 noticeContent（labelCn「公告内容」，description 写的是

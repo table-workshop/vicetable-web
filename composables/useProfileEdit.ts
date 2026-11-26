@@ -1,6 +1,6 @@
 /**
  * 「编辑资料」的取数与动作，对齐 App `pages/user/useredit.vue`（type=setInfo）：
- *  - 读：`SProUsers/userStatus`（screenName / introduce / url / userBg / avatar / phone / mail）
+ *  - 读：`SProUsers/userStatus`（screenName / introduce / url / userBg / avatar）
  *        + `SProUsers/userInfo{key}`（lvrz / lvrzName，userStatus 不回这两项）
  *        + `identify/identifyStatus{uid}`（identifyConsumer / identifyCompany）
  *        + `SProMultiApp/info`（switchConsumerIdentify / switchCompanyIdentify 决定两行认证是否显示）
@@ -49,8 +49,6 @@ export interface UserStatusRaw {
   url?: string
   userBg?: string
   avatar?: string
-  phone?: string
-  mail?: string
 }
 
 export async function useProfileEdit() {
@@ -63,8 +61,6 @@ export async function useProfileEdit() {
   const gender = ref<Gender>('bm')
   const avatar = ref('')
   const bg = ref('')
-  const mail = ref('')
-  const phone = ref('')
 
   const origName = ref('')
   const origIntro = ref('')
@@ -107,8 +103,6 @@ export async function useProfileEdit() {
     gender.value = normGender(d.url)
     avatar.value = String(d.avatar || '')
     bg.value = String(d.userBg || '')
-    mail.value = String(d.mail || '')
-    phone.value = String(d.phone || '')
     syncOrig()
     const idn = meta.data.value?.identity?.data
     consumer.value = Number(idn?.identifyConsumer ?? 0)
@@ -156,6 +150,7 @@ export async function useProfileEdit() {
         screenName: name.value,
         introduce: normalizeIntro(intro.value),
         url: gender.value,
+        avatar: avatar.value,
       }
       const res = await bff.get<{ code: number; msg?: string }>('/SProUsers/userEdit', { params: JSON.stringify(params) })
       if (res?.code === 1) {
@@ -206,8 +201,6 @@ export async function useProfileEdit() {
     gender,
     avatar,
     bg,
-    mail,
-    phone,
     dirty,
     introOverLines,
     verifyRows,

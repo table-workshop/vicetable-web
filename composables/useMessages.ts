@@ -11,6 +11,7 @@
  * 按「需要新增页面的暂时不做」统一标「待开放」，只有「全部已读」是能真干的动作。
  */
 import type { StarChat, StarInboxItem, StarUnread } from '~/types/starpro'
+import { shanghaiParts } from '~/utils/time'
 
 /** App 一次拿 30 条会话（`msg.vue` 里 `limit: 30`，为性能只显示最近 30 条） */
 const CHAT_LIMIT = 30
@@ -44,13 +45,16 @@ export function chatPreview(chat: StarChat): string {
 /** 会话时间：今天给时分，其它给月日（App `chatFormatDate`） */
 export function chatStamp(ts: number): string {
   if (!ts) return ''
-  const d = new Date(ts * 1000)
-  const now = new Date()
-  const same =
-    d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate()
-  const pad = (n: number) => String(n).padStart(2, '0')
-  if (same) return pad(d.getHours()) + ':' + pad(d.getMinutes())
-  return pad(d.getMonth() + 1) + '-' + pad(d.getDate())
+  const time = new Intl.DateTimeFormat('zh-CN', {
+    timeZone: 'Asia/Shanghai',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23'
+  }).format(new Date(ts * 1000))
+  const { year, month, day } = shanghaiParts(ts)
+  const today = shanghaiParts(new Date())
+  if (year === today.year && month === today.month && day === today.day) return time
+  return month + '-' + day
 }
 
 export function useMessages() {
@@ -203,6 +207,17 @@ export function useMessages() {
   }
 
   /** 从内嵌会话退回列表 */
+  /** 退出登录时清场：不留下上一个账号的会话、未读和打开着的聊天窗口 */
+  function reset() {
+    open.value = false
+    loaded.value = false
+    note.value = ''
+    unread.value = { ...EMPTY_UNREAD }
+    chats.value = []
+    system.value = null
+    active.value = null
+  }
+
   function back() {
     active.value = null
   }
@@ -250,6 +265,7 @@ export function useMessages() {
     show,
     openChat,
     back,
+    reset,
     rowUnread,
     markChatRead,
     hydrateRead,

@@ -45,9 +45,13 @@ export function usePostLikeMark(opts: {
     liked.value = true
     try {
       const res = await bff.post<{ code: number; msg?: string }>('/SProForum/postLikes', { id: opts.id })
-      if (res?.code === 1) likes.value += 1
-      else liked.value = false
-      opts.note.value = res?.msg || ''
+      if (res?.code === 1) {
+        likes.value += 1
+        opts.note.value = '点了个赞'
+      } else {
+        liked.value = false
+        opts.note.value = res?.msg || '点赞没成功'
+      }
     } finally {
       opts.busy.value = false
     }
@@ -70,8 +74,10 @@ export function usePostLikeMark(opts: {
       if (res?.code === 1) {
         marked.value = next === 1
         marksNum.value = Number(res.marksNum ?? marksNum.value)
+        opts.note.value = next === 1 ? '收藏好了' : '取消收藏了'
+      } else {
+        opts.note.value = res?.msg || '收藏没成功'
       }
-      opts.note.value = res?.msg || ''
     } finally {
       opts.busy.value = false
     }

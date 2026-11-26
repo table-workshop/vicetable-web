@@ -338,3 +338,44 @@ lint 与实现坑：
 - 回归脚本 `.hallmark/audit-check.cjs`（探针 `webprobe11` → uid=16、会话 14）：`TEXT 8 → 9`、`IMG 4 → 5`（图片真的发出去并且 `.ct-shot` 有 `naturalWidth`）、`.msg-row__link` 的 href 是 `/chat/14?uid=2&name=TableWork`、面板内会话渲染 11–14 行、点开后 `location.href` 仍是 `/`（面板不跳页）、刷新后导航角标为空、`ERRORS []`。
 - 已读回弹专项 `.hallmark/read-flow.cjs`：`navBefore 2 → rowBefore 2 → 面板 14 行 → 返回后 rowAfter 空 → 刷新 navAfterReload 空`。本地与线上（`https://web.tbwork.cn`）各跑一遍，结果一致。
 - 线上路由：`/ /login /me /rank /user/2 /post/6 /search /compose` 全 200，匿名 `/chat/14` → 302。
+
+## 九、审计第二轮（2026-11-27）：自己造成的 bug 与重复逻辑
+
+用户要求「继续审查，全部审查完」，重点是**我自己造成的、非 API 的 bug，且必须根源修复**（不许兜底兼容）。本轮只改网页端代码，没有动服务端与数据库结构。
+
+### 抽出去的重复逻辑
+
+- `composables/useChatView.ts`（新）：日期分隔行、滚动锚定、贴底判断、3 秒轮询原来在 `pages/chat/[id].vue` 与 `components/message/MessageChat.vue` 各写一套。现在两边都只用 `useChatView({ messages, hasMore, loadingOlder, loadOlder, poll })`，拿 `listEl/stick/rows/olderLabel/toBottom/onScroll/startPolling/stopPolling`。
+- `components/chat/ChatComposer.vue` 从 `emit('send')` 改成回调 props `onSend/onImage`（返回 `Promise<boolean>`）：原来 `await new Promise((r) => { emit('send', text); r() })` 是无意义包装，发失败也照样清空草稿。
+- `utils/chatMsg.ts`（上一轮新建）继续是聊天文案的唯一出口：`dayLabel/msgStamp/isPlayableAudio/transferOf`。
+- `utils/time.ts`（上一轮新建）是日期分区的唯一出口：`shanghaiParts/shanghaiYear`。服务端容器是 UTC，`getFullYear/getDate` 在凌晨会差一天，而且 SSR 与浏览器算出不同日期会直接 `Hydration node mismatch`。
+
+### 找到并根源修复的 bug（全部是我自己造成的）
+
+1. **`composables/useChatThread.ts` 翻页页码不重置**：`apply()` 与 `load(reset = true)` 只清消息不清 `page`。翻到第 3 页后刷新，`loadOlder()` 会直接请求第 4 页，中间那页永远拿不到。→ 两处都补 `page.value = 1`。
+2. **乐观消息去重键太粗**：原来是 `String(m.id ?? 'c' + m.created)`，同一秒连发两条不同内容会被当成一条吞掉。→ `keyOf(m)` 无 id 时拼 `created + text/url`。
+3. **`useCommentComposer` 配图上传打的是 `/upload`**：BFF 挂在 `/api` 下，`/upload` 404 → 抛错 → 评论配图永远传不上去且没有提示。→ 改 `/api/upload`，并按 App `utils/upload.js` 补 `scene=comment`（`forum` 是非法值）。
+4. **`insertMention` 判断恒真**：`/\s$/.test(base + add)` 里 `add` 以 `]` 结尾永远不匹配空格 → 恒走「补空格」分支。→ 直接 `draft.replace(/@+$/, '') + '@[uid] '`。
+5. **@ 搜索用错方法**：原来 `bff.post('/SProUsers/userList')`；App `pages/manage/users.vue` 的 `getUserList` 是 GET。→ 改 `bff.get`。
+6. **发评论失败也关输入框**：`close()` 跑在判断 code 之前，失败时草稿被藏起来。→ 先 `if (res?.code !== 1) return`，成功才 `close()`。
+7. **`pages/compose.vue` 发帖整条坏掉**：`$fetch<string>('/SProForum/post', …)` 少了 `/api` 前缀 → 404 被 `catch` 吞成「网络断了，再试一次。」。→ 走 `api.post('/SProForum/post', …)`，字段与 App `addPost.vue` 一致（`title/text/isMd:0/isDraft/section`，换行编码 `||rn||`）。
+8. **`pages/search.vue` 搜索框整页刷新**：`<form action="/search" method="get">` 一提交就整页加载，消息面板和页面状态全丢。→ `@submit.prevent="go"` + `router.push`。
+9. **`useSectionDetail` 关注/签到成功后界面不更新**：动作后 `await refresh()` 只刷新 `useAsyncData` 的 data，而 `info/posts/total/signin` 是初始 ref 快照。→ 改成 `ref` + `syncMain()` + `watch(data, syncMain, { immediate: true })`。
+10. **`useSectionDetail.switchTab` 在 loading 时完全没反应**：`if (i === tab.value || busy.value) return`。→ 去 busy，改请求序号 `tabSeq`。
+11. **`signinDays` 读 `info.clockNum`**（sectionInfo 滞后一天）→ 与 App 同序：先读 `task/sectionSignin/config` 的 `totalDays`，没有才回落 `clockNum`。
+12. **`useRankBoard.fetchRank` 开头 `if (loading) return`**：连点切周期，第二次点击被丢弃，`period` 变了列表没变。→ 请求序号 `seq`，过期响应直接丢。
+13. **榜单缺少 URL→状态同步**：浏览器前进/后退列表不跟。→ `watch(() => route.query.period)`。
+14. **`useHomeFeed` 三处 `.catch(() => null)`**：`apiGet/apiPost` 内部已 try/catch 且永不 reject，`/api/ads/image` 路由自己也兜了。→ 死码删除。
+15. **`useUserSpace` 关注态读错字段**：`SProUsers/userInfo` 的 `isFollow` 恒 0，App 也是单独请求 `SProUsers/isFollow{touid}`（值在 `code` 上）。→ Promise.all 里按「不是自己也登录着」补这一请求。
+16. **`loadSpaces` 的 `spacesLoaded` 置真太晚**：连点两次「动态」发两次请求。→ 进函数先置真。
+17. **成功但没提示**：`usePostLikeMark`、`usePostReward`、`useSectionDetail`、`useUserSpace` 都是 `note = res.msg || ''`，而这些接口成功时 `msg` 是空串。→ 成功写死文案（「点了个赞」「收藏好了」「打赏了 N 金币」「加入了这个圈子」「签到成功」「关注上了」），失败才用 `res.msg`。
+18. **`useProfileEdit.save()` 不提交 `avatar`**：换完头像只改了本地，服务端没变（App 在 `avatarNew !== ''` 时会带 `avatar`）。→ `params` 里补 `avatar`；同时删掉 setInfo 用不到的 `mail/phone` 状态与类型字段。
+19. **退出登录后消息面板不落**：面板挂在 layout，退出时 `msg.open` 与 `active` 都是上一账号的。→ `useMessages` 新增 `reset()`（关面板、清 unread/chats/system/active），`MessageDrawer` 的 `watch(() => auth.logged)` 里 `if (on) load() else reset()`。
+
+### 本轮验证
+
+- `nuxt build` → Σ 2.87 MB / 688 kB gzip。
+- `sloplint`（18 CSS + `layouts` + `pages` + `components`，`--url / /me /user/2 /post/6`）→ `0 FAIL, 6 WARN across 62 file(s) and 4 URL(s)`，仍是主题级结构项（`WARN 77` ×3、`F7` ×2、`F15`）。
+- 浏览器回归（探针 `webprobe12` → uid=17，本地 3210）：发帖 `POST /api/SProForum/post` 200 且跳回首页；评论配图 `POST /api/upload` 200 且 `.pd-form__pic` 出现；点赞 `赞 1 → 赞 2` 且提示「点了个赞」；搜索框回车后 `window.__mark` 不丢（客户端导航）；退出登录后面板 `.msg` 消失；`ERRORS []`。
+- 探针 uid=17 的帖子/评论/会话/日志与 Redis `_17` 键全部删除，`typecho_users` 只剩 uid=2、`typecho_chat` 只剩 2 行。
+- 线上 `https://web.tbwork.cn` 已重新部署：`/ /login /me /rank /search /compose /user/2 /post/6 /post/1` 全 200，匿名 `/chat/1` 302。

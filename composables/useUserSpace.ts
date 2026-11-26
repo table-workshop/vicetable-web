@@ -25,22 +25,26 @@ export async function useUserSpace(uid: number) {
   const myUid = computed(() => Number(auth.user?.uid || 0))
   const logged = computed(() => auth.logged)
 
-  const { data, error, refresh } = await useAsyncData(
+  const { data, error } = await useAsyncData(
     'user-' + uid + '-' + myUid.value,
     async () => {
-      const [profile, posts] = await Promise.all([
+      /** 关注关系只能问 isFollow：userInfo 里的 isFollow 恒为 0（App 同样单独请求） */
+      const askFollow = myUid.value !== 0 && myUid.value !== uid
+      const [profile, posts, follow] = await Promise.all([
         bff.get<{ code: number; msg?: string; data: StarProfile }>('/SProUsers/userInfo', { key: uid }),
         bff.get<StarList<StarPost>>('/SProForum/postList', {
           searchParams: JSON.stringify({ status: '1', authorId: uid }),
           limit: USER_PAGE_SIZE,
           page: 1,
           order: 'created'
-        })
+        }),
+        askFollow ? bff.get<{ code?: number }>('/SProUsers/isFollow', { touid: uid }) : Promise.resolve(null)
       ])
       return {
         profile: profile?.code === 1 ? profile.data : null,
         posts: posts?.code === 1 ? posts.data || [] : [],
-        postTotal: Number(posts?.total || 0)
+        postTotal: Number(posts?.total || 0),
+        followed: follow ? Number(follow.code) === 1 : false
       }
     }
   )
@@ -59,10 +63,7 @@ export async function useUserSpace(uid: number) {
   const moreBusy = ref(false)
 
   const isSelf = computed(() => myUid.value !== 0 && myUid.value === uid)
-  const followed = ref(Number(profile.value?.isFollow || 0) === 1)
-  watch(profile, (p) => {
-    followed.value = Number(p?.isFollow || 0) === 1
-  })
+  const followed = ref(Boolean(data.value?.followed))
 
   const displayName = computed(() => profile.value?.screenName || profile.value?.name || '这位')
   const initial = computed(() => (displayName.value || '·').slice(0, 1).toUpperCase())
@@ -96,6 +97,7 @@ export async function useUserSpace(uid: number) {
 
   async function loadSpaces() {
     if (spacesLoaded.value) return
+    spacesLoaded.value = true
     const res = await bff.get<StarList<StarSpace>>('/SProSpace/spaceList', {
       searchParams: JSON.stringify({ uid }),
       limit: USER_PAGE_SIZE,
@@ -105,7 +107,6 @@ export async function useUserSpace(uid: number) {
     spaces.value = res?.code === 1 ? res.data || [] : []
     spaceTotal.value = Number(res?.total || spaces.value.length)
     spacePage.value = 1
-    spacesLoaded.value = true
   }
 
   async function pickTab(key: UserTab) {
@@ -158,8 +159,12 @@ export async function useUserSpace(uid: number) {
     try {
       const next = followed.value ? 0 : 1
       const res = await bff.get<{ code: number; msg?: string }>('/SProUsers/follow', { touid: uid, type: next })
-      if (res?.code === 1) followed.value = next === 1
-      feedback.note.value = res?.msg || ''
+      if (res?.code === 1) {
+        followed.value = next === 1
+        feedback.note.value = next === 1 ? '关注上了' : '取消关注了'
+      } else {
+        feedback.note.value = res?.msg || '操作没成功'
+      }
     } finally {
       busy.value = false
     }
@@ -202,7 +207,6 @@ export async function useUserSpace(uid: number) {
     local,
     note: feedback.note,
     error,
-    refresh,
     pickTab,
     loadMore,
     toggleFollow,

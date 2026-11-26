@@ -10,11 +10,9 @@ const props = defineProps<{
   disabled: boolean
   sending: boolean
   uploading: boolean
-}>()
-
-const emit = defineEmits<{
-  send: [text: string]
-  image: [file: File]
+  /** 回调式 props：父级返回 false 表示没发出去，草稿要留着，不能让用户白打一遍 */
+  onSend: (text: string) => Promise<boolean>
+  onImage: (file: File) => Promise<boolean>
 }>()
 
 const draft = ref('')
@@ -35,18 +33,14 @@ function addEmoji(item: OwoItem) {
 async function submit() {
   if (!canSend.value) return
   const text = draft.value
-  draft.value = ''
-  await new Promise<void>((resolve) => {
-    emit('send', text)
-    resolve()
-  })
+  if (await props.onSend(text)) draft.value = ''
 }
 
-function pick(ev: Event) {
+async function pick(ev: Event) {
   const input = ev.target as HTMLInputElement
   const file = input.files?.[0]
-  if (file) emit('image', file)
   input.value = ''
+  if (file) await props.onImage(file)
 }
 </script>
 

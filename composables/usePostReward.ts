@@ -40,10 +40,12 @@ export function usePostReward(opts: {
         id: opts.id,
         num: rewardNum.value
       })
-      opts.note.value = res?.msg || ''
       if (res?.code === 1) {
         rewardOpen.value = false
+        opts.note.value = `打赏了 ${rewardNum.value} ${currencyName.value}`
         await opts.refresh()
+      } else {
+        opts.note.value = res?.msg || '打赏没成功'
       }
     } finally {
       opts.busy.value = false

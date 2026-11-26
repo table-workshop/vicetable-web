@@ -4,9 +4,9 @@
       <div class="container">
         <p class="crumb"><NuxtLink to="/">首页</NuxtLink> / 搜索</p>
         <h1>{{ q ? '搜「' + q + '」' : '搜一帖' }}</h1>
-        <form class="search" action="/search" method="get">
+        <form class="search" @submit.prevent="go">
           <label class="visually-hidden" for="q">关键词</label>
-          <input id="q" name="q" :value="q" type="search" placeholder="插件、Leonida、开服、FiveM" />
+          <input id="q" v-model="keyword" name="q" type="search" placeholder="插件、Leonida、开服、FiveM" />
           <button class="pill pill--fill" type="submit">找</button>
         </form>
         <p v-if="q" class="page-head__meta">
@@ -37,8 +37,17 @@
 import type { StarList, StarPost } from '~/types/starpro'
 
 const route = useRoute()
+const router = useRouter()
 const api = useBff()
 const q = String(route.query.q || '').trim()
+const keyword = ref(q)
+
+/** 站内跳转走客户端路由：整页刷新会把消息面板和页面状态清空 */
+function go() {
+  const next = keyword.value.trim()
+  if (next === q) return
+  void router.push({ path: '/search', query: next ? { q: next } : {} })
+}
 
 // 与 App pages/contents/search.vue:739-746 同款：postList + searchKey + order=created。
 // 注意 searchKey 是后端标题匹配（正文不参与），不是本地过滤。

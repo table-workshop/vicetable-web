@@ -89,22 +89,19 @@ async function submit() {
   busy.value = true
   msg.value = ''
   try {
-    const body = new URLSearchParams({
+    // App pages/edit/addPost.vue:1472-1484：换行编码 ||rn||，字段固定这五个
+    const res = await api.post<{ code: number; msg?: string }>('/SProForum/post', {
       title: title.value.trim(),
       text: text.value.replace(/\r?\n/g, '||rn||').trim(),
-      isMd: '0',
-      isDraft: '0',
-      section: String(section.value)
+      isMd: 0,
+      isDraft: 0,
+      section: section.value
     })
-    const raw = await $fetch<string>('/SProForum/post', { method: 'POST', body, responseType: 'text' })
-    const res = JSON.parse(raw) as { code: number; msg?: string }
-    if (res.code === 1) {
+    if (res?.code === 1) {
       await navigateTo('/')
       return
     }
-    msg.value = res.msg || '没发出去，再试一次。'
-  } catch {
-    msg.value = '网络断了，再试一次。'
+    msg.value = res?.msg || '没发出去，再试一次。'
   } finally {
     busy.value = false
   }

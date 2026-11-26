@@ -82,10 +82,23 @@ export async function useSectionDetail(sectionId: number) {
 
   const [{ data, error, refresh }, { data: tops }] = await Promise.all([main, topsTask])
 
-  const info = ref<StarSectionDetail | null>(data.value?.info ?? null)
-  const posts = ref<StarPost[]>(data.value?.posts ?? [])
-  const total = ref<number>(data.value?.total ?? 0)
-  const signin = ref<StarSigninConfig | null>(data.value?.signin ?? null)
+  const info = ref<StarSectionDetail | null>(null)
+  const posts = ref<StarPost[]>([])
+  const total = ref<number>(0)
+  const signin = ref<StarSigninConfig | null>(null)
+
+  /**
+   * 关注/签到成功后调 refresh() 只会刷新 useAsyncData 的 data，
+   * 上面的本地 ref 必须跟着重建，否则按钮与签到态永远停在旧值。
+   */
+  function syncMain() {
+    info.value = data.value?.info ?? null
+    posts.value = data.value?.posts ?? []
+    total.value = data.value?.total ?? 0
+    signin.value = data.value?.signin ?? null
+    page.value = 1
+  }
+  watch(data, syncMain, { immediate: true })
   const done = computed(() => posts.value.length >= total.value)
 
   const topList = ref<StarPost[]>(tops.value ?? [])
@@ -102,11 +115,20 @@ export async function useSectionDetail(sectionId: number) {
     return !(s.enabled === false || s.enabled === 0)
   })
   const moderators = computed<StarModerator[]>(() => info.value?.moderators ?? [])
-  const signinDays = computed(() => Number(info.value?.clockNum ?? 0))
+  /** 与 App 同序：签到配置的 totalDays 优先，圈子信息里的 clockNum 兜后用（sectionInfo 会滞后一天） */
+  const signinDays = computed(() => {
+    const fromConfig = signin.value?.totalDays
+    if (fromConfig != null) return Number(fromConfig) || 0
+    return Number(info.value?.clockNum ?? 0)
+  })
   const backSrc = computed(() => info.value?.bg || info.value?.pic || '')
 
+  /** 切页签连点：只有最后一次的响应能落地 */
+  let tabSeq = 0
+
   async function switchTab(i: number) {
-    if (i === tab.value || busy.value) return
+    if (i === tab.value) return
+    const mine = ++tabSeq
     tab.value = i
     busy.value = true
     note.value = ''
@@ -117,6 +139,7 @@ export async function useSectionDetail(sectionId: number) {
         page: 1,
         order: orderFor(SECTION_ORDERS[i].key)
       })
+      if (mine !== tabSeq) return
       posts.value = res?.code === 1 ? res.data : []
       total.value = res?.total ?? posts.value.length
       page.value = 1
@@ -158,7 +181,7 @@ export async function useSectionDetail(sectionId: number) {
     try {
       const type = joined.value ? 0 : 1
       const res = await bff.get<{ code: number; msg?: string }>('/SProForum/sectionFollow', { sectionId: id, type })
-      note.value = res?.msg || (res?.code === 1 ? '好了' : '操作没成功')
+      note.value = res?.code === 1 ? (type === 1 ? '加入了这个圈子' : '退出了这个圈子') : res?.msg || '操作没成功'
       if (res?.code === 1) await refresh()
     } finally {
       busy.value = false
@@ -179,7 +202,7 @@ export async function useSectionDetail(sectionId: number) {
         sectionId: id,
         ...sign
       })
-      note.value = res?.msg || (res?.code === 1 ? '签到成功' : '签到没成功')
+      note.value = res?.code === 1 ? '签到成功' : res?.msg || '签到没成功'
       if (res?.code === 1) await refresh()
     } finally {
       busy.value = false

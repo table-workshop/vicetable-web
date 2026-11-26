@@ -227,7 +227,6 @@ export async function useMeCenter() {
     grid,
     rows,
     soonNote,
-    signin,
-    refresh
+    signin
   }
 }

@@ -3,6 +3,7 @@
  * 专属页（`pages/chat/[id].vue`）、气泡（`components/chat/ChatBubble.vue`）、
  * 面板内嵌会话（`components/message/MessageChat.vue`）共用这一份，避免各写一套。
  */
+import { shanghaiParts, shanghaiYear } from '~/utils/time'
 
 /** 一条消息的长度上限，对齐 App chat.vue 输入框的 300 */
 export const MSG_MAX_LENGTH = 300
@@ -26,8 +27,7 @@ export function dayLabel(day: string): string {
   if (day === today) return '今天'
   if (day === dayKey(Date.now() / 1000 - 86400)) return '昨天'
   const [y, m, d] = day.split('-')
-  const thisYear = new Date().getFullYear()
-  return Number(y) === thisYear ? `${Number(m)}月${Number(d)}日` : `${y}年${Number(m)}月${Number(d)}日`
+  return y === shanghaiYear() ? `${Number(m)}月${Number(d)}日` : `${y}年${Number(m)}月${Number(d)}日`
 }
 
 /** 对齐 App `formatDate`：今天只给时间，昨天给「昨天」，一周内给周几，更早给日期 */
@@ -49,11 +49,9 @@ export function msgStamp(ts: number): string {
     )
     return `${week} ${time}`
   }
-  const year = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai', year: 'numeric' }).format(
-    new Date(ts * 1000)
-  )
-  const md = `${new Date(ts * 1000).getMonth() + 1}月${new Date(ts * 1000).getDate()}日`
-  return Number(year) === new Date().getFullYear() ? `${md} ${time}` : `${year}年${md} ${time}`
+  const { year, month, day } = shanghaiParts(ts)
+  const md = `${Number(month)}月${Number(day)}日`
+  return year === shanghaiYear() ? `${md} ${time}` : `${year}年${md} ${time}`
 }
 
 /** 语音消息只渲染不录制：能播的只认这几种后缀，其余按「暂不支持」展示 */

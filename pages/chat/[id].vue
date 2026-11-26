@@ -5,7 +5,7 @@
  * 不做（都属「需要新增页面/协议」）：群聊、@ 提及选人、语音录制、转账发起、聊天记录页、
  * 拉黑/举报/删除聊天室（App 在 `pages/chat/info.vue`，网页端顶栏只保留「对方主页」）。
  */
-import { MSG_POLL_MS, dayKey, dayLabel } from '~/utils/chatMsg'
+import { dayLabel } from '~/utils/chatMsg'
 
 const route = useRoute()
 const auth = useAuth()
@@ -18,6 +18,7 @@ if (!auth.logged) await navigateTo('/login?from=' + encodeURIComponent(route.ful
 
 const chat = await useChatThread(chatid, peerUid)
 const { peer, messages, hasMore, loadingOlder, sending, uploading, notFollowed, empty, note } = chat
+const messagesBox = useMessages()
 
 const fallbackName = String(route.query.name || '')
 const name = computed(() => String(peer.value?.screenName || peer.value?.name || fallbackName || '对方'))
@@ -26,77 +27,42 @@ const initial = computed(() => (name.value[0] || '·').toUpperCase())
 const banned = computed(() => Number(peer.value?.bantime || 0) > 0)
 const myUid = computed(() => Number(auth.user?.uid || 0))
 
-/** 每天第一条前面插日期分隔 */
-const rows = computed(() => {
-  let lastDay = ''
-  return messages.value.map((msg, i) => {
-    const day = dayKey(Number(msg.created || 0))
-    const showDay = day !== lastDay
-    lastDay = day
-    return { key: String(msg.id ?? msg.created + '-' + i), msg, day, showDay }
-  })
-})
-
-const olderLabel = computed(() => (loadingOlder.value ? '正在翻' : '看更早的'))
-
-const listEl = ref<HTMLElement | null>(null)
-
-function toBottom() {
-  const el = listEl.value
-  if (!el) return
-  el.scrollTop = el.scrollHeight
-}
-
-/** 是否贴在底部：只有贴底时来新消息才自动滚，翻旧消息时不许被拽回去 */
-const stick = ref(true)
-
-function onScroll() {
-  const el = listEl.value
-  if (!el) return
-  stick.value = el.scrollHeight - el.scrollTop - el.clientHeight < 120
-  if (el.scrollTop < 48 && hasMore.value && !loadingOlder.value) void chat.loadOlder(el)
-}
-
-/** 进会话即标记已读，并把导航上的未读数同步刷新（服务端 setRead 后 unreadNum 归零） */
-const messagesBox = useMessages()
-
 /** 面板里正在看同一个会话时由面板轮询，这里就不再重复请求 */
 function panelOwnsThisChat(): boolean {
   const on = messagesBox.active.value
   return messagesBox.open.value && !!on && Number(on.id) === chatid
 }
 
-let timer: ReturnType<typeof setInterval> | null = null
+const view = useChatView({
+  messages,
+  hasMore,
+  loadingOlder,
+  loadOlder: (el) => chat.loadOlder(el),
+  poll: () => {
+    if (!panelOwnsThisChat()) void chat.load(false)
+  }
+})
+const { listEl, rows, olderLabel, onScroll, toBottom, startPolling, stopPolling } = view
 
+/** 进会话即标记已读，并把导航上的未读数同步刷新（服务端 setRead 后 unreadNum 归零） */
 onMounted(() => {
   toBottom()
   messagesBox.markChatRead(chatid)
   void chat.setRead().then(() => messagesBox.load())
-  timer = setInterval(() => {
-    if (document.visibilityState === 'visible' && !panelOwnsThisChat()) void chat.load(false)
-  }, MSG_POLL_MS)
+  startPolling()
 })
 
 onBeforeUnmount(() => {
-  if (timer) clearInterval(timer)
+  stopPolling()
   void chat.setRead()
 })
 
-watch(
-  () => messages.value.length,
-  () => {
-    if (stick.value) nextTick(toBottom)
-  }
-)
-
 async function onSend(text: string) {
-  const ok = await chat.sendText(text)
-  if (ok) nextTick(toBottom)
+  if (await chat.sendText(text)) toBottom(true)
 }
 
 async function onImage(file: File) {
-  const ok = await chat.sendImage(file)
-  if (ok) nextTick(toBottom)
+  if (await chat.sendImage(file)) toBottom(true)
 }
 
 useHead({ title: () => name.value + ' · 私信 | ViceTable' })
@@ -159,4 +125,3 @@ useHead({ title: () => name.value + ' · 私信 | ViceTable' })
     />
   </main>
 </template>
-

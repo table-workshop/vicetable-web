@@ -177,7 +177,13 @@ watch(narrow, syncScrollLock)
  * 而 layout 在登录跳转时不会重建 → `onMounted` 那次可能还看不到登录态，
  * 导航上的未读数字就会一直是空的。所以登录后要补一次。
  */
-watch(() => auth.logged, (on) => { if (on) msg.load() })
+watch(() => auth.logged, (on) => {
+  if (on) {
+    msg.load()
+    return
+  }
+  msg.reset()
+})
 
 /** 换账号（退出再登录）时，「已读到哪」是按 uid 存的，要跟着换一份 */
 watch(() => auth.user?.uid, () => {

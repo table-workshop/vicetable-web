@@ -37,7 +37,7 @@ export function useCommentComposer(opts: {
 
   function open(target?: StarComment) {
     if (!opts.logged.value) {
-      navigateTo('/login')
+      void navigateTo('/login?from=' + encodeURIComponent('/post/' + opts.id))
       return
     }
     replyTo.value = target ?? null
@@ -68,7 +68,8 @@ export function useCommentComposer(opts: {
     }
     mentionLoading.value = true
     try {
-      const res = await bff.post<{
+      // App utils/mentionPick 走 GET（`getUserList` 的 method 是 get），参数同名字段
+      const res = await bff.get<{
         code: number
         data?: { uid: number; name?: string; avatar?: string }[]
       }>('/SProUsers/userList', {
@@ -90,9 +91,8 @@ export function useCommentComposer(opts: {
 
   /** 剥掉末尾触发用的 @，再补一个空格（App `appendMentionProtocol` 同款） */
   function insertMention(u: MentionUser) {
-    const base = draft.value.replace(/@+$/, '')
-    const add = `@[${u.uid}]`
-    draft.value = /\s$/.test(base + add) ? base + add : `${base}${add} `
+    // 剥掉末尾触发用的 @，补成 `@[uid] `（App utils/mentionAt.js:69-77 appendMentionProtocol）
+    draft.value = draft.value.replace(/@+$/, '') + `@[${u.uid}] `
     mentionOpen.value = false
     mentionKey.value = ''
     mentionList.value = []
@@ -109,14 +109,13 @@ export function useCommentComposer(opts: {
       for (const f of files) {
         const form = new FormData()
         form.append('file', f)
-        const res = await $fetch<string>('/upload', {
+        form.append('scene', 'comment')
+        const res = await $fetch<{ code: number; msg?: string; data?: { url?: string } }>('/api/upload', {
           method: 'POST',
-          body: form,
-          responseType: 'text'
+          body: form
         })
-        const json = JSON.parse(res) as { code: number; msg?: string; data?: { url?: string } }
-        if (json.code === 1 && json.data?.url) pics.value.push(json.data.url)
-        else opts.feedback.note.value = json.msg || '上传没成功'
+        if (res?.code === 1 && res.data?.url) pics.value.push(res.data.url)
+        else opts.feedback.note.value = res?.msg || '上传没成功'
       }
     } finally {
       uploading.value = false
@@ -151,11 +150,12 @@ export function useCommentComposer(opts: {
         }
       )
       const msg = res?.msg || ''
-      close()
       // 命中「审核 / 待审」视为进入审核流（App 同款判断）：既不算发成功，也不重置草稿
       const auditFlow = msg.includes('审核') || msg.includes('待审')
       opts.feedback.note.value = res?.data?.visible === false || auditFlow ? '发出去了，等审核。' : msg
-      if (res?.code === 1 && !auditFlow) {
+      if (res?.code !== 1) return
+      close()
+      if (!auditFlow) {
         draft.value = ''
         pics.value = []
         replyTo.value = null

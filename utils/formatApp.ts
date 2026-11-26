@@ -3,6 +3,7 @@
  *   formatDate 1207-1240 / formatNumber 1671-1674 / getLv ← utils/api.js:1743 getLever
  * 放在这里而不是直接写在页面里，是因为评论组件与正文头都要用。
  */
+import { shanghaiParts, shanghaiYear } from '~/utils/time'
 
 /** 与 App formatDate 同款：60 秒内「N秒前」，1 小时内「N分钟前」，24 小时内「N小时前」，7 天内「N天前」，同年「MM月DD日」，否则「YYYY年MM月DD日」 */
 export function formatDate(ts?: number | null): string {
@@ -14,11 +15,10 @@ export function formatDate(ts?: number | null): string {
   if (gap < 3600) return `${Math.floor(gap / 60)}分钟前`
   if (gap < 86400) return `${Math.floor(gap / 3600)}小时前`
   if (gap < 86400 * 7) return `${Math.floor(gap / 86400)}天前`
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  if (y === new Date().getFullYear()) return `${m}月${day}日`
-  return `${y}年${m}月${day}日`
+  // 绝对日期按站点时区算：服务端容器是 UTC，用本地 getMonth/getDate 会在凌晨差一天
+  const parts = shanghaiParts(d)
+  if (parts.year === shanghaiYear()) return `${parts.month}月${parts.day}日`
+  return `${parts.year}年${parts.month}月${parts.day}日`
 }
 
 /** 绝对值时间（列表卡片的 meta 用，形如 2026-11-26；时区固定 Asia/Shanghai） */

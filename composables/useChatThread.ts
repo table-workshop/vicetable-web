@@ -71,11 +71,16 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
     })
   }
 
-  /** 合并一页：按 id 去重（乐观消息还没有 id，靠 created+text 兜住重复） */
+  /** 同一条消息的稳定标识：有 id 用 id，乐观消息用「时间 + 内容」兜（同一秒连发两条也不会被吞） */
+  function keyOf(m: StarChatMsg) {
+    return m.id ? 'i' + m.id : 'c' + m.created + ':' + String(m.text ?? m.url ?? '')
+  }
+
+  /** 合并一页：按 keyOf 去重 */
   function merge(incoming: StarChatMsg[], prepend: boolean) {
-    const seen = new Set(messages.value.map((m) => String(m.id ?? 'c' + m.created)))
+    const seen = new Set(messages.value.map(keyOf))
     const fresh = incoming.filter((m) => {
-      const key = String(m.id ?? 'c' + m.created)
+      const key = keyOf(m)
       if (seen.has(key)) return false
       seen.add(key)
       return true
@@ -86,6 +91,7 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
 
   function apply() {
     messages.value = [...(data.value?.page ?? [])]
+    page.value = 1
     hasMore.value = Boolean(data.value?.hasMore)
     followed.value = data.value?.followed ?? null
     sortMessages()
@@ -97,7 +103,6 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
   const online = computed(() => Number(peer.value?.isOnline || 0) === 1)
   const notFollowed = computed(() => followed.value === false)
   const empty = computed(() => !messages.value.length)
-  const canSend = computed(() => auth.logged && !sending.value && !uploading.value)
 
   async function load(reset = true) {
     const res = await bff.get<MsgPage>('/SProChat/msgList', {
@@ -109,6 +114,7 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
     if (Number(res?.code) !== 1) return
     if (reset) {
       messages.value = Array.isArray(res.data) ? res.data : []
+      page.value = 1
       hasMore.value = Boolean(res.hasMore)
       sortMessages()
     } else {
@@ -203,6 +209,8 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
     try {
       const form = new FormData()
       form.append('file', file)
+      // 与 App utils/upload.js 的 UPLOAD_SCENE.CHAT 对齐
+      form.append('scene', 'chat')
       const res = await $fetch<{ code?: number; msg?: string; data?: { url?: string } }>(
         '/api/upload',
         { method: 'POST', body: form }
@@ -241,18 +249,13 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
 
   return {
     peer,
-    online,
     messages,
     hasMore,
     loadingOlder,
     sending,
     uploading,
-    followed,
     notFollowed,
     empty,
-    canSend,
-    error,
-    refresh,
     load,
     loadOlder,
     setRead,
@@ -264,8 +267,7 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
     ready: (async () => {
       await pending
     })(),
-    note: feedback.note,
-    busy: feedback.busy
+    note: feedback.note
   }
 }
 

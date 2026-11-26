@@ -67,8 +67,11 @@ export async function useRankBoard() {
 
   const circles = computed(() => sections.value ?? [])
 
+  /** 每次请求领一个号：只有最新那次的结果落地，切周期/切圈子连点不会被旧响应覆盖 */
+  let seq = 0
+
   async function fetchRank(reset = true) {
-    if (loading.value) return
+    const mine = ++seq
     loading.value = true
     if (reset) {
       page.value = 1
@@ -78,6 +81,7 @@ export async function useRankBoard() {
     const q: Record<string, string | number> = { period: period.value, limit: limit.value, page: page.value }
     if (mode.value === 'circle' && sectionId.value) q.section = sectionId.value
     const r = await bff.get<StarList<StarPost> & { rankMeta?: RankMeta }>('/SProForum/featuredRankList', q)
+    if (mine !== seq) return
     loading.value = false
     if (r?.code !== 1) {
       more.value = false
@@ -167,6 +171,17 @@ export async function useRankBoard() {
   function watchPeriod(v: string) {
     router.replace({ query: { ...route.query, period: v } })
   }
+
+  /** 浏览器前进/后退改 URL 时列表要跟着走（URL 只是 period 的镜像） */
+  watch(
+    () => route.query.period,
+    (v) => {
+      const next = RANK_PERIODS.find(p => p.value === v)?.value
+      if (!next || next === period.value) return
+      period.value = next
+      void fetchRank(true)
+    }
+  )
 
   // 交回 refs（不是 reactive）：页面解构后用 ref 才能保住响应性，模板里自动解包。
   return {
