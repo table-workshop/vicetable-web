@@ -13,7 +13,6 @@
   color: var(--color-ink);
 }
 .pc--list.pc--thumb { grid-template-columns: 12rem minmax(0, 1fr); align-items: start; }
-.pc--grid.pc--thumb { grid-template-columns: 12rem minmax(0, 1fr); align-items: start; }
 .pc--grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-sm); }
 .pc__main { display: grid; gap: var(--space-xs); min-width: 0; }
 .pc--plain { padding-block: var(--space-lg); }
@@ -29,7 +28,7 @@
   color: var(--color-ink);
   text-decoration: none;
 }
-.pc--grid .pc__title { font-size: var(--text-title); }
+.pc--grid .pc__title { font-size: var(--text-lg); }
 .pc__title:hover { color: var(--color-accent-2); }
 .pc__meta {
   display: flex;
@@ -51,6 +50,11 @@
 .pc__who:hover, .pc__sec:hover { color: var(--color-accent-2); border-bottom-color: var(--color-accent); }
 .pc__sep { color: var(--color-rule); }
 .pc__text { font-size: var(--text-sm); color: var(--color-muted); line-height: 1.7; max-width: 100%; }
+.pc__cover { position: relative; display: block; border-radius: var(--radius-card); overflow: hidden; background: var(--color-paper-3); }
+.pc__cover img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+.pc__cover .pc__more { inset-inline-end: var(--space-xs); inset-block-end: var(--space-xs); }
+.pc__cover--blank { display: grid; place-items: center; aspect-ratio: 16 / 10; box-shadow: inset 0 0 0 var(--rule-hair) var(--color-rule); }
+.pc__cover--blank::after { content: "文"; color: var(--color-ink-3); font-family: var(--font-display); font-size: var(--text-2xl); }
 .pc__thumb { display: block; width: 12rem; max-width: 100%; border-radius: var(--radius-card); overflow: hidden; background: var(--color-paper-3); }
 .pc__thumb img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
 
@@ -109,7 +113,6 @@
   background: var(--color-paper-3);
 }
 .pc__shot img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
-.pc--grid .pc__strip { grid-auto-columns: minmax(0, 1fr); }
 .pc__more {
   position: absolute;
   inset-inline-end: var(--space-xs);
@@ -121,7 +124,7 @@
   font-size: var(--text-xs);
 }
 @media (max-width: 40rem) {
-  .pc--list.pc--thumb, .pc--grid.pc--thumb { grid-template-columns: 7rem minmax(0, 1fr); }
+  .pc--list.pc--thumb { grid-template-columns: 7rem minmax(0, 1fr); }
   .pc__strip { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pc__shot:nth-child(3) { display: none; }
 }

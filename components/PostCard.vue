@@ -7,7 +7,9 @@ const props = withDefaults(defineProps<{ post: StarPost; density?: 'list' | 'gri
 
 const imgs = computed(() => postImages(props.post))
 const mode = computed(() => (imgs.value.length >= 2 ? 'gallery' : imgs.value.length === 1 ? 'thumb' : 'plain'))
-const showStrip = computed(() => mode.value === 'gallery')
+const showCover = computed(() => props.density === 'grid')
+const showStrip = computed(() => props.density === 'list' && mode.value === 'gallery')
+const showThumb = computed(() => props.density === 'list' && mode.value === 'thumb')
 const shown = computed(() => (mode.value === 'gallery' ? imgs.value.slice(0, 3) : imgs.value.slice(0, 1)))
 const sectionName = computed(() => props.post.sectionJson?.name || '')
 const sectionHref = computed(() => (props.post.section ? `/section/${props.post.section}` : '/'))
@@ -27,8 +29,12 @@ function cut(text: string, n: number) {
 </script>
 
 <template>
-  <article class="pc" :class="[`pc--${mode}`, `pc--${density}`]">
-    <NuxtLink v-if="mode === 'thumb'" class="pc__thumb" :to="`/post/${post.id}`">
+  <article class="pc" :class="[`pc--${mode}`, `pc--${density}`, { 'pc--cover': showCover }]">
+    <NuxtLink v-if="showCover" class="pc__cover" :class="{ 'pc__cover--blank': !imgs.length }" :to="`/post/${post.id}`">
+      <img v-if="imgs.length" :src="imgs[0]" :alt="post.title" fetchpriority="high" decoding="async" />
+      <span v-if="imgs.length > 1" class="pc__more">+{{ imgs.length - 1 }}</span>
+    </NuxtLink>
+    <NuxtLink v-if="showThumb" class="pc__thumb" :to="`/post/${post.id}`">
       <img :src="imgs[0]" :alt="post.title" fetchpriority="high" decoding="async" />
     </NuxtLink>
 

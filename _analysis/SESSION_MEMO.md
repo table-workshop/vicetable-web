@@ -439,3 +439,16 @@ lint 与实现坑：
 - 深链 `/chat/17`（不带 uid）→ 从会话列表认出对端，顶栏 `ProbeR4在线`。
 - 两号同时在线的场景下 `.ct-who__status` 显示「在线」，登出后回「离线」。
 - `ERRORS []`；`sloplint` 静态 `0 FAIL, 3 WARN`（F7×2、F15，主题级）。
+
+## 十二、首页「最多赞」区块的视觉修整（2026-11-27）
+
+**起因**：用户看 1912 宽的截图，说「首页的这一块怎么变成这个样子了」。查下来不是回归 —— `.grid2` 与 `PostCard` 自 `b5548fd` 起没动过，`09-cards.css` 无历史差异，`02-home.css` 只有 `--text-base → --text-md` 这一处（改前那个变量从未声明，字号其实在继承父级）。真正的成因是**这一块原本没有设计**：两列各 624px，图多的帖子在 `.pc__strip` 里按列数铺开 → 3 图卡每格 198×148、2 图卡每格 306×230，同一行两张卡配图尺寸不一致、整块又是从公告条后面直接开始的裸卡片堆，既没有区块标题，也没有统一的图片比例。
+
+**改法（.pc 的呈现只由 density 决定，不再由「这帖有几张图」决定）**：
+
+- `components/PostCard.vue`：`showCover = density === 'grid'`，`showThumb = density === 'list' && mode === 'thumb'`，`showStrip = density === 'list' && mode === 'gallery'` —— 网格里的卡一律走 16/10 的统一封面（多图用 `+N` 角标），文字帖渲染 `pc__cover--blank`（纸色底 + 细内描边 + display 字体的「文」），不再出现「图多的卡特别高、纯文字卡只有 143px」的参差；`pc__thumb`/`pc__strip` 从此只在 `list` 密度出现。
+- `assets/css/09-cards.css`：新增 `.pc__cover`（`border-radius: var(--radius-card)`）、`.pc__cover img`（`aspect-ratio: 16 / 10; object-fit: cover`）、`.pc__cover--blank` 与 `.pc__cover .pc__more`（逻辑属性 `inset-inline-end`/`inset-block-end`）；`.pc--grid .pc__title` 从 `--text-title` 降到 `--text-lg`（四列时 26px 标题会把 310px 的卡压满）；删掉已经不可能命中的 `.pc--grid.pc--thumb`（两处）与 `.pc--grid .pc__strip`、`.pc--grid.pc--cover` 的死规则。
+- `assets/css/02-home.css`：`.grid2` 从「2 列、gap 32/64」改成「4 列、gap 24」，断点 `≤75rem` 3 列、`≤64rem` 2 列、`≤40rem` 1 列；原来那两个只写 `.grid2` 的断点块合并重写。
+- `pages/index.vue`：`#picks` 补 `.sec-head`「最多赞」——这一块的数据是 `list('likes', 8)`，之前没有任何标题，是首页里唯一一个「裸堆卡片」的区块。
+
+**验证**：本地与线上（`https://web.tbwork.cn`）1440/1024/375 三档实测 —— `#picks` 卡数 8、封面 8、`blank 2`、列宽 `310×4 / 436×2 / 343`、八张卡高度全等（1440 下 474，1024 下 501/421 同排相等），`ERRORS []`；`sloplint` 全量 `0 FAIL, 6 WARN across 64 file(s) and 4 URL(s)`（WARN 77×3、F7×2、F15，均为既有主题级结构项）；`nuxt build` `Σ 2.87 MB (690 kB gzip)`；线上 `/ /login /me /rank /user/2 /post/6 /search /compose` 全 200、匿名 `/chat/1` 302。

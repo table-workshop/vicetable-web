@@ -142,8 +142,8 @@
 
 .grid2 {
   display:grid;
-  gap:var(--space-xl) var(--space-2xl);
-  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:var(--space-lg);
+  grid-template-columns:repeat(4,minmax(0,1fr));
 }
 
 
@@ -252,9 +252,16 @@
   padding-top:var(--space-xl);
 }
 
-@media(max-width:48rem) {
-  .grid2{gap:var(--space-lg);
-  grid-template-columns:minmax(0,1fr)}.vice{min-height:26rem};
+@media(max-width:75rem) {
+  .grid2{grid-template-columns:repeat(3,minmax(0,1fr))};
+}
+
+@media(max-width:64rem) {
+  .grid2{grid-template-columns:repeat(2,minmax(0,1fr))};
+}
+
+@media(max-width:40rem) {
+  .grid2{grid-template-columns:minmax(0,1fr)}.vice{min-height:26rem};
 }
 
 .section {

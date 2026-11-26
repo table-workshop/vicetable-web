@@ -68,6 +68,9 @@
 
     <section id="picks" v-if="grid.length" class="section section--tight">
       <div class="container">
+        <div class="sec-head">
+          <h2>最多赞</h2>
+        </div>
         <div class="grid2">
           <PostCard v-for="p in grid" :key="'g' + p.id" :post="p" density="grid" />
         </div>
