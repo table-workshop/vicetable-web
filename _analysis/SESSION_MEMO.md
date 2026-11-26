@@ -110,6 +110,44 @@
 - 折叠形态：这一页是表单页，首屏没有大图可放，hero 记为 `ledge(/settings/profile)`（44a 的原文就允许「Ledge sits low on purpose；在 stamp 里写 Ledge」），因此不做 `min-height` 硬撑首屏：hero 自然结束在 685px（1440x900），「基本」卡从 805px 起可见。
 - 入口：`/me` 的「个人资料」行变成 `a[href="/settings/profile"]`（文案「去改」），`/user/{自己}` 的「编辑资料」卡也是真链接；两处都实测跳得进去。
 
+## 四之四、消息抽屉
+
+App 的「消息」是 tabBar 第 4 个 tab（`pages/tabPage/msg.vue`，826 行）。网页端按需求做成**右侧抽屉**，不是独立页面：
+`layouts/default.vue` 里导航加「消息」按钮（带未读数字），点开从右滑出 `components/message/MessageDrawer.vue`，遮罩点击、`×`、`Esc` 都能关，开着时 `document.body.style.overflow='hidden'`。
+
+结构（与 App 逐块对齐）：
+
+| App | 网页端 |
+|---|---|
+| 三个数字入口：新增关注 / 互动消息 / 资产消息 | `msg__digest` 三格，数字取 `unreadNum.fan`、`unreadNum.comment + atMention`、`unreadNum.finance` |
+| 系统消息（最后一条做预览 + 未读角标） | `SProUsers/inbox{type:'system',limit:1}`，时间用会话时间格式 |
+| 群聊助手（`isshowgroup==1` 时出现，本站 =1） | 固定一行，开关读 `SProMultiApp/info.isshowgroup` |
+| 私信会话列表（`limit:30`，只回私聊） | `SProChat/myChat{limit:30,page:1,order:'lastTime'}`，头像 / 名字 / 最后一条 / 时间 / `myUnRead` |
+| 右上「清空」= `SProUsers/setRead` | 「全部已读」，成功后本地把 `myUnRead` 归零并重置数字 |
+| 消息页搜索、会话详情、关注列表、系统通知详情 | 都是新页面，按口径标「待开放」 |
+
+数据语义（踩过才确认）：
+
+- `typecho_inbox` 的 `uid` 是**动作发起人**，`touid` 才是**收件人**。给某人造一条通知要写 `touid=收件人`；写反了会插进别人的收件箱（实测插到站长账号里，已当场删掉）。接口返回里还会拼好 `userJson` 与 `actionType`。
+- `SProUsers/unreadNum` 命中 Redis 缓存时 `msg` 字段是 `"cache"`，值可能是**旧的**；`setRead` 同时清库里的 `isread` 与这份缓存。调试时若数字不动，先按前缀清 `*unreadNum_<uid>` 的 key（key 是 JDK 序列化的二进制，`--scan | grep` 匹配不到，得用 lua 遍历 keys 里 `string.find(k,'unreadNum_8',1,true)`）。
+- `SProChat/myChat` **只回私聊**；群聊是 `typecho_chat.type=1` 的行，App 单独用一条静态入口「群聊助手」进群列表，不在这个数组里。
+- 会话最后一条按 `lastMsg.type` 分支：`1`→`[图片]`、`2`→`[语音]`、`5`→`[转账]`、其它非 0→`[消息]`、`0`→去标签后的文本。
+
+lint 与实现坑：
+
+- 抽屉遮罩必须用 `z-index: var(--z-modal)`（400）。站点导航是 `--z-sticky-nav`（300），我一开始写 `60`，标题被导航盖住，截图里只剩下面的格子。
+- `width: min(27rem, 100vw)` 会报 `FAIL 34`（滚动条溢出）；改 `width: 100%; max-width: 27rem`，容器是满屏遮罩。
+- 遮罩底色别写 `#000`（`FAIL 48`），用令牌 `var(--color-scrim-4)`。
+- Vue `<Transition>` 的 `-enter-from { opacity: 0 }` 会被判 `FAIL 62`（静止态不可见、依赖脚本）；改成 `animation: msg-slide/msg-fade ... both` + `prefers-reduced-motion` 关掉。
+- 导航按钮里的文案按**模板源码长度**算，`{{ msg.badgeText.value }}` 这种长表达式会被判 `WARN 49`；把要用的几个 ref 在 `<script setup>` 里解构成短名（`const { open, hasBadge, badgeText } = msg`）就过。
+- 计数徽章改成 4px 方角，避开「到处都是同一个胶囊配方」的 `WARN F7`。
+
+验证：
+
+- 本地 puppeteer（探针账号 `webprobe4` → uid=8，测完已删）：导航未读数 `6`；抽屉标题 `消息`、三格 `1/1/1`、系统消息带时间与角标 `1`、群聊助手行在、私信行显示对方名字与预览；点「全部已读」→ 提示「都标记成已读了」、三格归零、会话角标清空、导航数字消失；`×` 与 `Esc` 都能关且 body 滚动恢复。匿名打开是「去登录 / 登录后这里才有私信和通知。」。
+- 线上 `https://web.tbwork.cn` 同套流程复验通过；`/ /login /me /rank /user/2 /post/6 /search /compose` 全 200。
+- 构建：`nuxt build` Σ 2.79 MB / 672 kB gzip。sloplint：`0 FAIL, 1 WARN across 54 file(s)`（唯一一条是 `/me` 的结构性 `WARN 77`）。
+
 ## 五、删掉的垃圾
 
 `scripts/{crop,leaves,measure,patch-row,patch-sect}.cjs`、`scripts/recover-css.mjs`、`composables/{useContentBlocks,usePostMedia,useStarApi}.ts`、`.hallmark/` 里的一次性草稿与注入脚本；`assets/css/01-foundation.css` 里与 `base.css` 重复的重置块（`box-sizing`、`overflow-x`、`::-moz-selection`、`img/svg/video`、`tabular-nums`、三处 `:root` 断点、reduced-motion）；`pages/index.vue` 与 `pages/user/[uid].vue` 里没人调用的 `stamp()`；`PostCard.vue` 自带的 `num()`；`pages/user/[uid].vue` 里已无引用的 `richToText` 导入；`assets/css/08-pages.css` 里整套旧个人主页样式 `.prof*`（1159 字节，随 `/user/[uid]` 重写一并退役）。

@@ -310,3 +310,61 @@ export interface StarSpace {
     type?: number
   } | null
 }
+
+/** 会话列表项（`SProChat/myChat{limit,page,order:'lastTime'}`） */
+export interface StarChat {
+  id: number
+  /** 我 */
+  uid: number
+  toid: number
+  /** 0 私聊 / 1 群聊（myChat 只回私聊） */
+  type: number
+  ban: number
+  msgNum?: number
+  myUnRead: number
+  otherUnRead: number
+  lastTime: number
+  created?: number
+  lastMsgPreview?: string
+  lastMsg: {
+    id?: number
+    uid?: number
+    cid?: number
+    /** 0 文本 / 1 图片 / 2 语音 / 4 系统提示 / 5 转账 */
+    type?: number
+    text?: string
+    created?: number
+  } | null
+  userJson?: StarUser
+}
+
+/** 收件箱条目（`SProUsers/inbox{type}`）：`uid` 是动作发起人，`touid` 是收件人 */
+export interface StarInboxItem {
+  id: number
+  /** fan / postComment / finance / system */
+  type: string
+  actionType?: string
+  uid: number
+  touid: number
+  text: string
+  created: number
+  isread: number
+  value?: number
+  cid?: number
+  pic?: string
+  postTitle?: string
+  userJson?: StarUser
+}
+
+/** 未读汇总（`SProUsers/unreadNum`，App 消息 tab 的三块数字都来自这里） */
+export interface StarUnread {
+  total: number
+  chat: number
+  comment: number
+  fan: number
+  finance: number
+  system: number
+  atMention: number
+  taskClaimable: number
+  forumModeratorTodo: number
+}

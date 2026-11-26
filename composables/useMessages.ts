@@ -1,0 +1,180 @@
+/**
+ * 「消息」抽屉的取数与动作，对齐 App `pages/tabPage/msg.vue`（826 行）。
+ *
+ * App 的这条 tab 由四块组成：
+ *  1) 三个数字入口：新增关注（`unread.fan`）／互动消息（`unread.comment + atMention`）／资产消息（`unread.finance`）
+ *  2) 系统消息：`SProUsers/inbox{type:'system',limit:1}` 取最后一条做预览，未读数 `unread.system`
+ *  3) 群聊助手：`isshowgroup==1` 时出现（本站 =1）
+ *  4) 会话列表：`SProChat/myChat{limit:30,page:1,order:'lastTime'}`，只回私聊，群聊不在里面
+ *
+ * 网页端把它做成右侧抽屉，取数逻辑不变；三个数字入口与系统/群聊/会话点进去都是新页面，
+ * 按「需要新增页面的暂时不做」统一标「待开放」，只有「全部已读」是能真干的动作。
+ */
+import type { StarChat, StarInboxItem, StarUnread } from '~/types/starpro'
+
+/** App 一次拿 30 条会话（`msg.vue` 里 `limit: 30`，为性能只显示最近 30 条） */
+export const CHAT_LIMIT = 30
+
+const EMPTY_UNREAD: StarUnread = {
+  total: 0,
+  chat: 0,
+  comment: 0,
+  fan: 0,
+  finance: 0,
+  system: 0,
+  atMention: 0,
+  taskClaimable: 0,
+  forumModeratorTodo: 0,
+}
+
+/** 会话最后一条消息的预览文案（对齐 App 模板里的分支：0 文本 / 1 图 / 2 语音 / 4 系统 / 5 转账） */
+export function chatPreview(chat: StarChat): string {
+  const msg = chat.lastMsg
+  if (!msg) return '暂无消息'
+  if (msg.type === 1) return '[图片]'
+  if (msg.type === 2) return '[语音]'
+  if (msg.type === 5) return '[转账]'
+  if (msg.type !== 0) return '[消息]'
+  return (msg.text || '').replace(/<[^>]*>/g, '').trim() || '暂无消息'
+}
+
+/** 会话时间：今天给时分，其它给月日（App `chatFormatDate`） */
+export function chatStamp(ts: number): string {
+  if (!ts) return ''
+  const d = new Date(ts * 1000)
+  const now = new Date()
+  const same =
+    d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate()
+  const pad = (n: number) => String(n).padStart(2, '0')
+  if (same) return pad(d.getHours()) + ':' + pad(d.getMinutes())
+  return pad(d.getMonth() + 1) + '-' + pad(d.getDate())
+}
+
+export function useMessages() {
+  const auth = useAuth()
+  const bff = useBff()
+
+  /** 抽屉开合放在 useState，导航按钮与抽屉是两处 DOM，要共享同一份状态 */
+  const open = useState<boolean>('msg-open', () => false)
+  const loading = useState<boolean>('msg-loading', () => false)
+  const marking = useState<boolean>('msg-marking', () => false)
+  const loaded = useState<boolean>('msg-loaded', () => false)
+  const note = useState<string>('msg-note', () => '')
+  const unread = useState<StarUnread>('msg-unread', () => ({ ...EMPTY_UNREAD }))
+  const chats = useState<StarChat[]>('msg-chats', () => [])
+  const system = useState<StarInboxItem | null>('msg-system', () => null)
+  const groupOn = useState<boolean>('msg-group', () => false)
+
+  /** 互动消息 = 评论 + @ 提醒（App `interactionUnread`） */
+  const interactionUnread = computed(() => Number(unread.value.comment || 0) + Number(unread.value.atMention || 0))
+
+  const badge = computed(() => {
+    if (!auth.logged) return 0
+    const total = Number(unread.value.total || 0)
+    if (total > 0) return total
+    return chats.value.reduce((sum, c) => sum + Number(c.myUnRead || 0), 0)
+  })
+  const badgeText = computed(() => (badge.value > 99 ? '99+' : badge.value > 0 ? String(badge.value) : ''))
+  const hasBadge = computed(() => badge.value > 0)
+
+  const systemPreview = computed(() => {
+    const text = system.value?.text
+    if (!text) return '暂无系统消息'
+    return text.replace(/<[^>]*>/g, '').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').trim()
+  })
+
+  const empty = computed(() => auth.logged && !loading.value && chats.value.length === 0)
+
+  /** 三个数字入口，顺序与 App 一致 */
+  const digest = computed(() => [
+    { key: 'fan', label: '新增关注', hint: '谁关注了你', count: Number(unread.value.fan || 0) },
+    { key: 'comment', label: '互动消息', hint: '评论和 @', count: interactionUnread.value },
+    { key: 'finance', label: '资产消息', hint: '打赏与收支', count: Number(unread.value.finance || 0) },
+  ])
+
+  async function load() {
+    if (!auth.logged) {
+      chats.value = []
+      system.value = null
+      unread.value = { ...EMPTY_UNREAD }
+      loaded.value = true
+      return
+    }
+    loading.value = true
+    const [unreadRes, chatRes, systemRes, appRes] = await Promise.all([
+      bff.get<{ code: number; data?: StarUnread }>('/SProUsers/unreadNum'),
+      bff.get<{ code: number; data?: StarChat[] }>('/SProChat/myChat', { limit: CHAT_LIMIT, page: 1, order: 'lastTime' }),
+      bff.post<{ code: number; data?: StarInboxItem[] }>('/SProUsers/inbox', { type: 'system', limit: 1, page: 1 }),
+      groupOn.value ? Promise.resolve(null) : bff.get<{ code: number; data?: { isshowgroup?: number } }>('/SProMultiApp/info', { key: 'NrhhpE5P' }),
+    ])
+    if (unreadRes?.code === 1 && unreadRes.data) unread.value = { ...EMPTY_UNREAD, ...unreadRes.data }
+    if (chatRes?.code === 1 && Array.isArray(chatRes.data)) chats.value = chatRes.data
+    if (systemRes?.code === 1) system.value = (systemRes.data && systemRes.data[0]) || null
+    if (appRes?.code === 1) groupOn.value = Number(appRes.data?.isshowgroup ?? 1) === 1
+    loaded.value = true
+    loading.value = false
+  }
+
+  async function markAllRead() {
+    if (!auth.logged) {
+      note.value = '请先登录'
+      return
+    }
+    if (marking.value) return
+    marking.value = true
+    const res = await bff.get<{ code: number; msg?: string }>('/SProUsers/setRead')
+    marking.value = false
+    if (res?.code === 1) {
+      chats.value = chats.value.map((c) => ({ ...c, myUnRead: 0, otherUnRead: 0 }))
+      unread.value = { ...EMPTY_UNREAD }
+      note.value = '都标记成已读了'
+      return
+    }
+    note.value = res?.msg || '没标记成功，待会儿再试'
+  }
+
+  function close() {
+    open.value = false
+  }
+
+  function toggle() {
+    open.value = !open.value
+  }
+
+  /** 打开时每次重新拉一遍（App 切回这条 tab 也会重取） */
+  async function show() {
+    open.value = true
+    note.value = ''
+    await load()
+  }
+
+  return {
+    // 状态
+    open,
+    loading,
+    marking,
+    loaded,
+    note,
+    unread,
+    chats,
+    system,
+    groupOn,
+    // 派生
+    digest,
+    interactionUnread,
+    badge,
+    badgeText,
+    hasBadge,
+    systemPreview,
+    empty,
+    // 动作
+    load,
+    markAllRead,
+    close,
+    toggle,
+    show,
+    // 工具
+    chatPreview,
+    chatStamp,
+  }
+}

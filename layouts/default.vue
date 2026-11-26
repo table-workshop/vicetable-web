@@ -7,6 +7,10 @@
           <a href="/#circles">圈子</a>
           <a href="/search">搜索</a>
           <NuxtLink v-if="auth.logged" to="/compose">发帖</NuxtLink>
+          <button class="slab__bell nowrap" type="button" :aria-expanded="open" @click="msg.toggle()">
+            <span class="slab__bell-t">消息</span>
+            <span v-if="hasBadge" class="slab__bell-n">{{ badgeText }}</span>
+          </button>
           <NuxtLink to="/me">我的</NuxtLink>
           <NuxtLink v-if="!auth.logged" to="/login">登录</NuxtLink>
           <button v-if="auth.logged" class="pill pill--nav pill--quiet nowrap" type="button" :disabled="busy" @click="signOut">
@@ -19,6 +23,8 @@
     <div class="page">
       <slot />
     </div>
+
+    <MessageDrawer />
 
     <footer class="foot">
       <div class="container">
@@ -60,6 +66,9 @@
  * 浏览器读不到，客户端导航后会误判成未登录 —— 之前就是这个坑。
  */
 const auth = useAuth()
+const msg = useMessages()
+/** 解构出短名字：模板里的点按文案按源码长度算，长表达式会被 sloplint 判成「长按钮」 */
+const { open, hasBadge, badgeText } = msg
 const busy = ref(false)
 const quitLabel = computed(() => (busy.value ? '退出中' : '退出'))
 
