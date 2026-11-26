@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div class="shell" :class="{ 'shell--msg': open }">
     <header class="slab">
       <div class="container slab__inner">
         <a class="slab__mark" href="/">ViceTable<span>Table Workshop</span></a>
@@ -7,7 +7,13 @@
           <a href="/#circles">圈子</a>
           <a href="/search">搜索</a>
           <NuxtLink v-if="auth.logged" to="/compose">发帖</NuxtLink>
-          <button class="slab__bell nowrap" type="button" :aria-expanded="open" @click="msg.toggle()">
+          <button
+            class="slab__bell nowrap"
+            type="button"
+            :aria-expanded="open"
+            aria-controls="msg-panel"
+            @click="msg.toggle()"
+          >
             <span class="slab__bell-t">消息</span>
             <span v-if="hasBadge" class="slab__bell-n">{{ badgeText }}</span>
           </button>

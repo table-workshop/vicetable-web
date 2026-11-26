@@ -110,10 +110,12 @@
 - 折叠形态：这一页是表单页，首屏没有大图可放，hero 记为 `ledge(/settings/profile)`（44a 的原文就允许「Ledge sits low on purpose；在 stamp 里写 Ledge」），因此不做 `min-height` 硬撑首屏：hero 自然结束在 685px（1440x900），「基本」卡从 805px 起可见。
 - 入口：`/me` 的「个人资料」行变成 `a[href="/settings/profile"]`（文案「去改」），`/user/{自己}` 的「编辑资料」卡也是真链接；两处都实测跳得进去。
 
-## 四之四、消息抽屉
+## 四之四、消息贴边面板
 
-App 的「消息」是 tabBar 第 4 个 tab（`pages/tabPage/msg.vue`，826 行）。网页端按需求做成**右侧抽屉**，不是独立页面：
-`layouts/default.vue` 里导航加「消息」按钮（带未读数字），点开从右滑出 `components/message/MessageDrawer.vue`，遮罩点击、`×`、`Esc` 都能关，开着时 `document.body.style.overflow='hidden'`。
+App 的「消息」是 tabBar 第 4 个 tab（`pages/tabPage/msg.vue`，826 行）。网页端按需求做成**贴边面板**（不是独立页面、也不是模态抽屉）：
+`layouts/default.vue` 里导航加「消息」按钮（带未读数字），点开 `components/message/MessageDrawer.vue` 从右侧滑入 dock 在视口右边，同时根节点加 `.shell--msg` 让整页 `padding-right: var(--side-panel)` —— **首页让位而不是被盖住**，面板开着照样能滚、能点导航。无遮罩、不锁 `body` 滚动，只有 ≤64rem 窄屏才退化成整屏面板并锁滚动。
+
+抖音（`https://www.douyin.com/` → 抖音精选电脑版）实测：匿名点「消息」直接弹登录框，拿不到面板 DOM；能测到的是「面板 356px 固定贴右、点开后 `body` overflow hidden」。所以形态是按「不遮挡 + 可继续操作」自己定的：dock + 让位，比抖音的浮层更适合内容站。
 
 结构（与 App 逐块对齐）：
 
@@ -124,6 +126,7 @@ App 的「消息」是 tabBar 第 4 个 tab（`pages/tabPage/msg.vue`，826 行�
 | 群聊助手（`isshowgroup==1` 时出现，本站 =1） | 固定一行，开关读 `SProMultiApp/info.isshowgroup` |
 | 私信会话列表（`limit:30`，只回私聊） | `SProChat/myChat{limit:30,page:1,order:'lastTime'}`，头像 / 名字 / 最后一条 / 时间 / `myUnRead` |
 | 右上「清空」= `SProUsers/setRead` | 「全部已读」，成功后本地把 `myUnRead` 归零并重置数字 |
+| 无（App 是三格横排图标） | 面板只有 360px，三格横排文字挤成两行 → 改三行：数字左、名称与说明中、待开放右 |
 | 消息页搜索、会话详情、关注列表、系统通知详情 | 都是新页面，按口径标「待开放」 |
 
 数据语义（踩过才确认）：
@@ -135,18 +138,20 @@ App 的「消息」是 tabBar 第 4 个 tab（`pages/tabPage/msg.vue`，826 行�
 
 lint 与实现坑：
 
-- 抽屉遮罩必须用 `z-index: var(--z-modal)`（400）。站点导航是 `--z-sticky-nav`（300），我一开始写 `60`，标题被导航盖住，截图里只剩下面的格子。
-- `width: min(27rem, 100vw)` 会报 `FAIL 34`（滚动条溢出）；改 `width: 100%; max-width: 27rem`，容器是满屏遮罩。
-- 遮罩底色别写 `#000`（`FAIL 48`），用令牌 `var(--color-scrim-4)`。
+- 面板必须 `z-index: var(--z-modal)`（400）。站点导航是 `--z-sticky-nav`（300），我一开始写 `60`，标题被导航盖住；改成 300 也还是被盖（同层、导航在后），只有 400 稳。
+- `width: min(27rem, 100vw)` 会报 `FAIL 34`（滚动条溢出）；用 `width: var(--side-panel); max-width: 100vw`。
+- 面板底色别写 `#000`（`FAIL 48`），用令牌；v2 已无遮罩。
+- **不要让 `.shell--msg` 过渡 `padding-right`**：`WARN 10b` 明确禁止 tween padding（整页重排动画）。让位是瞬时的，动效只留给面板自己的 `animation: msg-slide`。
+- 面板给了 `border-left` 就不要再叠 `box-shadow`：`WARN F24`「a hairline border under a wide soft shadow」，dock 形态本来就该用一条硬边。
 - Vue `<Transition>` 的 `-enter-from { opacity: 0 }` 会被判 `FAIL 62`（静止态不可见、依赖脚本）；改成 `animation: msg-slide/msg-fade ... both` + `prefers-reduced-motion` 关掉。
 - 导航按钮里的文案按**模板源码长度**算，`{{ msg.badgeText.value }}` 这种长表达式会被判 `WARN 49`；把要用的几个 ref 在 `<script setup>` 里解构成短名（`const { open, hasBadge, badgeText } = msg`）就过。
 - 计数徽章改成 4px 方角，避开「到处都是同一个胶囊配方」的 `WARN F7`。
 
 验证：
 
-- 本地 puppeteer（探针账号 `webprobe4` → uid=8，测完已删）：导航未读数 `6`；抽屉标题 `消息`、三格 `1/1/1`、系统消息带时间与角标 `1`、群聊助手行在、私信行显示对方名字与预览；点「全部已读」→ 提示「都标记成已读了」、三格归零、会话角标清空、导航数字消失；`×` 与 `Esc` 都能关且 body 滚动恢复。匿名打开是「去登录 / 登录后这里才有私信和通知。」。
-- 线上 `https://web.tbwork.cn` 同套流程复验通过；`/ /login /me /rank /user/2 /post/6 /search /compose` 全 200。
-- 构建：`nuxt build` Σ 2.79 MB / 672 kB gzip。sloplint：`0 FAIL, 1 WARN across 54 file(s)`（唯一一条是 `/me` 的结构性 `WARN 77`）。
+- 本地 puppeteer（探针账号 `webprobe5` → uid=9，测完已删）：关闭态页面满宽 1440；打开态面板 `x=1080 w=360`、页面 `right=1080`、`body.style.overflow` 仍为空；滚轮 `scrollY 0 → 700`、点导航「搜索」能跳转 → **面板开着页面照样能操作**；375 宽面板铺满且这时才锁滚动。导航未读数、三格数字、系统消息角标、私聊预览与「全部已读」归零都和 App 一致。匿名打开是「去登录 / 登录后这里才有私信和通知。」。
+- 线上 `https://web.tbwork.cn` 同套流程复验通过（面板 `x=1080 w=360`、页面 `right=1080`、`body` 未锁、面板开着 `scrollY` 能涨）；`/ /login /me /rank /user/2 /post/6 /search /compose` 全 200。
+- 构建：`nuxt build` Σ 2.79 MB / 672 kB gzip。sloplint：`0 FAIL, 3 WARN across 54 file(s) and 4 URL(s)`，三条都是同一结构性 `WARN 77`（`/me` 3 段、`/post/6` 2 段、`/user/2` 4 段）。
 
 ## 五、删掉的垃圾
 

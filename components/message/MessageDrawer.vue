@@ -1,107 +1,109 @@
 <template>
   <Teleport to="body">
-    <div v-if="msg.open.value" class="msg-scrim" @click.self="msg.close()">
-        <aside class="msg" role="dialog" aria-modal="true" aria-labelledby="msg-title">
-          <header class="msg__head">
-            <h2 id="msg-title" class="msg__title">消息</h2>
-            <div class="msg__acts">
-              <button
-                class="pill pill--quiet msg__mark nowrap"
-                type="button"
-                :disabled="msg.marking.value || !logged"
-                @click="msg.markAllRead()"
-              >
-                {{ markLabel }}
-              </button>
-              <button class="msg__x" type="button" aria-label="关闭消息" @click="msg.close()">×</button>
-            </div>
-          </header>
+    <aside v-if="msg.open.value" id="msg-panel" class="msg" role="complementary" aria-label="消息">
+      <header class="msg__head">
+        <h2 class="msg__title">消息</h2>
+        <div class="msg__acts">
+          <button
+            class="pill pill--quiet msg__mark nowrap"
+            type="button"
+            :disabled="msg.marking.value || !logged"
+            @click="msg.markAllRead()"
+          >
+            {{ markLabel }}
+          </button>
+          <button class="msg__x" type="button" :aria-label="closeLabel" @click="msg.close()">×</button>
+        </div>
+      </header>
 
-          <div class="msg__body">
-          <p v-if="!logged" class="msg__gate">
-            <NuxtLink class="pill pill--fill nowrap" to="/login?from=/">去登录</NuxtLink>
-            <span>登录后这里才有私信和通知。</span>
-          </p>
+      <div class="msg__body">
+        <p v-if="!logged" class="msg__gate">
+          <NuxtLink class="pill pill--fill nowrap" to="/login?from=/">去登录</NuxtLink>
+          <span>登录后这里才有私信和通知。</span>
+        </p>
 
-          <template v-else>
-            <ul class="msg__digest">
-              <li v-for="item in msg.digest.value" :key="item.key" class="msg-cell">
-                <span class="msg-cell__num">{{ item.count > 99 ? '99+' : item.count }}</span>
-                <span class="msg-cell__k">{{ item.label }}</span>
-                <span class="msg-cell__hint">{{ item.hint }}</span>
-                <span class="msg-soon">待开放</span>
-              </li>
-            </ul>
+        <template v-else>
+          <ul class="msg__digest">
+            <li v-for="item in msg.digest.value" :key="item.key" class="msg-cell">
+              <span class="msg-cell__num">{{ item.count > 99 ? '99+' : item.count }}</span>
+              <span class="msg-cell__k">{{ item.label }}</span>
+              <span class="msg-cell__hint">{{ item.hint }}</span>
+              <span class="msg-soon">待开放</span>
+            </li>
+          </ul>
 
-            <p v-if="msg.loading.value && !msg.loaded.value" class="msg__note">正在取消息…</p>
+          <p v-if="msg.loading.value && !msg.loaded.value" class="msg__note">正在取消息…</p>
 
-            <ul class="msg__list">
-              <li class="msg-row">
-                <span class="msg-row__face msg-row__face--system" aria-hidden="true">系</span>
-                <span class="msg-row__body">
-                  <span class="msg-row__top">
-                    <span class="msg-row__name">系统消息</span>
-                    <span v-if="systemStamp" class="msg-row__time">{{ systemStamp }}</span>
-                  </span>
-                  <span class="msg-row__pre">{{ systemPreview }}</span>
+          <ul class="msg__list">
+            <li class="msg-row">
+              <span class="msg-row__face msg-row__face--system" aria-hidden="true">系</span>
+              <span class="msg-row__body">
+                <span class="msg-row__top">
+                  <span class="msg-row__name">系统消息</span>
+                  <span v-if="systemStamp" class="msg-row__time">{{ systemStamp }}</span>
                 </span>
-                <span v-if="systemUnread" class="msg-row__badge">{{ systemUnread > 99 ? '99+' : systemUnread }}</span>
-                <span v-else class="msg-soon">待开放</span>
-              </li>
+                <span class="msg-row__pre">{{ systemPreview }}</span>
+              </span>
+              <span v-if="systemUnread" class="msg-row__badge">{{ systemUnread > 99 ? '99+' : systemUnread }}</span>
+              <span v-else class="msg-soon">待开放</span>
+            </li>
 
-              <li v-if="msg.groupOn.value" class="msg-row">
-                <span class="msg-row__face msg-row__face--group" aria-hidden="true">群</span>
-                <span class="msg-row__body">
-                  <span class="msg-row__top">
-                    <span class="msg-row__name">群聊助手</span>
-                  </span>
-                  <span class="msg-row__pre">所有群聊都收集在里面啦</span>
+            <li v-if="msg.groupOn.value" class="msg-row">
+              <span class="msg-row__face msg-row__face--group" aria-hidden="true">群</span>
+              <span class="msg-row__body">
+                <span class="msg-row__top">
+                  <span class="msg-row__name">群聊助手</span>
                 </span>
-                <span class="msg-soon">待开放</span>
-              </li>
+                <span class="msg-row__pre">所有群聊都收集在里面啦</span>
+              </span>
+              <span class="msg-soon">待开放</span>
+            </li>
 
-              <li v-for="chat in msg.chats.value" :key="chat.id" class="msg-row">
-                <span class="msg-row__face">
-                  <img
-                    v-if="chat.userJson?.avatar && !broken.has(chat.id)"
-                    class="msg-row__img"
-                    :src="chat.userJson.avatar"
-                    :alt="chat.userJson?.name || '会话'"
-                    width="44"
-                    height="44"
-                    @error="broken.add(chat.id)"
-                  />
-                  <template v-if="!chat.userJson?.avatar || broken.has(chat.id)">{{ initialOf(chat.userJson?.name) }}</template>
-                  <span v-if="chat.userJson?.isOnline === 1" class="msg-row__dot" aria-hidden="true" />
+            <li v-for="chat in msg.chats.value" :key="chat.id" class="msg-row">
+              <span class="msg-row__face">
+                <img
+                  v-if="chat.userJson?.avatar && !broken.has(chat.id)"
+                  class="msg-row__img"
+                  :src="chat.userJson.avatar"
+                  :alt="chat.userJson?.name || '会话'"
+                  width="44"
+                  height="44"
+                  @error="broken.add(chat.id)"
+                />
+                <template v-if="!chat.userJson?.avatar || broken.has(chat.id)">{{ initialOf(chat.userJson?.name) }}</template>
+                <span v-if="chat.userJson?.isOnline === 1" class="msg-row__dot" aria-hidden="true" />
+              </span>
+              <span class="msg-row__body">
+                <span class="msg-row__top">
+                  <span class="msg-row__name">{{ chat.userJson?.name || '会话' }}</span>
+                  <span class="msg-row__time">{{ chatStamp(chat.lastTime) }}</span>
                 </span>
-                <span class="msg-row__body">
-                  <span class="msg-row__top">
-                    <span class="msg-row__name">{{ chat.userJson?.name || '会话' }}</span>
-                    <span class="msg-row__time">{{ chatStamp(chat.lastTime) }}</span>
-                  </span>
-                  <span class="msg-row__pre">{{ chatPreview(chat) }}</span>
-                </span>
-                <span v-if="chat.myUnRead > 0" class="msg-row__badge">{{ chat.myUnRead > 99 ? '99+' : chat.myUnRead }}</span>
-                <span v-else class="msg-row__blank" aria-hidden="true" />
-              </li>
-            </ul>
+                <span class="msg-row__pre">{{ chatPreview(chat) }}</span>
+              </span>
+              <span v-if="chat.myUnRead > 0" class="msg-row__badge">{{ chat.myUnRead > 99 ? '99+' : chat.myUnRead }}</span>
+              <span v-else class="msg-row__blank" aria-hidden="true" />
+            </li>
+          </ul>
 
-            <p v-if="msg.empty.value" class="msg__note">还没有人和你私信。</p>
-            <p class="msg__tail">点开会话、看关注列表、系统通知详情的页面还没做，这里先把消息汇总出来。</p>
-          </template>
+          <p v-if="msg.empty.value" class="msg__note">还没有人和你私信。</p>
+          <p class="msg__tail">点开会话、看关注列表、系统通知详情的页面还没做，这里先把消息汇总出来。</p>
+        </template>
 
-          <p v-if="msg.note.value" class="msg__note msg__note--live">{{ msg.note.value }}</p>
-          </div>
-        </aside>
-    </div>
+        <p v-if="msg.note.value" class="msg__note msg__note--live">{{ msg.note.value }}</p>
+      </div>
+    </aside>
   </Teleport>
 </template>
 
 <script setup lang="ts">
 /**
- * 右侧「消息」抽屉，对齐 App `pages/tabPage/msg.vue`：
+ * 右侧「消息」面板，对齐 App `pages/tabPage/msg.vue`：
  * 三个数字入口（新增关注 / 互动消息 / 资产消息）+ 系统消息 + 群聊助手 + 私信会话列表。
  * 取数在 `composables/useMessages.ts`；这里只管界面与开合。
+ *
+ * 形态：**不挡首页**。面板贴着右边固定，同时给整页让出等宽的位置（`.shell--msg`），
+ * 所以首页照样能滚、能点、能跳；不是模态框，没有遮罩，也不锁 body 滚动。
+ * 只有窄屏（≤64rem）没地方让位时才退化成整屏抽屉，那时才锁滚动。
  */
 import { chatPreview, chatStamp } from '~/composables/useMessages'
 
@@ -112,9 +114,23 @@ const logged = computed(() => auth.logged)
 /** 头像挂了就退回首字母（reactive Set 才能触发重渲染） */
 const broken = reactive(new Set<number>())
 const markLabel = computed(() => (msg.marking.value ? '标记中' : '全部已读'))
+const closeLabel = computed(() => (msg.open.value ? '收起消息' : '打开消息'))
 const systemPreview = computed(() => msg.systemPreview.value)
 const systemUnread = computed(() => Number(msg.unread.value.system || 0))
 const systemStamp = computed(() => (msg.system.value?.created ? chatStamp(msg.system.value.created) : ''))
+
+/** 窄屏时面板占满一屏，这时才需要锁住后面的页面 */
+const narrow = ref(false)
+let mq: MediaQueryList | null = null
+
+function syncNarrow(event?: MediaQueryListEvent) {
+  narrow.value = event ? event.matches : Boolean(mq?.matches)
+}
+
+function syncScrollLock() {
+  if (import.meta.server) return
+  document.body.style.overflow = msg.open.value && narrow.value ? 'hidden' : ''
+}
 
 function initialOf(name?: string) {
   return (name || '·').trim().charAt(0).toUpperCase()
@@ -124,37 +140,24 @@ function onKey(event: KeyboardEvent) {
   if (event.key === 'Escape' && msg.open.value) msg.close()
 }
 
-let lockDepth = 0
+watch(() => msg.open.value, (on) => {
+  syncScrollLock()
+  if (on) msg.load()
+})
 
-function lockScroll(on: boolean) {
-  if (import.meta.server) return
-  if (on) {
-    if (lockDepth === 0) document.body.style.overflow = 'hidden'
-    lockDepth += 1
-  } else if (lockDepth > 0) {
-    lockDepth -= 1
-    if (lockDepth === 0) document.body.style.overflow = ''
-  }
-}
-
-watch(
-  () => msg.open.value,
-  (on) => {
-    lockScroll(on)
-    if (on) msg.load()
-  },
-)
+watch(narrow, syncScrollLock)
 
 onMounted(() => {
+  mq = window.matchMedia('(max-width: 64rem)')
+  syncNarrow()
+  mq.addEventListener('change', syncNarrow)
   window.addEventListener('keydown', onKey)
   if (auth.logged) msg.load()
 })
 
 onBeforeUnmount(() => {
+  mq?.removeEventListener('change', syncNarrow)
   window.removeEventListener('keydown', onKey)
-  if (msg.open.value) {
-    lockDepth = 0
-    document.body.style.overflow = ''
-  }
+  document.body.style.overflow = ''
 })
 </script>
