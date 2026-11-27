@@ -7,8 +7,7 @@
  *  3) 群聊助手：`isshowgroup==1` 时出现（本站 =1）
  *  4) 会话列表：`SProChat/myChat{limit:30,page:1,order:'lastTime'}`，只回私聊，群聊不在里面
  *
- * 网页端把它做成右侧抽屉，取数逻辑不变；系统消息已接到 `/messages/system`，
- * 三个数字入口与群聊助手仍需新页面，暂时标「待开放」；「全部已读」是抽屉里的真实动作。
+ * 网页端把它做成右侧抽屉，取数逻辑不变；系统消息、群聊助手、互动/资产消息、新增关注都已接到真页面；「全部已读」是抽屉里的真实动作。
  */
 import type { StarChat, StarInboxItem, StarUnread } from '~/types/starpro'
 import { useMessageReadMap } from '~/composables/useMessageReadMap'
@@ -75,9 +74,9 @@ export function useMessages() {
 
   /** 三个数字入口，顺序与 App 一致 */
   const digest = computed(() => [
-    { key: 'fan', label: '新增关注', hint: '谁关注了你', count: Number(unread.value.fan || 0) },
-    { key: 'comment', label: '互动消息', hint: '评论和 @', count: interactionUnread.value },
-    { key: 'finance', label: '资产消息', hint: '打赏与收支', count: Number(unread.value.finance || 0) },
+    { key: 'fan', label: '新增关注', hint: '谁关注了你', count: Number(unread.value.fan || 0), to: '/me/fans' },
+    { key: 'comment', label: '互动消息', hint: '评论和 @', count: interactionUnread.value, to: '/messages/inbox?type=interaction' },
+    { key: 'finance', label: '资产消息', hint: '打赏与收支', count: Number(unread.value.finance || 0), to: '/messages/inbox?type=finance' },
   ])
 
   async function load() {

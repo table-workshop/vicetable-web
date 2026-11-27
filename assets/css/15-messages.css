@@ -49,22 +49,14 @@
 /* 面板只有 360px 宽，三列挤成一团；改成三行，数字在左、说明在右 */
 .msg__digest { display: grid; gap: var(--space-3xs); }
 .msg-cell {
-  display: grid; grid-template-columns: 2.25rem minmax(0, 1fr) auto; align-items: center;
-  gap: var(--space-xs);
   padding: var(--space-xs) 0;
   border-bottom: var(--rule-hair) solid var(--color-rule);
 }
 .msg-cell:last-child { border-bottom: 0; }
+.msg-cell__link { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); align-items: center; gap: var(--space-xs); }
 .msg-cell__num { font-family: var(--font-display); font-size: var(--text-xl); font-weight: var(--display-weight); color: var(--color-ink); text-align: right; }
 .msg-cell__k { color: var(--color-ink); font-size: var(--text-sm); }
 .msg-cell__hint { grid-column: 2; color: var(--color-muted); font-size: var(--text-xs); }
-.msg-cell .msg-soon { grid-column: 3; grid-row: 1 / span 2; }
-
-.msg-soon {
-  padding: 0 var(--space-2xs);
-  border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-pill);
-  color: var(--color-muted); font-size: var(--text-xs); white-space: nowrap;
-}
 
 .msg__list { display: grid; gap: var(--space-3xs); }
 .msg-row {

@@ -11,11 +11,12 @@ import {
   systemSenderName,
   systemTimeParts
 } from '~/utils/systemInbox'
+import { useInboxFeed } from '~/composables/useInboxFeed'
 import type { StarInboxItem } from '~/types/starpro'
 
 definePageMeta({ middleware: 'auth' })
 
-const inbox = await useSystemInbox()
+const inbox = await useInboxFeed('system')
 const { items, total, loading, marking, loaded, hasMore, note, readDone, more, markRead } = inbox
 await inbox.load()
 

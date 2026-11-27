@@ -81,6 +81,38 @@ export function systemNoticePostId(item: StarInboxItem | null | undefined): stri
   return pickSystemPostId(item)
 }
 
+/**
+ * 互动/资产消息要跳的帖子 id，对齐 App `utils/inboxActionRoute.js:pickInboxPostId`：
+ * 优先 postJson.id；postComment 用 value；mention 只认纯数字 value（群聊 value 是 chatId，不能当帖子）。
+ */
+export function inboxPostId(item: StarInboxItem | null | undefined): string {
+  if (!item) return ''
+  if (item.postJson?.id != null && item.postJson.id !== 0) return String(item.postJson.id)
+  if (item.type === 'postComment' && item.value != null && item.value !== 0) return String(item.value)
+  if ((item.type === 'mention' || item.type === 'at_mention' || item.type === 'at' || item.type === 'atRemind') && item.value != null) {
+    const value = String(item.value).trim()
+    return /^\d+$/.test(value) ? value : ''
+  }
+  return ''
+}
+
+/**
+ * 一行消息点开后的网页端去处；空串表示不可点。
+ * 文章版块网页端没有，mention 回落到发件人主页（App 也是回落到用户页）。
+ */
+export function inboxTarget(item: StarInboxItem | null | undefined): string {
+  if (!item) return ''
+  if (item.type === 'system') {
+    const postId = systemNoticePostId(item)
+    return postId ? `/post/${postId}` : ''
+  }
+  if (item.type === 'finance') return '/me/wallet'
+  const postId = inboxPostId(item)
+  if (postId) return `/post/${postId}`
+  const uid = Number(item.userJson?.uid || item.uid || 0)
+  return uid ? `/user/${uid}` : ''
+}
+
 /** Asia/Shanghai 的日期与时分，SSR / 客户端结果一致 */
 export function systemTimeParts(ts: number): {
   year: string
