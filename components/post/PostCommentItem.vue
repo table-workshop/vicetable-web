@@ -2,7 +2,7 @@
   <li :id="`pc-${comment.id}`" class="pd-cm">
     <NuxtLink class="pd-cm__ava" :to="`/user/${uid}`">
       <img
-        :src="comment.userJson?.avatar || ''"
+        :src="comment.userJson?.avatar || undefined"
         :alt="comment.userJson?.name || '评论者'"
         fetchpriority="high"
       />
@@ -65,9 +65,7 @@
           <button class="pd-cm__act" type="button" @click="moreOpen = !moreOpen">更多</button>
           <ul v-if="moreOpen" class="pd-cm__sheet">
             <li v-for="a in actions" :key="a.key">
-              <NuxtLink v-if="a.key === 'ban'" class="pd-cm__sheet-btn" :to="`/user/${uid}`">{{ a.label }}</NuxtLink>
               <button
-                v-else
                 class="pd-cm__sheet-btn"
                 :class="{ 'pd-cm__sheet-btn--danger': a.key === 'delete' }"
                 type="button"

@@ -73,12 +73,13 @@ export async function useRankBoard() {
   async function fetchRank(reset = true) {
     const mine = ++seq
     loading.value = true
+    const target = reset ? 1 : page.value + 1
     if (reset) {
       page.value = 1
       posts.value = []
       more.value = true
     }
-    const q: Record<string, string | number> = { period: period.value, limit: limit.value, page: page.value }
+    const q: Record<string, string | number> = { period: period.value, limit: limit.value, page: target }
     if (mode.value === 'circle' && sectionId.value) q.section = sectionId.value
     const r = await bff.get<StarList<StarPost> & { rankMeta?: RankMeta }>('/SProForum/featuredRankList', q)
     if (mine !== seq) return
@@ -93,7 +94,7 @@ export async function useRankBoard() {
       const seen = new Set(posts.value.map(p => p.id))
       posts.value = reset ? list : posts.value.concat(list.filter(p => !seen.has(p.id)))
       more.value = list.length >= limit.value
-      if (!reset) page.value += 1
+      page.value = target
     } else {
       more.value = false
     }
@@ -104,6 +105,7 @@ export async function useRankBoard() {
   // 网页端没有这一页，用圈子榜的圈子列表顶替）。
   if (mode.value === 'circle' && !sectionId.value) sectionId.value = circles.value[0]?.id || 0
 
+  syncQuery()
   await fetchRank(true)
 
   const shown = computed(() =>
@@ -150,17 +152,37 @@ export async function useRankBoard() {
     return lines
   })
 
+  function syncQuery() {
+    if (import.meta.server) return
+    const q: Record<string, string> = {}
+    for (const [k, v] of Object.entries(route.query)) {
+      if (typeof v === 'string') q[k] = v
+    }
+    q.period = period.value
+    if (mode.value === 'circle' && sectionId.value) {
+      q.mode = 'circle'
+      q.section = String(sectionId.value)
+    } else {
+      delete q.mode
+      delete q.section
+    }
+    void router.replace({ query: q })
+  }
+
   function pickPeriod(p: RankPeriod) {
     if (mode.value === 'global' && p === period.value) return
     mode.value = 'global'
     period.value = p
-    fetchRank(true)
+    syncQuery()
+    void fetchRank(true)
   }
 
   function pickCircle(id: number) {
+    if (!id) return
     mode.value = 'circle'
     sectionId.value = id
-    fetchRank(true)
+    syncQuery()
+    void fetchRank(true)
   }
 
   async function toggleOfficial() {
@@ -168,18 +190,35 @@ export async function useRankBoard() {
     await fetchRank(true)
   }
 
-  function watchPeriod(v: string) {
-    router.replace({ query: { ...route.query, period: v } })
-  }
-
-  /** 浏览器前进/后退改 URL 时列表要跟着走（URL 只是 period 的镜像） */
+  /** 浏览器前进/后退改 URL 时列表要跟着走（URL 是状态的唯一镜像） */
   watch(
-    () => route.query.period,
-    (v) => {
-      const next = RANK_PERIODS.find(p => p.value === v)?.value
-      if (!next || next === period.value) return
-      period.value = next
-      void fetchRank(true)
+    () => [route.query.period, route.query.section, route.query.mode] as const,
+    ([rawPeriod, rawSection, rawMode]) => {
+      const nextPeriod = RANK_PERIODS.find(p => p.value === rawPeriod)?.value
+      const nextSection = Number(rawSection || 0) || 0
+      const nextCircle = rawMode === 'circle' || nextSection > 0
+      let changed = false
+
+      if (nextPeriod && nextPeriod !== period.value) {
+        period.value = nextPeriod
+        changed = true
+      }
+      if (nextCircle) {
+        if (mode.value !== 'circle') {
+          mode.value = 'circle'
+          changed = true
+        }
+        const section = nextSection || circles.value[0]?.id || 0
+        if (section && section !== sectionId.value) {
+          sectionId.value = section
+          changed = true
+        }
+      } else if (mode.value !== 'global') {
+        mode.value = 'global'
+        changed = true
+      }
+
+      if (changed) void fetchRank(true)
     }
   )
 
@@ -204,7 +243,6 @@ export async function useRankBoard() {
     fetchRank,
     pickPeriod,
     pickCircle,
-    toggleOfficial,
-    watchPeriod
+    toggleOfficial
   }
 }

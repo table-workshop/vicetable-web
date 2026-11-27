@@ -31,11 +31,13 @@ export function usePostShop(opts: {
   const shopBought = ref(false)
   const shopValue = ref('')
   const shopIsMd = ref(0)
+  /** 正文到底拉到没有：拉失败不能显示成「已购买但内容为空」 */
+  const shopPulled = ref(false)
+  const shopPulling = ref(false)
 
   const shop = computed<StarShopItem | null>(
     () => opts.shopList.value.find((s) => Number(s.type) === SHOP_TYPE_READ) ?? null
   )
-  const shopPaid = computed(() => shopValue.value !== '')
   const shopVipOn = computed(() => Number(shop.value?.vipDiscount || 0) > 0)
   /** App 模板里是 `parseInt(item.price * item.vipDiscount)`，这里用 Math.floor 保持一致 */
   const shopVipPrice = computed(() =>
@@ -47,20 +49,32 @@ export function usePostShop(opts: {
       isVip: opts.rich.isVip.value,
       isAuthor: opts.rich.isAuthor.value,
       purview: opts.rich.purview.value,
-      names: opts.rich.names.value
+      names: opts.rich.names.value,
+      // App `pages/shop/shoptext.vue:23` 与 `pages/forum/info.vue:229`：shopIsMd==1 走 Markdown
+      markdown: Number(shopIsMd.value) === 1
     })
   )
 
   async function pullValue() {
     const s = shop.value
     if (!s) return
-    const res = await bff.get<{ code: number; data?: { value?: string; isMd?: number } }>(
-      '/SProShop/shopInfo',
-      { key: s.id }
-    )
-    if (res?.code === 1 && res.data?.value) {
-      shopIsMd.value = Number(res.data.isMd || 0)
-      shopValue.value = res.data.value
+    shopPulling.value = true
+    try {
+      const res = await bff.get<{ code: number; msg?: string; value?: string; isMd?: number }>(
+        '/SProShop/shopInfo',
+        { key: s.id }
+      )
+      if (res?.code !== 1) {
+        shopValue.value = ''
+        shopPulled.value = false
+        opts.feedback.note.value = res?.msg || '付费内容没取到'
+        return
+      }
+      shopIsMd.value = Number(res.isMd || 0)
+      shopValue.value = String(res.value || '')
+      shopPulled.value = true
+    } finally {
+      shopPulling.value = false
     }
   }
 
@@ -99,5 +113,16 @@ export function usePostShop(opts: {
     )
   }
 
-  return { shop, shopPaid, shopBought, shopIsMd, shopVipOn, shopVipPrice, shopHtml, checkBought, buy }
+  return {
+    shop,
+    shopBought,
+    shopPulled,
+    shopPulling,
+    shopVipOn,
+    shopVipPrice,
+    shopHtml,
+    checkBought,
+    buy,
+    pull: pullValue
+  }
 }

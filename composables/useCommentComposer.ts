@@ -30,7 +30,7 @@ export function useCommentComposer(opts: {
   const uploading = ref(false)
   const panel = ref<'none' | 'emoji' | 'pic'>('none')
 
-  const emojiGroup = ref(OWO_GROUPS[0]?.key || 'paopao')
+  const emojiGroup = ref<string>(OWO_GROUPS[0]?.key || 'paopao')
   const emojiList = computed<OwoItem[]>(() => owoItems(emojiGroup.value))
   const mentionBtn = computed(() => (mentionLoading.value ? '搜' : '搜索'))
   const sendLabel = computed(() => (addingComment.value ? '发' : '发送'))

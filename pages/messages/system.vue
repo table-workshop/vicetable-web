@@ -13,11 +13,7 @@ import {
 } from '~/utils/systemInbox'
 import type { StarInboxItem } from '~/types/starpro'
 
-const route = useRoute()
-const auth = useAuth()
-if (!auth.logged) {
-  await navigateTo('/login?from=' + encodeURIComponent(route.fullPath))
-}
+definePageMeta({ middleware: 'auth' })
 
 const inbox = await useSystemInbox()
 const { items, total, loading, marking, loaded, hasMore, note, readDone, more, markRead } = inbox

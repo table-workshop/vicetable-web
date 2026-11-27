@@ -1,5 +1,5 @@
 import type { StarChatMsg } from '~/types/starpro'
-import { MSG_POLL_MS, dayKey, dayLabel } from '~/utils/chatMsg'
+import { MSG_POLL_MS, dayKey } from '~/utils/chatMsg'
 
 /** 一行要嘛是日期分隔，要嘛是一条消息；`showDay` 只在该天第一条上为真 */
 export interface ChatRow {

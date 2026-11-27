@@ -17,10 +17,25 @@ export interface UpstreamResult<T = Record<string, unknown>> {
   data?: T
   total?: number
   count?: number
+  /** 网络/超时/5xx/非 JSON：调用方不得据此判定 token 失效 */
+  transportError?: true
 }
 
 const ACCEPT = 'application/json, text/plain, */*'
 const TIMEOUT_MS = 9000
+
+function transportFailure<T>(): UpstreamResult<T> {
+  return { code: 0, msg: '网络开小差了哦', transportError: true }
+}
+
+async function readJson<T>(res: Response): Promise<UpstreamResult<T>> {
+  if (res.status >= 500) return transportFailure<T>()
+  try {
+    return (await res.json()) as UpstreamResult<T>
+  } catch {
+    return transportFailure<T>()
+  }
+}
 
 /** 上游 GET：参数走 query（App 的 uni.request 在 GET 时也是这样发的） */
 export async function apiGet<T = Record<string, unknown>>(
@@ -38,9 +53,9 @@ export async function apiGet<T = Record<string, unknown>>(
       headers: { host: API_HOST, accept: ACCEPT },
       signal: AbortSignal.timeout(TIMEOUT_MS)
     })
-    return (await res.json()) as UpstreamResult<T>
+    return await readJson<T>(res)
   } catch {
-    return { code: 0, msg: '网络开小差了哦' }
+    return transportFailure<T>()
   }
 }
 
@@ -61,8 +76,8 @@ export async function apiPost<T = Record<string, unknown>>(
       body: body.toString(),
       signal: AbortSignal.timeout(TIMEOUT_MS)
     })
-    return (await res.json()) as UpstreamResult<T>
+    return await readJson<T>(res)
   } catch {
-    return { code: 0, msg: '网络开小差了哦' }
+    return transportFailure<T>()
   }
 }

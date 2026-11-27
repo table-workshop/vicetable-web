@@ -8,8 +8,8 @@
  *   - remember 是「记住登录」卡片要的 { name, avatar }，只有真的选了记住才有。
  *
  * 刷新策略：快照 vt_sess 里带 iat，超过 SNAPSHOT_TTL 秒或显式 ?fresh=1 就回源
- * `SProUsers/userStatus` 重新拉一份；回源失败（token 失效/被封禁）就清干净 cookie，
- * 让前端直接看到「未登录」而不是拿着假身份渲染管理菜单。
+ * `SProUsers/userStatus` 重新拉一份；网络/超时只返回 stale，不清 cookie；
+ * 只有明确的业务失败（token 失效/被封禁）才清干净 cookie。
  */
 import { fetchMe } from '../../utils/auth'
 import {
@@ -18,7 +18,6 @@ import {
   readAuthSession,
   writeAuthSession
 } from '../../utils/session'
-import type { AuthUser } from '~/types/starpro'
 
 const SNAPSHOT_TTL = 300
 
@@ -40,12 +39,16 @@ export default defineEventHandler(async (event) => {
     return { logged: true, user, remember }
   }
 
-  const fresh: AuthUser | null = await fetchMe(token)
-  if (!fresh) {
+  const fresh = await fetchMe(token)
+  if (fresh.transportError) {
+    // 网络抖动不等于 token 失效：保留 cookie，有快照就先继续用
+    return { logged: Boolean(user), user, remember, stale: true }
+  }
+  if (!fresh.user) {
     clearAuthCookies(event)
     return { logged: false, user: null, remember, expired: true }
   }
 
-  writeAuthSession(event, token, fresh)
-  return { logged: true, user: fresh, remember }
+  writeAuthSession(event, token, fresh.user)
+  return { logged: true, user: fresh.user, remember }
 })

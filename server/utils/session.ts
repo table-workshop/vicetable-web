@@ -25,16 +25,25 @@ export const CK_DID = 'vt_did'
 
 const DAY = 60 * 60 * 24
 
-const baseCookie = {
-  path: '/',
-  sameSite: 'lax' as const,
-  httpOnly: true as const,
-  secure: true as const
+function isSecureRequest(event: H3Event): boolean {
+  const forwarded = getHeader(event, 'x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase()
+  if (forwarded) return forwarded === 'https'
+  return getRequestURL(event).protocol === 'https:'
+}
+
+function baseCookie(event: H3Event) {
+  return {
+    path: '/',
+    sameSite: 'lax' as const,
+    httpOnly: true as const,
+    secure: isSecureRequest(event)
+  }
 }
 
 function secret(): string {
-  const cfg = useRuntimeConfig()
-  return String((cfg as { sessionSecret?: string }).sessionSecret || 'vicetable-local-secret')
+  const value = String(useRuntimeConfig().sessionSecret || '')
+  if (!value) throw new Error('NUXT_SESSION_SECRET 未配置')
+  return value
 }
 
 function mac(payload: string): string {
@@ -63,18 +72,24 @@ function unseal<T>(raw?: string | null): T | null {
   }
 }
 
+export interface RememberInfo {
+  name: string
+  avatar: string
+  issuedAt: number
+}
+
 export function writeAuthSession(
   event: H3Event,
   token: string,
   user: AuthUser,
-  opts: { rememberToken?: string; rememberInfo?: { name: string; avatar: string } } = {}
+  opts: { rememberToken?: string; rememberInfo?: RememberInfo } = {}
 ) {
-  setCookie(event, CK_TOKEN, token, { ...baseCookie, maxAge: 30 * DAY })
-  setCookie(event, CK_SESS, seal(user), { ...baseCookie, maxAge: 7 * DAY })
+  setCookie(event, CK_TOKEN, token, { ...baseCookie(event), maxAge: 30 * DAY })
+  setCookie(event, CK_SESS, seal(user), { ...baseCookie(event), maxAge: 7 * DAY })
   if (opts.rememberToken) {
-    setCookie(event, CK_RT, opts.rememberToken, { ...baseCookie, maxAge: 30 * DAY })
+    setCookie(event, CK_RT, opts.rememberToken, { ...baseCookie(event), maxAge: 30 * DAY })
     if (opts.rememberInfo) {
-      setCookie(event, CK_RM, seal(opts.rememberInfo), { ...baseCookie, maxAge: 30 * DAY })
+      setCookie(event, CK_RM, seal(opts.rememberInfo), { ...baseCookie(event), maxAge: 30 * DAY })
     }
   }
 }
@@ -102,9 +117,11 @@ export function clearRemember(event: H3Event) {
 }
 
 /** 签名过的「上次登录的是谁」，只用来画快捷登录卡片，不含任何凭据 */
-export function readRememberInfo(event: H3Event): { name: string; avatar: string } | null {
+export function readRememberInfo(event: H3Event): RememberInfo | null {
   if (!getCookie(event, CK_RT)) return null
-  return unseal<{ name: string; avatar: string }>(getCookie(event, CK_RM))
+  const info = unseal<RememberInfo>(getCookie(event, CK_RM))
+  if (!info || !Number.isFinite(info.issuedAt)) return null
+  return info
 }
 
 export function deviceIdOf(event: H3Event, set: boolean): string {
@@ -112,7 +129,7 @@ export function deviceIdOf(event: H3Event, set: boolean): string {
   if (!did) {
     did = 'web-' + Math.random().toString(36).slice(2, 10)
   }
-  if (set) setCookie(event, CK_DID, did, { ...baseCookie, maxAge: 365 * DAY })
+  if (set) setCookie(event, CK_DID, did, { ...baseCookie(event), maxAge: 365 * DAY })
   return did
 }
 

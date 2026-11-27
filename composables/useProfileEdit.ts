@@ -75,19 +75,23 @@ export async function useProfileEdit() {
   const saving = ref(false)
   const uploading = ref(false)
 
-  const meta = await useAsyncData('profile-edit-' + auth.user?.uid, async () => {
+  const appKey = String(useRuntimeConfig().public.multiAppKey)
+  const meta = await useAsyncData('profile-edit', async () => {
     const [status, identity, app] = await Promise.all([
       bff.get<{ code: number; data?: UserStatusRaw }>('/SProUsers/userStatus'),
       bff.get<{ code: number; data?: { identifyConsumer?: number; identifyCompany?: number } }>('/identify/identifyStatus', {
         uid: auth.user?.uid || 0,
       }),
-      bff.get<{ code: number; data?: Record<string, unknown> }>('/SProMultiApp/info', { key: 'NrhhpE5P' }),
+      bff.get<{ code: number; data?: Record<string, unknown> }>('/SProMultiApp/info', { key: appKey }),
     ])
     return { status, identity, app }
-  })
+  }, { watch: [() => auth.user?.uid] })
 
   const status = computed(() => meta.data.value?.status?.data ?? null)
   const app = computed(() => meta.data.value?.app?.data ?? null)
+  /** 取数中 / 取数失败分开：失败不能伪装成「一直在加载」，页面要给出重试 */
+  const pending = computed(() => meta.status.value === 'pending')
+  const failed = computed(() => meta.status.value === 'error' || (meta.status.value === 'success' && !status.value))
 
   function syncOrig() {
     origName.value = name.value
@@ -194,6 +198,9 @@ export async function useProfileEdit() {
 
   return {
     loaded,
+    pending,
+    failed,
+    reload: () => meta.refresh(),
     saving,
     uploading,
     name,

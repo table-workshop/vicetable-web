@@ -127,7 +127,7 @@ export async function useSectionDetail(sectionId: number) {
   let tabSeq = 0
 
   async function switchTab(i: number) {
-    if (i === tab.value) return
+    if (i === tab.value || busy.value) return
     const mine = ++tabSeq
     tab.value = i
     busy.value = true
@@ -140,11 +140,15 @@ export async function useSectionDetail(sectionId: number) {
         order: orderFor(SECTION_ORDERS[i].key)
       })
       if (mine !== tabSeq) return
-      posts.value = res?.code === 1 ? res.data : []
-      total.value = res?.total ?? posts.value.length
-      page.value = 1
+      if (res?.code === 1) {
+        posts.value = res.data ?? []
+        total.value = res.total ?? posts.value.length
+        page.value = 1
+      } else {
+        note.value = res?.msg || '这个页签暂时取不到'
+      }
     } finally {
-      busy.value = false
+      if (mine === tabSeq) busy.value = false
     }
   }
 
@@ -159,8 +163,13 @@ export async function useSectionDetail(sectionId: number) {
         page: next,
         order: orderFor(order.value)
       })
-      if (res?.code === 1 && res.data.length) {
-        posts.value = posts.value.concat(res.data)
+      if (res?.code !== 1) {
+        note.value = res?.msg || '加载失败，稍后再试'
+        return
+      }
+      const list = res.data ?? []
+      if (list.length) {
+        posts.value = posts.value.concat(list)
         page.value = next
         total.value = res.total ?? total.value
       } else {

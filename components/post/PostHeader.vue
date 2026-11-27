@@ -4,7 +4,7 @@
 
     <div class="pd__byline">
       <NuxtLink class="pd__ava" :to="authorHref">
-        <img :src="post.userJson?.avatar || ''" :alt="post.userJson?.name || '作者'" />
+        <img :src="post.userJson?.avatar || undefined" :alt="post.userJson?.name || '作者'" />
       </NuxtLink>
       <NuxtLink
         class="pd__who"

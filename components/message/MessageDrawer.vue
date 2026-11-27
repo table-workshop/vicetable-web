@@ -104,14 +104,11 @@ function onKey(event: KeyboardEvent) {
   else msg.close()
 }
 
-/** 收起面板时回到列表（下次打开还是从消息总览开始） */
-watch(() => msg.open.value, (on) => {
-  if (!on) msg.back()
-})
-
+/** 收起面板时回到列表（下次打开还是从消息总览开始）；打开时取一次数 */
 watch(() => msg.open.value, (on) => {
   syncScrollLock()
   if (on) msg.load()
+  else msg.back()
 })
 
 watch(narrow, syncScrollLock)
@@ -119,21 +116,19 @@ watch(narrow, syncScrollLock)
 /**
  * 登录态是客户端才确定的（插件里 await 一次 /api/auth/session），
  * 而 layout 在登录跳转时不会重建 → `onMounted` 那次可能还看不到登录态，
- * 导航上的未读数字就会一直是空的。所以登录后要补一次。
+ * 导航上的未读数字就会一直是空的。登录/换号只在这里补一次。
  */
-watch(() => auth.logged, (on) => {
-  if (on) {
+watch(
+  [() => auth.logged, () => auth.user?.uid],
+  ([on]) => {
+    if (!on) {
+      msg.reset()
+      return
+    }
+    msg.hydrateRead()
     msg.load()
-    return
   }
-  msg.reset()
-})
-
-/** 换账号时读态按 uid 换一份 */
-watch(() => auth.user?.uid, () => {
-  msg.hydrateRead()
-  if (auth.logged) msg.load()
-})
+)
 
 onMounted(() => {
   msg.hydrateRead()

@@ -28,13 +28,19 @@ export function useCommentThread(opts: {
   const onlyOwner = ref(false)
   const page = ref(1)
   const loadingMore = ref(false)
+  /** 上游不保证返 total，分页到底与否只看「这一页有没有满」 */
+  const hasMore = ref(opts.initial.comments.length >= COMMENT_PAGE_SIZE)
+  /** 取数代次：reset/翻页互相打断时，只有最后一次请求能写列表 */
+  let seq = 0
 
-  const done = computed(() => comments.value.length >= total.value)
+  const done = computed(() => !hasMore.value)
   const moreLabel = computed(() => (loadingMore.value ? '等' : '更多评论'))
 
   async function load(reset = false) {
     // 「只看楼主」与「重取第一页」必须能打断进行中的翻页，否则切了页签列表一动不动
     if (loadingMore.value && !reset) return
+    // 代次：打断旧请求后，旧响应回来也不再往列表里拼结果
+    const mine = ++seq
     loadingMore.value = true
     try {
       // 只有「只看楼主」才把 uid 塞进 searchParams：后端把 uid 当作者过滤，误传 0 会清空列表
@@ -46,12 +52,16 @@ export function useCommentThread(opts: {
         limit: COMMENT_PAGE_SIZE,
         page: next
       })
-      const rows = res?.code === 1 ? res.data ?? [] : []
+      if (mine !== seq) return
+      // 失败时保留原列表：一次超时不该把已经看到的评论清空
+      if (res?.code !== 1) return
+      const rows = res.data ?? []
       comments.value = reset ? rows : comments.value.concat(rows)
-      total.value = res?.total ?? comments.value.length
+      hasMore.value = rows.length >= COMMENT_PAGE_SIZE
+      total.value = res.total ?? comments.value.length
       page.value = next
     } finally {
-      loadingMore.value = false
+      if (mine === seq) loadingMore.value = false
     }
   }
 

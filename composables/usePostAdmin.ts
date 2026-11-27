@@ -29,7 +29,13 @@ export function usePostAdmin(opts: {
       isswiper: opts.post.value?.isswiper
     })
   )
-  const adminCount = computed(() => Object.values(flags.value).filter(Boolean).length)
+  /** 与 PostAdminPanel 实际渲染的按钮一一对应（编辑/审核入口网页端没有，不计数） */
+  const adminCount = computed(() => {
+    const f = flags.value
+    return [f.showRecommend, f.showSectionTop, f.showGlobalTop, f.showSwiper, f.showLock, f.showDelete].filter(
+      Boolean
+    ).length
+  })
 
   const callback = computed(() => ({
     recommend: Number(opts.post.value?.isrecommend || 0) === 1 ? 0 : 1,
@@ -37,14 +43,6 @@ export function usePostAdmin(opts: {
     globalTop: Number(opts.post.value?.isTop || 0) === 2 ? 0 : 2,
     swiper: Number(opts.post.value?.isswiper || 0) === 1 ? 0 : 1,
     lock: Number(opts.post.value?.status || 0) === 2 ? 1 : 2
-  }))
-
-  const labels = computed(() => ({
-    recommend: Number(opts.post.value?.isrecommend || 0) === 1 ? '取消加精' : '帖子加精',
-    sectionTop: Number(opts.post.value?.isTop || 0) === 1 ? '取消板块置顶' : '板块置顶',
-    globalTop: Number(opts.post.value?.isTop || 0) === 2 ? '取消全局置顶' : '全局置顶',
-    swiper: Number(opts.post.value?.isswiper || 0) === 1 ? '取消轮播' : '设为轮播',
-    lock: Number(opts.post.value?.status || 0) === 2 ? '解除锁定' : '锁定帖子'
   }))
 
   /** `postDelete` 走 GET，其余走 POST（App 同款调用姿势） */
@@ -66,5 +64,5 @@ export function usePostAdmin(opts: {
     }, confirmText)
   }
 
-  return { adminOpen, flags, adminCount, callback, labels, moderate }
+  return { adminOpen, flags, adminCount, callback, moderate }
 }

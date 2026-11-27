@@ -37,7 +37,8 @@ export function useSystemInbox() {
       items.value = merged
       page.value = nextPage
       total.value = Number(res.total || merged.length || 0)
-      hasMore.value = data.length >= PAGE_SIZE && merged.length < total.value
+      // App 从不读 total 决定分页：这一页满了就还有下一页，空页/不满页才是到底
+      hasMore.value = data.length >= PAGE_SIZE
       loaded.value = true
     } else {
       note.value = res?.msg || '通知没取到，待会儿再试'

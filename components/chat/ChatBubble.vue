@@ -23,7 +23,7 @@ const isTip = computed(() => Number(props.msg.type) === 4)
 const html = computed(() =>
   renderRich(String(props.msg.text || ''), {
     isComment: false,
-    isVip: Boolean(auth.isVip.value),
+    isVip: Boolean(auth.isVip),
     isAuthor: false,
     purview: 0
   })

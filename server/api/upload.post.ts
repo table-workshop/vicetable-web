@@ -8,32 +8,61 @@
  *  - vt_token 是 httpOnly cookie，浏览器读不到，必须由服务端塞进 query。
  * 所以这里原样转发原始字节（含 boundary），token 走 query。
  */
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+
 export default defineEventHandler(async (event) => {
   const token = getCookie(event, 'vt_token') || ''
   const type = getHeader(event, 'content-type') || ''
 
   if (!token) {
-    setResponseStatus(event, 200)
+    setResponseStatus(event, 401)
     return { code: 0, msg: '请先登录' }
   }
   if (!type.toLowerCase().includes('multipart/form-data')) {
-    setResponseStatus(event, 200)
+    setResponseStatus(event, 415)
     return { code: 0, msg: '只接收 multipart/form-data' }
+  }
+  const declared = Number(getHeader(event, 'content-length') || 0)
+  if (declared > MAX_UPLOAD_BYTES) {
+    setResponseStatus(event, 413)
+    return { code: 0, msg: '文件不能超过 10MB' }
   }
 
   const body = (await readRawBody(event, false)) as Buffer | undefined
+  if (!body?.length) {
+    setResponseStatus(event, 400)
+    return { code: 0, msg: '没有收到文件' }
+  }
+  if (body.length > MAX_UPLOAD_BYTES) {
+    setResponseStatus(event, 413)
+    return { code: 0, msg: '文件不能超过 10MB' }
+  }
 
-  // 原样转发原始字节（含 multipart boundary）。Buffer 不是合法 BodyInit，
-  // 包成 Blob 既保留字节又满足 fetch 的类型。
-  const res = await fetch(`${API_ORIGIN}/upload/full?token=${encodeURIComponent(token)}`, {
-    method: 'POST',
-    headers: { host: API_HOST, 'content-type': type },
-    body: new Blob([body ?? Buffer.alloc(0)])
-  })
-
-  setHeader(event, 'cache-control', 'no-store')
-  // 上游回的是 JSON 文本；这里必须解析成对象再返回，否则客户端拿到字符串、
-  // 取不到 data.url（图片/头像上传都会静默失败）。
-  const text = await res.text()
-  return JSON.parse(text)
+  try {
+    const res = await fetch(`${API_ORIGIN}/upload/full?token=${encodeURIComponent(token)}`, {
+      method: 'POST',
+      headers: { host: API_HOST, 'content-type': type },
+      body: new Blob([new Uint8Array(body)]),
+      signal: AbortSignal.timeout(20000)
+    })
+    const text = await res.text()
+    setHeader(event, 'cache-control', 'no-store')
+    setHeader(event, 'x-content-type-options', 'nosniff')
+    if (!text) {
+      setResponseStatus(event, 502)
+      return { code: 0, msg: '上传服务返回异常' }
+    }
+    try {
+      const parsed = JSON.parse(text) as unknown
+      setResponseStatus(event, res.status)
+      return parsed
+    } catch {
+      setResponseStatus(event, 502)
+      return { code: 0, msg: '上传服务返回异常' }
+    }
+  } catch {
+    setResponseStatus(event, 502)
+    setHeader(event, 'cache-control', 'no-store')
+    return { code: 0, msg: '上传服务暂时不可用' }
+  }
 })

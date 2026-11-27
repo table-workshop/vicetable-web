@@ -13,23 +13,17 @@ import {
   clearAuthCookies,
   deviceIdOf,
   readAuthSession,
+  readRememberInfo,
   writeAuthSession,
   CK_RT,
   DEVICE_NAME,
   DEVICE_TYPE
 } from '../../utils/session'
-import type { AuthUser } from '~/types/starpro'
+
+const REMEMBER_SECONDS = 30 * 24 * 60 * 60
 
 interface AutoLoginData {
   token?: string
-  uid?: number
-  name?: string
-  screenName?: string
-  avatar?: string
-  group?: string
-  isvip?: number
-  vip?: number
-  experience?: number
   rememberToken?: string
 }
 
@@ -46,8 +40,16 @@ export default defineEventHandler(async (event) => {
   }
 
   const rememberToken = getCookie(event, CK_RT) || ''
-  if (!rememberToken) {
+  const info = readRememberInfo(event)
+  if (!rememberToken || !info) {
+    clearRemember(event)
     return { code: 0, msg: '这台设备没有可用的登录记录' }
+  }
+
+  const now = Math.floor(Date.now() / 1000)
+  if (now - info.issuedAt > REMEMBER_SECONDS) {
+    clearRemember(event)
+    return { code: 0, msg: '记住登录已过期，请重新登录' }
   }
 
   const deviceId = deviceIdOf(event, true)
@@ -56,6 +58,9 @@ export default defineEventHandler(async (event) => {
     params: JSON.stringify({ deviceId, deviceName: DEVICE_NAME, deviceType: DEVICE_TYPE })
   })
 
+  if (res.transportError) {
+    return { code: 0, msg: '网络开小差了，请重试' }
+  }
   if (res.code !== 1 || !res.data?.token) {
     clearRemember(event)
     return { code: 0, msg: res.msg || '记住登录已失效，请重新登录' }
@@ -63,26 +68,18 @@ export default defineEventHandler(async (event) => {
 
   const token = res.data.token
   const me = await fetchMe(token)
-  const snapshot: AuthUser = me ?? {
-    uid: Number(res.data.uid ?? 0),
-    name: String(res.data.name ?? ''),
-    screenName: String(res.data.screenName ?? res.data.name ?? ''),
-    avatar: String(res.data.avatar ?? ''),
-    groupKey: String(res.data.group ?? ''),
-    isvip: Number(res.data.isvip ?? 0) || 0,
-    vip: Number(res.data.vip ?? 0) || 0,
-    experience: Number(res.data.experience ?? 0) || 0,
-    assets: 0,
-    fanNum: 0,
-    followNum: 0,
-    bantime: 0,
-    iat: Math.floor(Date.now() / 1000)
+  if (me.transportError) {
+    return { code: 0, msg: '网络开小差了，请重试' }
+  }
+  if (!me.user) {
+    clearRemember(event)
+    return { code: 0, msg: '记住登录已失效，请重新登录' }
   }
 
-  writeAuthSession(event, token, snapshot, {
-    rememberToken: res.data.rememberToken || rememberToken,
-    rememberInfo: { name: snapshot.screenName || snapshot.name, avatar: snapshot.avatar }
+  writeAuthSession(event, token, me.user, {
+    rememberToken: res.data.rememberToken,
+    rememberInfo: { name: me.user.screenName || me.user.name, avatar: me.user.avatar, issuedAt: info.issuedAt }
   })
 
-  return { code: 1, msg: res.msg || '登录成功', user: snapshot }
+  return { code: 1, msg: res.msg || '登录成功', user: me.user }
 })

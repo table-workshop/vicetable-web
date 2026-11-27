@@ -4,24 +4,36 @@
  */
 import type { AuthUser } from '~/types/starpro'
 
-export async function fetchMe(token: string): Promise<AuthUser | null> {
-  if (!token) return null
+export interface FetchMeResult {
+  user: AuthUser | null
+  /** 网络/超时/5xx/非 JSON：不能据此清掉登录 cookie */
+  transportError: boolean
+}
+
+export async function fetchMe(token: string): Promise<FetchMeResult> {
+  if (!token) return { user: null, transportError: false }
   const res = await apiGet<Record<string, unknown>>('/SProUsers/userStatus', { token })
-  if (res.code !== 1 || !res.data) return null
+  if (res.transportError) return { user: null, transportError: true }
+  if (res.code !== 1 || !res.data) return { user: null, transportError: false }
   const d = res.data
+  const uid = Number(d.uid ?? 0)
+  if (!uid) return { user: null, transportError: false }
   return {
-    uid: Number(d.uid ?? 0),
-    name: String(d.name ?? ''),
-    screenName: String(d.screenName ?? d.name ?? ''),
-    avatar: String(d.avatar ?? ''),
-    groupKey: String(d.groupKey ?? ''),
-    isvip: Number(d.isvip ?? 0) || 0,
-    vip: Number(d.vip ?? 0) || 0,
-    experience: Number(d.experience ?? 0) || 0,
-    assets: Number(d.assets ?? 0) || 0,
-    fanNum: Number(d.fanNum ?? 0) || 0,
-    followNum: Number(d.followNum ?? 0) || 0,
-    bantime: Number(d.bantime ?? 0) || 0,
-    iat: Math.floor(Date.now() / 1000)
+    user: {
+      uid,
+      name: String(d.name ?? ''),
+      screenName: String(d.screenName ?? d.name ?? ''),
+      avatar: String(d.avatar ?? ''),
+      groupKey: String(d.groupKey ?? ''),
+      isvip: Number(d.isvip ?? 0) || 0,
+      vip: Number(d.vip ?? 0) || 0,
+      experience: Number(d.experience ?? 0) || 0,
+      assets: Number(d.assets ?? 0) || 0,
+      fanNum: Number(d.fanNum ?? 0) || 0,
+      followNum: Number(d.followNum ?? 0) || 0,
+      bantime: Number(d.bantime ?? 0) || 0,
+      iat: Math.floor(Date.now() / 1000)
+    },
+    transportError: false
   }
 }

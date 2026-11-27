@@ -26,7 +26,7 @@ export async function useUserSpace(uid: number) {
   const logged = computed(() => auth.logged)
 
   const { data, error } = await useAsyncData(
-    'user-' + uid + '-' + myUid.value,
+    'user-' + uid,
     async () => {
       /** 关注关系只能问 isFollow：userInfo 里的 isFollow 恒为 0（App 同样单独请求） */
       const askFollow = myUid.value !== 0 && myUid.value !== uid
@@ -40,13 +40,16 @@ export async function useUserSpace(uid: number) {
         }),
         askFollow ? bff.get<{ code?: number }>('/SProUsers/isFollow', { touid: uid }) : Promise.resolve(null)
       ])
+      // bff 传输失败返回 null：这不是「用户不存在」，抛 502 让页面别报 404
+      if (!profile) throw createError({ statusCode: 502, statusMessage: '用户资料没取回来' })
       return {
-        profile: profile?.code === 1 ? profile.data : null,
+        profile: profile.code === 1 ? profile.data : null,
         posts: posts?.code === 1 ? posts.data || [] : [],
         postTotal: Number(posts?.total || 0),
         followed: follow ? Number(follow.code) === 1 : false
       }
-    }
+    },
+    { watch: [myUid] }
   )
 
   const profile = computed<StarProfile | null>(() => data.value?.profile ?? null)
@@ -55,6 +58,9 @@ export async function useUserSpace(uid: number) {
   const spaces = ref<StarSpace[]>([])
   const spaceTotal = ref(0)
   const spacesLoaded = ref(false)
+  const spaceLoading = ref(false)
+  const postDone = ref(false)
+  const spaceDone = ref(false)
 
   const tab = ref<UserTab>('post')
   const postPage = ref(1)
@@ -64,6 +70,9 @@ export async function useUserSpace(uid: number) {
 
   const isSelf = computed(() => myUid.value !== 0 && myUid.value === uid)
   const followed = ref(Boolean(data.value?.followed))
+  watch(data, (next) => {
+    followed.value = Boolean(next?.followed)
+  })
 
   const displayName = computed(() => profile.value?.screenName || profile.value?.name || '这位')
   const initial = computed(() => (displayName.value || '·').slice(0, 1).toUpperCase())
@@ -88,31 +97,46 @@ export async function useUserSpace(uid: number) {
     { key: 'post', label: '帖子', count: postTotal.value },
     { key: 'space', label: '动态', count: spaceTotal.value }
   ])
-  const rows = computed(() =>
-    tab.value === 'post' ? posts.value : spaces.value
-  )
   const listTotal = computed(() => (tab.value === 'post' ? postTotal.value : spaceTotal.value))
-  const hasMore = computed(() => (tab.value === 'post' ? posts.value.length < postTotal.value : spaces.value.length < spaceTotal.value))
+  const hasMore = computed(() =>
+    tab.value === 'post'
+      ? !postDone.value && posts.value.length < postTotal.value
+      : !spaceDone.value && spaces.value.length < spaceTotal.value
+  )
   const emptyText = computed(() => (tab.value === 'post' ? '还没有发过帖子。' : '还没有发过动态。'))
 
   async function loadSpaces() {
-    if (spacesLoaded.value) return
-    spacesLoaded.value = true
-    const res = await bff.get<StarList<StarSpace>>('/SProSpace/spaceList', {
-      searchParams: JSON.stringify({ uid }),
-      limit: USER_PAGE_SIZE,
-      page: 1,
-      order: 'created'
-    })
-    spaces.value = res?.code === 1 ? res.data || [] : []
-    spaceTotal.value = Number(res?.total || spaces.value.length)
-    spacePage.value = 1
+    if (spacesLoaded.value || spaceLoading.value) return
+    spaceLoading.value = true
+    try {
+      const res = await bff.get<StarList<StarSpace>>('/SProSpace/spaceList', {
+        searchParams: JSON.stringify({ uid }),
+        limit: USER_PAGE_SIZE,
+        page: 1,
+        order: 'created'
+      })
+      if (res?.code !== 1) {
+        feedback.note.value = res?.msg || '动态暂时取不到'
+        return
+      }
+      const list = res.data || []
+      spaces.value = list
+      spaceTotal.value = Number(res.total || list.length)
+      spacePage.value = 1
+      spaceDone.value = list.length === 0
+      spacesLoaded.value = true
+    } finally {
+      spaceLoading.value = false
+    }
   }
 
   async function pickTab(key: UserTab) {
-    if (tab.value === key) return
+    if (tab.value === key) {
+      if (key === 'space' && !spacesLoaded.value) await loadSpaces()
+      return
+    }
     tab.value = key
-    if (key === 'space') await loadSpaces()
+    if (key === 'space' && !spacesLoaded.value) await loadSpaces()
   }
 
   async function loadMore() {
@@ -127,10 +151,19 @@ export async function useUserSpace(uid: number) {
           page: next,
           order: 'created'
         })
-        if (res?.code === 1) {
-          posts.value = posts.value.concat(res.data || [])
-          postPage.value = next
+        if (res?.code !== 1) {
+          feedback.note.value = res?.msg || '加载失败，稍后再试'
+          return
         }
+        const list = res.data || []
+        if (!list.length) {
+          postDone.value = true
+          return
+        }
+        const seen = new Set(posts.value.map(p => p.id))
+        posts.value = posts.value.concat(list.filter(p => !seen.has(p.id)))
+        postPage.value = next
+        postTotal.value = Number(res.total || postTotal.value)
         return
       }
       const next = spacePage.value + 1
@@ -140,10 +173,19 @@ export async function useUserSpace(uid: number) {
         page: next,
         order: 'created'
       })
-      if (res?.code === 1) {
-        spaces.value = spaces.value.concat(res.data || [])
-        spacePage.value = next
+      if (res?.code !== 1) {
+        feedback.note.value = res?.msg || '加载失败，稍后再试'
+        return
       }
+      const list = res.data || []
+      if (!list.length) {
+        spaceDone.value = true
+        return
+      }
+      const seen = new Set(spaces.value.map(s => s.id))
+      spaces.value = spaces.value.concat(list.filter(s => !seen.has(s.id)))
+      spacePage.value = next
+      spaceTotal.value = Number(res.total || spaceTotal.value)
     } finally {
       moreBusy.value = false
     }
@@ -184,7 +226,6 @@ export async function useUserSpace(uid: number) {
     spaceTotal,
     tab,
     tabs,
-    rows,
     listTotal,
     hasMore,
     emptyText,
@@ -192,8 +233,6 @@ export async function useUserSpace(uid: number) {
     moreBusy,
     isSelf,
     followed,
-    logged,
-    myUid,
     displayName,
     initial,
     intro,

@@ -121,6 +121,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
+  'update:draft': [v: string]
   send: []
   close: []
   drop: [i: number]

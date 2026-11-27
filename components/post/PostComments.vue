@@ -47,6 +47,7 @@
       :at-key="composer.mentionKey.value"
       :at-list="composer.mentionList.value"
       :searching="composer.mentionLoading.value"
+      @update:draft="composer.draft.value = $event"
       @send="composer.send()"
       @close="composer.close()"
       @drop="composer.dropPic"

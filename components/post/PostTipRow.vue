@@ -3,7 +3,7 @@
     <p class="pd__tip-label">打赏 {{ formatNumber(total) }}</p>
     <ul class="pd__tip-list">
       <li v-for="(r, i) in shown" :key="'r' + i">
-        <img :src="r.userJson?.avatar || ''" :alt="r.userJson?.name || '打赏者'" />
+        <img :src="r.userJson?.avatar || undefined" :alt="r.userJson?.name || '打赏者'" />
       </li>
     </ul>
   </div>

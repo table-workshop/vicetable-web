@@ -1,5 +1,5 @@
 import type { AuthUser, StarComment, StarPost, StarSectionDetail } from '~/types/starpro'
-import { renderRich } from '~/utils/richText'
+import { renderRich, type RichCtx } from '~/utils/richText'
 
 /** 正文首图当首屏视觉；同一张图不再在正文里重复渲染 */
 export function leadImageOf(post: StarPost | null): string {
@@ -12,16 +12,17 @@ function textWithoutLead(post: StarPost | null, lead: string): string {
   return lead ? raw.replace(/^\s*<p>\s*<img[^>]*>\s*<\/p>/i, '') : raw
 }
 
-export interface RichOptions {
+export interface RichOptions extends Omit<RichCtx, 'isComment' | 'markdown'> {
   commented: boolean
-  isVip: boolean
-  isAuthor: boolean
-  purview: number
-  names: Record<string, string>
 }
 
 export function bodyHtmlOf(post: StarPost | null, lead: string, o: RichOptions): string {
-  return renderRich(textWithoutLead(post, lead), o)
+  return renderRich(textWithoutLead(post, lead), {
+    ...o,
+    isComment: o.commented,
+    // App `pages/forum/info.vue:199,219`：`isMd == 1` 才让 mp-html 按 Markdown 解析
+    markdown: Number(post?.isMd || 0) === 1
+  })
 }
 
 /**

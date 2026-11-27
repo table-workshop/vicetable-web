@@ -7,6 +7,8 @@
  */
 import { dayLabel } from '~/utils/chatMsg'
 
+definePageMeta({ middleware: 'auth' })
+
 const route = useRoute()
 const auth = useAuth()
 
@@ -14,7 +16,6 @@ const chatid = Number(route.params.id || 0)
 const peerHint = Number(route.query.uid || 0)
 
 if (!chatid) throw createError({ statusCode: 404, statusMessage: '会话不存在' })
-if (!auth.logged) await navigateTo('/login?from=' + encodeURIComponent(route.fullPath))
 
 const chat = await useChatThread(chatid, peerHint)
 const { peer, peerUid, messages, hasMore, loadingOlder, sending, uploading, notFollowed, empty, note } = chat
@@ -58,11 +59,15 @@ onBeforeUnmount(() => {
 })
 
 async function onSend(text: string) {
-  if (await chat.sendText(text)) toBottom(true)
+  const ok = await chat.sendText(text)
+  if (ok) toBottom(true)
+  return ok
 }
 
 async function onImage(file: File) {
-  if (await chat.sendImage(file)) toBottom(true)
+  const ok = await chat.sendImage(file)
+  if (ok) toBottom(true)
+  return ok
 }
 
 useHead({ title: () => name.value + ' · 私信 | ViceTable' })
@@ -117,11 +122,11 @@ useHead({ title: () => name.value + ' · 私信 | ViceTable' })
     </section>
 
     <ChatComposer
-      :disabled="!auth.logged"
+      :disabled="!auth.logged || banned"
       :sending="sending"
       :uploading="uploading"
-      @send="onSend"
-      @image="onImage"
+      :on-send="onSend"
+      :on-image="onImage"
     />
   </main>
 </template>

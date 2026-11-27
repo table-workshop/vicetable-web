@@ -21,6 +21,7 @@ const HOME_PAGE_SIZE = 6
 export async function useHomeFeed() {
   const api = useBff()
   const auth = useAuth()
+  const appKey = String(useRuntimeConfig().public.multiAppKey)
 
   const cover = (p: StarPost) => postImages(p)[0] || ''
 
@@ -59,7 +60,7 @@ export async function useHomeFeed() {
       list('created', HOME_PAGE_SIZE),
       // 代理路由与 apiGet 都自带失败分支（返回 code:0），这里不再叠一层 catch
       $fetch<{ code: number; data: { img: string; url: string }[] }>('/api/ads/image'),
-      api.get<{ code: number; data?: Record<string, unknown> }>('/SProMultiApp/info', { key: 'NrhhpE5P' }),
+      api.get<{ code: number; data?: Record<string, unknown> }>('/SProMultiApp/info', { key: appKey }),
       api.get<StarList<Record<string, unknown>>>('/SProAds/adsList', {
         searchParams: JSON.stringify({ type: 0 }),
         limit: 100,
@@ -172,10 +173,15 @@ export async function useHomeFeed() {
         page: next,
         order: 'created'
       })
-      const got = real?.code === 1 ? real.data : []
+      if (real?.code !== 1) return
+      const got = real.data ?? []
+      if (!got.length) {
+        done.value = true
+        return
+      }
       extra.value = [...extra.value, ...got]
       page.value = next
-      if (!got.length || (total.value && all.value.length >= total.value)) done.value = true
+      if (total.value && all.value.length >= total.value) done.value = true
     } finally {
       busy.value = false
     }

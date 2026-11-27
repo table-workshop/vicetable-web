@@ -61,7 +61,7 @@ useHead(() => ({
         <div class="sch__foot">
           <NuxtLink v-if="moderators.length" class="sch__mods" :to="`/user/${moderators[0]?.uid}`">
             <span class="sch__avatars">
-              <img v-for="m in moderators.slice(0, 4)" :key="'m' + m.uid" :src="m.userJson?.avatar || ''" :alt="m.userJson?.name || '圈主'" />
+              <img v-for="m in moderators.slice(0, 4)" :key="'m' + m.uid" :src="m.userJson?.avatar || undefined" :alt="m.userJson?.name || '圈主'" />
             </span>
             <span>{{ moderators.length }} 位圈主</span>
           </NuxtLink>

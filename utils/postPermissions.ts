@@ -4,11 +4,6 @@
  */
 const PURVIEW_MIN = { REVIEW: 1, EXECUTE: 2, OPERATE: 3, OWNER: 4, GLOBAL: 5 } as const
 
-function isSiteAdmin(group?: string | null): boolean {
-  const g = String(group || '').toLowerCase()
-  return g === 'administrator' || g === 'editor'
-}
-
 /** 站点管理员直接拿 5，否则用后端返回的本圈 purview */
 export type PostPermCtx = {
   isAuthor: boolean
@@ -28,7 +23,6 @@ const canSetGlobalTop = (c: PostPermCtx) => c.purview >= PURVIEW_MIN.GLOBAL
 const canSetPostSwiper = (c: PostPermCtx) => c.purview >= PURVIEW_MIN.GLOBAL
 const canRecommendPost = (c: PostPermCtx) => c.purview >= PURVIEW_MIN.OPERATE
 const canLockPost = (c: PostPermCtx) => c.purview >= PURVIEW_MIN.EXECUTE
-const canBanUser = (c: PostPermCtx) => c.purview >= PURVIEW_MIN.GLOBAL
 const canDeleteComment = (c: PostPermCtx) => c.purview >= PURVIEW_MIN.EXECUTE
 const canReviewComment = (c: PostPermCtx) => c.purview >= PURVIEW_MIN.REVIEW
 
@@ -44,8 +38,7 @@ export function buildPostActionFlags(c: PostPermCtx) {
     showGlobalTop: canSetGlobalTop(c),
     showTop: isTop === 1 || isTop === 2,
     showSwiper: canSetPostSwiper(c),
-    showLock: canLockPost(c),
-    showBan: canBanUser(c)
+    showLock: canLockPost(c)
   }
 }
 
@@ -59,20 +52,20 @@ export type CommentSheetCtx = {
 }
 
 export type SheetAction =
-  | { key: 'report'; label: '举报' }
   | { key: 'copy'; label: '复制' }
   | { key: 'audit'; label: '通过审核' }
-  | { key: 'ban'; label: '封禁用户' }
   | { key: 'delete'; label: '删除'; danger: true }
 
-/** App buildCommentSheetActions 的顺序与条件 */
+/**
+ * App buildCommentSheetActions 的顺序与条件。
+ * App 的「举报」走帮助页私聊管理员、「封禁用户」走管理表单页，两者网页端都还没有对应页面，
+ * 因此不生成——不能在菜单里留点了没反应或跳到无关页的项。
+ */
 export function buildCommentSheetActions(c: CommentSheetCtx): SheetAction[] {
   const out: SheetAction[] = []
   const perm: PostPermCtx = { isAuthor: false, purview: c.purview, group: c.group }
-  if (c.isLoggedIn && !c.isOwnComment) out.push({ key: 'report', label: '举报' })
   if (c.canCopy) out.push({ key: 'copy', label: '复制' })
   if (canReviewComment(perm) && c.commentStatus === 0) out.push({ key: 'audit', label: '通过审核' })
-  if (isSiteAdmin(c.group)) out.push({ key: 'ban', label: '封禁用户' })
   if (canDeleteComment(perm) || (c.isOwnComment && c.isLoggedIn)) out.push({ key: 'delete', label: '删除', danger: true })
   return out
 }

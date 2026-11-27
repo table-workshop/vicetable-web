@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { StarPost } from '~/types/starpro'
 import { postImages } from '~/utils/postMedia'
+import { richToText } from '~/utils/richText'
 import { formatNumber, stampDate } from '~/utils/formatApp'
 
 const props = withDefaults(defineProps<{ post: StarPost; density?: 'list' | 'grid' }>(), { density: 'list' })
@@ -15,15 +16,12 @@ const sectionName = computed(() => props.post.sectionJson?.name || '')
 const sectionHref = computed(() => (props.post.section ? `/section/${props.post.section}` : '/'))
 const userHref = computed(() => `/user/${props.post.userJson?.uid || 0}`)
 const when = computed(() => stampDate(props.post.created || props.post.modified))
-const line = computed(() => plain(props.post.text || ''))
+const line = computed(() => richToText(props.post.text || ''))
 const excerpt = computed(() => cut(line.value, props.density === 'grid' ? 88 : 150))
 
-function plain(html: string) {
-  return html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim()
-}
-
-function cut(text: string, n: number) {
-  return text.length > n ? text.slice(0, n).trimEnd() + '…' : text
+function cut(text: string | null | undefined, n: number) {
+  const chars = Array.from(String(text || ''))
+  return chars.length > n ? chars.slice(0, n).join('').trimEnd() + '…' : chars.join('')
 }
 
 </script>

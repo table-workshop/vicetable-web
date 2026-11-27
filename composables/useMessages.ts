@@ -52,6 +52,12 @@ export function useMessages() {
    * 所以在本地按会话记一份「读到的时间点」，只有更新的消息（lastTime 更大）才重新亮。
    */
   const readMap = useState<Record<string, number>>('msg-read-map', () => ({}))
+  /**
+   * 取数代次：退出登录 / 换账号时 +1。
+   * 上一账号在途的请求回来时代次已变，结果直接丢弃，不会把别人的未读写进当前账号。
+   */
+  const gen = useState<number>('msg-gen', () => 0)
+  const appKey = String(useRuntimeConfig().public.multiAppKey)
 
   /** 互动消息 = 评论 + @ 提醒（App `interactionUnread`） */
   const interactionUnread = computed(() => Number(unread.value.comment || 0) + Number(unread.value.atMention || 0))
@@ -88,19 +94,27 @@ export function useMessages() {
       loaded.value = true
       return
     }
+    if (loading.value) return
+    const mine = gen.value
     loading.value = true
-    const [unreadRes, chatRes, systemRes, appRes] = await Promise.all([
-      bff.get<{ code: number; data?: StarUnread }>('/SProUsers/unreadNum'),
-      bff.get<{ code: number; data?: StarChat[] }>('/SProChat/myChat', { limit: CHAT_LIMIT, page: 1, order: 'lastTime' }),
-      bff.post<{ code: number; data?: StarInboxItem[] }>('/SProUsers/inbox', { type: 'system', limit: 1, page: 1 }),
-      groupOn.value ? Promise.resolve(null) : bff.get<{ code: number; data?: { isshowgroup?: number } }>('/SProMultiApp/info', { key: 'NrhhpE5P' }),
-    ])
-    if (unreadRes?.code === 1 && unreadRes.data) unread.value = { ...EMPTY_UNREAD, ...unreadRes.data }
-    if (chatRes?.code === 1 && Array.isArray(chatRes.data)) chats.value = chatRes.data
-    if (systemRes?.code === 1) system.value = (systemRes.data && systemRes.data[0]) || null
-    if (appRes?.code === 1) groupOn.value = Number(appRes.data?.isshowgroup ?? 1) === 1
-    loaded.value = true
-    loading.value = false
+    try {
+      const [unreadRes, chatRes, systemRes, appRes] = await Promise.all([
+        bff.get<{ code: number; data?: StarUnread }>('/SProUsers/unreadNum'),
+        bff.get<{ code: number; data?: StarChat[] }>('/SProChat/myChat', { limit: CHAT_LIMIT, page: 1, order: 'lastTime' }),
+        bff.post<{ code: number; data?: StarInboxItem[] }>('/SProUsers/inbox', { type: 'system', limit: 1, page: 1 }),
+        groupOn.value ? Promise.resolve(null) : bff.get<{ code: number; data?: { isshowgroup?: number } }>('/SProMultiApp/info', { key: appKey }),
+      ])
+      if (mine !== gen.value) return
+      if (unreadRes?.code === 1 && unreadRes.data) unread.value = { ...EMPTY_UNREAD, ...unreadRes.data }
+      if (chatRes?.code === 1 && Array.isArray(chatRes.data)) chats.value = chatRes.data
+      if (systemRes?.code === 1) system.value = (systemRes.data && systemRes.data[0]) || null
+      if (appRes?.code === 1) groupOn.value = Number(appRes.data?.isshowgroup ?? 1) === 1
+    } finally {
+      if (mine === gen.value) {
+        loaded.value = true
+        loading.value = false
+      }
+    }
   }
 
   async function markAllRead() {
@@ -109,19 +123,24 @@ export function useMessages() {
       return
     }
     if (marking.value) return
+    const mine = gen.value
     marking.value = true
-    const res = await bff.get<{ code: number; msg?: string }>('/SProUsers/setRead')
-    marking.value = false
-    if (res?.code === 1) {
-      // 先按会话记下「读到哪一条」，再去服务端对齐：即使 myChat 还是旧缓存，行上的角标也不会再冒出来
-      stampAllRead()
-      chats.value = chats.value.map((c) => ({ ...c, myUnRead: 0, otherUnRead: 0 }))
-      unread.value = { ...EMPTY_UNREAD }
-      note.value = '都标记成已读了'
-      await load()
-      return
+    try {
+      const res = await bff.get<{ code: number; msg?: string }>('/SProUsers/setRead')
+      if (mine !== gen.value) return
+      if (res?.code === 1) {
+        // 先按会话记下「读到哪一条」，再去服务端对齐：即使 myChat 还是旧缓存，行上的角标也不会再冒出来
+        stampAllRead()
+        chats.value = chats.value.map((c) => ({ ...c, myUnRead: 0, otherUnRead: 0 }))
+        unread.value = { ...EMPTY_UNREAD }
+        note.value = '都标记成已读了'
+        await load()
+        return
+      }
+      note.value = res?.msg || '没标记成功，待会儿再试'
+    } finally {
+      if (mine === gen.value) marking.value = false
     }
-    note.value = res?.msg || '没标记成功，待会儿再试'
   }
 
   /** 会话行上的未读：本地读过之后，只有更新的消息（lastTime 更大）才重新显示 */
@@ -181,16 +200,20 @@ export function useMessages() {
     active.value = chat
   }
 
-  /** 从内嵌会话退回列表 */
   /** 退出登录时清场：不留下上一个账号的会话、未读和打开着的聊天窗口 */
   function reset() {
+    gen.value += 1
     open.value = false
     loaded.value = false
+    loading.value = false
+    marking.value = false
     note.value = ''
     unread.value = { ...EMPTY_UNREAD }
     chats.value = []
     system.value = null
+    groupOn.value = false
     active.value = null
+    readMap.value = {}
   }
 
   function back() {
@@ -203,13 +226,6 @@ export function useMessages() {
 
   function toggle() {
     open.value = !open.value
-  }
-
-  /** 打开时每次重新拉一遍（App 切回这条 tab 也会重取） */
-  async function show() {
-    open.value = true
-    note.value = ''
-    await load()
   }
 
   return {
@@ -226,8 +242,6 @@ export function useMessages() {
     active,
     // 派生
     digest,
-    interactionUnread,
-    badge,
     badgeText,
     hasBadge,
     systemPreview,
@@ -237,7 +251,6 @@ export function useMessages() {
     markAllRead,
     close,
     toggle,
-    show,
     openChat,
     back,
     reset,

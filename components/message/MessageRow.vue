@@ -1,6 +1,6 @@
 <template>
   <li class="msg-row">
-    <a v-if="kind === 'chat' && chat" class="msg-row__link" :href="href" @click.prevent="emit('open')">
+    <a v-if="kind === 'chat' && chat" class="msg-row__link" :href="href" @click="onOpen">
       <span class="msg-row__face">
         <img
           v-if="chat.userJson?.avatar && !broken"
@@ -25,7 +25,7 @@
       <span v-else class="msg-row__blank" aria-hidden="true" />
     </a>
 
-    <a v-else-if="kind === 'system'" class="msg-row__link" href="/messages/system" @click.prevent="emit('open')">
+    <a v-else-if="kind === 'system'" class="msg-row__link" href="/messages/system" @click="onOpen">
       <span class="msg-row__face msg-row__face--system" aria-hidden="true">系</span>
       <span class="msg-row__body">
         <span class="msg-row__top">
@@ -81,12 +81,21 @@ const href = computed(() => {
   const chat = props.chat
   if (!chat) return ''
   // 服务端 myChat 的 toid 是「我自己」，对方在 userJson.uid（见 SESSION_MEMO「消息抽屉」）
-  const uid = Number(chat.userJson?.uid || chat.uid || 0)
+  // userJson 缺失时不能退到 chat.uid，那会链到当前用户自己
+  const uid = Number(chat.userJson?.uid || 0)
   const name = encodeURIComponent(chat.userJson?.name || '')
-  return '/chat/' + chat.id + '?uid=' + uid + '&name=' + name
+  return '/chat/' + chat.id + (uid ? '?uid=' + uid + '&name=' + name : '')
 })
 
+/** 左键就地打开；带修饰键时交给浏览器（新标签 / 新窗口） */
+function onOpen(e: MouseEvent) {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+  e.preventDefault()
+  emit('open')
+}
+
 function initialOf(name?: string) {
-  return (name || '·').trim().charAt(0).toUpperCase()
+  const chars = Array.from((name || '').trim())
+  return (chars[0] || '·').toUpperCase()
 }
 </script>

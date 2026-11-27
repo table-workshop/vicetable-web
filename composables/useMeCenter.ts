@@ -45,7 +45,7 @@ export async function useMeCenter() {
   const uid = computed(() => Number(auth.user?.uid || 0))
   const logged = computed(() => Boolean(auth.logged && uid.value > 0))
 
-  const { data, refresh } = await useAsyncData<MeCenterData>('me-' + uid.value, async () => {
+  const { data, refresh } = await useAsyncData<MeCenterData>('me', async () => {
     // 开关是公开接口，未登录也要取，否则宫格会少条（App 的 SpSet 同样全局可用）
     const appTask = bff.get<{ code: number; data?: StarAppSwitch }>('/SProMultiApp/info', { key: appKey })
     if (!logged.value) {
@@ -64,7 +64,7 @@ export async function useMeCenter() {
       cfg: cfg?.code === 1 ? cfg.data ?? null : null,
       app: app?.code === 1 ? app.data ?? null : null
     }
-  })
+  }, { watch: [logged, uid] })
 
   const me = computed(() => data.value?.me ?? null)
   const profile = computed(() => data.value?.profile ?? null)
@@ -188,7 +188,12 @@ export async function useMeCenter() {
     return list
   })
 
-  /** 竖排入口。App 里还有「管理中心 / 圈子管理中心」，网页端按用户要求不做 */
+  /**
+   * 竖排入口。App 在这里的开关口径和宫格是反的（`pages/tabPage/user.vue:277`
+   * 是 `shopof==1` 才显示「我的订单」，`:312` 是 `shopof==2` 才显示「账号安全」），
+   * 网页端照抄，别按宫格语义「修正」。
+   * App 里还有「管理中心 / 圈子管理中心」，网页端按用户要求不做。
+   */
   const rows = computed<MeEntry[]>(() => {
     const shopof = Number(app.value?.switchShop ?? 0)
     const list: MeEntry[] = []

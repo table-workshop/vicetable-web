@@ -14,10 +14,10 @@ export const OWO_GROUPS = [
 ] as const
 
 export function owoItems(key: string): OwoItem[] {
-  const g = (OWO as Record<string, { items: OwoItem[] }>)[key]
-  return g ? g.items : []
+  const g = OWO[key as keyof typeof OWO]
+  return g ? [...g.items] : []
 }
 
 export function owoAll(): OwoItem[] {
-  return Object.values(OWO as Record<string, { items: OwoItem[] }>).flatMap((g) => g.items)
+  return Object.values(OWO).flatMap((g) => [...g.items])
 }

@@ -79,7 +79,7 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
       }
     }
   )
-  const { data, error, refresh } = pending
+  const { data } = pending
 
   const messages = ref<StarChatMsg[]>([])
   const hasMore = ref(false)
@@ -125,7 +125,7 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
   watch(data, apply, { immediate: true })
 
   const peer = computed<StarUser | null>(() => data.value?.peer ?? null)
-  const online = computed(() => Number(peer.value?.isOnline || 0) === 1)
+  
   const notFollowed = computed(() => followed.value === false)
   const empty = computed(() => !messages.value.length)
 
@@ -136,7 +136,7 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
       page: 1,
       forceRefresh: 1
     })
-    if (Number(res?.code) !== 1) return
+    if (!res || Number(res.code) !== 1) return
     if (reset) {
       messages.value = Array.isArray(res.data) ? res.data : []
       page.value = 1
@@ -161,7 +161,7 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
     try {
       const next = page.value + 1
       const res = await bff.get<MsgPage>('/SProChat/msgList', { chatid, limit: MSG_PAGE_SIZE, page: next })
-      if (Number(res?.code) !== 1) return
+      if (!res || Number(res.code) !== 1) return
       page.value = next
       merge(Array.isArray(res.data) ? res.data : [], true)
       hasMore.value = Boolean(res.hasMore)

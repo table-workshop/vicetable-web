@@ -4,10 +4,10 @@
  */
 import type { StarInboxItem } from '~/types/starpro'
 
-export type SystemNoticeKind = 'audit' | 'post' | 'plain'
+type SystemNoticeKind = 'audit' | 'post' | 'plain'
 
 /** 系统发送人：type=system，且 userJson 标记为系统或 uid 为 0 */
-export function isSystemInboxSender(item: StarInboxItem | null | undefined): boolean {
+function isSystemInboxSender(item: StarInboxItem | null | undefined): boolean {
   if (!item || item.type !== 'system') return false
   const user = item.userJson
   if (user && (user.groupKey === 'system' || Number(user.uid) === 0)) return true
@@ -32,7 +32,7 @@ export function systemOperatorLabel(item: StarInboxItem | null | undefined): str
 }
 
 /** 管理审核类通知：App 会跳到 pages/manage/*，网页端这一批页面还没做 */
-export function isModeratorAuditNotice(item: StarInboxItem | null | undefined): boolean {
+function isModeratorAuditNotice(item: StarInboxItem | null | undefined): boolean {
   if (!item || item.type !== 'system') return false
   if (item.auditType) return true
   const text = (item.text || '').trim()
@@ -45,7 +45,7 @@ export function isModeratorAuditNotice(item: StarInboxItem | null | undefined): 
 }
 
 /** 文案是否是帖子相关（可跳帖子详情） */
-export function isPostRelatedSystemText(text: string | null | undefined): boolean {
+function isPostRelatedSystemText(text: string | null | undefined): boolean {
   if (!text) return false
   if (/已被删除|被删除|已删除/.test(text)) return false
   if (/待审核|等待审核|待审/.test(text)) return false
@@ -56,9 +56,9 @@ export function isPostRelatedSystemText(text: string | null | undefined): boolea
 }
 
 /** 系统通知里的帖子 id：优先 postJson.id，否则帖子类文案 + 数字 value */
-export function pickSystemPostId(item: StarInboxItem | null | undefined): string {
+function pickSystemPostId(item: StarInboxItem | null | undefined): string {
   if (!item || item.type !== 'system') return ''
-  if (item.postJson?.id != null && item.postJson.id !== undefined) return String(item.postJson.id)
+  if (item.postJson?.id != null) return String(item.postJson.id)
   if (!isPostRelatedSystemText(item.text)) return ''
   const value = item.value
   if (value == null || value === 0) return ''

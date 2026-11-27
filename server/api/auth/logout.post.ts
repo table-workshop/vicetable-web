@@ -1,12 +1,12 @@
 /**
  * 退出登录。
  *
- * 两步：先让后端把这个 token 作废（`SProUsers/signOut`，App `utils/api.js:signOut` 同款），
- * 再清掉本地四个 cookie。
+ * 两步：先让后端把这个 token 作废（`SProUsers/signOut`），再清本地 token/快照。
+ * 主动退出保留「记住登录」记录（与 App `utils/rememberMe.js` 的语义一致）；
+ * 要连记录一起清，走 /api/auth/forget。
  *
- * 注意：这里用 POST 而不是 GET —— 上游的 `signOut(String token)` 走 POST 表单才稳，
- * GET 时 token 落在 body 里会被丢掉（实测：GET 回「用户未登录或Token验证失败」，
- * POST 回「退出成功」）。清 cookie 无论上游成功与否都要做，否则用户会卡在「退不出去」。
+ * 上游失败也清本地：否则用户会卡在「退不出去」。signOut 的请求方式由后端契约决定，
+ * 这里固定用 POST 表单。
  */
 import { apiPost } from '../../utils/upstream'
 import { clearAuthCookies, readAuthSession } from '../../utils/session'

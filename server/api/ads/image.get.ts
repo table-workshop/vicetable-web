@@ -9,8 +9,34 @@ const AD_IMG_ENDPOINT = 'https://gtaadmin.tbwork.cn/Plugins/sy_starpro/api.php?a
 
 type AdImageBody = Record<string, string | number | undefined>
 
+const AD_IMAGE_LIMIT = 6
+
+function imageUrl(raw: unknown): string {
+  const value = String(raw ?? '').trim()
+  if (!value) return ''
+  if (value.startsWith('/') && !value.startsWith('//')) return value
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : ''
+  } catch {
+    return ''
+  }
+}
+
+function linkUrl(raw: unknown): string {
+  const value = String(raw ?? '').trim()
+  if (!value) return ''
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : ''
+  } catch {
+    return ''
+  }
+}
+
 export default defineEventHandler(async (event) => {
   setHeader(event, 'cache-control', 'no-store')
+  setHeader(event, 'x-content-type-options', 'nosniff')
   try {
     const res = await fetch(AD_IMG_ENDPOINT, {
       headers: { accept: 'application/json' },
@@ -18,16 +44,15 @@ export default defineEventHandler(async (event) => {
     })
     if (!res.ok) return { code: 0, data: [] as unknown[] }
     const body = (await res.json()) as AdImageBody
-    const total = Number(body.adimage_sl || 0)
+    const total = Math.min(Math.max(Math.trunc(Number(body.adimage_sl || 0)), 0), AD_IMAGE_LIMIT)
     const list: { img: string; url: string }[] = []
     for (let i = 1; i <= total; i++) {
-      const img = String(body[`adimage${i}`] || '').trim()
+      const img = imageUrl(body[`adimage${i}`])
       if (!img) continue
-      list.push({ img, url: String(body[`link_url${i}`] || '').trim() })
+      list.push({ img, url: linkUrl(body[`link_url${i}`]) })
     }
     return { code: 1, data: list }
   } catch {
-    // 这个接口是第三方插件的老接口，挂了就当没有广告图，不影响首页
     return { code: 0, data: [] as unknown[] }
   }
 })

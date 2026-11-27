@@ -8,6 +8,7 @@
  * 顺序与 App 一致：getInfo() 里先设 authorId，再渲染，因为 [hide]/[vip] 依赖作者与权限。
  */
 import { owoAll } from '~/utils/owo'
+import { renderMarkdown } from '~/utils/markdown'
 
 export type RichCtx = {
   /** 我是否已经评论过（解锁 [hide]） */
@@ -20,6 +21,8 @@ export type RichCtx = {
   purview: number
   /** @[uid] → 昵称 */
   names?: Record<string, string>
+  /** 正文是 Markdown（App `isMd == 1`，先转 HTML 再过白名单） */
+  markdown?: boolean
 }
 
 const ALLOWED = new Set([
@@ -73,7 +76,7 @@ function sanitizeRich(html: string): string {
       const found = match.match(new RegExp(`\\s${key}\\s*=\\s*("([^"]*)"|'([^']*)')`, 'i'))
       if (!found) continue
       const value = found[2] ?? found[3] ?? ''
-      const clean = key === 'alt' ? escapeHtml(value) : safeUrl(value)
+      const clean = escapeHtml(key === 'alt' ? value : safeUrl(value))
       if (!clean) continue
       attrs.push(`${key}="${clean}"`)
     }
@@ -119,7 +122,7 @@ function fileCard(name: string, url: string, pw: string): string {
   const href = safeUrl(url)
   const code = pw && pw !== '无' ? `<span class="rt-card__pw">提取码 ${escapeHtml(pw)}</span>` : ''
   return `<div class="rt-card"><span class="rt-card__name">${title}</span>${code}${
-    href ? `<a class="rt-card__get" href="${href}" target="_blank" rel="noopener noreferrer nofollow">下载</a>` : ''
+    href ? `<a class="rt-card__get" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer nofollow">下载</a>` : ''
   }</div>`
 }
 
@@ -128,10 +131,10 @@ function audioBlock(src: string, poster: string, name: string, author: string): 
   if (!href) return ''
   const cover = safeUrl(poster)
   return `<figure class="rt-audio">${
-    cover ? `<img class="rt-audio__cover" src="${cover}" alt="" loading="lazy" />` : ''
+    cover ? `<img class="rt-audio__cover" src="${escapeHtml(cover)}" alt="" loading="lazy" />` : ''
   }<figcaption class="rt-audio__meta"><span class="rt-audio__name">${escapeHtml(name || '音频')}</span>${
     author ? `<span class="rt-audio__author">${escapeHtml(author)}</span>` : ''
-  }</figcaption><audio controls preload="none" src="${href}"></audio></figure>`
+  }</figcaption><audio controls preload="none" src="${escapeHtml(href)}"></audio></figure>`
 }
 
 /** 表情：147 个代号 → 行内图（App markExpand 第 10 步） */
@@ -143,7 +146,7 @@ function emojiInText(text: string): string {
   let out = text
   for (const item of EMOJI) {
     if (out.indexOf(item.code) === -1) continue
-    const img = `<img class="rt-emoji" src="${item.icon}" alt="${escapeHtml(item.text)}" loading="lazy" />`
+    const img = `<img class="rt-emoji" src="${escapeHtml(item.icon)}" alt="${escapeHtml(item.text)}" loading="lazy" />`
     out = out.split(item.code).join(img)
   }
   return out
@@ -167,7 +170,8 @@ function linkify(html: string): string {
     return chunk.replace(/(^|[\s(])(https?:\/\/[^\s'"<>）)]+)/g, (_, pre: string, url: string) => {
       const tail = url.replace(/[.,;:!?]+$/, '')
       const rest = url.slice(tail.length)
-      return `${pre}<a href="${tail}" target="_blank" rel="noopener noreferrer nofollow">${tail}</a>${rest}`
+      const href = escapeHtml(tail)
+      return `${pre}<a href="${href}" target="_blank" rel="noopener noreferrer nofollow">${href}</a>${rest}`
     })
   })
 }
@@ -190,7 +194,7 @@ export function renderRich(raw: string, ctx: RichCtx): string {
   const canSeeHidden = ctx.isComment || ctx.isAuthor || ctx.purview >= 1
   const canSeeVip = ctx.isVip || ctx.isAuthor || ctx.purview >= 1
 
-  let html = sanitizeRich(raw)
+  let html = sanitizeRich(ctx.markdown ? renderMarkdown(raw) : raw)
 
   // 1 [link]文本|链接[/link]
   html = html.replace(/\[link\]([\s\S]*?)\[\/link\]/gi, (_, body: string) => {
@@ -198,7 +202,7 @@ export function renderRich(raw: string, ctx: RichCtx): string {
     const url = safeUrl(pickValue(plain, ['链接', 'url', 'URL']) || firstUrl(plain))
     const label = pickValue(plain, ['文本', '标题', 'text', 'label']) || plain.split('\n')[0]
     if (!url) return escapeHtml(plain)
-    return `<a class="rt-link" href="${url}" target="_blank" rel="noopener noreferrer nofollow">${escapeHtml(
+    return `<a class="rt-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer nofollow">${escapeHtml(
       label || url
     )}</a>`
   })
@@ -232,15 +236,15 @@ export function renderRich(raw: string, ctx: RichCtx): string {
       const src = safeUrl(pickValue(alt.replace(/\|/g, '\n'), ['src']))
       const poster = safeUrl(pickValue(alt.replace(/\|/g, '\n'), ['poster']))
       if (!src) return ''
-      return `<video class="rt-video" controls preload="none" playsinline src="${src}"${
-        poster ? ` poster="${poster}"` : ''
+      return `<video class="rt-video" controls preload="none" playsinline src="${escapeHtml(src)}"${
+        poster ? ` poster="${escapeHtml(poster)}"` : ''
       }></video>`
     }
     if (type === 'url') {
       const href = safeUrl(pickValue(alt.replace(/\|/g, '\n'), ['src']) || firstUrl(alt))
       const text = pickValue(alt.replace(/\|/g, '\n'), ['text']) || href
       if (!href) return ''
-      return `<a class="rt-link" href="${href}" target="_blank" rel="noopener noreferrer nofollow">${escapeHtml(
+      return `<a class="rt-link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer nofollow">${escapeHtml(
         text
       )}</a>`
     }
@@ -291,8 +295,8 @@ export function richToText(raw: string): string {
 
 /** 富文本转纯文本后按字数截断，列表卡片的标题都用它 */
 export function cutText(raw: string | undefined, max: number): string {
-  const s = richToText(raw || '')
-  return s.length > max ? s.slice(0, max) + '…' : s
+  const chars = Array.from(richToText(raw || ''))
+  return chars.length > max ? chars.slice(0, max).join('') + '…' : chars.join('')
 }
 
 /**
@@ -302,7 +306,7 @@ export function cutText(raw: string | undefined, max: number): string {
  */
 export function renderComment(raw: string, names: Record<string, string> = {}): string {
   let text = String(raw || '')
-  text = text.replace(/\|\|rn\|\|/g, '\n').replace(/\r\n/g, '\r\n').replace(/\r\n/g, '\n')
+  text = text.replace(/\|\|rn\|\|/g, '\n').replace(/\r\n/g, '\n')
   text = text
     .replace(/&quot;/g, '"')
     .replace(/&amp;/g, '&')

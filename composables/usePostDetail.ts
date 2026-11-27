@@ -36,7 +36,7 @@ export async function usePostDetail(id: number) {
 
   // SSR 要等它落地：否则页面在 setup 阶段读到的是 default(null)，会误判「帖子不存在」
   const { data, error, refresh } = await useAsyncData<PostDetailData>(
-    'post-' + id + '-' + myUid.value,
+    'post-' + id,
     async () => {
       // App pages/forum/info.vue:1736-1770：评论主列表只传 forumid；只有「只看楼主」才加 uid
       // （后端把 uid 当作者过滤，误传 0 会清空列表）。
@@ -53,7 +53,9 @@ export async function usePostDetail(id: number) {
         // tippingEnabled→dsof、shareEnabled→shareof、currencyName
         bff.get<{ code: number; data?: StarAppSwitch }>('/SProMultiApp/info', { key: appKey })
       ])
-      const one = post?.code === 1 ? post.data ?? null : null
+      // bff 在传输失败时返回 null；这不是「帖子不存在」，抛出去让页面按 502 处理
+      if (!post) throw createError({ statusCode: 502, statusMessage: '帖子没取回来' })
+      const one = post.code === 1 ? post.data ?? null : null
 
       // postInfo 不带 sectionJson（实测恒 null），圈子信息另取 sectionInfo
       const section = one?.section
@@ -91,10 +93,13 @@ export async function usePostDetail(id: number) {
           })
         : null
 
+      const commentList = comments?.code === 1 ? comments.data ?? [] : []
+      const mineCount = mine?.code === 1 ? mine.total ?? mine.data?.length ?? 0 : 0
+
       return {
         post: one,
-        comments: comments?.code === 1 ? comments.data ?? [] : [],
-        total: comments?.total ?? 0,
+        comments: commentList,
+        total: comments?.total ?? commentList.length,
         rewards: reward?.code === 1 ? reward.data ?? [] : [],
         rewardTotal: (reward?.code === 1 ? reward.data ?? [] : []).reduce(
           (n, r) => n + Number(r.num || 0),
@@ -106,9 +111,10 @@ export async function usePostDetail(id: number) {
         shop: shop?.code === 1 ? shop.data ?? [] : [],
         ads: ads?.code === 1 ? ads.data ?? [] : [],
         purviews: purview?.code === 1 ? purview.data ?? [] : [],
-        commented: (mine?.total ?? 0) > 0
+        commented: mineCount > 0
       }
-    }
+    },
+    { watch: [myUid] }
   )
 
   const post = computed<StarPost | null>(() => data.value?.post ?? null)

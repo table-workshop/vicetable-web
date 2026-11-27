@@ -15,7 +15,7 @@ const auth = useAuth()
 const chatid = computed(() => Number(props.chat.id || 0))
 const peerUid = computed(() => Number(props.chat.userJson?.uid || props.chat.uid || 0))
 const thread = useChatThreadCore(chatid.value, peerUid.value)
-const { messages, empty, sending, uploading, hasMore, loadingOlder } = thread
+const { messages, empty, sending, uploading, hasMore, loadingOlder, note } = thread
 
 const peerName = computed(() => thread.peer.value?.name || props.chat.userJson?.name || '对方')
 const fullLink = computed(
@@ -36,10 +36,12 @@ const sendLabel = computed(() => (sending.value ? '发送中' : '发送'))
 const isMine = (uid: number) => Number(uid) === Number(auth.user?.uid || 0)
 const shot = (msg: StarChatMsg) => String(msg.url || '')
 const transfer = (msg: StarChatMsg) => transferOf(msg.text)
+/** 对方被封禁时服务端会拒收，先按页面同一口径灰掉输入 */
+const banned = computed(() => Number(thread.peer.value?.bantime || 0) > 0)
 
 async function submit() {
   const text = draft.value
-  if (!text.trim() || sending.value) return
+  if (!text.trim() || sending.value || banned.value) return
   if (await thread.sendText(text)) {
     draft.value = ''
     toBottom(true)
@@ -108,8 +110,9 @@ onBeforeUnmount(stopPolling)
     </div>
 
     <form class="msgchat__form" @submit.prevent="submit">
-      <input v-model="draft" class="mc-input" type="text" :maxlength="MSG_MAX_LENGTH" placeholder="发消息…" :disabled="uploading" />
-      <button class="pill pill--fill mc-send nowrap" type="submit" :disabled="sending">{{ sendLabel }}</button>
+      <input v-model="draft" class="mc-input" type="text" :maxlength="MSG_MAX_LENGTH" placeholder="发消息…" :disabled="uploading || banned" />
+      <button class="pill pill--fill mc-send nowrap" type="submit" :disabled="sending || banned">{{ sendLabel }}</button>
     </form>
+    <p v-if="note" class="msgchat__note">{{ note }}</p>
   </div>
 </template>

@@ -36,10 +36,12 @@ const group = computed(() => String(me.value?.groupKey || ''))
 
 const names = computed(() => mentionNamesOf(comments.value, post.value, me.value))
 const lead = computed(() => leadImageOf(post.value))
-const isComment = computed(() => commented.value)
+/** 刚在本页发过评论：立刻解锁 [hide]，不必整页重取十来个接口 */
+const commentedLocally = ref(false)
+const isComment = computed(() => commented.value || commentedLocally.value)
 
 const richOpts = computed(() => ({
-  isComment: isComment.value,
+  commented: isComment.value,
   isVip: isVip.value,
   isAuthor: isAuthor.value,
   purview: purview.value,
@@ -119,15 +121,16 @@ useHead(() => ({
 
         <PostShop
           :item="shopApi.shop.value"
-          :paid="shopApi.shopPaid.value"
           :bought="shopApi.shopBought.value"
           :vip-on="shopApi.shopVipOn.value"
           :vip-price="shopApi.shopVipPrice.value"
           :currency-name="reward.currencyName.value"
-          :is-md="shopApi.shopIsMd.value"
           :busy="feedback.busy.value"
           :html="shopApi.shopHtml.value"
+          :pulled="shopApi.shopPulled.value"
+          :pulling="shopApi.shopPulling.value"
           @buy="shopApi.buy"
+          @retry="shopApi.pull"
         />
 
         <PostTipRow v-if="rewards.length" :rewards="rewards" :total="rewardTotal" />
@@ -199,7 +202,7 @@ useHead(() => ({
           :names="names"
           :initial="{ comments, total }"
           :feedback="feedback"
-          @changed="refresh()"
+          @changed="commentedLocally = true"
         />
       </article>
     </div>

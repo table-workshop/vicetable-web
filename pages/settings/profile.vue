@@ -22,9 +22,14 @@
       </div>
     </section>
 
-    <p v-if="!loaded" class="pe-note">正在取你的资料…</p>
+    <p v-if="pending" class="pe-note">正在取你的资料…</p>
 
-    <template v-else>
+    <p v-else-if="failed" class="pe-note">
+      资料没取到。
+      <button class="pill pill--quiet" type="button" @click="reload">再试一次</button>
+    </p>
+
+    <template v-else-if="loaded">
       <ProfileBasics
         :name="name"
         :gender="gender"
@@ -53,15 +58,10 @@
  */
 import type { Gender } from '~/composables/useProfileEdit'
 
-const auth = useAuth()
-
-/** 页面是「改自己的资料」，未登录直接送去登录页，登录后回到这里 */
-if (!auth.logged) {
-  await navigateTo('/login?from=/settings/profile', { replace: true })
-}
+definePageMeta({ middleware: 'auth' })
 
 const edit = await useProfileEdit()
-const { loaded, saving, uploading, name, intro, gender, avatar, bg, dirty, introOverLines, verifyRows, note, save, uploadAvatar } = edit
+const { loaded, pending, failed, reload, saving, uploading, name, intro, gender, avatar, bg, dirty, introOverLines, verifyRows, note, save, uploadAvatar } = edit
 
 const saveLabel = computed(() => (saving.value ? '保存中' : '保存'))
 

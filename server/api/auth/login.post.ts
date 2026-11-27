@@ -10,25 +10,14 @@
  *  1) 存进 httpOnly `vt_token`（BFF 用它给每个请求补 token）；
  *  2) 立刻用 token 回源 `SProUsers/userStatus` 拉一份权威资料，签进 `vt_sess`。
  *
- * 第 2 步是关键：App 依赖登录响应里的 `group`/`isvip`/`experience`，
- * 而网页端各页面需要的是 `groupKey`/`assets`/`fanNum` 等 userStatus 才有的字段，
- * 两者差一层映射，不如登录当场就问清楚。
+ * 第 2 步失败就按登录失败处理：不写假快照，也不把 token 交给浏览器。
  */
 import { apiPost } from '../../utils/upstream'
 import { fetchMe } from '../../utils/auth'
-import { writeAuthSession, deviceIdOf, DEVICE_NAME, DEVICE_TYPE } from '../../utils/session'
-import type { AuthUser } from '~/types/starpro'
+import { writeAuthSession, clearRemember, deviceIdOf, DEVICE_NAME, DEVICE_TYPE } from '../../utils/session'
 
 interface LoginData {
   token?: string
-  uid?: number
-  name?: string
-  screenName?: string
-  avatar?: string
-  group?: string
-  isvip?: number
-  vip?: number
-  experience?: number
   rememberToken?: string
 }
 
@@ -67,37 +56,26 @@ export default defineEventHandler(async (event) => {
 
   const token = res.data.token
   const me = await fetchMe(token)
-
-  // userStatus 万一抽风也不能把人挡在门外：退化成用登录响应拼一份最小快照，
-  // 下一次任何请求都会用 vt_token 重新回源纠正。
-  const snapshot: AuthUser = me ?? {
-    uid: Number(res.data.uid ?? 0),
-    name: String(res.data.name ?? name),
-    screenName: String(res.data.screenName ?? res.data.name ?? name),
-    avatar: String(res.data.avatar ?? ''),
-    groupKey: String(res.data.group ?? ''),
-    isvip: Number(res.data.isvip ?? 0) || 0,
-    vip: Number(res.data.vip ?? 0) || 0,
-    experience: Number(res.data.experience ?? 0) || 0,
-    assets: 0,
-    fanNum: 0,
-    followNum: 0,
-    bantime: 0,
-    iat: Math.floor(Date.now() / 1000)
+  if (me.transportError) {
+    return { code: 0, msg: '登录成功但资料读取失败，请重试' }
+  }
+  if (!me.user) {
+    return { code: 0, msg: res.msg || '登录没有通过' }
   }
 
-  writeAuthSession(event, token, snapshot, {
-    rememberToken: remember ? res.data.rememberToken : undefined,
-    rememberInfo: remember
-      ? { name: snapshot.screenName || snapshot.name, avatar: snapshot.avatar }
+  const rememberToken = remember ? res.data.rememberToken : ''
+  if (!rememberToken) clearRemember(event)
+  writeAuthSession(event, token, me.user, {
+    rememberToken,
+    rememberInfo: rememberToken
+      ? { name: me.user.screenName || me.user.name, avatar: me.user.avatar, issuedAt: Math.floor(Date.now() / 1000) }
       : undefined
   })
 
   return {
     code: 1,
     msg: res.msg || '登录成功',
-    user: snapshot,
-    // 让前端知道「记住」到底成没成（后端没回 rememberToken 就是没记住）
-    remembered: Boolean(remember && res.data.rememberToken)
+    user: me.user,
+    remembered: Boolean(rememberToken)
   }
 })

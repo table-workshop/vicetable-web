@@ -26,15 +26,13 @@ export default defineNuxtConfig({
     }
   },
   runtimeConfig: {
-    // 服务端直连 Java API：Host 头即 gtaapi.tbwork.cn，天然通过域名授权
-    apiBase: 'https://gtaapi.tbwork.cn',
     // 会话快照的签名密钥：只用于给 vt_sess / vt_rm 做 HMAC。
     // 换掉它等于让所有已登录用户的浏览器「资料快照」失效（token 本身不受影响，
     // 下次请求会自动用 vt_token 重新回源刷新）。
-    // 生产用 NUXT_SESSION_SECRET 覆盖；没配就用这个固定值，保证重启后不把所有人踢下线。
-    sessionSecret: process.env.NUXT_SESSION_SECRET || 'vicetable-sess-v1-9f3c7a1e',
+    // 生产必须用 NUXT_SESSION_SECRET 注入（见 .env.example）；本地 dev 允许用固定值，
+    // 免得 clone 下来跑不起来——但构建产物（NODE_ENV=production）缺密钥会直接报 500。
+    sessionSecret: process.env.NUXT_SESSION_SECRET || (process.env.NODE_ENV === 'development' ? 'vicetable-dev-only-secret' : ''),
     public: {
-      apiBase: 'https://gtaapi.tbwork.cn',
       multiAppKey: 'NrhhpE5P'
     }
   },

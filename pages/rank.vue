@@ -25,8 +25,7 @@ const {
   fetchRank,
   pickPeriod,
   pickCircle,
-  toggleOfficial,
-  watchPeriod
+  toggleOfficial
 } = board
 
 const cover = (p: StarPost) => postImages(p)[0] || p.videoPoster || ''
@@ -103,7 +102,6 @@ const author = (p: StarPost) => p.userJson?.screenName || p.userJson?.name || 'ç
               class="tag-chip"
               :class="sectionId === c.id ? 'is-on' : ''"
               :to="`/rank?period=${period}&section=${c.id}`"
-              @click.prevent="pickCircle(c.id); watchPeriod(period)"
             >
               {{ c.name }}
             </NuxtLink>
@@ -172,7 +170,6 @@ const author = (p: StarPost) => p.userJson?.screenName || p.userJson?.name || 'ç
             class="tag-chip"
             :class="mode === 'circle' && sectionId === c.id ? 'is-on' : ''"
             :to="`/rank?period=${period}&section=${c.id}`"
-            @click.prevent="pickCircle(c.id); watchPeriod(period)"
           >
             {{ c.name }}
           </NuxtLink>

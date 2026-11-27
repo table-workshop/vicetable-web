@@ -119,7 +119,7 @@
  *  - 密码登录 → `onPwdMainBtn()` → `login()`（form 里是 `params=JSON.stringify({name,password,deviceId,deviceName,deviceType})`）；
  *  - 「记住这台设备」→ `promptRememberThen()` 勾选后补 `remember: 1`，后端回 `rememberToken`；
  *  - 快捷页 → `showSavedLogin` / `loginWithSavedExec()`（autoLogin）；
- *  - 退出 → App 没有显式退出入口，这里补 `SProUsers/signOut`。
+ *  - 退出 → `SProUsers/signOut`（App `utils/api.js:668` 同一个接口），本地快照一并清掉。
  *
  * 手机验证码登录与三方登录（QQ/微信/微博）故意不做：
  * App 的开关来自 `systemStarPro/app`，而那个接口在当前部署下永远回
