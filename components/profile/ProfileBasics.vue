@@ -3,7 +3,11 @@ import type { Gender } from '~/composables/useProfileEdit'
 import { GENDERS, NAME_MAX } from '~/composables/useProfileEdit'
 
 const props = defineProps<{ name: string; gender: Gender; bg: string; disabled: boolean }>()
-const emit = defineEmits<{ 'update:name': [value: string]; 'update:gender': [value: Gender] }>()
+const emit = defineEmits<{
+  'update:name': [value: string]
+  'update:gender': [value: Gender]
+  'pick-bg': [file: File]
+}>()
 
 const genders = GENDERS
 const max = NAME_MAX
@@ -15,6 +19,13 @@ function onName(e: Event) {
 
 function onGender(e: Event) {
   emit('update:gender', (e.target as HTMLSelectElement).value as Gender)
+}
+
+function onBg(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (file) emit('pick-bg', file)
 }
 </script>
 
@@ -40,7 +51,10 @@ function onGender(e: Event) {
     <div class="pe-row">
       <span class="pe-row__k">背景图</span>
       <span class="pe-row__v">{{ bgText }}</span>
-      <span class="pe-soon">待开放</span>
+      <label class="pe-pick" :class="{ 'is-busy': disabled }">
+        <input class="pe-pick__input" type="file" accept="image/*" :disabled="disabled" @change="onBg" />
+        更换
+      </label>
     </div>
 
     <div class="pe-row pe-row--last">
@@ -50,6 +64,6 @@ function onGender(e: Event) {
       </select>
     </div>
 
-    <p class="pe-tip">名字最多 {{ max }} 个字，不能带空格；背景图要单独的上传页，先留着。</p>
+    <p class="pe-tip">名字最多 {{ max }} 个字，不能带空格；背景图选中后立即上传保存。</p>
   </section>
 </template>

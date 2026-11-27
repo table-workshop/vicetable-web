@@ -34,9 +34,10 @@
         :name="name"
         :gender="gender"
         :bg="bg"
-        :disabled="saving"
+        :disabled="saving || uploading"
         @update:name="setName"
         @update:gender="setGender"
+        @pick-bg="uploadBg"
       />
 
       <ProfileIntro :intro="intro" :over="introOverLines" :disabled="saving" @update:intro="setIntro" />
@@ -52,8 +53,8 @@
 <script setup lang="ts">
 /**
  * 「编辑资料」页，对齐 App `pages/user/useredit.vue` 的 type=setInfo 分支：
- *  头像（上传即保存）／名字（≤10 字、不能有空格）／背景图（待开放）／性别（不展示/男/女）／
- *  简介（≤200 字、≤5 行）／实名认证与蓝V认证状态（申请页待开放）。
+ *  头像（上传即保存）／名字（≤10 字、不能有空格）／背景图（上传即保存）／性别（不展示/男/女）／
+ *  简介（≤200 字、≤5 行）／实名认证与蓝V认证状态（入口链到 /me/identify）。
  * 取数与动作都在 `composables/useProfileEdit.ts`，界面拆在 `components/profile/*`。
  */
 import type { Gender } from '~/composables/useProfileEdit'
@@ -61,7 +62,7 @@ import type { Gender } from '~/composables/useProfileEdit'
 definePageMeta({ middleware: 'auth' })
 
 const edit = await useProfileEdit()
-const { loaded, pending, failed, reload, saving, uploading, name, intro, gender, avatar, bg, dirty, introOverLines, verifyRows, note, save, uploadAvatar } = edit
+const { loaded, pending, failed, reload, saving, uploading, name, intro, gender, avatar, bg, dirty, introOverLines, verifyRows, note, save, uploadAvatar, uploadBg } = edit
 
 const saveLabel = computed(() => (saving.value ? '保存中' : '保存'))
 

@@ -22,7 +22,7 @@ import type { MeEntry } from '~/composables/useMeCenter'
 
 /**
  * 竖排入口。App 里第一行是「管理中心 / 圈子管理中心」，网页端不做（用户明确不要）。
- * 其余入口都指向还没做的页面，标「待开放」；最后一行是网页端自己的退出登录
+ * 订单/实名都已接真页面；最后一行是网页端自己的退出登录
  * （App 的退出在 setup 页里，网页端没有该页）。
  */
 defineProps<{ entries: MeEntry[]; busy: boolean; quitLabel: string; note: string }>()

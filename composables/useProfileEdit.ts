@@ -201,6 +201,34 @@ export async function useProfileEdit() {
     }
   }
 
+  /**
+   * 背景图：App 是独立页 `pages/user/userBg.vue`，上传后单独提交 `userBg`（不带其它字段），
+   * 所以这里也只发 userBg，避免顺带覆盖昵称/简介。
+   */
+  async function uploadBg(file: File) {
+    if (uploading.value) return
+    uploading.value = true
+    try {
+      const { url, error } = await uploader.upload(file, 'profile')
+      if (!url) {
+        feedback.note.value = error || '背景图没传上去'
+        return
+      }
+      const res = await bff.get<{ code: number; msg?: string }>('/SProUsers/userEdit', {
+        params: JSON.stringify({ userBg: url })
+      })
+      if (res?.code !== 1) {
+        feedback.note.value = res?.msg || '背景图没保存上'
+        return
+      }
+      bg.value = url
+      await auth.refresh()
+      feedback.note.value = '背景图换好了'
+    } finally {
+      uploading.value = false
+    }
+  }
+
   return {
     loaded,
     pending,
@@ -220,6 +248,7 @@ export async function useProfileEdit() {
     busy: feedback.busy,
     save,
     uploadAvatar,
+    uploadBg,
     genders: GENDERS,
   }
 }

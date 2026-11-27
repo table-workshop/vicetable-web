@@ -45,7 +45,7 @@
  * 对齐 App `StarAPP源码/ViceTable/pages/tabPage/user.vue`，但按用户要求：
  *  - 不做「管理中心 / 圈子管理中心」；
  *  - 已有真页面：我的帖子 / 收藏 / 动态 / 关注 / 粉丝 / 每日任务 / 收支明细；
- *  - 尚未做的入口（邀请/店铺/订单/蓝V/实名/安全）仍标「待开放」，不留死链。
+ *  - 订单/店铺/实名/蓝V/邀请/任务/钱包都有真页面；只剩管理中心与账号安全没做。
  */
 const auth = useAuth()
 const center = await useMeCenter()

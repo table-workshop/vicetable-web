@@ -54,11 +54,10 @@ const followHint = computed(() => (props.followed ? '已经关注了，再点一
             {{ chatLabel }}
           </button>
         </div>
-        <div class="us-act">
+        <NuxtLink class="us-act" :to="`/report?from=${encodeURIComponent(`/user/${peerUid}`)}`">
           <p class="us-act__label">举报</p>
-          <p class="us-act__hint">举报要选类型、填说明，得先有表单页。</p>
-          <span class="us-act__soon">待开放</span>
-        </div>
+          <p class="us-act__hint">走私聊管理员：选管理员、写清原因即可。</p>
+        </NuxtLink>
       </template>
     </div>
   </section>

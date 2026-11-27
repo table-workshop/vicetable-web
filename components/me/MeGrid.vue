@@ -20,7 +20,7 @@
 <script setup lang="ts">
 import type { MeEntry } from '~/composables/useMeCenter'
 
-/** 宫格里只有站点已有页面的条目是真链接，其余按用户要求先占位 */
+/** 有页面的条目给 to，没有页面的（如我的文章）才显示占位标记 */
 defineProps<{ entries: MeEntry[] }>()
 
 const idx = (i: number) => String(i + 1).padStart(2, '0')

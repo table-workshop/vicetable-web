@@ -13,9 +13,11 @@ const props = defineProps<{
   /** 回调式 props：父级返回 false 表示没发出去，草稿要留着，不能让用户白打一遍 */
   onSend: (text: string) => Promise<boolean>
   onImage: (file: File) => Promise<boolean>
+  /** 从举报/帮助页跳进来时的预填内容（照 App chat.vue 的 text 参数） */
+  initialText?: string
 }>()
 
-const draft = ref('')
+const draft = ref(String(props.initialText || '').slice(0, MSG_MAX_LENGTH))
 const panel = ref<'none' | 'emoji'>('none')
 const group = ref<string>(OWO_GROUPS[0]?.key || 'paopao')
 const items = computed<OwoItem[]>(() => owoItems(group.value))

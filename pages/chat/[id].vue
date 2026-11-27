@@ -23,6 +23,8 @@ const { peer, peerUid, messages, hasMore, loadingOlder, sending, uploading, notF
 const messagesBox = useMessages()
 
 const fallbackName = String(route.query.name || '')
+/** 举报/帮助页可以带一句预填内容（App chat.vue 的 text 参数） */
+const draftText = String(route.query.text || '')
 const name = computed(() => String(peer.value?.screenName || peer.value?.name || fallbackName || '对方'))
 const avatar = computed(() => String(peer.value?.avatar || ''))
 const initial = computed(() => (name.value[0] || '·').toUpperCase())
@@ -129,6 +131,7 @@ useHead({ title: () => name.value + ' · 私信 | ViceTable' })
       :uploading="uploading"
       :on-send="onSend"
       :on-image="onImage"
+      :initial-text="draftText"
     />
   </main>
 </template>
