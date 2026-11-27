@@ -33,11 +33,10 @@ const followHint = computed(() => (props.followed ? '已经关注了，再点一
           <p class="us-act__label">去「我的」</p>
           <p class="us-act__hint">签到、金币、订单这些都在个人中心。</p>
         </NuxtLink>
-        <div class="us-act">
+        <NuxtLink class="us-act" to="/settings/security">
           <p class="us-act__label">账号安全</p>
-          <p class="us-act__hint">改密码、设备管理要先有安全页，现在还没做。</p>
-          <span class="us-act__soon">待开放</span>
-        </div>
+          <p class="us-act__hint">改密码、看登录设备都在这里。</p>
+        </NuxtLink>
       </template>
       <template v-else>
         <div class="us-act">

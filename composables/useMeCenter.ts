@@ -176,7 +176,7 @@ export async function useMeCenter() {
     if (shopof === 1) list.push({ key: 'order', label: '我的订单', to: '/me/orders' })
     list.push({ key: 'profile', label: '个人资料', to: '/settings/profile' })
     list.push({ key: 'identify', label: '实名认证', to: '/me/identify' })
-    if (shopof === 2) list.push({ key: 'safe', label: '账号安全' })
+    if (shopof === 2) list.push({ key: 'safe', label: '账号安全', to: '/settings/security' })
     return list
   })
 

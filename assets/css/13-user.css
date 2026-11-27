@@ -51,7 +51,6 @@
 .us-act:hover { border-color: var(--color-accent); }
 .us-act__label { margin: 0; color: var(--color-ink); font-size: var(--text-lg); }
 .us-act__hint { margin: 0; color: var(--color-muted); font-size: var(--text-sm); line-height: 1.6; }
-.us-act__soon { justify-self: start; padding: var(--space-3xs) var(--space-sm); border: var(--rule-hair) dashed var(--color-rule); border-radius: var(--radius-pill); color: var(--color-muted); font-size: var(--text-xs); }
 .us-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-lg); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-pill); background: transparent; color: var(--color-ink); font-size: var(--text-sm); text-decoration: none; }
 .us-btn:hover { border-color: var(--color-accent); color: var(--color-accent-2); }
 .us-btn:active { background: var(--color-paper-3); }
