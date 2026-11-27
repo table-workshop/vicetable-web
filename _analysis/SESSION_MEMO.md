@@ -461,3 +461,17 @@ lint 与实现坑：
 - 本机 `pnpm build` → `.output` 2.0 MB tgz；`scp -P 2006` 到 `/tmp/vt-web.tgz`，解包替换 `/www/wwwroot/web.tbwork.cn/.output`，`docker compose up -d --build --force-recreate`，容器 `vicetable-web` 正常监听 `127.0.0.1:3000`。
 - 线上 `https://web.tbwork.cn/messages/system`：管理员登录后 200，8 行/6 帖子链接/2 审核提醒；匿名 302 到 `/login?from=%2Fmessages%2Fsystem`；`/ /login /me /rank /search /compose /user/2 /post/6` 全 200。
 - 服务器 SSH 私钥：用户本轮给的 key 被 Windows OpenSSH 判 `invalid format`（paramiko 能读），已用 paramiko 取 seed+pub 重写为标准 OpenSSH 格式到 `C:\Users\ASUS\.ssh\vt_id3_fixed`（ACL 仅 ASUS:R）；以后部署直接用这个路径。
+
+## 十四、审计第四轮 + Markdown 对标并上线（2026-11-28）
+
+- 富文本 XSS（子代理审计 C1）：`utils/richText.ts` 所有属性值统一 `escapeHtml`（`a[href]`/`img[src,alt]`/`video[src,poster]`/`audio[src]`、文件卡、音频块、`[link]`、自动链接、表情图），`cutText` 改按 code point 截断；用 parse5 真解析 10 组逃逸 payload，全部无 `on*`、无 `javascript:`。
+- CSRF：`server/middleware/api-guard.ts` 从「只拦非 GET」改为所有 `/api/*` 校验 `sec-fetch-site`（`same-origin`/`none` 才放行）与 Origin 白名单（`x-forwarded-proto` 首值 + host）；线上 cross-site 403、same-origin 200 已验。
+- 登录守卫：新增 `middleware/auth.ts`，`chat/[id]`、`messages/system`、`settings/profile` 改用 `definePageMeta({ middleware: 'auth' })`，匿名 302 到 `/login?from=…`。
+- 竞态：`useMessages` 加取数代次（登出/换号丢弃在途结果），`useCommentThread` 加 `seq`，`useProfileEdit` 补 `pending/failed/reload`（原来 `if (!d) return` 让页面永远卡加载）；`usePostDetail`/`useUserSpace` 取数失败抛 502，不再冒充 404。
+- 分页：`useSystemInbox`、`useCommentThread` 改按「本页条数 == 每页大小」判 `hasMore`（App 的 total 不可靠）；`total` 缺失回落列表长度。
+- Markdown：新增 `utils/markdown.ts`（marked，GFM + breaks），`RichCtx.markdown` 控制；`isMd == 1` 的帖子正文与付费内容先转 HTML 再过白名单（对齐 App `pages/forum/info.vue:199,219`、`pages/shop/shoptext.vue:23`）。运行时验证 h1/表格/代码块正常，脚本与 `javascript:` 链接被清掉。
+- 死代码：删评论举报/封禁假入口（App 的举报=私聊管理员、封禁=独立管理页，网页无对应页）、`shopPaid` 同义字段、`PostShop.isMd` 透传、管理菜单虚计数（9→6）、`MessageRow` href 回落；严格模式 `vue-tsc --noUnusedLocals --noUnusedParameters` 清 4 处死绑定。
+- 环境：缺 `NUXT_SESSION_SECRET` 直接抛错；服务器 `/www/wwwroot/web.tbwork.cn/.env`（600）已生成 64 位 hex，`docker-compose.yml` 增加 `NUXT_SESSION_SECRET: ${NUXT_SESSION_SECRET}`；线上 https 登录 cookie `vt_sess/vt_token/vt_rt` 均 `Secure=TRUE`。
+- 构建与回归：`vue-tsc` clean；`nuxt build` 2.97 MB（717 kB gzip）；本机与线上均跑全路由（匿名 9 页 200、3 页 302、`/user/1` 与 `/post/999999` 404；登录后 6 页 200）；线上 `/api/auth/session` 无 cookie 回 `logged:false`，BFF `unreadNum` 正常。
+- 部署：SSH 走 `64.90.17.210:2006`（`103.236.87.196:2006` 当前不通），key `C:\Users\ASUS\.ssh\vt_id3_fixed`；上传 `.output` tgz → 覆盖 → `docker compose up -d --build --force-recreate web`。
+- 提交：`4b383cc fix: 审计第四轮 —— 修富文本 XSS/CSRF 守卫、补 Markdown 渲染、清死代码与临时产物`，已 push `main`。
