@@ -7,7 +7,8 @@
  */
 import { dayLabel } from '~/utils/chatMsg'
 
-definePageMeta({ middleware: 'auth' })
+/* /chat/1 → /chat/2 同组件复用，不按路径重建就会继续显示上一个会话 */
+definePageMeta({ middleware: 'auth', key: route => route.path })
 
 const route = useRoute()
 const auth = useAuth()

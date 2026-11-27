@@ -1,5 +1,4 @@
-import type { StarComment } from '~/types/starpro'
-import type { StarList } from '~/types/starpro'
+import type { StarComment, StarList } from '~/types/starpro'
 import { commentToText } from '~/utils/richText'
 import { buildCommentSheetActions } from '~/utils/postPermissions'
 import { copyText } from '~/utils/clipboard'
@@ -32,6 +31,8 @@ export function useCommentThread(opts: {
   const hasMore = ref(opts.initial.comments.length >= COMMENT_PAGE_SIZE)
   /** 取数代次：reset/翻页互相打断时，只有最后一次请求能写列表 */
   let seq = 0
+  /** 正在点赞的评论 id：同一条只允许一个在途请求 */
+  const liking = new Set<number>()
 
   const done = computed(() => !hasMore.value)
   const moreLabel = computed(() => (loadingMore.value ? '等' : '更多评论'))
@@ -96,17 +97,24 @@ export function useCommentThread(opts: {
       opts.feedback.note.value = '你已经点赞过了'
       return
     }
+    // 同一条评论连点：第一次还没回来就把第二次吞掉，否则第二次失败会把 isLikes 回滚成 0
+    if (liking.has(Number(c.id))) return
+    liking.add(Number(c.id))
     c.isLikes = 1
-    const res = await bff.post<{ code: number; msg?: string }>('/SProForum/postCommentLike', {
-      id: c.id
-    })
-    if (res?.code === 1) {
-      c.likes = Number(c.likes || 0) + 1
-      opts.feedback.note.value = '点了个赞'
-      return
+    try {
+      const res = await bff.post<{ code: number; msg?: string }>('/SProForum/postCommentLike', {
+        id: c.id
+      })
+      if (res?.code === 1) {
+        c.likes = Number(c.likes || 0) + 1
+        opts.feedback.note.value = '点了个赞'
+        return
+      }
+      c.isLikes = 0
+      opts.feedback.note.value = res?.msg || '点赞没成功'
+    } finally {
+      liking.delete(Number(c.id))
     }
-    c.isLikes = 0
-    opts.feedback.note.value = res?.msg || '点赞没成功'
   }
 
   async function remove(c: StarComment) {

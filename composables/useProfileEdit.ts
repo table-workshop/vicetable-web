@@ -8,6 +8,8 @@
  *  - 头像：`/api/upload` 带 scene=profile，成功后立刻保存（App 上传完直接调 userEdit）
  */
 
+import { useImageUpload } from '~/composables/useImageUpload'
+
 export type Gender = 'bm' | 'man' | 'woman'
 
 export const NAME_MAX = 10
@@ -41,7 +43,7 @@ function verifyLabel(code: number, done: string): string {
   return '未认证'
 }
 
-export interface UserStatusRaw {
+interface UserStatusRaw {
   uid?: number
   name?: string
   screenName?: string
@@ -54,12 +56,15 @@ export interface UserStatusRaw {
 export async function useProfileEdit() {
   const auth = useAuth()
   const bff = useBff()
+  const uploader = useImageUpload()
   const feedback = useFeedback()
 
   const name = ref('')
   const intro = ref('')
   const gender = ref<Gender>('bm')
   const avatar = ref('')
+  /** 只有本次真的换了头像才提交 avatar（App useredit.vue: userEdit() 里 `avatarNew != ''` 才带） */
+  const avatarNew = ref('')
   const bg = ref('')
 
   const origName = ref('')
@@ -150,15 +155,21 @@ export async function useProfileEdit() {
     }
     saving.value = true
     try {
-      const params: Record<string, string> = {
+      // 与 App 的 removeObjectEmptyKey 同义：值为空的字段不提交，避免把已有资料清空
+      const fields: Record<string, string> = {
         screenName: name.value,
         introduce: normalizeIntro(intro.value),
         url: gender.value,
-        avatar: avatar.value,
+      }
+      if (avatarNew.value) fields.avatar = avatarNew.value
+      const params: Record<string, string> = {}
+      for (const [k, v] of Object.entries(fields)) {
+        if (v !== '') params[k] = v
       }
       const res = await bff.get<{ code: number; msg?: string }>('/SProUsers/userEdit', { params: JSON.stringify(params) })
       if (res?.code === 1) {
-        intro.value = params.introduce
+        intro.value = params.introduce ?? intro.value
+        avatarNew.value = ''
         syncOrig()
         await auth.refresh()
         if (!silent) feedback.note.value = '保存好了'
@@ -176,19 +187,13 @@ export async function useProfileEdit() {
     if (uploading.value) return
     uploading.value = true
     try {
-      const form = new FormData()
-      form.set('file', file)
-      form.set('scene', 'profile')
-      const res = await $fetch<{ code?: number; msg?: string; data?: { url?: string } }>(
-        '/api/upload',
-        { method: 'POST', body: form }
-      )
-      const url = String(res?.data?.url || '')
+      const { url, error } = await uploader.upload(file, 'profile')
       if (!url) {
-        feedback.note.value = res?.msg || '头像没传上去'
+        feedback.note.value = error || '头像没传上去'
         return
       }
       avatar.value = url
+      avatarNew.value = url
       const ok = await save(true)
       feedback.note.value = ok ? '头像换好了' : '头像传上去了，但资料没保存上'
     } finally {

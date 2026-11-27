@@ -5,7 +5,7 @@
 const PURVIEW_MIN = { REVIEW: 1, EXECUTE: 2, OPERATE: 3, OWNER: 4, GLOBAL: 5 } as const
 
 /** 站点管理员直接拿 5，否则用后端返回的本圈 purview */
-export type PostPermCtx = {
+type PostPermCtx = {
   isAuthor: boolean
   purview: number
   group?: string | null
@@ -42,7 +42,7 @@ export function buildPostActionFlags(c: PostPermCtx) {
   }
 }
 
-export type CommentSheetCtx = {
+type CommentSheetCtx = {
   group?: string | null
   purview: number
   isOwnComment: boolean

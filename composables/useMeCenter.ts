@@ -8,7 +8,7 @@ import type {
 } from '~/types/starpro'
 import { buildClaimSign } from '~/utils/claimSign'
 import { cutText } from '~/utils/richText'
-import { formatNumber, levelOf } from '~/utils/formatApp'
+import { levelOf } from '~/utils/formatApp'
 
 /**
  * 「我的」页取数 / 动作。
@@ -29,7 +29,7 @@ export interface MeEntry {
   to?: string
 }
 
-export interface MeCenterData {
+interface MeCenterData {
   me: StarMeData | null
   profile: StarUser | null
   cfg: StarSigninConfig | null
@@ -85,17 +85,6 @@ export async function useMeCenter() {
   const level = computed(() => levelOf(Number(auth.user?.experience ?? 0)))
   // App 与 useAuth 都用「>0」判定：`isvip` 是等级/到期相关数值，可能大于 1
   const isVip = computed(() => Number(auth.user?.isvip ?? 0) > 0)
-  /** 会员有效期（App 不显示，但 web 上写清到期更好核对 vip 字段语义） */
-  const vipUntil = computed(() => {
-    const ts = Number(auth.user?.vip || 0)
-    if (!ts) return ''
-    return new Intl.DateTimeFormat('zh-CN', {
-      timeZone: 'Asia/Shanghai',
-      year: 'numeric',
-      month: '2-digit'
-    }).format(new Date(ts * 1000))
-  })
-
   const currency = computed(() => String(app.value?.currencyName || '').trim() || '金币')
   /** App 钱包卡副标题：`邀请好友赚取更多{currencyName}` */
   const inviteHint = computed(() => '邀请好友赚取更多' + currency.value)
@@ -105,21 +94,6 @@ export async function useMeCenter() {
 
   /** 站标，未登录时替头像（App 未登录用占位头像，网页端用站点 logo 更像一页封面） */
   const logo = computed(() => String(app.value?.logo || ''))
-
-  /**
-   * 首屏事实条。App「我的」没有这一块，但首屏只有头像和名字撑不满一屏，
-   * 这里放四个真实数字（帖子/粉丝/关注/经验）；未登录用破折号占位，几何不跳。
-   */
-  const facts = computed(() => {
-    const dash = '—'
-    const on = logged.value
-    return [
-      { k: '帖子', v: on ? formatNumber(Number(me.value?.postNum || 0)) : dash },
-      { k: '粉丝', v: on ? formatNumber(Number(me.value?.fanNum || 0)) : dash },
-      { k: '关注', v: on ? formatNumber(Number(me.value?.followNum || 0)) : dash },
-      { k: '经验', v: on ? formatNumber(Number(me.value?.experience || 0)) : dash }
-    ]
-  })
 
   const signinOn = computed(() => Boolean(cfg.value?.enabled))
   const signedToday = computed(() => Boolean(cfg.value?.signedToday))
@@ -178,14 +152,15 @@ export async function useMeCenter() {
     const shopof = Number(app.value?.switchShop ?? 0)
     const list: MeEntry[] = []
     if (wzof === 1) list.push({ key: 'article', label: '我的文章' })
-    if (tzof === 1) list.push({ key: 'post', label: '我的帖子', to: `/user/${uid.value}` })
-    if (tzof === 2 || wzof === 2) list.push({ key: 'follow', label: '我的关注' })
-    list.push({ key: 'moment', label: '我的动态' })
+    if (tzof === 1) list.push({ key: 'post', label: '我的帖子', to: '/me/posts' })
+    if (tzof === 2 || wzof === 2) list.push({ key: 'follow', label: '我的关注', to: '/me/follows' })
+    if (wzof === 1 || wzof === 2) list.push({ key: 'mark', label: '我的收藏', to: '/me/marks' })
+    list.push({ key: 'moment', label: '我的动态', to: '/me/moments' })
     list.push({ key: 'invite', label: '我的邀请' })
-    if (shopof === 1) list.push({ key: 'shop', label: '我的店铺' })
     if (shopof === 2) list.push({ key: 'order', label: '我的订单' })
+    if (shopof === 1) list.push({ key: 'shop', label: '我的店铺' })
     list.push({ key: 'blue', label: '蓝V申请' })
-    list.push({ key: 'task', label: '每日任务' })
+    list.push({ key: 'task', label: '每日任务', to: '/me/task' })
     return list
   })
 
@@ -216,12 +191,10 @@ export async function useMeCenter() {
     intro,
     level,
     isVip,
-    vipUntil,
     currency,
     inviteHint,
     assets,
     logo,
-    facts,
     signinOn,
     signedToday,
     signDays,

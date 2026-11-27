@@ -12,11 +12,10 @@
       :note="signNote"
       :disabled="signDisabled"
       :busy="signBusy"
-      :facts="facts"
       @sign="signin"
     />
 
-    <MeVipBar v-if="logged" :is-vip="isVip" :until="vipUntil" />
+    <MeVipBar v-if="logged" :is-vip="isVip" />
 
     <MeWallet
       v-if="logged"
@@ -45,7 +44,8 @@
  * 「我的」页。数据与动作都在 `composables/useMeCenter.ts`，界面拆在 `components/me/*`。
  * 对齐 App `StarAPP源码/ViceTable/pages/tabPage/user.vue`，但按用户要求：
  *  - 不做「管理中心 / 圈子管理中心」；
- *  - 需要新增页面的入口（我的动态/邀请/店铺/订单/蓝V/每日任务/资料/实名/安全）先标「待开放」。
+ *  - 已有真页面：我的帖子 / 收藏 / 动态 / 关注 / 粉丝 / 每日任务 / 收支明细；
+ *  - 尚未做的入口（邀请/店铺/订单/蓝V/实名/安全）仍标「待开放」，不留死链。
  */
 const auth = useAuth()
 const center = await useMeCenter()
@@ -59,11 +59,9 @@ const {
   intro,
   level,
   isVip,
-  vipUntil,
   currency,
   inviteHint,
   assets,
-  facts,
   signLabel,
   signNote,
   signDisabled,

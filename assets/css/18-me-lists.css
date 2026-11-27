@@ -1,0 +1,276 @@
+/* 我的列表页（我的帖子 / 收藏 / 动态 / 关注 / 粉丝）。共用一套骨架，页面只负责数据。 */
+.mlist {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--space-lg) var(--space-md) 64px;
+}
+
+.mlist__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+}
+
+.mlist__back {
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
+.mlist__back:hover {
+  color: var(--color-accent);
+}
+
+.mlist__title {
+  font-size: var(--text-xl, 20px);
+  font-weight: 600;
+}
+
+.mlist__tabs {
+  display: flex;
+  gap: var(--space-xs);
+  overflow-x: auto;
+  padding-bottom: var(--space-xs);
+  border-bottom: 1px solid var(--color-rule);
+  margin-bottom: var(--space-md);
+}
+
+.mlist__tab {
+  flex: none;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  color: var(--color-muted);
+  background: transparent;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.mlist__tab.is-active {
+  border-color: var(--color-rule);
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+.mlist__search {
+  margin-bottom: var(--space-md);
+}
+
+.mlist__search input {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--color-rule);
+  border-radius: 10px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-size: 14px;
+}
+
+.mlist__state {
+  padding: 40px 0;
+  text-align: center;
+  color: var(--color-muted);
+}
+
+.mlist__rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  list-style: none;
+}
+
+.mlist__row {
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
+  overflow: hidden;
+}
+
+.mlist__acts {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border-top: 1px solid var(--color-rule);
+}
+
+.mlist__more {
+  display: block;
+  width: 100%;
+  margin-top: var(--space-md);
+  padding: 10px;
+  border: 1px solid var(--color-rule);
+  border-radius: 10px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.mlist__more[disabled] {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.mlist__note {
+  margin-top: var(--space-sm);
+  text-align: center;
+  color: var(--color-error);
+  font-size: 13px;
+}
+
+/* 关注 / 粉丝行 */
+.mlist__user {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
+}
+
+.mlist__avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--color-rule);
+  flex: none;
+}
+
+.mlist__body {
+  min-width: 0;
+  flex: 1;
+}
+
+.mlist__name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.mlist__intro {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--color-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mlist__follow {
+  flex: none;
+}
+/* 每日任务 */
+.tk-group {
+  margin-bottom: var(--space-lg);
+}
+
+.tk-group__title {
+  font-size: var(--text-sm, 14px);
+  color: var(--color-muted);
+  margin-bottom: var(--space-xs);
+}
+
+.tk-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  list-style: none;
+}
+
+.tk-task {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
+}
+
+.tk-task__body {
+  min-width: 0;
+  flex: 1;
+}
+
+.tk-task__name {
+  font-size: var(--text-md, 15px);
+  color: var(--color-ink);
+}
+
+.tk-task__desc,
+.tk-task__progress {
+  margin-top: 2px;
+  font-size: var(--text-xs, 12px);
+  color: var(--color-muted);
+}
+
+/* 收支明细 */
+.pay-balance {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-xs);
+  padding: var(--space-lg) var(--space-md);
+  margin-bottom: var(--space-md);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
+}
+
+.pay-balance__num {
+  font-family: var(--font-display);
+  font-size: var(--text-3xl, 32px);
+  color: var(--color-ink);
+}
+
+.pay-balance__unit {
+  color: var(--color-muted);
+  font-size: var(--text-sm, 14px);
+}
+
+.pay-rows {
+  display: flex;
+  flex-direction: column;
+  list-style: none;
+}
+
+.pay-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.pay-row__body {
+  min-width: 0;
+  flex: 1;
+}
+
+.pay-row__subject {
+  font-size: var(--text-md, 15px);
+  color: var(--color-ink);
+}
+
+.pay-row__unpaid {
+  margin-left: var(--space-2xs);
+  color: var(--color-error);
+  font-size: var(--text-xs, 12px);
+}
+
+.pay-row__time {
+  margin-top: 2px;
+  color: var(--color-muted);
+  font-size: var(--text-xs, 12px);
+}
+
+.pay-row__amount {
+  font-family: var(--font-display);
+  color: var(--color-ink);
+}
+
+.pay-row__amount.is-add {
+  color: var(--color-accent);
+}

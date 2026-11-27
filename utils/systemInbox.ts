@@ -3,6 +3,7 @@
  * 这里只放纯函数，方便页面、抽屉和以后别的收件箱页面共用。
  */
 import type { StarInboxItem } from '~/types/starpro'
+import { shanghaiDateTime } from '~/utils/time'
 
 type SystemNoticeKind = 'audit' | 'post' | 'plain'
 
@@ -91,22 +92,7 @@ export function systemTimeParts(ts: number): {
   timeLabel: string
   full: string
 } {
-  const date = new Date((Number(ts) || 0) * 1000)
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Shanghai',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false
-  }).formatToParts(date)
-  const at = (type: string) => parts.find((p) => p.type === type)?.value || ''
-  const year = at('year')
-  const month = at('month')
-  const day = at('day')
-  const hour = at('hour') === '24' ? '00' : at('hour')
-  const minute = at('minute')
+  const { year, month, day, hour, minute } = shanghaiDateTime(Number(ts) || 0)
   return {
     year,
     month,

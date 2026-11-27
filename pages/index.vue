@@ -157,6 +157,7 @@
             {{ busy ? '取' : '更多' }}
           </button>
           <span v-else>到底了</span>
+          <span v-if="note" class="more-row__note">{{ note }}</span>
         </div>
       </div>
     </section>
@@ -170,7 +171,7 @@ import type { StarPost } from '~/types/starpro'
 
 /** 首页的取数与翻页都在 useHomeFeed 里，这里只排版 */
 const feed = await useHomeFeed()
-const { swiper, swiperAd, notice, top, grid, hot, recent, sections, rows, busy, hasMore, loadMore } = feed
+const { swiper, swiperAd, notice, top, grid, hot, recent, sections, rows, busy, note, hasMore, loadMore } = feed
 
 const img = (p: StarPost) => postImages(p)[0] || ''
 

@@ -2,14 +2,14 @@ import type { StarChatMsg } from '~/types/starpro'
 import { MSG_POLL_MS, dayKey } from '~/utils/chatMsg'
 
 /** 一行要嘛是日期分隔，要嘛是一条消息；`showDay` 只在该天第一条上为真 */
-export interface ChatRow {
+interface ChatRow {
   key: string
   day: string
   showDay: boolean
   msg: StarChatMsg
 }
 
-export interface ChatViewOptions {
+interface ChatViewOptions {
   messages: Ref<StarChatMsg[]>
   hasMore: Ref<boolean>
   loadingOlder: Ref<boolean>

@@ -1,4 +1,5 @@
 import type { StarList, StarPost } from '~/types/starpro'
+import { shanghaiMinute } from '~/utils/time'
 
 /**
  * 榜单页的数据与状态。视图在 pages/rank.vue。
@@ -11,10 +12,10 @@ export const RANK_PERIODS = [
   { value: 'year', label: '年榜' }
 ] as const
 
-export type RankPeriod = (typeof RANK_PERIODS)[number]['value']
-export type RankMode = 'global' | 'circle'
+type RankPeriod = (typeof RANK_PERIODS)[number]['value']
+type RankMode = 'global' | 'circle'
 
-export interface RankMeta {
+interface RankMeta {
   period?: string
   periodLabel?: string
   periodKey?: string
@@ -25,15 +26,6 @@ export interface RankMeta {
   updated?: boolean
   reason?: string
 }
-
-const stampMinute = (ts: number) =>
-  new Date(ts * 1000).toLocaleString('zh-CN', {
-    timeZone: 'Asia/Shanghai',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit'
-  })
 
 export async function useRankBoard() {
   const route = useRoute()
@@ -49,6 +41,7 @@ export async function useRankBoard() {
   const filterOfficial = ref(false)
   const tipOpen = ref(false)
   const loading = ref(false)
+  const note = ref('')
 
   const posts = ref<StarPost[]>([])
   const meta = ref<RankMeta | null>(null)
@@ -73,6 +66,7 @@ export async function useRankBoard() {
   async function fetchRank(reset = true) {
     const mine = ++seq
     loading.value = true
+    note.value = ''
     const target = reset ? 1 : page.value + 1
     if (reset) {
       page.value = 1
@@ -86,6 +80,7 @@ export async function useRankBoard() {
     loading.value = false
     if (r?.code !== 1) {
       more.value = false
+      note.value = r?.msg || '榜单没取回来，稍后再试'
       return
     }
     meta.value = r.rankMeta ?? null
@@ -122,13 +117,13 @@ export async function useRankBoard() {
   const waitLine = computed(() => {
     const m = meta.value
     if (!m || m.updated !== false) return ''
-    if (m.nextUpdateAt) return `预计 ${stampMinute(m.nextUpdateAt)} 更新${m.periodLabel ? ' ' + m.periodLabel : ''} 数据`
+    if (m.nextUpdateAt) return `预计 ${shanghaiMinute(m.nextUpdateAt)} 更新${m.periodLabel ? ' ' + m.periodLabel : ''} 数据`
     return '榜单统计中，请稍后再来'
   })
   const computedLine = computed(() => {
     const m = meta.value
     if (!m?.updated || !m.computedAt) return ''
-    return `更新于 ${stampMinute(m.computedAt)}`
+    return `更新于 ${shanghaiMinute(m.computedAt)}`
   })
 
   /** 榜单节奏条：本期 / 上次统计 / 下次更新，值来自 rankMeta */
@@ -136,8 +131,8 @@ export async function useRankBoard() {
     const m = meta.value
     return [
       { k: '本期', v: m?.periodLabel || '待统计' },
-      { k: '上次统计', v: m?.computedAt ? stampMinute(m.computedAt) : '待统计' },
-      { k: '下次更新', v: m?.nextUpdateAt ? stampMinute(m.nextUpdateAt) : '每周一 0:00' }
+      { k: '上次统计', v: m?.computedAt ? shanghaiMinute(m.computedAt) : '待统计' },
+      { k: '下次更新', v: m?.nextUpdateAt ? shanghaiMinute(m.nextUpdateAt) : '每周一 0:00' }
     ]
   })
 
@@ -148,7 +143,7 @@ export async function useRankBoard() {
       '「圈子榜」只看单个圈子的精选榜，右侧可以切圈子和周期。'
     ]
     const m = meta.value
-    if (m?.nextUpdateAt) lines.push(`下次更新时间：${stampMinute(m.nextUpdateAt)}`)
+    if (m?.nextUpdateAt) lines.push(`下次更新时间：${shanghaiMinute(m.nextUpdateAt)}`)
     return lines
   })
 
@@ -230,6 +225,7 @@ export async function useRankBoard() {
     filterOfficial,
     tipOpen,
     loading,
+    note,
     posts,
     more,
     circles,

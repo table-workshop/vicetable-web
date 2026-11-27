@@ -13,7 +13,8 @@ const inbox = useMessages()
 const auth = useAuth()
 
 const chatid = computed(() => Number(props.chat.id || 0))
-const peerUid = computed(() => Number(props.chat.userJson?.uid || props.chat.uid || 0))
+// 服务端 myChat 的 `uid` 是「我自己」，对方在 userJson.uid；缺失时留 0 让消息里认人
+const peerUid = computed(() => Number(props.chat.userJson?.uid || 0))
 const thread = useChatThreadCore(chatid.value, peerUid.value)
 const { messages, empty, sending, uploading, hasMore, loadingOlder, note } = thread
 

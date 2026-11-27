@@ -4,7 +4,7 @@
  */
 import type { AuthUser } from '~/types/starpro'
 
-export interface FetchMeResult {
+interface FetchMeResult {
   user: AuthUser | null
   /** 网络/超时/5xx/非 JSON：不能据此清掉登录 cookie */
   transportError: boolean

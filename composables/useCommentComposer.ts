@@ -1,3 +1,4 @@
+import { useImageUpload } from '~/composables/useImageUpload'
 import type { StarComment } from '~/types/starpro'
 import { OWO_GROUPS, owoItems, type OwoItem } from '~/utils/owo'
 
@@ -23,6 +24,7 @@ export function useCommentComposer(opts: {
 }) {
   const bff = useBff()
   const route = useRoute()
+  const uploader = useImageUpload()
   const composerOpen = ref(false)
   const draft = ref('')
   const replyTo = ref<StarComment | null>(null)
@@ -113,15 +115,13 @@ export function useCommentComposer(opts: {
     opts.feedback.note.value = ''
     try {
       for (const f of files) {
-        const form = new FormData()
-        form.append('file', f)
-        form.append('scene', 'comment')
-        const res = await $fetch<{ code: number; msg?: string; data?: { url?: string } }>('/api/upload', {
-          method: 'POST',
-          body: form
-        })
-        if (res?.code === 1 && res.data?.url) pics.value.push(res.data.url)
-        else opts.feedback.note.value = res?.msg || '上传没成功'
+        const { url, error } = await uploader.upload(f, 'comment')
+        if (url) pics.value.push(url)
+        else {
+          // 413/415/401：提示一次就停，别让后面的文件继续撞
+          opts.feedback.note.value = error || '上传没成功'
+          break
+        }
       }
     } finally {
       uploading.value = false
@@ -158,8 +158,11 @@ export function useCommentComposer(opts: {
       const msg = res?.msg || ''
       // 命中「审核 / 待审」视为进入审核流（App 同款判断）：既不算发成功，也不重置草稿
       const auditFlow = msg.includes('审核') || msg.includes('待审')
+      if (res?.code !== 1) {
+        opts.feedback.note.value = msg || '评论没发出去，稍后再试'
+        return
+      }
       opts.feedback.note.value = res?.data?.visible === false || auditFlow ? '发出去了，等审核。' : msg
-      if (res?.code !== 1) return
       close()
       if (!auditFlow) {
         draft.value = ''

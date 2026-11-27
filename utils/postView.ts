@@ -12,7 +12,7 @@ function textWithoutLead(post: StarPost | null, lead: string): string {
   return lead ? raw.replace(/^\s*<p>\s*<img[^>]*>\s*<\/p>/i, '') : raw
 }
 
-export interface RichOptions extends Omit<RichCtx, 'isComment' | 'markdown'> {
+interface RichOptions extends Omit<RichCtx, 'isComment' | 'markdown'> {
   commented: boolean
 }
 

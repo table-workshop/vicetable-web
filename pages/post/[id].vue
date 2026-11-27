@@ -10,6 +10,9 @@ import { REWARD_TIERS } from '~/composables/usePostReward'
 import { richToText } from '~/utils/richText'
 import { bodyHtmlOf, leadImageOf, mentionNamesOf, pageGate, purviewOf } from '~/utils/postView'
 
+/* 帖子之间互跳时组件实例会被复用：按路径重建，否则 id 仍是上一帖 */
+definePageMeta({ key: route => route.path })
+
 const route = useRoute()
 const id = Number(route.params.id)
 const auth = useAuth()

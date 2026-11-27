@@ -20,7 +20,7 @@
  */
 import type { AuthUser } from '~/types/starpro'
 
-export interface AuthState {
+interface AuthState {
   logged: boolean
   user: AuthUser | null
   remember: { name: string; avatar: string } | null

@@ -13,6 +13,7 @@ const {
   filterOfficial,
   tipOpen,
   loading,
+  note,
   more,
   circles,
   shown,
@@ -133,12 +134,13 @@ const author = (p: StarPost) => p.userJson?.screenName || p.userJson?.name || '�
           </NuxtLink>
         </div>
 
-        <div v-else-if="!loading" class="empty--panel">
+        <div v-else-if="!loading && !note" class="empty--panel">
           <p>{{ ready ? '暂无榜单数据。' : waitLine || '榜单统计中，请稍后再来。' }}</p>
           <NuxtLink class="pill pill--quiet nowrap" to="/">先去首页看看</NuxtLink>
         </div>
 
         <p v-if="loading" class="rank-loading">正在取榜…</p>
+        <p v-else-if="note" class="rank-loading">{{ note }}</p>
         <p v-if="shown.length && more && !loading" class="more-row">
           <button class="pill" type="button" @click="fetchRank(false)">加载更多</button>
         </p>

@@ -33,12 +33,6 @@
         <p class="me-hero__note">{{ note }}</p>
       </div>
     </div>
-    <ul class="me-hero__facts">
-      <li v-for="f in facts" :key="f.k" class="me-hero__fact">
-        <span class="me-hero__factk">{{ f.k }}</span>
-        <span class="me-hero__factv">{{ f.v }}</span>
-      </li>
-    </ul>
   </section>
 </template>
 
@@ -55,7 +49,6 @@ const props = defineProps<{
   note: string
   disabled: boolean
   busy: boolean
-  facts: { k: string; v: string }[]
 }>()
 
 defineEmits<{ sign: [] }>()

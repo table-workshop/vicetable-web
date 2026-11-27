@@ -1,4 +1,7 @@
 <script setup lang="ts">
+/* 用户主页互跳时组件实例会被复用：按路径重建，否则列表仍是上一个用户 */
+definePageMeta({ key: route => route.path })
+
 const route = useRoute()
 const uid = Number(route.params.uid)
 

@@ -70,8 +70,16 @@ export async function useUserSpace(uid: number) {
 
   const isSelf = computed(() => myUid.value !== 0 && myUid.value === uid)
   const followed = ref(Boolean(data.value?.followed))
+  /**
+   * 登录态变化会重取 useAsyncData（watch myUid），但本地列表是 ref：
+   * 不同步就会留着上一个身份看到的翻页结果与总数。这里跟着新数据回到第一页。
+   */
   watch(data, (next) => {
     followed.value = Boolean(next?.followed)
+    posts.value = [...(next?.posts || [])]
+    postTotal.value = Number(next?.postTotal || 0)
+    postPage.value = 1
+    postDone.value = false
   })
 
   const displayName = computed(() => profile.value?.screenName || profile.value?.name || '这位')
@@ -98,11 +106,13 @@ export async function useUserSpace(uid: number) {
     { key: 'space', label: '动态', count: spaceTotal.value }
   ])
   const listTotal = computed(() => (tab.value === 'post' ? postTotal.value : spaceTotal.value))
-  const hasMore = computed(() =>
-    tab.value === 'post'
-      ? !postDone.value && posts.value.length < postTotal.value
-      : !spaceDone.value && spaces.value.length < spaceTotal.value
-  )
+  const hasMore = computed(() => {
+    if (tab.value === 'post') {
+      // total 缺省时用「满一页」判断还有更多（与首页/评论同一套口径）
+      return !postDone.value && (postTotal.value ? posts.value.length < postTotal.value : posts.value.length >= USER_PAGE_SIZE)
+    }
+    return !spaceDone.value && (spaceTotal.value ? spaces.value.length < spaceTotal.value : false)
+  })
   const emptyText = computed(() => (tab.value === 'post' ? '还没有发过帖子。' : '还没有发过动态。'))
 
   async function loadSpaces() {

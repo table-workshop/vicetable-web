@@ -3,7 +3,7 @@
  *   formatDate 1207-1240 / formatNumber 1671-1674 / getLv ← utils/api.js:1743 getLever
  * 放在这里而不是直接写在页面里，是因为评论组件与正文头都要用。
  */
-import { shanghaiParts, shanghaiYear } from '~/utils/time'
+import { shanghaiDateTime, shanghaiDay, shanghaiYear } from '~/utils/time'
 
 /** 与 App formatDate 同款：60 秒内「N秒前」，1 小时内「N分钟前」，24 小时内「N小时前」，7 天内「N天前」，同年「MM月DD日」，否则「YYYY年MM月DD日」 */
 export function formatDate(ts?: number | null): string {
@@ -16,7 +16,7 @@ export function formatDate(ts?: number | null): string {
   if (gap < 86400) return `${Math.floor(gap / 3600)}小时前`
   if (gap < 86400 * 7) return `${Math.floor(gap / 86400)}天前`
   // 绝对日期按站点时区算：服务端容器是 UTC，用本地 getMonth/getDate 会在凌晨差一天
-  const parts = shanghaiParts(d)
+  const parts = shanghaiDateTime(d)
   if (parts.year === shanghaiYear()) return `${parts.month}月${parts.day}日`
   return `${parts.year}年${parts.month}月${parts.day}日`
 }
@@ -25,16 +25,7 @@ export function formatDate(ts?: number | null): string {
 export function stampDate(ts?: number | null): string {
   const t = Number(ts || 0)
   if (!t) return ''
-  const d = new Date(t * 1000)
-  if (Number.isNaN(d.getTime())) return ''
-  return new Intl.DateTimeFormat('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    timeZone: 'Asia/Shanghai'
-  })
-    .format(d)
-    .replace(/\//g, '-')
+  return shanghaiDay(t)
 }
 
 /** 与 App formatNumber 同款：>=1e4 → Nw，>=1e3 → Nk */

@@ -9,7 +9,7 @@ import { postImages } from '~/utils/postMedia'
  *  - 公告：SProMultiApp/info 的 noticeContent
  *  - 推流广告：SProAds/adsList type=0
  */
-export interface HomeAdRow {
+interface HomeAdRow {
   key: string
   post: StarPost
   ad?: { img: string; url?: string; name?: string }
@@ -96,7 +96,7 @@ export async function useHomeFeed() {
       // 未登录 → 0（按非会员处理，与 App `isvip == 0` 才插推流广告一致）
       isVip: Number(auth.user?.isvip ?? 0) || 0
     }
-  })
+  }, { watch: [() => Number(auth.user?.uid || 0)] })
 
   const swiper = computed(() => data.value?.swiper ?? [])
   const swiperAd = computed(() => data.value?.swiperAd ?? [])
@@ -113,6 +113,7 @@ export async function useHomeFeed() {
   // 用后端返回的 total 判到底，不用「刚好 6 条」猜（API 已给 total）
   const total = computed(() => data.value?.latestTotal ?? 0)
   const busy = ref(false)
+  const note = ref('')
   const done = ref(false)
 
   const all = computed(() => {
@@ -156,15 +157,25 @@ export async function useHomeFeed() {
 
   /** 只有非会员才看得到推流广告（App: isvip == 0 才插） */
   function rollAd() {
+    adIndex.value = -1
     const vip = Number(data.value?.isVip ?? 0) || 0
     if (vip === 0 && pushAds.value.length && all.value.length) {
       adIndex.value = Math.floor(Math.random() * all.value.length)
     }
   }
 
+  // 登录/退出后 data 会重取：清掉另一个身份的翻页结果，再按新身份重摇推流广告位置
+  watch(data, () => {
+    extra.value = []
+    page.value = 1
+    done.value = false
+    rollAd()
+  })
+
   async function loadMore() {
     if (busy.value || done.value) return
     busy.value = true
+    note.value = ''
     try {
       const next = page.value + 1
       const real = await api.get<StarList<StarPost>>('/SProForum/postList', {
@@ -173,7 +184,10 @@ export async function useHomeFeed() {
         page: next,
         order: 'created'
       })
-      if (real?.code !== 1) return
+      if (real?.code !== 1) {
+        note.value = real?.msg || '加载失败，稍后再试'
+        return
+      }
       const got = real.data ?? []
       if (!got.length) {
         done.value = true
@@ -200,6 +214,7 @@ export async function useHomeFeed() {
     rows,
     all,
     busy,
+    note,
     hasMore,
     loadMore
   }

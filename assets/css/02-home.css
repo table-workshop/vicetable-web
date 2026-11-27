@@ -252,6 +252,11 @@
   padding-top:var(--space-xl);
 }
 
+.more-row__note {
+  color:var(--color-danger, #c0392b);
+  margin-left:var(--space-sm);
+}
+
 @media(max-width:75rem) {
   .grid2{grid-template-columns:repeat(3,minmax(0,1fr))};
 }

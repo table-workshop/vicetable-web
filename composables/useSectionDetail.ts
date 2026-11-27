@@ -64,7 +64,7 @@ export async function useSectionDetail(sectionId: number) {
       total: posts?.total ?? 0,
       signin: signin?.data ?? null
     }
-  })
+  }, { watch: [uid] })
 
   const topsTask = useAsyncData('section-top-' + id, async () => {
     const [g, s] = await Promise.all([
@@ -81,7 +81,7 @@ export async function useSectionDetail(sectionId: number) {
     ])
     const mark = (list?: StarPost[], flag?: string) => (list || []).map(p => ({ ...p, isTop: Number(flag) }))
     return [...mark(g?.code === 1 ? g.data : [], '2'), ...mark(s?.code === 1 ? s.data : [], '1')]
-  })
+  }, { watch: [uid] })
 
   const [{ data, error, refresh }, { data: tops }] = await Promise.all([main, topsTask])
 
@@ -105,6 +105,10 @@ export async function useSectionDetail(sectionId: number) {
   const done = computed(() => posts.value.length >= total.value)
 
   const topList = ref<StarPost[]>(tops.value ?? [])
+  // 登录态变了会重取置顶（refresh 只刷 main，不刷 topsTask）：本地 ref 要同步跟上
+  watch(tops, (next) => {
+    topList.value = next ?? []
+  })
 
   if (!info.value && error.value) {
     throw createError({ statusCode: 502, statusMessage: '圈子取不到' })
@@ -132,6 +136,7 @@ export async function useSectionDetail(sectionId: number) {
   async function switchTab(i: number) {
     if (i === tab.value || busy.value) return
     const mine = ++tabSeq
+    const prev = tab.value
     tab.value = i
     busy.value = true
     note.value = ''
@@ -148,6 +153,8 @@ export async function useSectionDetail(sectionId: number) {
         total.value = res.total ?? posts.value.length
         page.value = 1
       } else {
+        // 取不到就退回原页签：否则页签高亮换了、下面还是旧排序的列表
+        tab.value = prev
         note.value = res?.msg || '这个页签暂时取不到'
       }
     } finally {

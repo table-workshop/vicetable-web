@@ -8,6 +8,7 @@
  *    服务端会校验语音格式，浏览器侧不自造（网页端语音发送标待开放）。
  *  - `SProChat/msgSetRead{chatid}` 回 `code:0` 但服务端确实标记已读（只报告不修）。
  */
+import { useImageUpload } from '~/composables/useImageUpload'
 import type { StarChat, StarChatMsg, StarUser } from '~/types/starpro'
 import { MSG_MAX_LENGTH } from '~/utils/chatMsg'
 
@@ -34,6 +35,7 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
   const bff = useBff()
   const auth = useAuth()
   const feedback = useFeedback()
+  const uploader = useImageUpload()
 
   // key 只带 chatid：带上 uid 会因为在服务端/客户端解析登录态的时刻不同而算出不同 key，
   // 首屏 hydration 拿不到同一份数据 → Vue 报 mismatch 并整棵重渲染。
@@ -232,17 +234,10 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
     uploading.value = true
     feedback.note.value = ''
     try {
-      const form = new FormData()
-      form.append('file', file)
       // 与 App utils/upload.js 的 UPLOAD_SCENE.CHAT 对齐
-      form.append('scene', 'chat')
-      const res = await $fetch<{ code?: number; msg?: string; data?: { url?: string } }>(
-        '/api/upload',
-        { method: 'POST', body: form }
-      )
-      const url = String(res?.data?.url || '')
+      const { url, error } = await uploader.upload(file, 'chat')
       if (!url) {
-        feedback.note.value = res?.msg || '图片没传上去'
+        feedback.note.value = error || '图片没传上去'
         return false
       }
       const sent = await bff.post<SendResult>('/SProChat/sendMsg', { chatid, url, type: 1 })
@@ -295,9 +290,7 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
     toggleFollow,
     /** 数据落地后手动同步一次：SSR 里 watch 不会在 render 前 flush，不调用会渲染成空会话 */
     sync: apply,
-    ready: (async () => {
-      await pending
-    })(),
+    ready: pending,
     note: feedback.note
   }
 }

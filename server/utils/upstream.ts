@@ -11,7 +11,7 @@ export const API_HOST = 'gtaapi.tbwork.cn'
 export const API_ORIGIN = `https://${API_HOST}`
 
 /** 后端统一响应外壳（不同接口字段随意，这里只声明到处都会读的那几个） */
-export interface UpstreamResult<T = Record<string, unknown>> {
+interface UpstreamResult<T = Record<string, unknown>> {
   code?: number
   msg?: string
   data?: T

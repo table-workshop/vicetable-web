@@ -11,6 +11,7 @@
  * 三个数字入口与群聊助手仍需新页面，暂时标「待开放」；「全部已读」是抽屉里的真实动作。
  */
 import type { StarChat, StarInboxItem, StarUnread } from '~/types/starpro'
+import { useMessageReadMap } from '~/composables/useMessageReadMap'
 
 /** App 一次拿 30 条会话（`msg.vue` 里 `limit: 30`，为性能只显示最近 30 条） */
 const CHAT_LIMIT = 30
@@ -27,12 +28,11 @@ const EMPTY_UNREAD: StarUnread = {
   forumModeratorTodo: 0,
 }
 
-/** 每个会话「读到哪一条」存在 localStorage（按账号分开），跨刷新保留；单位是秒，和接口的 lastTime 对齐 */
-const READ_KEY = 'vt-msg-read'
-
 export function useMessages() {
   const auth = useAuth()
   const bff = useBff()
+  /** 已读游标单独一份（`useMessageReadMap`），这里只管取数与抽屉状态 */
+  const read = useMessageReadMap()
 
   /** 抽屉开合放在 useState，导航按钮与抽屉是两处 DOM，要共享同一份状态 */
   const open = useState<boolean>('msg-open', () => false)
@@ -46,12 +46,6 @@ export function useMessages() {
   const groupOn = useState<boolean>('msg-group', () => false)
   /** 面板里正在看哪个会话：null = 会话列表，非 null = 内嵌会话详情 */
   const active = useState<StarChat | null>('msg-active', () => null)
-  /**
-   * 每个会话读到哪一条：`{ [chatid]: lastTime }`。
-   * 接口的会话列表有 2–3 小时缓存，`setRead` 不会失效它，光看 `myUnRead` 会一直显示未读，
-   * 所以在本地按会话记一份「读到的时间点」，只有更新的消息（lastTime 更大）才重新亮。
-   */
-  const readMap = useState<Record<string, number>>('msg-read-map', () => ({}))
   /**
    * 取数代次：退出登录 / 换账号时 +1。
    * 上一账号在途的请求回来时代次已变，结果直接丢弃，不会把别人的未读写进当前账号。
@@ -130,7 +124,7 @@ export function useMessages() {
       if (mine !== gen.value) return
       if (res?.code === 1) {
         // 先按会话记下「读到哪一条」，再去服务端对齐：即使 myChat 还是旧缓存，行上的角标也不会再冒出来
-        stampAllRead()
+        read.stampAllRead(chats.value)
         chats.value = chats.value.map((c) => ({ ...c, myUnRead: 0, otherUnRead: 0 }))
         unread.value = { ...EMPTY_UNREAD }
         note.value = '都标记成已读了'
@@ -143,55 +137,12 @@ export function useMessages() {
     }
   }
 
-  /** 会话行上的未读：本地读过之后，只有更新的消息（lastTime 更大）才重新显示 */
-  function rowUnread(chat: StarChat): number {
-    const n = Number(chat.myUnRead || 0)
-    if (n <= 0) return 0
-    // 最后一条是我自己发的：这条会话不可能有对我的未读，服务端缓存里的 myUnRead 是旧的
-    if (Number(chat.lastMsg?.uid || 0) === Number(auth.user?.uid || 0)) return 0
-    const read = Number(readMap.value[String(chat.id || 0)] || 0)
-    return Number(chat.lastTime || 0) > read ? n : 0
-  }
-
-  function readKey() {
-    return READ_KEY + (auth.user?.uid ? '-' + auth.user.uid : '')
-  }
-
-  /** 把一个会话记成「读到最后这一条」 */
-  function stampChat(chat: StarChat) {
-    const id = String(chat.id || 0)
-    const last = Number(chat.lastTime || 0)
-    if (!id || !last) return
-    readMap.value = { ...readMap.value, [id]: Math.max(last, Number(readMap.value[id] || 0)) }
-  }
-
-  function stampAllRead() {
-    chats.value.forEach(stampChat)
-    persistRead()
-  }
-
-  function persistRead() {
-    if (import.meta.client) localStorage.setItem(readKey(), JSON.stringify(readMap.value))
-  }
-
-  /** 客户端从 localStorage 恢复读态（SSR 拿不到，服务端渲染时按「全未读」处理） */
-  function hydrateRead() {
-    if (!import.meta.client) return
-    try {
-      const raw = JSON.parse(localStorage.getItem(readKey()) || '{}') as Record<string, number>
-      readMap.value = raw && typeof raw === 'object' ? raw : {}
-    } catch {
-      localStorage.removeItem(readKey())
-      readMap.value = {}
-    }
-  }
-
   /** 进某个会话（专属页或面板里的内嵌）就算读过这一条，行上的角标随之消失 */
   function markChatRead(id: number) {
     const chat = chats.value.find((c) => Number(c.id) === Number(id))
     if (!chat) return
-    stampChat(chat)
-    persistRead()
+    read.stampChat(chat)
+    read.persistRead()
     chats.value = chats.value.map((c) => (Number(c.id) === Number(id) ? { ...c, myUnRead: 0 } : c))
   }
 
@@ -213,7 +164,7 @@ export function useMessages() {
     system.value = null
     groupOn.value = false
     active.value = null
-    readMap.value = {}
+    read.clear()
   }
 
   function back() {
@@ -254,9 +205,9 @@ export function useMessages() {
     openChat,
     back,
     reset,
-    rowUnread,
+    rowUnread: read.rowUnread,
     markChatRead,
-    hydrateRead,
+    hydrateRead: read.hydrateRead,
     // 工具
   }
 }

@@ -1,23 +1,54 @@
 /**
- * 站点时区（Asia/Shanghai）的日期拆分。
+ * 站点时区（Asia/Shanghai）的时间拆分。
  * 服务端容器是 UTC，直接用 `getFullYear/getMonth/getDate` 会在凌晨差一天，
  * 而且 SSR 与浏览器算出来的日期不同会触发 hydration mismatch。
+ *
+ * 全站只在这里建 `Intl.DateTimeFormat`：日期分隔、消息时间、系统通知时间都从这份拆分拼，
+ * 避免三处各写一遍格式化逻辑（时区/h23 细节各写一遍最容易出现「同一秒两个结果」）。
  */
 const ZONE = 'Asia/Shanghai'
 
-export function shanghaiParts(d: Date | number): { year: string; month: string; day: string } {
+interface ShanghaiParts {
+  year: string
+  month: string
+  day: string
+  hour: string
+  minute: string
+}
+
+export function shanghaiDateTime(d: Date | number): ShanghaiParts {
   const date = typeof d === 'number' ? new Date(d * 1000) : d
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: ZONE,
     year: 'numeric',
     month: '2-digit',
-    day: '2-digit'
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23'
   }).formatToParts(date)
   const at = (type: string) => parts.find((p) => p.type === type)?.value || ''
-  return { year: at('year'), month: at('month'), day: at('day') }
+  return { year: at('year'), month: at('month'), day: at('day'), hour: at('hour'), minute: at('minute') }
 }
 
 /** 站点时区的「今年」 */
 export function shanghaiYear(): string {
-  return shanghaiParts(new Date()).year
+  return shanghaiDateTime(new Date()).year
+}
+
+/** 站点时区的星期（中文短名），消息时间「周三 14:20」用 */
+export function shanghaiWeekday(ts: number): string {
+  return new Intl.DateTimeFormat('zh-CN', { timeZone: ZONE, weekday: 'short' }).format(new Date(ts * 1000))
+}
+
+/** 站点时区的绝对日期 `YYYY-MM-DD` */
+export function shanghaiDay(ts: number): string {
+  const { year, month, day } = shanghaiDateTime(ts)
+  return `${year}-${month}-${day}`
+}
+
+/** 站点时区的「月-日 时:分」，排行榜刷新时间用 */
+export function shanghaiMinute(ts: number): string {
+  const { month, day, hour, minute } = shanghaiDateTime(ts)
+  return `${month}-${day} ${hour}:${minute}`
 }

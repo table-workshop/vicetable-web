@@ -17,11 +17,11 @@ import { createHmac, timingSafeEqual } from 'node:crypto'
 import type { H3Event } from 'h3'
 import type { AuthUser } from '~/types/starpro'
 
-export const CK_TOKEN = 'vt_token'
-export const CK_SESS = 'vt_sess'
+const CK_TOKEN = 'vt_token'
+const CK_SESS = 'vt_sess'
 export const CK_RT = 'vt_rt'
-export const CK_RM = 'vt_rm'
-export const CK_DID = 'vt_did'
+const CK_RM = 'vt_rm'
+const CK_DID = 'vt_did'
 
 const DAY = 60 * 60 * 24
 
@@ -72,7 +72,7 @@ function unseal<T>(raw?: string | null): T | null {
   }
 }
 
-export interface RememberInfo {
+interface RememberInfo {
   name: string
   avatar: string
   issuedAt: number

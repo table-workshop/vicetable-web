@@ -3,6 +3,9 @@ import { cutText, richToText } from '~/utils/richText'
 import { SECTION_ORDERS } from '~/composables/useSectionDetail'
 
 /** 取数与动作都在 useSectionDetail 里，这里只排版 */
+/* 圈子之间互跳时组件实例会被复用：按路径重建，否则 id 仍是上一个圈子 */
+definePageMeta({ key: route => route.path })
+
 const route = useRoute()
 const section = await useSectionDetail(Number(route.params.id))
 const {

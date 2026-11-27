@@ -9,7 +9,7 @@ import type {
   StarShopItem
 } from '~/types/starpro'
 
-export interface PostDetailData {
+interface PostDetailData {
   post: StarPost | null
   comments: StarComment[]
   total: number
@@ -56,42 +56,42 @@ export async function usePostDetail(id: number) {
       // bff 在传输失败时返回 null；这不是「帖子不存在」，抛出去让页面按 502 处理
       if (!post) throw createError({ statusCode: 502, statusMessage: '帖子没取回来' })
       const one = post.code === 1 ? post.data ?? null : null
+      const sectionId = one?.section
 
-      // postInfo 不带 sectionJson（实测恒 null），圈子信息另取 sectionInfo
-      const section = one?.section
-        ? await bff.get<{ code: number; data?: StarSectionDetail }>('/SProForum/sectionInfo', { id: one.section })
-        : null
-
-      // App pages/forum/info.vue:2714-2778 getShopList：按 sid 查，limit:1、page:1
-      const shop = await bff.get<StarList<StarShopItem>>('/SProShop/shopList', {
-        searchParams: JSON.stringify({ id: one?.sid || 0 }),
-        limit: 1,
-        page: 1
-      })
-
-      // App pages/tabPage/home.vue:1071-1090 getAdsList：type=1 是横幅位
-      const ads = await bff.get<StarList<StarAd>>('/SProAds/adsList', {
-        searchParams: JSON.stringify({ type: 1 }),
-        limit: 100
-      })
-
-      // App pages/forum/info.vue:2246-2293 userPurview：必须带自己的 uid 且只在登录后调用。
-      // 不传 uid 时后端会回落到站点第一个用户的任命 —— 那是「访客被当成圈主管理员」的成因。
-      const purview = myUid.value
-        ? await bff.get<{ code: number; data?: { sectionId: number; purview: number }[] }>(
-            '/SProForum/userPurview',
-            { uid: myUid.value }
-          )
-        : null
-
-      // App pages/forum/info.vue:1683-1728 getIsCommentsList：判断「我评论过没有」以解锁 [hide]
-      const mine = myUid.value
-        ? await bff.get<StarList<StarComment>>('/SProForum/postCommentList', {
-            searchParams: JSON.stringify({ forumid: id, uid: myUid.value }),
-            limit: 2,
-            page: 1
-          })
-        : null
+      // 这五路只依赖 `one`（或不依赖），彼此没有先后：串着 await 会把首屏拖成五段 RTT。
+      const [section, shop, ads, purview, mine] = await Promise.all([
+        // postInfo 不带 sectionJson（实测恒 null），圈子信息另取 sectionInfo
+        sectionId
+          ? bff.get<{ code: number; data?: StarSectionDetail }>('/SProForum/sectionInfo', { id: sectionId })
+          : Promise.resolve(null),
+        // App pages/forum/info.vue:2714-2778 getShopList：按 sid 查，limit:1、page:1
+        bff.get<StarList<StarShopItem>>('/SProShop/shopList', {
+          searchParams: JSON.stringify({ id: one?.sid || 0 }),
+          limit: 1,
+          page: 1
+        }),
+        // App pages/tabPage/home.vue:1071-1090 getAdsList：type=1 是横幅位
+        bff.get<StarList<StarAd>>('/SProAds/adsList', {
+          searchParams: JSON.stringify({ type: 1 }),
+          limit: 100
+        }),
+        // App pages/forum/info.vue:2246-2293 userPurview：必须带自己的 uid 且只在登录后调用。
+        // 不传 uid 时后端会回落到站点第一个用户的任命 —— 那是「访客被当成圈主管理员」的成因。
+        myUid.value
+          ? bff.get<{ code: number; data?: { sectionId: number; purview: number }[] }>(
+              '/SProForum/userPurview',
+              { uid: myUid.value }
+            )
+          : Promise.resolve(null),
+        // App pages/forum/info.vue:1683-1728 getIsCommentsList：判断「我评论过没有」以解锁 [hide]
+        myUid.value
+          ? bff.get<StarList<StarComment>>('/SProForum/postCommentList', {
+              searchParams: JSON.stringify({ forumid: id, uid: myUid.value }),
+              limit: 2,
+              page: 1
+            })
+          : Promise.resolve(null)
+      ])
 
       const commentList = comments?.code === 1 ? comments.data ?? [] : []
       const mineCount = mine?.code === 1 ? mine.total ?? mine.data?.length ?? 0 : 0
