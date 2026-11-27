@@ -1,5 +1,4 @@
 import type { StarPost } from '~/types/starpro'
-import { formatNumber } from '~/utils/formatApp'
 
 /**
  * 点赞与收藏。
@@ -14,6 +13,7 @@ export function usePostLikeMark(opts: {
   note: Ref<string>
 }) {
   const bff = useBff()
+  const route = useRoute()
   const liked = ref(false)
   const marked = ref(false)
   const likes = ref(0)
@@ -32,7 +32,7 @@ export function usePostLikeMark(opts: {
 
   async function toggleLike() {
     if (!opts.logged.value) {
-      await navigateTo('/login')
+      await navigateTo('/login?from=' + encodeURIComponent(route.fullPath))
       return
     }
     if (opts.busy.value) return
@@ -59,7 +59,7 @@ export function usePostLikeMark(opts: {
 
   async function toggleMark() {
     if (!opts.logged.value) {
-      await navigateTo('/login')
+      await navigateTo('/login?from=' + encodeURIComponent(route.fullPath))
       return
     }
     if (opts.busy.value) return
@@ -83,8 +83,6 @@ export function usePostLikeMark(opts: {
     }
   }
 
-  const likeCount = computed(() => (likes.value > 0 ? `赞 ${formatNumber(likes.value)}` : '赞'))
-  const markCount = computed(() => (marksNum.value > 0 ? `收藏 ${formatNumber(marksNum.value)}` : '收藏'))
 
-  return { liked, marked, likes, marksNum, likeCount, markCount, toggleLike, toggleMark }
+  return { liked, marked, likes, marksNum, toggleLike, toggleMark }
 }

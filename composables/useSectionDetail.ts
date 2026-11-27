@@ -53,7 +53,10 @@ export async function useSectionDetail(sectionId: number) {
         page: 1,
         order: 'created'
       }),
-      bff.get<{ code: number; data?: StarSectionSigninConfig }>('/task/sectionSignin/config', { sectionId: id })
+      // 签到配置只有登录后才有意义：游客也调会白打一次上游，还可能被当成匿名 token
+      auth.logged
+        ? bff.get<{ code: number; data?: StarSectionSigninConfig }>('/task/sectionSignin/config', { sectionId: id })
+        : Promise.resolve(null)
     ])
     return {
       info: info?.data ?? null,

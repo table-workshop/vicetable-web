@@ -222,7 +222,6 @@ export async function useUserSpace(uid: number) {
     profile,
     posts,
     spaces,
-    postTotal,
     spaceTotal,
     tab,
     tabs,

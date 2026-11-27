@@ -49,8 +49,14 @@ export function useSystemInbox() {
   /** 首次进入：从第 1 页重新取 */
   async function load() {
     if (!auth.logged) {
+      // 游客态必须把整组分页状态一起复位：只清 items 会留下上一个账号的
+      // page/total/hasMore/readDone，登录后首屏直接显示错的「共 N 条」。
       items.value = []
+      page.value = 0
+      total.value = 0
+      hasMore.value = false
       loaded.value = true
+      readDone.value = false
       return
     }
     readDone.value = false

@@ -83,7 +83,8 @@ export async function useMeCenter() {
   })
   const avatar = computed(() => auth.user?.avatar || profile.value?.avatar || '')
   const level = computed(() => levelOf(Number(auth.user?.experience ?? 0)))
-  const isVip = computed(() => Number(auth.user?.isvip ?? 0) === 1)
+  // App 与 useAuth 都用「>0」判定：`isvip` 是等级/到期相关数值，可能大于 1
+  const isVip = computed(() => Number(auth.user?.isvip ?? 0) > 0)
   /** 会员有效期（App 不显示，但 web 上写清到期更好核对 vip 字段语义） */
   const vipUntil = computed(() => {
     const ts = Number(auth.user?.vip || 0)

@@ -27,12 +27,19 @@ export function usePostFollow(opts: {
       await navigateTo('/login?from=' + encodeURIComponent('/post/' + opts.id))
       return
     }
+    // 作者 uid 丢了就不能拿 0 去关注（上游会把 0 当成某个真实用户）：
+    // 直接说清楚取不到作者，而不是发一个必然错位的请求。
+    const touid = Number(opts.post.value?.userJson?.uid || 0)
+    if (!touid) {
+      opts.note.value = '没取到作者，刷新一下再试'
+      return
+    }
     if (opts.busy.value) return
     opts.busy.value = true
     try {
       const next = followed.value ? 0 : 1
       const res = await bff.get<{ code: number; msg?: string }>('/SProUsers/follow', {
-        touid: opts.post.value?.userJson?.uid || 0,
+        touid,
         type: next
       })
       if (res?.code !== 1) {

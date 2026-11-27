@@ -16,7 +16,7 @@ export interface ChatViewOptions {
   /** 翻旧消息；传滚动容器以便锚住位置 */
   loadOlder: (el: HTMLElement | null) => Promise<unknown>
   /** 轮询用的取数（页面与面板的实现不同：页面要避开面板正在看的会话） */
-  poll: () => void
+  poll: () => void | Promise<unknown>
 }
 
 /**
@@ -60,11 +60,17 @@ export function useChatView(options: ChatViewOptions) {
   }
 
   let timer: ReturnType<typeof setInterval> | null = null
+  /** 上一次轮询没回来就不再发：3s 一跳遇上慢网会让同一份消息列表被写两次 */
+  let polling = false
 
   function startPolling() {
     if (timer) return
     timer = setInterval(() => {
-      if (document.visibilityState === 'visible') poll()
+      if (document.visibilityState !== 'visible' || polling) return
+      polling = true
+      void Promise.resolve(poll()).finally(() => {
+        polling = false
+      })
     }, MSG_POLL_MS)
   }
 
@@ -72,6 +78,7 @@ export function useChatView(options: ChatViewOptions) {
     if (!timer) return
     clearInterval(timer)
     timer = null
+    polling = false
   }
 
   /** 消息条数变了：贴底才跟过去 */

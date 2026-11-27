@@ -27,7 +27,7 @@ const view = useChatView({
   hasMore,
   loadingOlder,
   loadOlder: (el) => thread.loadOlder(el),
-  poll: () => void thread.load(false)
+  poll: () => thread.load(false)
 })
 const { listEl, rows, olderLabel, onScroll, toBottom, startPolling, stopPolling } = view
 

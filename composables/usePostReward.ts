@@ -19,6 +19,7 @@ export function usePostReward(opts: {
   refresh: () => Promise<unknown>
 }) {
   const bff = useBff()
+  const route = useRoute()
   const rewardOpen = ref(false)
   const rewardNum = ref(10)
 
@@ -29,7 +30,7 @@ export function usePostReward(opts: {
 
   async function sendReward() {
     if (!opts.logged.value) {
-      await navigateTo('/login')
+      await navigateTo('/login?from=' + encodeURIComponent(route.fullPath))
       return
     }
     if (opts.busy.value) return

@@ -22,6 +22,7 @@ export function useCommentComposer(opts: {
   onSent: () => Promise<void>
 }) {
   const bff = useBff()
+  const route = useRoute()
   const composerOpen = ref(false)
   const draft = ref('')
   const replyTo = ref<StarComment | null>(null)
@@ -32,7 +33,6 @@ export function useCommentComposer(opts: {
 
   const emojiGroup = ref<string>(OWO_GROUPS[0]?.key || 'paopao')
   const emojiList = computed<OwoItem[]>(() => owoItems(emojiGroup.value))
-  const mentionBtn = computed(() => (mentionLoading.value ? '搜' : '搜索'))
   const sendLabel = computed(() => (addingComment.value ? '发' : '发送'))
 
   function open(target?: StarComment) {
@@ -60,10 +60,15 @@ export function useCommentComposer(opts: {
   const mentionList = ref<MentionUser[]>([])
   const mentionLoading = ref(false)
 
+  /** 连续敲关键词会并发回包：用代次只认最后一次，避免旧结果盖掉新结果 */
+  let mentionSeq = 0
+
   async function searchMentions() {
     const key = mentionKey.value.trim()
+    const mine = ++mentionSeq
     if (!key) {
       mentionList.value = []
+      mentionLoading.value = false
       return
     }
     mentionLoading.value = true
@@ -79,13 +84,14 @@ export function useCommentComposer(opts: {
         searchKey: key,
         order: 'created'
       })
+      if (mine !== mentionSeq) return
       mentionList.value = (res?.code === 1 ? res.data ?? [] : []).map((u) => ({
         uid: Number(u.uid || 0),
         name: u.name || `用户${u.uid}`,
         avatar: u.avatar || ''
       }))
     } finally {
-      mentionLoading.value = false
+      if (mine === mentionSeq) mentionLoading.value = false
     }
   }
 
@@ -128,7 +134,7 @@ export function useCommentComposer(opts: {
 
   async function send() {
     if (!opts.logged.value) {
-      await navigateTo('/login')
+      await navigateTo('/login?from=' + encodeURIComponent(route.fullPath))
       return
     }
     if (addingComment.value) return
@@ -180,7 +186,6 @@ export function useCommentComposer(opts: {
     mentionKey,
     mentionList,
     mentionLoading,
-    mentionBtn,
     sendLabel,
     open,
     close,

@@ -40,7 +40,8 @@ const view = useChatView({
   loadingOlder,
   loadOlder: (el) => chat.loadOlder(el),
   poll: () => {
-    if (!panelOwnsThisChat()) void chat.load(false)
+    if (panelOwnsThisChat()) return
+    return chat.load(false)
   }
 })
 const { listEl, rows, olderLabel, onScroll, toBottom, startPolling, stopPolling } = view

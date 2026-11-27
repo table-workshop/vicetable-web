@@ -26,19 +26,16 @@ export interface AuthState {
   remember: { name: string; avatar: string } | null
   /** 是否已经问过服务端（避免首屏把未登录闪一下） */
   ready: boolean
-  /** 上次自动校验时 token 已失效（用于提示「登录已过期」） */
-  expired: boolean
 }
 
 interface SessionPayload {
   logged?: boolean
   user?: AuthUser | null
   remember?: { name: string; avatar: string } | null
-  expired?: boolean
 }
 
 function blank(): AuthState {
-  return { logged: false, user: null, remember: null, ready: false, expired: false }
+  return { logged: false, user: null, remember: null, ready: false }
 }
 
 export function useAuth() {
@@ -49,8 +46,7 @@ export function useAuth() {
       logged: Boolean(payload?.logged && payload?.user),
       user: payload?.user ?? null,
       remember: payload?.remember ?? null,
-      ready: true,
-      expired: Boolean(payload?.expired)
+      ready: true
     }
   }
 
@@ -73,21 +69,33 @@ export function useAuth() {
     return state.value
   }
 
+  /**
+   * 登录接口已经把权威资料随响应带回来了，直接用它落状态：
+   * 之后再 `void load(true)` 后台校准一次缓存，但不再让页面等着第三次回源 ——
+   * 那一次要是抖动，会出现「登录成功却跳回登录页」。
+   */
+  async function adopt(user: AuthUser | null | undefined) {
+    if (!user) return
+    state.value = { logged: true, user, remember: state.value.remember, ready: true }
+    // 后台校准（记住登录卡片、群组字段等以服务端快照为准），不阻塞跳转
+    void load(true)
+  }
+
   async function login(input: { name: string; password: string; remember?: boolean }) {
     const res = await $fetch<{ code: number; msg?: string; user?: AuthUser; remembered?: boolean }>(
       '/api/auth/login',
       { method: 'POST', body: input }
     )
-    if (res.code === 1) await load(true)
+    if (res.code === 1) await adopt(res.user)
     return res
   }
 
   async function remember() {
-    const res = await $fetch<{ code: number; msg?: string }>('/api/auth/remember', {
+    const res = await $fetch<{ code: number; msg?: string; user?: AuthUser }>('/api/auth/remember', {
       method: 'POST',
       body: { action: 'remember' }
     })
-    if (res.code === 1) await load(true)
+    if (res.code === 1) await adopt(res.user)
     return res
   }
 
@@ -134,7 +142,6 @@ export function useAuth() {
     isVip,
     isAdmin,
     ready: computed(() => state.value.ready),
-    expired: computed(() => state.value.expired),
     load,
     login,
     remember,

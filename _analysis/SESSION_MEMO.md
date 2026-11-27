@@ -475,3 +475,18 @@ lint 与实现坑：
 - 构建与回归：`vue-tsc` clean；`nuxt build` 2.97 MB（717 kB gzip）；本机与线上均跑全路由（匿名 9 页 200、3 页 302、`/user/1` 与 `/post/999999` 404；登录后 6 页 200）；线上 `/api/auth/session` 无 cookie 回 `logged:false`，BFF `unreadNum` 正常。
 - 部署：SSH 走 `64.90.17.210:2006`（`103.236.87.196:2006` 当前不通），key `C:\Users\ASUS\.ssh\vt_id3_fixed`；上传 `.output` tgz → 覆盖 → `docker compose up -d --build --force-recreate web`。
 - 提交：`4b383cc fix: 审计第四轮 —— 修富文本 XSS/CSRF 守卫、补 Markdown 渲染、清死代码与临时产物`，已 push `main`。
+
+## 十五、收编子代理审计（audit-data / audit-server）：只认当前代码（2026-11-28）
+
+- 两份报告都基于 05:00 前后的旧快照，约半数条目在第四轮已修；逐条按符号名复核后才动手，未按报告原文批量改。
+- 退出接口是真 bug：App 用 `GET SProUsers/signOut?token=`（`StarAPP源码/ViceTable/pages/user/setup.vue:687`、`useredit.vue:1174`），网页原用 POST 表单，`revoked` 无从判断。改 `server/api/auth/logout.post.ts` 用 `apiGet`，响应补 `revoked`；线上实测 `{"code":1,"revoked":true,"msg":"退出成功"}`。
+- 登录后掉线：`useAuth.login/remember` 原来丢掉响应里的 `user` 再第三次回源，那一跳抖动就会「登录成功→弹回登录页」。改为 `adopt(res.user)` 先落权威状态，再 `void load(true)` 后台校准。
+- 私信/点赞/打赏/评论登录跳转补 `?from=`（`usePostLikeMark`、`usePostReward`、`useCommentComposer` 之前直接跳 `/login`，回来丢上下文）。
+- 通知页游客只清列表、留下一个账号的 `page/total/hasMore/readDone`：登录后首屏会显示错的「共 N 条」，改为整组复位。
+- 圈子页游客也请求 `task/sectionSignin/config`：改为登录后才取（App 同样只在登录态展示签到）。
+- 关注作者 `touid` 丢失时原来回落到 0（可能关注到真实 0 号用户）：直接提示「没取到作者」，不发错请求。
+- 会话轮询加在途守卫（3s 一跳遇慢网会让同一份列表被写两次）；`poll` 契约改 `void | Promise<unknown>`，页面与面板都把 `load()` 的 Promise 交回。
+- 我的页会员判定 `isvip === 1` → `> 0`（与 `useAuth.isVip` 和 App 一致）。
+- 提及搜索加代次；删死导出 `likeCount`/`markCount`/`postTotal`/`mentionBtn`、`useAuth.expired`。
+- 有意不改（记录在案）：`claimSign` 的 `CLAIM_SECRET` 仍在客户端（与 App 逐字相同，根治要后台换签名协议）；`useBff` 传输失败仍回落 null（详情页已用 502 兜住，列表页选择「空」而非整页报错）；`clipboard` 不加已废弃的 `execCommand` 兜底；SSR 首屏仍 await session（否则会先渲染未登录）。
+- 验证：`vue-tsc --noEmit`（含严格未使用检查）clean；`nuxt build` 2.97 MB（718 kB gzip）；本机 3015 与线上均回归：匿名 6 页 200、3 页 302，登录 5 页 200，登录→退出→免密登录全通，`revoked:true`，cross-site 403。
