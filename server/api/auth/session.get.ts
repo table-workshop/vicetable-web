@@ -42,11 +42,11 @@ export default defineEventHandler(async (event) => {
   const fresh = await fetchMe(token)
   if (fresh.transportError) {
     // 网络抖动不等于 token 失效：保留 cookie，有快照就先继续用
-    return { logged: Boolean(user), user, remember, stale: true }
+    return { logged: Boolean(user), user, remember }
   }
   if (!fresh.user) {
     clearAuthCookies(event)
-    return { logged: false, user: null, remember, expired: true }
+    return { logged: false, user: null, remember }
   }
 
   writeAuthSession(event, token, fresh.user)

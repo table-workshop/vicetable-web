@@ -6,7 +6,7 @@
  *  - `pages/identify/company.vue` 蓝V提交 `identify/addCompany{params:JSON{name,idcard:'1',regno:'1',entname}}`
  *    （App 表单里只有「认证称号」与「申请理由」，idcard/regno 是写死的占位）
  */
-export interface IdentifyStatus {
+interface IdentifyStatus {
   identifyConsumer: number
   identifyCompany: number
 }

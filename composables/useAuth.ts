@@ -82,7 +82,7 @@ export function useAuth() {
   }
 
   async function login(input: { name: string; password: string; remember?: boolean }) {
-    const res = await $fetch<{ code: number; msg?: string; user?: AuthUser; remembered?: boolean }>(
+    const res = await $fetch<{ code: number; msg?: string; user?: AuthUser }>(
       '/api/auth/login',
       { method: 'POST', body: input }
     )
@@ -109,6 +109,11 @@ export function useAuth() {
     state.value = { ...blank(), ready: true, remember: keep }
   }
 
+  /** 退出并回到首页：三个入口（布局 / 我的 / 登录页）原本各写一遍这两步 */
+  async function signOut(to = '/') {
+    await logout()
+    await navigateTo(to)
+  }
   async function forget() {
     try {
       await $fetch('/api/auth/remember', { method: 'POST', body: { action: 'forget' } })
@@ -147,6 +152,7 @@ export function useAuth() {
     remember,
     logout,
     forget,
+    signOut,
     refresh
   })
 }

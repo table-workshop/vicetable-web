@@ -5,7 +5,7 @@
  *  - 设备管理 `pages/user/deviceList.vue`：`SProUsers/deviceList`（POST）→ 数组；
  *    踢单个 `SProUsers/deviceRevoke{sessionId}`、全踢 `SProUsers/deviceRevokeAll`。
  */
-export interface DeviceRow {
+interface DeviceRow {
   sessionId?: string
   deviceName?: string
   deviceType?: string

@@ -75,7 +75,6 @@ export default defineEventHandler(async (event) => {
   return {
     code: 1,
     msg: res.msg || '登录成功',
-    user: me.user,
-    remembered: Boolean(rememberToken)
+    user: me.user
   }
 })

@@ -3,7 +3,7 @@ import { useBff } from '~/composables/useBff'
 import { useAuth } from '~/composables/useAuth'
 
 /** App `pages/user/order.vue`：一次拉全量订单，不分页（接口不接 page） */
-export interface OrderShop {
+interface OrderShop {
   id?: number
   type?: number
   title?: string
@@ -12,7 +12,7 @@ export interface OrderShop {
   cid?: number
 }
 
-export interface OrderRow {
+interface OrderRow {
   id: number
   created?: number
   shopInfo?: OrderShop | null

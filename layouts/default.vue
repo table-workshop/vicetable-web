@@ -82,8 +82,7 @@ async function signOut() {
   if (busy.value) return
   busy.value = true
   try {
-    await auth.logout()
-    await navigateTo('/')
+    await auth.signOut()
   } finally {
     busy.value = false
   }

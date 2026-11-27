@@ -3,7 +3,7 @@
  * `SProShop/shopList{searchParams:JSON{uid,type:1},limit:6,page}`，每页 6 条；
  * 删除 `SProShop/deleteShop{id}`（GET）。
  */
-export interface ShopRow {
+interface ShopRow {
   id: number
   title?: string
   imgurl?: string

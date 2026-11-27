@@ -1,10 +1,11 @@
 /**
  * 「记住登录」相关两个动作。
  *
- * POST /api/auth/remember  → 用 vt_rt 里的 rememberToken 免密登回来
- *                            （App `pages/user/login.vue:loginWithSavedExec` 同款：
- *                             POST `SProUsers/autoLogin`，body 是 rememberToken + params{deviceId}）
- * POST /api/auth/forget    → 退出并忘掉这台设备（清 vt_rt / vt_rm）
+ * POST /api/auth/remember { action: 'remember' | 'forget' }：
+ *  - `remember`（默认）→ 用 vt_rt 里的 rememberToken 免密登回来
+ *    （App `pages/user/login.vue:loginWithSavedExec` 同款：
+ *     POST `SProUsers/autoLogin`，body 是 rememberToken + params{deviceId}）
+ *  - `forget` → 退出并忘掉这台设备（清 vt_rt / vt_rm）
  */
 import { apiPost } from '../../utils/upstream'
 import { fetchMe } from '../../utils/auth'
