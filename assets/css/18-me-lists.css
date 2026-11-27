@@ -302,3 +302,194 @@
 .inv-sub {
   margin: var(--space-lg) 0 var(--space-sm);
 }
+
+/* 实名认证 / 蓝V */
+.idf {
+  margin-top: var(--space-lg);
+  padding: var(--space-md);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
+}
+
+.idf__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.idf__title {
+  margin: 0;
+  font-size: 16px;
+  color: var(--color-ink);
+}
+
+.idf__tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  border: 1px solid currentColor;
+}
+
+.idf__tag.is-ok { color: #1f8f4e; }
+.idf__tag.is-wait { color: #b7791f; }
+.idf__tag.is-none { color: var(--color-muted); }
+
+.idf__desc {
+  margin: var(--space-sm) 0 var(--space-md);
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.idf__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-sm);
+}
+
+.idf__k {
+  width: 72px;
+  flex: none;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.idf__input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--color-rule);
+  border-radius: 10px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-size: 14px;
+  font-family: inherit;
+}
+
+.idf__submit {
+  width: 100%;
+  margin-top: var(--space-sm);
+  padding: 10px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.idf__submit[disabled] { opacity: 0.6; cursor: default; }
+
+/* 我的店铺 */
+.shop {
+  display: grid;
+  gap: var(--space-md);
+  margin: var(--space-md) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shop__card {
+  display: flex;
+  gap: var(--space-md);
+  padding: var(--space-sm);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
+}
+
+.shop__cover {
+  width: 88px;
+  height: 88px;
+  object-fit: cover;
+  border-radius: 10px;
+  background: var(--color-rule);
+  flex: none;
+}
+
+.shop__body { flex: 1; min-width: 0; }
+
+.shop__title {
+  margin: 0 0 var(--space-xs);
+  color: var(--color-ink);
+  font-size: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shop__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: 0 0 var(--space-xs);
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.shop__price { color: var(--color-error); font-size: 15px; }
+
+.shop__tag { padding: 1px 6px; border: 1px solid var(--color-rule); border-radius: 6px; }
+.shop__tag.is-wait { color: #b7791f; border-color: currentColor; }
+.shop__tag.is-off { color: var(--color-error); border-color: currentColor; }
+
+.shop__del {
+  padding: 4px 10px;
+  border: 1px solid var(--color-rule);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-error);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.shop__del[disabled] { opacity: 0.5; cursor: default; }
+
+/* 订单 */
+.order {
+  display: block;
+  padding: var(--space-md);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
+}
+
+.order__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.order__type { color: #2b6cb0; }
+
+.order__body {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  margin: var(--space-sm) 0;
+}
+
+.order__title { color: var(--color-ink); font-size: 15px; }
+.order__price { color: var(--color-error); font-size: 15px; }
+
+.order__acts {
+  display: flex;
+  gap: var(--space-sm);
+  justify-content: flex-end;
+}
+
+.mlist__actbtn {
+  padding: 4px 10px;
+  border: 1px solid var(--color-rule);
+  border-radius: 8px;
+  color: var(--color-ink);
+  font-size: 12px;
+  text-decoration: none;
+}

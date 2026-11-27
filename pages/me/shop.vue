@@ -1,0 +1,55 @@
+<template>
+  <main class="mlist">
+    <header class="mlist__head">
+      <NuxtLink class="mlist__back" to="/me">←</NuxtLink>
+      <h1 class="mlist__title">我的店铺</h1>
+    </header>
+
+    <p v-if="loading && !loaded" class="mlist__state">正在取店铺…</p>
+    <p v-else-if="note" class="mlist__note">{{ note }}</p>
+    <p v-else-if="loaded && !items.length" class="mlist__state">店铺里还没有商品。</p>
+
+    <ul v-else class="shop">
+      <li v-for="row in items" :key="row.id" class="shop__card">
+        <img v-if="row.imgurl" class="shop__cover" :src="row.imgurl" alt="" loading="lazy" />
+        <div class="shop__body">
+          <p class="shop__title">{{ row.title || '无标题商品' }}</p>
+          <p class="shop__meta">
+            <span class="shop__price">{{ vipPrice(row) }} {{ currencyName }}</span>
+            <span v-if="row.status === 0" class="shop__tag is-wait">待审核</span>
+            <span v-else-if="row.status === 2" class="shop__tag is-off">已禁用</span>
+            <span v-if="row.num !== undefined && row.num !== -1" class="shop__tag">库存 {{ row.num }}</span>
+            <span v-if="row.sellNum" class="shop__tag">销量 {{ row.sellNum }}</span>
+          </p>
+          <button class="shop__del" type="button" :disabled="busyId === row.id" @click="remove(row)">删除</button>
+        </div>
+      </li>
+    </ul>
+
+    <div v-if="items.length && !done" class="mlist__more">
+      <button class="mlist__morebtn" type="button" :disabled="loading" @click="more">加载更多</button>
+    </div>
+  </main>
+</template>
+
+<script setup lang="ts">
+import { useMyShops } from '~/composables/useMyShops'
+
+definePageMeta({ middleware: 'auth' })
+
+const center = await useMeCenter()
+const currencyName = computed(() => center.currency.value || '积分')
+
+const { list, busyId, remove } = useMyShops()
+const { items, loading, loaded, done, note, more } = list
+
+await list.reload()
+useHead({ title: '我的店铺 · ViceTable' })
+
+/** App `shopItem.vue`：VIP 价按 `parseInt(price * vipDiscount)` 显示 */
+const vipPrice = (row: { price?: number | string; vipDiscount?: number | string }) => {
+  const price = Number(row.price ?? 0)
+  const discount = Number(row.vipDiscount ?? 1)
+  return Math.floor(price * (discount > 0 ? discount : 1))
+}
+</script>

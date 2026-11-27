@@ -157,9 +157,9 @@ export async function useMeCenter() {
     if (wzof === 1 || wzof === 2) list.push({ key: 'mark', label: '我的收藏', to: '/me/marks' })
     list.push({ key: 'moment', label: '我的动态', to: '/me/moments' })
     list.push({ key: 'invite', label: '我的邀请', to: '/me/invite' })
-    if (shopof === 2) list.push({ key: 'order', label: '我的订单' })
-    if (shopof === 1) list.push({ key: 'shop', label: '我的店铺' })
-    list.push({ key: 'blue', label: '蓝V申请' })
+    if (shopof === 2) list.push({ key: 'order', label: '我的订单', to: '/me/orders' })
+    if (shopof === 1) list.push({ key: 'shop', label: '我的店铺', to: '/me/shop' })
+    list.push({ key: 'blue', label: '蓝V申请', to: '/me/identify' })
     list.push({ key: 'task', label: '每日任务', to: '/me/task' })
     return list
   })
@@ -173,9 +173,9 @@ export async function useMeCenter() {
   const rows = computed<MeEntry[]>(() => {
     const shopof = Number(app.value?.switchShop ?? 0)
     const list: MeEntry[] = []
-    if (shopof === 1) list.push({ key: 'order', label: '我的订单' })
+    if (shopof === 1) list.push({ key: 'order', label: '我的订单', to: '/me/orders' })
     list.push({ key: 'profile', label: '个人资料', to: '/settings/profile' })
-    list.push({ key: 'identify', label: '实名认证' })
+    list.push({ key: 'identify', label: '实名认证', to: '/me/identify' })
     if (shopof === 2) list.push({ key: 'safe', label: '账号安全' })
     return list
   })
