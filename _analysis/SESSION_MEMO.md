@@ -490,3 +490,20 @@ lint 与实现坑：
 - 提及搜索加代次；删死导出 `likeCount`/`markCount`/`postTotal`/`mentionBtn`、`useAuth.expired`。
 - 有意不改（记录在案）：`claimSign` 的 `CLAIM_SECRET` 仍在客户端（与 App 逐字相同，根治要后台换签名协议）；`useBff` 传输失败仍回落 null（详情页已用 502 兜住，列表页选择「空」而非整页报错）；`clipboard` 不加已废弃的 `execCommand` 兜底；SSR 首屏仍 await session（否则会先渲染未登录）。
 - 验证：`vue-tsc --noEmit`（含严格未使用检查）clean；`nuxt build` 2.97 MB（718 kB gzip）；本机 3015 与线上均回归：匿名 6 页 200、3 页 302，登录 5 页 200，登录→退出→免密登录全通，`revoked:true`，cross-site 403。
+
+## 十六、审计第五轮：拆文件、修自身 bug、补「我的」列表页并上线（2026-11-28）
+
+### 已做
+- 分页基建 `composables/usePagedList.ts`（代次防竞态、满页判 more、watch key 重取）；`useMyPosts`/`usePostMarks`/`useMySpaces`/`useUserFollowList`/`useDailyTasks`/`usePayLogs`/`useInvite` 各自只负责一块。
+- 新页面：`/me/posts`（待审核/已锁定/已发布 + 搜索 + 删除）、`/me/marks`、`/me/moments`（四类动态 + 删除）、`/me/follows`、`/me/fans`、`/me/task`（分组 + 领取签名）、`/me/wallet`（余额 + 收支明细）、`/me/invite`（邀请码/统计/受邀列表）。共享 `components/user/UserRow.vue` 与 `assets/css/18-me-lists.css`。
+- `pages/me.vue` → `pages/me/index.vue`：避免与 `/me/*` 形成嵌套路由（原先 `/me/posts` 实际渲染的是 `/me`）。
+- 宫格顺序与开关照 App `pages/tabPage/user.vue:130-260` 重排（文章/帖子/关注/收藏/动态/邀请/订单/店铺/蓝V/任务）。
+- 自身 bug：动态路由页按 `route.path` 重建；身份切换时 `useUserSpace` 列表复位；首页/榜单失败给提示而不是假装空；详情页五个上游改并发；评论点赞在途保护；资料保存只在换头像时带 `avatar`；上传三处统一 `useImageUpload`；已读游标拆 `useMessageReadMap`；时间格式化全部走 `utils/time`。
+- 死代码：去掉模块内类型/常量的无谓 `export`；删 App 侧同样遗留的两张 ow o 表情图（`E78B82E6B197_2x.png`、`E79691E997AE_2x.png`，四组表情与 App 逐条一致 59/39/29/20）。
+- 验证：`vue-tsc --noEmit --noUnusedLocals --noUnusedParameters` 0；`nuxt build` 3.05 MB（741 kB gzip）；本地/线上全路由 200（匿名 `/me/*` 302）；`web.tbwork.cn` 已部署本轮产物。
+- 提交：`6b3f4da`、`1b9fc24`（已 push）。
+
+### 剩余（按 App 对标）
+- 实名认证 `pages/user/identify.vue` + `pages/identify/consumer`（含证件上传表单）；蓝V申请 `identifyblue.vue`；账号安全 `setup.vue`；我的订单 `order.vue`；我的店铺 `myshop.vue`；钱包充值 `pay.vue`。
+- 举报（App 落到「私聊管理员」help 页）、群聊列表、语音消息、转账、@ 提及：需要新协议或新页面。
+- 管理端 `pages/manage/*`（约 35 页）按早先用户明确要求不做。
