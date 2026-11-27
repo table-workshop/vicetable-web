@@ -38,7 +38,7 @@
       <span v-else class="msg-row__blank" aria-hidden="true" />
     </a>
 
-    <template v-else>
+    <a v-else class="msg-row__link" href="/messages/groups" @click="onOpen">
       <span class="msg-row__face msg-row__face--group" aria-hidden="true">群</span>
       <span class="msg-row__body">
         <span class="msg-row__top">
@@ -46,8 +46,9 @@
         </span>
         <span class="msg-row__pre">{{ preview }}</span>
       </span>
-      <span class="msg-soon">待开放</span>
-    </template>
+      <span v-if="unread > 0" class="msg-row__badge">{{ unread > 99 ? '99+' : unread }}</span>
+      <span v-else class="msg-row__blank" aria-hidden="true" />
+    </a>
   </li>
 </template>
 
@@ -55,7 +56,7 @@
 /**
  * 消息列表的一行，三种形态（对齐 App `msg.vue` 的列表）：
  *  - `system` 系统消息：最后一条做预览，点进去是 `/messages/system` 通知列表
- *  - `group`  群聊助手：`isshowgroup==1` 时才有（页面未做，标待开放）
+ *  - `group`  群聊助手：`isshowgroup==1` 时才有点进去是 `/messages/groups` 群聊列表
  *  - `chat`   私信会话：左键交给父组件就地打开，href 保留专属页地址，
  *             这样中键 / 右键「在新标签打开」拿到的就是 `/chat/{id}`
  */

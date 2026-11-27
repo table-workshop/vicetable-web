@@ -46,7 +46,7 @@
           </ul>
 
           <p v-if="msg.empty.value" class="msg__note">还没有人和你私信。</p>
-          <p class="msg__tail">会话可以直接点开。系统通知已经能看；关注列表、群聊列表要先做对应页面，这里先标待开放。</p>
+          <p class="msg__tail">会话可以直接点开。系统通知、群聊助手都有页面了；关注/评论/收益三个数字还得等对应列表页。</p>
         </template>
 
         <p v-if="msg.note.value" class="msg__note msg__note--live">{{ msg.note.value }}</p>

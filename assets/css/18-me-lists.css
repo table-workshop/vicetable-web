@@ -514,3 +514,25 @@
   color: var(--color-muted);
   font-weight: 400;
 }
+
+/* 群聊列表 */
+.mlist__avatar--text {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-muted);
+  font-size: 16px;
+}
+
+.mlist__badge {
+  flex: none;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--color-error);
+  color: #fff;
+  font-size: 11px;
+  line-height: 20px;
+  text-align: center;
+}
