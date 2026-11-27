@@ -274,3 +274,31 @@
 .pay-row__amount.is-add {
   color: var(--color-accent);
 }
+
+/* 我的邀请 */
+.inv-card {
+  display: grid;
+  gap: var(--space-xs);
+  justify-items: start;
+  padding: var(--space-lg) var(--space-md);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
+}
+
+.inv-card__label,
+.inv-card__count {
+  color: var(--color-muted);
+  font-size: var(--text-sm, 14px);
+}
+
+.inv-card__code {
+  font-family: var(--font-display);
+  font-size: var(--text-2xl, 24px);
+  letter-spacing: 0.08em;
+  color: var(--color-ink);
+}
+
+.inv-sub {
+  margin: var(--space-lg) 0 var(--space-sm);
+}
