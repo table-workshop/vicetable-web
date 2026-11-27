@@ -39,7 +39,11 @@ export function useBff() {
       if (v === undefined || v === null) continue
       form.set(k, typeof v === 'object' ? JSON.stringify(v) : String(v))
     }
-    return unwrap<T>(raw(url(path), { method: 'POST', body: form }))
+    return unwrap<T>(raw(url(path), {
+      method: 'POST',
+      body: form,
+      headers: { 'content-type': 'application/x-www-form-urlencoded' }
+    }))
   }
 
   return { get, post }

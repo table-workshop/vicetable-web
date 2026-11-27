@@ -452,3 +452,12 @@ lint 与实现坑：
 - `pages/index.vue`：`#picks` 补 `.sec-head`「最多赞」——这一块的数据是 `list('likes', 8)`，之前没有任何标题，是首页里唯一一个「裸堆卡片」的区块。
 
 **验证**：本地与线上（`https://web.tbwork.cn`）1440/1024/375 三档实测 —— `#picks` 卡数 8、封面 8、`blank 2`、列宽 `310×4 / 436×2 / 343`、八张卡高度全等（1440 下 474，1024 下 501/421 同排相等），`ERRORS []`；`sloplint` 全量 `0 FAIL, 6 WARN across 64 file(s) and 4 URL(s)`（WARN 77×3、F7×2、F15，均为既有主题级结构项）；`nuxt build` `Σ 2.87 MB (690 kB gzip)`；线上 `/ /login /me /rank /user/2 /post/6 /search /compose` 全 200、匿名 `/chat/1` 302。
+
+## 十三、系统通知列表页并上线（2026-11-28）
+
+- 新页 `web/pages/messages/system.vue`（App `pages/inbox/message.vue?type=system` 的网页版）+ `composables/useSystemInbox.ts` + `utils/systemInbox.ts` + `assets/css/17-system-inbox.css`；抽屉「系统消息」行已接到 `/messages/system`。
+- 8 条/页、加载更多、总数/最近一条、进页静默 `setRead('system')`；帖子类通知正文与「查看帖子」跳 `/post/{id}`，审核类标「审核提醒 · 待开放」，其余纯通知只读。
+- Hallmark sloplint `0 FAIL / 0 REFLEX / 0 WARN`；1440/375 截图无遮挡、无横向滚动。
+- 本机 `pnpm build` → `.output` 2.0 MB tgz；`scp -P 2006` 到 `/tmp/vt-web.tgz`，解包替换 `/www/wwwroot/web.tbwork.cn/.output`，`docker compose up -d --build --force-recreate`，容器 `vicetable-web` 正常监听 `127.0.0.1:3000`。
+- 线上 `https://web.tbwork.cn/messages/system`：管理员登录后 200，8 行/6 帖子链接/2 审核提醒；匿名 302 到 `/login?from=%2Fmessages%2Fsystem`；`/ /login /me /rank /search /compose /user/2 /post/6` 全 200。
+- 服务器 SSH 私钥：用户本轮给的 key 被 Windows OpenSSH 判 `invalid format`（paramiko 能读），已用 paramiko 取 seed+pub 重写为标准 OpenSSH 格式到 `C:\Users\ASUS\.ssh\vt_id3_fixed`（ACL 仅 ASUS:R）；以后部署直接用这个路径。

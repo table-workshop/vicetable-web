@@ -7,8 +7,8 @@
  *  3) 群聊助手：`isshowgroup==1` 时出现（本站 =1）
  *  4) 会话列表：`SProChat/myChat{limit:30,page:1,order:'lastTime'}`，只回私聊，群聊不在里面
  *
- * 网页端把它做成右侧抽屉，取数逻辑不变；三个数字入口与系统/群聊/会话点进去都是新页面，
- * 按「需要新增页面的暂时不做」统一标「待开放」，只有「全部已读」是能真干的动作。
+ * 网页端把它做成右侧抽屉，取数逻辑不变；系统消息已接到 `/messages/system`，
+ * 三个数字入口与群聊助手仍需新页面，暂时标「待开放」；「全部已读」是抽屉里的真实动作。
  */
 import type { StarChat, StarInboxItem, StarUnread } from '~/types/starpro'
 

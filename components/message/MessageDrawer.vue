@@ -33,7 +33,7 @@
           <p v-if="msg.loading.value && !msg.loaded.value" class="msg__note">正在取消息…</p>
 
           <ul class="msg__list">
-            <MessageRow kind="system" :stamp="systemStamp" :preview="systemPreview" :unread="systemUnread" />
+            <MessageRow kind="system" :stamp="systemStamp" :preview="systemPreview" :unread="systemUnread" @open="openSystem" />
             <MessageRow v-if="msg.groupOn.value" kind="group" preview="所有群聊都收集在里面啦" />
             <MessageRow
               v-for="chat in msg.chats.value"
@@ -46,7 +46,7 @@
           </ul>
 
           <p v-if="msg.empty.value" class="msg__note">还没有人和你私信。</p>
-          <p class="msg__tail">会话可以直接点开。关注列表、系统通知详情、群聊列表要先做对应页面，这里先标待开放。</p>
+          <p class="msg__tail">会话可以直接点开。系统通知已经能看；关注列表、群聊列表要先做对应页面，这里先标待开放。</p>
         </template>
 
         <p v-if="msg.note.value" class="msg__note msg__note--live">{{ msg.note.value }}</p>
@@ -77,6 +77,12 @@ const closeLabel = computed(() => (msg.open.value ? '收起消息' : '打开消�
 const systemPreview = computed(() => msg.systemPreview.value)
 const systemUnread = computed(() => Number(msg.unread.value.system || 0))
 const systemStamp = computed(() => (msg.system.value?.created ? chatStamp(msg.system.value.created) : ''))
+
+/** 系统通知列表是独立页：先收抽屉，再整页跳过去 */
+function openSystem() {
+  msg.close()
+  navigateTo('/messages/system')
+}
 
 /** 窄屏时面板占满一屏，这时才需要锁住后面的页面 */
 const narrow = ref(false)

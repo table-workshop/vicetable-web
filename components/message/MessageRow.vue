@@ -25,19 +25,28 @@
       <span v-else class="msg-row__blank" aria-hidden="true" />
     </a>
 
-    <template v-else>
-      <span class="msg-row__face" :class="kind === 'system' ? 'msg-row__face--system' : 'msg-row__face--group'" aria-hidden="true">
-        {{ kind === 'system' ? '系' : '群' }}
-      </span>
+    <a v-else-if="kind === 'system'" class="msg-row__link" href="/messages/system" @click.prevent="emit('open')">
+      <span class="msg-row__face msg-row__face--system" aria-hidden="true">系</span>
       <span class="msg-row__body">
         <span class="msg-row__top">
-          <span class="msg-row__name">{{ kind === 'system' ? '系统消息' : '群聊助手' }}</span>
+          <span class="msg-row__name">系统消息</span>
           <span v-if="stamp" class="msg-row__time">{{ stamp }}</span>
         </span>
         <span class="msg-row__pre">{{ preview }}</span>
       </span>
       <span v-if="unread > 0" class="msg-row__badge">{{ unread > 99 ? '99+' : unread }}</span>
-      <span v-else class="msg-soon">待开放</span>
+      <span v-else class="msg-row__blank" aria-hidden="true" />
+    </a>
+
+    <template v-else>
+      <span class="msg-row__face msg-row__face--group" aria-hidden="true">群</span>
+      <span class="msg-row__body">
+        <span class="msg-row__top">
+          <span class="msg-row__name">群聊助手</span>
+        </span>
+        <span class="msg-row__pre">{{ preview }}</span>
+      </span>
+      <span class="msg-soon">待开放</span>
     </template>
   </li>
 </template>
@@ -45,8 +54,8 @@
 <script setup lang="ts">
 /**
  * 消息列表的一行，三种形态（对齐 App `msg.vue` 的列表）：
- *  - `system` 系统消息：最后一条做预览，点进去是通知列表（页面未做，标待开放）
- *  - `group`  群聊助手：`isshowgroup==1` 时才有
+ *  - `system` 系统消息：最后一条做预览，点进去是 `/messages/system` 通知列表
+ *  - `group`  群聊助手：`isshowgroup==1` 时才有（页面未做，标待开放）
  *  - `chat`   私信会话：左键交给父组件就地打开，href 保留专属页地址，
  *             这样中键 / 右键「在新标签打开」拿到的就是 `/chat/{id}`
  */

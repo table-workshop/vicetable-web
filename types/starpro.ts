@@ -376,6 +376,18 @@ export interface StarInboxItem {
   cid?: number
   pic?: string
   postTitle?: string
+  /** 系统通知的操作人（管理员/审核员），App 在底部显示「操作人：xxx」 */
+  operatorJson?: StarUser
+  /** 管理审核类通知的类型标记，见 App utils/inboxSystemRoute.js */
+  auditType?: string
+  /** 帖子相关系统通知带的帖子摘要（真实接口多数只回 value） */
+  postJson?: { id?: number; title?: string; isVideo?: number }
+  /** 文章相关通知的文章摘要 */
+  contentsInfo?: { cid?: number; title?: string }
+  /** 文章标题（contentsInfo 缺省时的兜底） */
+  contenTitle?: string
+  /** 1 = 视频帖 */
+  isVideo?: number
   userJson?: StarUser
 }
 
