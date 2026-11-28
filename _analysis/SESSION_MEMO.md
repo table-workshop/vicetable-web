@@ -1925,3 +1925,42 @@ usePostLikeMark|usePostFollow|usePostAdmin|useCommentThread`、`utils/postView|r
 `docker compose up -d --build --force-recreate web`（`Container vicetable-web Started`）→ 清 `.output.prev` 与 tgz。
 线上 https://web.tbwork.cn `/ /post/1 /post/6 /section/1 /search /me /login /rank /compose /settings/about` 全 200、
 `/messages/inbox` 302；新 chunk 已带「举报帖子/编辑帖子」。commit `0542fd4` 已推送。
+
+## 五十四、第四十三轮：用户主页 / 动态详情（/user/[uid]、/space/[id]）（2026-11-29）
+
+范围：`pages/user/[uid].vue`（113 行）、`pages/space/[id].vue`（219 行）、`composables/useUserSpace.ts`（264 行）、
+`composables/useSpaceDetail.ts`（154 行）、`components/user/{UserCover,UserActions,UserTabs,SpaceItem}.vue`、
+`components/profile/{ProfileBasics,ProfileFace,ProfileIntro,ProfileVerify}.vue`、`utils/spaceMedia.ts`。
+对照 `StarAPP源码/ViceTable/pages/contents/userinfo.vue`（1830+ 行）、`pages/space/info.vue`、`pages/components/spaceItem.vue`。
+
+对齐成立、未改：用户帖子页 `postList{searchParams:{status:"1",authorId}}&limit=10&page&order=created`
+（App `userinfo.vue:1690` 同参同 limit）；动态页 `spaceList{searchParams:{uid}}&limit=10&order=created`
+（`userinfo.vue:1597` 同）；关注关系单独问 `isFollow{touid}`（App 同样是单独请求、`userInfo.isFollow` 恒 0）；
+等级分档 `LEVEL_FLOORS=[0,10,50,200,500,1000,2000,5000,10000]` 与 App `taskReward.js calcLevelProgress`、
+`api.js getLever` 一致；`SpaceItem` 的 `type=0` 才切图、`type=4` 的 `pic` 是 `视频___封面`、
+`type=2` 的 `forwardJson` 缺 id 显示「该动态已被删除！」、`onlyMe==1` 前缀 `[私密]`——
+与 `pages/components/spaceItem.vue:49-137` 逐条对上；动态详情「评论=type 3 的另一条动态、转发=type 2」
+与 `space/info.vue` 的分支一致，`addSpace{type,text,toid}` + `\n`→`||rn||` 编码同 App `space/post.vue:590`。
+
+真差异（已改）：**举报入口没有预填原因**。App `space/info.vue:69` 是
+`toJb(markHtml(spaceInfo.text))`（正文纯文本）、`contents/userinfo.vue:1160` 是 `toJb` 带 `type=user&title=昵称`；
+网页端两处只给了 `/report?from=…`，管理员收到的是空白原因。
+`utils/reportLink.ts` 新增 `spaceReportTo(id, space)`（`动态(ID:id)：正文前 50 字`）与
+`userReportTo(uid, name)`（`举报用户(ID:uid)：昵称`），`pages/space/[id].vue` 与
+`components/user/UserActions.vue`（新增 `reportTo` prop，由 `pages/user/[uid].vue` 传入）改用它们。
+
+不做（有意）：
+- 动态的「编辑」「封禁」：App `space/info.vue:57` 管理段有 `edit(id)` / `toBan(uid)`，网页端没有动态发布页
+  也没有封禁页，生成就是死链，不生成（与第 42 轮封禁用户的结论同口径）。
+- 用户主页的「认证徽章」只取 `lvrz`，`smrz`（实名）以 `已实名` chip 呈现，与 App 分开两项一致；
+  `customize` 原样当 chip 输出（App `userinfo.vue` 也是直接显示自定义标签）。
+
+口径限制：线上 `GET /SProSpace/spaceList?limit=3&page=1` 当前回 `total:0 data:[]`，动态详情无真实数据可点，
+只验到 `/space/1` 404（数据不存在）与 `/user/2` 200；SSR HTML 里举报链接已是
+`href="/report?from=%2Fuser%2F2&reason=举报用户(ID:2)：TableWork"`。
+
+验证：`npx vue-tsc --noEmit -p .nuxt/tsconfig.json` exit 0；`npx nuxt build` 通过；sloplint 0 FAIL / 6 REFLEX / 55 WARN；
+本地 46 条真实路由 0 个 5xx；线上 `/ /user/2 /post/1 /post/6 /section/1 /search /me /login /settings/about` 全 200。
+
+部署：tar 2,552,486 B → 同前流程（`/www/wwwroot/web.tbwork.cn` 换 `.output` → `docker compose up -d --build
+--force-recreate web`）。commit `c7803ed` 已推送。
