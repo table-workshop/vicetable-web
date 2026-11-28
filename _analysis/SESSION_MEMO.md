@@ -1502,3 +1502,12 @@ gate 50 报的「长词」是**模板源码**里的 `forwardList.length`（17 �
 - 提交 `ebdf36d`（feat: 关注动态页对齐 App（followPosts））后推送。
 - 已清服务器 `.output.prev`、`/tmp/vt-web.tgz` 与本地 `.deploy.tgz/.deploy.sh`。
 - 未测：登录态真实关注流（`typecho_users` 仍只有 uid=2、密码未知）；下轮有探针号时补「关注一人 → 其发帖出现在 /follow → 加载更多」。
+
+### 下轮候选：App 设置集群（本轮回溯结论，避免重查）
+
+- App `pages/user/setup.vue` 是设置总入口：账号与安全 / 收货地址 / 提现设置 / 隐私设置 / 消息通知 / 外观 / 输入 / 清除缓存 / 联系我们 / 意见反馈 / 关于我们 / 切换账号 / 退出。
+- 网页可做且不碰支付/地址：`/settings` 总入口 + 消息通知 + 隐私设置 + 输入设置 + 关于我们；地址链路上游是死代码（API_ISSUES 第 25 条），提现/支付属 App 渠道，切换账号网页无多账号体系，外观站点固定深色。
+- 消息通知：POST `SProUsers/notifySettings`（token）→ data 含 `settings:[{key,name,enabled}]`（后台实现是扁平 list，含 interact_like/interact_mark/interact_comment/interact_fan/interact_reward/interact_mention/interact_chat/important/role_audit_*，分组名互动通知/职位通知/管理待审核）；开关用 POST `SProUsers/notifySettingsUpdate`，`settings` 传 key→0/1 的 JSON。App 会补一个后端缺失的 `interact_mention`「@提醒」。
+- 隐私：GET `SProUsers/userStatus` 读 `fanListVisible/followListVisible`（AuthUser 快照不带这两个字段），写 GET `SProUsers/setSocialVisible?fanVisible=0|1&followVisible=0|1`。
+- 输入：`chatEnterToSend` 默认桌面 true、移动 false；`emojiContinuousInput` 默认 false；两者本地存储。`ChatComposer.vue` 的 `onEnter` 目前无条件发送，接入前要先处理输入法 composing。
+- 关于：本地 `GetAppName/GetLogo/GetAppSubject/GetAppEmail/GetAppBeianNo` + 版本；联系我们读 `SPqqqun/SPshenhe/SPkefu`。
