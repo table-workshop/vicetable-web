@@ -11,8 +11,8 @@
  *    免得群聊被当成私聊、把「第一个发过言的成员」认成对端。
  */
 import { useImageUpload } from '~/composables/useImageUpload'
-import type { StarChat, StarChatMsg, StarUser } from '~/types/starpro'
-import { MSG_MAX_LENGTH } from '~/utils/chatMsg'
+import type { StarChat, StarChatGroup, StarChatMsg, StarUser } from '~/types/starpro'
+import { MSG_MAX_LENGTH, chatMsgKey } from '~/utils/chatMsg'
 import { useChatTransfer } from '~/composables/useChatTransfer'
 
 const MSG_PAGE_SIZE = 20
@@ -22,16 +22,6 @@ interface MsgPage {
   msg?: string
   data?: StarChatMsg[]
   hasMore?: boolean
-}
-
-/** `groupInfo` 的 data：TypechoChat 行（name/pic/ban/uid=群主） */
-interface ChatGroup {
-  id?: number
-  type?: number
-  ban?: number
-  name?: string
-  pic?: string
-  uid?: number
 }
 
 interface SendResult {
@@ -63,7 +53,7 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
           forceRefresh: 1
         }),
         // 群聊与私聊共用 msgList/sendMsg，只有这条接口能分辨：私聊回「群聊不存在」
-        bff.get<{ code?: number; data?: ChatGroup }>('/SProChat/groupInfo', { id: chatid })
+        bff.get<{ code?: number; data?: StarChatGroup }>('/SProChat/groupInfo', { id: chatid })
       ])
       const page = Array.isArray(list?.data) ? list.data : []
       const group = Number(info?.code) === 1 && info?.data ? info.data : null
@@ -121,16 +111,11 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
     })
   }
 
-  /** 同一条消息的稳定标识：有 id 用 id，乐观消息用「时间 + 内容」兜（同一秒连发两条也不会被吞） */
-  function keyOf(m: StarChatMsg) {
-    return m.id ? 'i' + m.id : 'c' + m.created + ':' + String(m.text ?? m.url ?? '')
-  }
-
-  /** 合并一页：按 keyOf 去重 */
+  /** 合并一页：按 chatMsgKey 去重 */
   function merge(incoming: StarChatMsg[], prepend: boolean) {
-    const seen = new Set(messages.value.map(keyOf))
+    const seen = new Set(messages.value.map(chatMsgKey))
     const fresh = incoming.filter((m) => {
-      const key = keyOf(m)
+      const key = chatMsgKey(m)
       if (seen.has(key)) return false
       seen.add(key)
       return true
@@ -150,7 +135,7 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
   watch(data, apply, { immediate: true })
 
   const peer = computed<StarUser | null>(() => data.value?.peer ?? null)
-  const group = computed<ChatGroup | null>(() => data.value?.group ?? null)
+  const group = computed<StarChatGroup | null>(() => data.value?.group ?? null)
   const isGroup = computed(() => Boolean(group.value))
   const groupName = computed(() => String(group.value?.name || '群聊'))
   const groupAvatar = computed(() => String(group.value?.pic || ''))

@@ -512,6 +512,22 @@ export interface StarChat {
   userJson?: StarUser
 }
 
+/**
+ * 单个会话的详情行。群聊来自 `SProChat/groupInfo{id}`（`uid`=群主）；
+ * 私聊 `groupInfo` 会回「群聊不存在」，改用 `myChat` 里的同一行（`userJson.uid` 才是对端）。
+ */
+export interface StarChatGroup {
+  id?: number
+  /** 0 私聊 / 1 群聊 */
+  type?: number
+  /** 群聊：管理员开启的全体禁言；私聊：屏蔽 */
+  ban?: number
+  name?: string
+  pic?: string
+  uid?: number
+  userJson?: StarUser
+}
+
 /** 收件箱条目（`SProUsers/inbox{type}`）：`uid` 是动作发起人，`touid` 是收件人 */
 export interface StarInboxItem {
   id: number

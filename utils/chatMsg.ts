@@ -3,6 +3,7 @@
  * 专属页（`pages/chat/[id]/index.vue`）、气泡（`components/chat/ChatBubble.vue`）、
  * 面板内嵌会话（`components/message/MessageChat.vue`）共用这一份，避免各写一套。
  */
+import type { StarChatMsg } from '~/types/starpro'
 import { shanghaiDateTime, shanghaiDay, shanghaiWeekday, shanghaiYear } from '~/utils/time'
 import { renderRich } from '~/utils/richText'
 
@@ -205,4 +206,9 @@ export function chatStamp(ts: number): string {
   const today = shanghaiDateTime(new Date())
   if (at.year === today.year && at.month === today.month && at.day === today.day) return clockLabel(ts)
   return at.month + '-' + at.day
+}
+
+/** 一条消息的稳定标识：有 id 用 id，乐观消息用「时间 + 内容」兜（同秒连发两条也不会被吞） */
+export function chatMsgKey(msg: StarChatMsg): string {
+  return msg.id ? 'i' + msg.id : 'c' + msg.created + ':' + String(msg.text ?? msg.url ?? '')
 }

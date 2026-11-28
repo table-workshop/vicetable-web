@@ -194,6 +194,23 @@
   justify-items: center;
 }
 
+/* 历史记录：每条都带发言人昵称，昵称压在气泡上方，头像仍占左侧整列 */
+.ct-row--named:not(.ct-row--mine) {
+  grid-template-areas:
+    "face name"
+    "face bubble";
+  grid-template-rows: auto auto;
+  row-gap: var(--space-3xs);
+}
+
+.ct-sender {
+  grid-area: name;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  line-height: 1.3;
+  overflow-wrap: break-word;
+}
+
 .ct-tip {
   grid-area: tip;
   padding: var(--space-3xs) var(--space-sm);

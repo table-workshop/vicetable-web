@@ -177,6 +177,28 @@
   font-size: 16px;
 }
 
+/* 头像右下角的状态点：私聊且 showUserOnline() 开着才挂，绿=在线、灰=离线 */
+.mlist__facewrap {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.mlist__dot {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--color-paper);
+  border-radius: var(--radius-pill);
+  background: var(--color-muted);
+}
+
+.mlist__dot.is-online {
+  background: var(--color-ok);
+}
+
 .mlist__body {
   min-width: 0;
   flex: 1;

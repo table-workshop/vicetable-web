@@ -29,13 +29,17 @@ const props = defineProps<{
   names?: Record<string, string>
   /** 管理员（administrator/editor）才出「删除」，对齐 App chat.vue:130 */
   moderate?: boolean
+  /** 历史记录页要知道每条是谁说的（App `pages/chat/history.vue` 每行都带昵称） */
+  sender?: string
+  /** 历史记录页给绝对时间（`YYYY-MM-DD 时:分`）；会话页不传，走相对时间 */
+  stamp?: string
 }>()
 
 const emit = defineEmits<{ 'tap-transfer': [TransferPayload]; remove: [] }>()
 
 const auth = useAuth()
 
-const stamp = computed(() => msgStamp(Number(props.msg.created || 0)))
+const stamp = computed(() => props.stamp || msgStamp(Number(props.msg.created || 0)))
 /** 后端 type 可能是数字也可能是字符串 "0"，一律走 Number 再比（同 App） */
 const kind = computed(() => Number(props.msg.type || 0))
 const isTip = computed(() => kind.value === 4)
@@ -69,10 +73,11 @@ function onTransferTap() {
 </script>
 
 <template>
-  <li class="ct-row" :class="{ 'ct-row--mine': mine, 'ct-row--tip': isTip }">
+  <li class="ct-row" :class="{ 'ct-row--mine': mine, 'ct-row--tip': isTip, 'ct-row--named': Boolean(sender) }">
     <span v-if="isTip" class="ct-tip">{{ tip }}</span>
     <template v-else>
       <span class="ct-face-slot"><slot name="face" /></span>
+      <span v-if="sender" class="ct-sender">{{ sender }}</span>
       <div class="ct-bubble" :class="{ 'ct-bubble--wide': kind === 1 }">
         <template v-if="kind === 0">
           <div class="ct-text" v-html="html" />

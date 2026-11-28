@@ -5,6 +5,8 @@
  * 群聊没有「在线」这一说：只在全体禁言时给一行状态，名字点进去就是群资料。
  * 返回同 App 的 navigateBack：有上一页就回上一页（帖子/用户页发起的私信），直接打开则回会话列表。
  */
+import { showUserOnline } from '~/utils/appSwitch'
+
 const props = defineProps<{
   chatid: number
   peerUid: number
@@ -21,7 +23,10 @@ const props = defineProps<{
 
 const status = computed(() => {
   if (props.group) return props.muted ? '全体禁言中' : ''
-  return props.banned ? '暂时无法发送消息' : props.online ? '在线' : '离线'
+  if (props.banned) return '暂时无法发送消息'
+  // App `pages/chat/chat.vue:27-28`：在线/离线只在 showUserOnlineStatus() 开着时出现
+  if (!showUserOnline()) return ''
+  return props.online ? '在线' : '离线'
 })
 
 const router = useRouter()
@@ -41,7 +46,7 @@ function onBack(e: MouseEvent) {
       <ChatFace :avatar="avatar" :initial="initial" :name="name" />
       <span class="ct-who__text">
         <span class="ct-who__name">{{ name }}</span>
-        <span class="ct-who__status">{{ status }}</span>
+        <span v-if="status" class="ct-who__status">{{ status }}</span>
       </span>
     </NuxtLink>
     <NuxtLink v-else-if="group" class="ct-who" :to="`/chat/${chatid}/info`">

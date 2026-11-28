@@ -1,0 +1,90 @@
+/* Hallmark · shape: Split Studio · genre: atmospheric · theme: Spore (deal 3/3, seed gta6-gaming-community-web-b732·949dc48f·2026-11-23·r0) · job: join · draw: 03b3d0 · axes: photo × split × join · contrast: dark ground, one pink · fold: headline + live thread · v2.0.0
+   pre-emit critique (P_H_E_S_R_V_): P 历史记录只读不改 · H 搜索框在上、消息按新→旧 · E 昵称比正文轻一档 · S 气泡间距沿用会话页 · R 每条都带时间，不另设日期条 · V 文案照 App；_ weakest: 关键字只在服务端搜，圈内不二次高亮
+*/
+/* 聊天记录与群资料编辑：/chat/{id}/history 的搜索与消息列（.chist__*）、
+   /chat/{id}/edit 的头像按钮（.cedit__*）。骨架（.mlist / .idf）在别处，这里只放这两页独有的东西。 */
+
+.chist__search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.chist__search input {
+  flex: 1;
+  min-width: 0;
+}
+
+.chist__go {
+  flex: none;
+  min-height: 40px;
+  padding-inline: var(--space-md);
+  border: 1px solid var(--color-rule);
+  border-radius: 10px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chist__go:hover {
+  border-color: var(--color-muted);
+}
+
+.chist__go:disabled {
+  color: var(--color-muted);
+  cursor: progress;
+}
+
+.chist {
+  display: grid;
+  gap: var(--space-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 群头像选择：48px 圆脸 + 右下角「换」，点了开文件选择 */
+.cedit__face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.cedit__face:disabled {
+  cursor: progress;
+}
+
+.cedit__badge {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding-inline: var(--space-2xs);
+  border: 2px solid var(--color-paper);
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-size: 11px;
+  line-height: 1;
+}
+
+.chist__search input:focus-visible,
+.chist__go:focus-visible,
+.cedit__face:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.chist__go:active,
+.cedit__face:active {
+  transform: translateY(1px);
+}

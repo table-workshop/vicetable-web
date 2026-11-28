@@ -61,3 +61,9 @@ export function shanghaiMinute(ts: number): string {
   const { month, day, hour, minute } = shanghaiDateTime(ts)
   return `${month}-${day} ${hour}:${minute}`
 }
+
+/** 站点时区的绝对时间 `YYYY-MM-DD 时:分`，聊天记录页用（对齐 App `history.vue` 的 formatDate） */
+export function shanghaiFull(ts: number): string {
+  const { year, month, day, hour, minute } = shanghaiDateTime(ts)
+  return `${year}-${month}-${day} ${hour}:${minute}`
+}

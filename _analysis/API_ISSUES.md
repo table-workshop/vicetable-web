@@ -491,3 +491,14 @@ curl -s "https://gtaapi.tbwork.cn/SProForum/postInfo?id=1" \
 
 **建议**：给 `postList` 加一个显式的 `summary` 字段（或 `text` 改回全文、另给 `excerpt`），
 并在文档里把「正文是 HTML」写成契约；`post`/`edit` 两个接口可以顺手校验一下 `isMd=0` 时是否含未闭合标签。
+
+## ⚠️ 28. 没有「单会话详情」接口：私聊只能翻 `myChat` 最近 30 条
+
+**现状**：`SProChat/groupInfo{id}` 只认群聊，私聊回「群聊不存在」；私聊的会话行（`type` / `ban` / `userJson`）
+只能从 `SProChat/myChat{limit,page,order}` 的列表里捞。网页端 `composables/useChatRoom.ts` 取 `page=1&limit=30`。
+
+**影响**：不在最近 30 条里的老私聊，直开 `/chat/{id}` `/chat/{id}/info` `/chat/{id}/history` `/chat/{id}/edit`
+会 404。App 用 `onLoad` 参数（`chatid` / `toid` / `type`）绕开这个限制，网页深链接没有等价信息可带。
+
+**建议**：加 `SProChat/chatInfo{id}` 返回单个会话行，或让 `groupInfo` 对私聊也回同一行；
+再顺带给群聊补个成员列表接口（App 没有「群成员」界面，网页端当前也不做，属预留）。

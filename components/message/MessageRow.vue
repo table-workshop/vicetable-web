@@ -12,7 +12,7 @@
           @error="broken = true"
         />
         <template v-else>{{ firstGlyph(chat.userJson?.name) }}</template>
-        <span v-if="chat.userJson?.isOnline === 1" class="msg-row__dot" aria-hidden="true" />
+        <span v-if="showUserOnline() && chat.userJson?.isOnline === 1" class="msg-row__dot" aria-hidden="true" />
       </span>
       <span class="msg-row__body">
         <span class="msg-row__top">
@@ -61,6 +61,7 @@
  *             这样中键 / 右键「在新标签打开」拿到的就是 `/chat/{id}`
  */
 import type { StarChat } from '~/types/starpro'
+import { showUserOnline } from '~/utils/appSwitch'
 import { chatPreview, chatStamp } from '~/utils/chatMsg'
 import { firstGlyph } from '~/utils/text'
 

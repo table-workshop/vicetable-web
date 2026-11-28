@@ -1741,3 +1741,83 @@ gate 50 报的「长词」是**模板源码**里的 `forwardList.length`（17 �
 - 举报页把「原因」做成列表前常驻 textarea，App 是先弹窗填原因再选管理员；流程等价、形态不同，未改。
 - 邀请页填码区仍是「说明 / chips / 领取」三块，App 包在 `inv-fill-extra` 一张卡里；未改。
 - 在线状态开关 / 群头像编辑 / 群成员列表三项仍挂在上轮未偿，未动。
+
+## 五十、第三十九轮：聊天记录 / 会话信息 / 群资料编辑（2026-11-29）
+
+### 审计范围
+
+`pages/chat/[id]/{index,info,history,edit}.vue`、`composables/{useChatHistory,useChatRoom,useChatThread}.ts`、
+`components/chat/{ChatBubble,ChatHeader}.vue`、`components/message/MessageRow.vue`、`utils/{chatMsg,appSwitch,time}.ts`、
+`types/starpro.ts`、`assets/css/{16-chat,18-me-lists,37-chat-records,index}.css`；
+对照 App `pages/chat/{chat,info,history}.vue`、`pages/manage/addGroup.vue`。
+
+### 对齐与新增
+
+1. **聊天记录页**（新增，`/chat/{id}/history`）：同 `SProChat/msgList{chatid,limit:10,page,searchKey}`、
+   同 10 条一页、同搜索框。差异只在顺序：App `history.vue` 直接把服务端页序 concat，翻页会在列表中段
+   跳时间（page1 是最新页、页内 created 正序）；网页端 `useChatHistory` 每页倒排后追加 → 全局新→旧。
+   时间用 `shanghaiFull`（App `formatDate` 的 `YYYY-MM-DD HH:mm`），会话页仍是相对时间。
+2. **会话信息页**（`/chat/{id}/info`）：私聊 = 查看主页 / 聊天记录 / 屏蔽或解除 / 举报用户；
+   群管理员 = 修改群资料 / 全体禁言或解除 / 举报群聊 / 删除群聊（仅群主）；普通成员 = 创建人 / 举报群聊。
+   管理员判据与 App `isGroupAdmin` 一致：`auth.user.groupKey` 为 `administrator` 或 `editor`，不是「群主」。
+3. **群资料编辑页**（新增，`/chat/{id}/edit`）：同 `addGroup?postType=edit`——只有群名 + 头像、两者必填
+   （缺一项提示「请完成表单填写」）、先 `upload`(scene=chat) 拿 url 再 `editGroup{id,name,pic}`。
+   App 编辑态按钮文案误写成「创建」，网页端写「保存」。
+4. **在线状态开关**：`utils/appSwitch.ts` 单点 `ONLINE_SWITCH = 1`（App `utils/api.js` 同样写死 1）。
+   会话页顶栏「在线/离线」、会话列表绿点、私聊资料页状态点三处都过 `showUserOnline()`，
+   关掉开关三处一起消失——之前只有前两处有、资料页漏判。
+5. **结构收敛**：`useChatThread` 的局部 `ChatGroup` 接口 → `types/starpro.ts` 的 `StarChatGroup`（三页共用）；
+   `keyOf` 与历史页去重合并成 `utils/chatMsg.chatMsgKey`（一条消息的身份只在一个地方定义）。
+6. **时间格式单点**：`utils/time.ts` 增 `shanghaiFull`，复用既有 `Intl.DateTimeFormat` 实例，不另建格式化器。
+7. **样式**：`16-chat.css` 增 `.ct-row--named` / `.ct-sender`（历史页昵称行，正文比昵称重一档）；
+   `18-me-lists.css` 已有 `.mlist__search/.mlist__state/.mlist__more` 被复用；新增 `37-chat-records.css`
+   （`.chist__*`、`.cedit__*`），在 `index.css` 按序号登记。
+
+### 根因修复（自身造成）
+
+- **改完群资料信息页/聊天页还显示旧群名旧头像**：两页都吃 `chat-room-{id}` 这份 `useAsyncData` 缓存，
+  编辑页只 `navigateTo` 不刷新。修在 `edit.vue`：保存成功后 `await refreshNuxtData('chat-room-…')` 再返回。
+
+### 有意偏差
+
+- App 点会话头像：私聊 → 对方主页，群管理员 → 改群资料。网页端这两个动作已由显式行按钮承担，
+  头像不再做点击目标——同一动作两个入口只会让人猜哪个是「真的」。
+- 分享面板不做：App `sharePick` 走 `uni.share` 系统面板，网页端没有等价接口。
+
+### 口径限制
+
+- 私聊的单会话详情只能从 `myChat` 的 `page=1&limit=30` 里找。不在最近 30 条的会话，直开
+  `/chat/{id}/info|history|edit` 会 404。App 靠 `onLoad` 参数（chatid/toid/type）绕开，网页深链接没有
+  等价信息。第 48 节写的「群成员列表已记 API_ISSUES」当时实际没落笔，这轮补的第 28 条记的是这个
+  真正缺口（单会话详情）。
+
+### 验证
+
+- `npx vue-tsc -p .nuxt/tsconfig.json --noEmit --noUnusedLocals --noUnusedParameters` → 0 错误。
+- `node …/sloplint.mjs assets/css --url http://127.0.0.1:3075/ --render` → **0 FAIL, 16 WARN**
+  （40 个文件 + 1 个 URL；WARN 全是既有设计系统提示：F7 同款容器配方、F15 容器宽度/列间距）。
+- `npm run build` → Σ 3.45 MB / 842 kB gzip。
+- 本机 3075（匿名）：49 条路由 **0 个 5xx**（13×200 / 30×302 / 6×404）。
+- 本机 3076（`NUXT_SESSION_SECRET=smoke-audit-22` + 伪造未过期 `vt_sess` 快照）：
+  `/chat/1`、`/chat/1/info`、`/chat/1/history`、`/chat/1/edit`、`/messages/inbox`、`/messages/groups`、
+  `/me/wallet` 全 200，且 HTML 里确有页面骨架（`编辑群聊` + `idf__form`、`历史聊天消息` + `chist__search`、
+  `聊天信息`）；`/chat/2/info`、`/chat/2/history` 404（该 id 无会话，符合预期）。
+- 线上 `https://web.tbwork.cn` 49 条路由同样 **13×200 / 30×302 / 6×404、0 个 5xx**；
+  首页内联 CSS 已含 `.ct-sender` / `.chist__go` / `.cedit__badge`；
+  `_nuxt/DjFFe9zg.js` 200 且含「历史聊天消息 / 加载更多」，确认线上跑的是本次构建。
+
+### 部署与提交
+
+- `tar czf .deploy.tgz .output` = 2,541,022 B（sha256 前 16 位 `d0edca9b4523134a`），
+  `cat | ssh -i C:/Users/ASUS/.ssh/vt_id3_fixed -p 2006 root@64.90.17.210` → `/tmp/vt-web.tgz`。
+- 站点实际目录是 `/www/wwwroot/web.tbwork.cn`（不是本文早期章节写的 `/root/vicetable`；
+  本轮按 `docker ps` + `find / -name .output` 校正）：`.output.new` 解包并校验 `server/index.mjs` →
+  `.output` 备份为 `.output.prev` → 换新 → `docker compose up -d --build --force-recreate web`，
+  `vicetable-web Up 127.0.0.1:3000->3000/tcp`。
+- 验证后清理远端 `.output.prev`、`/tmp/vt-web.tgz` 与本地 `.deploy.tgz`。
+
+### 未偿
+
+- 群成员列表：App 全仓库 grep「群成员」零命中，本身就没有这个界面，不是对标缺口，网页端不做；
+  后台若加 `memberList` 接口再评估（已写进 API_ISSUES 第 28 条的建议段）。
+- 钱包充值/提现、举报原因形态、邀请填码形态三项沿用上轮「不做 / 不改」结论。
