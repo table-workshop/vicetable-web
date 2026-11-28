@@ -1471,3 +1471,34 @@ gate 50 报的「长词」是**模板源码**里的 `forwardList.length`（17 �
 - 线上 `https://web.tbwork.cn`：`/ /login /sections /rank /search /shop /compose /me /me/follows /section/1` 200；受保护 17 条 302；`/post/999999 /user/1 /space/1 /shop/999999` 404。`/shop` 200（134,682 B）命中「商城 / 搜索商品 / 全部大类 / 暂时没有商品」；首页导航与页脚各 1 个 `/shop`。
 - 线上 BFF 同口径：`shopTypeList` / `shopList` 均 `code:1`、空数组（后台无分类无商品）。
 - 提交 `feat(shop): 商城列表页对齐 App` 后推送；清理服务器 `.output.prev`、`/tmp/vt-web.tgz` 与本地 `.deploy.tgz`。
+
+## 45. 审计第三十四轮：关注动态（followPosts）（2026-11-29）
+
+### 缺口与 App 口径
+
+- App 首页顶栏是「关注 / 回复 / 最新 / 最热 / 获赞」五个流；网页首页是杂志编排，没有关注流，全仓 grep `followPosts|followPost` 为 0。
+- App `pages/forum/followPost.vue`：GET `SProForum/followPosts`，参数 `limit:10, page, order:'created', token`，返回 `{code, data: StarPost[]}`；空态「暂时没有数据」，底部「加载更多」，无总数。
+- App 会在列表里随机插推送广告（读本地 `pushAds`）；网页没有该投放清单，不伪造广告位。
+- 匿名直连接口实测：`{"msg":"用户未登录或Token验证失败","code":0}` —— 关注关系只能按登录态取，所以页面用 `middleware: 'auth'`，不在页面里兜底。
+
+### 实现
+
+- 新增 `composables/useFollowFeed.ts`：`usePagedList`（key=uid、enabled=logged、pageSize=10），失败文案「关注动态没取回来，待会儿再试」；token 由 BFF 从 httpOnly cookie 补进 GET query。
+- 新增 `pages/follow.vue`（`middleware: 'auth'`，标题「关注动态 · ViceTable」）：复用 `.mlist` 骨架与 `PostCard`，正在取… / 暂时没有数据 / 加载更多，无新增 CSS、无新增 token。
+- 入口三处：`useMeCenter` 宫格「关注动态」→ `/follow`；首页「最新发布」`sec-head` 右侧链（登录后显示）；页脚「社区」栏链（登录后显示）。
+- 没有动主导航：`02-home.css` 的移动端规则按 `nth-child(3)` 隐藏「搜索」，插链接会错位隐藏别的入口；等主导航重构时再补。
+
+### 验证
+
+- `vue-tsc -p .nuxt/tsconfig.json --noEmit --noUnusedLocals --noUnusedParameters` 0；`pnpm build` Σ 3.37 MB（820 kB gzip）。
+- sloplint（follow.vue + index.vue + 00-base/01-shell/18-me-lists）：0 FAIL / 1 WARN（动态「正在加载/加载更多」长标签，与 `pages/me/posts.vue` 同款主题级）。
+- 本机 3055（最终产物）38 条路由无 500：公开 200，受保护 302，`/space/999999 /post/999999 /shop/999999` 404；`/follow → /login?from=/follow`；匿名首页 `href="/follow"` 计数 0。
+- 产物 `_nuxt/iatuhN-D.js` 命中 `followPosts / 关注动态 / 暂时没有数据`。
+
+### 部署与提交
+
+- 打包 2,487,715 B（sha256 `d0af2530…a53349`）上传 `/tmp/vt-web.tgz`；服务器解包到 `.output.new` 校验 `server/index.mjs` 后，`.output` 备份 `.output.prev`、再换新，`docker compose up -d --build --force-recreate web`，`vicetable-web` Up（`127.0.0.1:3000->3000/tcp`）。
+- 线上 `https://web.tbwork.cn`：`/ /login /compose /rank /search /sections /post/1 /section/1 /user/2 /shop /me /me/follows` 12 条 200；`/settings/profile /messages/inbox /chat/1 /follow` 4 条 302（`/follow → /login?from=/follow`）；`/space/999999 /shop/999999` 404；0 个 500。线上 `/ _nuxt/iatuhN-D.js` 200（2,028 B）且三个串均在。
+- 提交 `ebdf36d`（feat: 关注动态页对齐 App（followPosts））后推送。
+- 已清服务器 `.output.prev`、`/tmp/vt-web.tgz` 与本地 `.deploy.tgz/.deploy.sh`。
+- 未测：登录态真实关注流（`typecho_users` 仍只有 uid=2、密码未知）；下轮有探针号时补「关注一人 → 其发帖出现在 /follow → 加载更多」。
