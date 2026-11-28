@@ -14,6 +14,7 @@ const props = defineProps<{
   onSend: (text: string) => Promise<boolean>
   onImage: (file: File) => Promise<boolean>
   onVoice: (file: File, duration: number) => Promise<boolean>
+  onTransfer: (amount: number, remark: string) => Promise<boolean>
   /** 从举报/帮助页跳进来时的预填内容（照 App chat.vue 的 text 参数） */
   initialText?: string
 }>()
@@ -70,6 +71,16 @@ async function toggleRecord() {
   tick = setInterval(() => {
     seconds.value = Math.round((Date.now() - startedAt) / 1000)
   }, 500)
+}
+
+async function transfer() {
+  if (props.disabled || props.sending) return
+  const raw = window.prompt('转账金额')
+  if (raw === null) return
+  const amount = Number(raw)
+  if (!Number.isFinite(amount) || amount <= 0) return
+  const remark = window.prompt('备注（可留空）') || ''
+  await props.onTransfer(amount, remark)
 }
 
 function toggleEmoji() {
@@ -150,6 +161,7 @@ async function pick(ev: Event) {
       >
         {{ recording ? `停止 ${seconds}s` : '录音' }}
       </button>
+      <button type="button" class="ct-key nowrap" :disabled="disabled || sending" @click="transfer">转账</button>
       <button type="button" class="pill pill--fill ct-send nowrap" :disabled="!canSend" @click="submit">
         {{ sendLabel }}
       </button>

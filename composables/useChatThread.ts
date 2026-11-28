@@ -225,6 +225,37 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
     }
   }
 
+  /** App pages/chat/chat.vue:3455：转账 {chatid,amount,remark}；成功即一条 transfer 消息 */
+  async function sendTransfer(amount: number, remark: string) {
+    if (!auth.logged) {
+      await navigateTo('/login?from=' + encodeURIComponent('/chat/' + chatid))
+      return false
+    }
+    const value = Number(amount)
+    if (!Number.isFinite(value) || value <= 0) {
+      feedback.note.value = '转账金额不对'
+      return false
+    }
+    if (sending.value) return false
+    sending.value = true
+    feedback.note.value = ''
+    try {
+      const res = await bff.post<SendResult>('/SProChat/transferSend', {
+        chatid,
+        amount: value,
+        remark: String(remark || '').slice(0, 40)
+      })
+      if (Number(res?.code) !== 1) {
+        feedback.note.value = res?.msg || '转账没成功'
+        return false
+      }
+      await load(false)
+      return true
+    } finally {
+      sending.value = false
+    }
+  }
+
   async function sendVoice(file: File, duration: number) {
     if (!auth.logged) {
       await navigateTo('/login?from=' + encodeURIComponent('/chat/' + chatid))
@@ -321,6 +352,7 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
     sendText,
     sendImage,
     sendVoice,
+    sendTransfer,
     toggleFollow,
     /** 数据落地后手动同步一次：SSR 里 watch 不会在 render 前 flush，不调用会渲染成空会话 */
     sync: apply,

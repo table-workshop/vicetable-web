@@ -571,3 +571,9 @@ lint 与实现坑：
 - 验证：`vue-tsc --noEmit -p .nuxt/tsconfig.json --noUnusedLocals --noUnusedParameters` 0；`nuxt build` 通过；线上 `https://web.tbwork.cn`：匿名 `/ /login /rank /search /compose /me /post/1 /user/2 /section/1` 200，匿名 `/me/*`、`/messages/*`、`/settings/*`、`/report` 302，不存在资源 `/space/999999`、`/shop/999999` 404；登录后 19 个受保护路由全 200，`/chat/1` 已渲染「录音」按钮。
 - 提交：`cdbe0b0 feat: 聊天支持录音发送语音消息（MediaRecorder + sendMsg type=2）`，已 push、已部署。
 - 收尾结论：用户可见入口已全部有真页面；未对标的只剩「需要新增协议/支付渠道」的转账、@ 提及、群分享面板，以及用户早先明确说不做的 `pages/manage/*` 管理端与本机 `switchArticle=0` 的文章模块。真实 API 问题在 `_analysis/API_ISSUES.md`（只报告不修）。
+
+## 二十一、审计第十轮：聊天转账入口
+
+- `composables/useChatThread.ts` 新增 `sendTransfer(amount, remark)`：金额必须为正数，POST `SProChat/transferSend{chatid,amount,remark}`（字段照 App `pages/chat/chat.vue:3455`），成功后重拉会话；失败把上游 `msg` 写进提示。
+- `components/chat/ChatComposer.vue` 加「转账」按钮（`window.prompt` 收金额与备注），`pages/chat/[id]/index.vue` 绑 `:on-transfer`。真实转账未在线上执行，只验证按钮渲染与类型/构建。
+- 校验：`vue-tsc … --noUnusedLocals --noUnusedParameters` 0；`nuxt build` 通过；已部署，线上 `/chat/1` 同时渲染「录音」「转账」。
