@@ -1156,3 +1156,38 @@ gate 50 报的「长词」是**模板源码**里的 `forwardList.length`（17 �
 
 - typecheck 0；build 0；本地 3011：`/ /section/1 /rank` 200、`/section/999999` 404。
 - sloplint（源码目录）0 FAIL / 1 REFLEX / 41 WARN across 90 files。
+
+## 三十六、审计第二十五轮：搜索（2026-11-28）
+
+对照 App `pages/contents/search.vue`（1724 行）。
+
+### App 事实
+
+- 页签：帖子(4) / 动态(3) / 应用(5，`sy_appbox` 插件) / 文章(0，`wzof==1`) / 用户(2)，默认 `type:4` 帖子；应用与文章按站点配置开关显隐。网页没有应用插件、没有文章模块，只保留 **帖子 / 动态 / 用户** 三个，顺序与 App 一致。
+- 三套请求各自分页：
+  - 帖子 `SProForum/postList`，`searchParams={status:'1'}`，`limit:15`，`order:'created'`，行内 `isAds=0`；
+  - 动态 `SProSpace/spaceList`，`searchParams={status:1}`，`limit:10`；
+  - 用户 `SProUsers/userList`，**`searchParams` 传空字符串**，`limit:15`；
+  - 全部带 `searchKey`（后端按标题/昵称匹配，正文不参与）。
+- 空态：帖子「暂时没有数据」、动态「暂时没有动态」、用户「暂时没有数据」；输入框 placeholder「搜索一下」。
+- 用户行：`screenName` 有就显示它、否则 `name`，副行是 `introduce` 截 100 字，右侧「主页」按钮。
+- App 还有本地搜索历史（`localStorage`，折叠 9 条/展开 21 条、编辑模式删除）与瀑布流列表。
+- 动态行的字段归一化（`type==0` 拆 `pic` → `picList`、`type==2` 补 `forwardJson.picList`、空 `userJson`/`text` 兜底）是给 `spaceItem` 用的，App 的防御性改写。
+
+### 改动
+
+- 新增 `composables/useSearch.ts`：`SEARCH_TABS`（帖子/动态/用户）+ 三份 `usePagedList`（15/10/15，参数如上）。因为 `usePagedList` 的 key 监听在 `enabled=false`（非当前页签）时会「空跑」并留下 `page=0`，所以切页签时按 `page===0` 补首屏，改关键词时只重取当前页签。
+- `pages/search.vue` 重写：标题、`placeholder="搜索一下"`、页签条、三套列表（`PostCard` / `SpaceItem` / `UserRow`）、分页按钮「加载更多 / 正在加载中...」、空态三句；去掉网页自造文案「没搜到。换个说法…」「输入一个词：插件、地图…」和「按标题搜」注脚。
+- `assets/css/08-pages.css`：新增 `.search-tabs` / `.search-tabs__btn(.is-on)`；顺手清掉该文件里一段 6 行空行；**修掉真实无效声明** `.compose__card { border:rule-hair; }`（少了 `var()`，整条被浏览器丢弃）→ `border:var(--rule-hair) solid var(--color-rule)`。
+- `npx nuxi prepare` 必须重跑：新增 composable 的自动导入类型不会随源码出现，否则 `vue-tsc` 报 `Cannot find name 'useSearch'`。
+
+### 未偿
+
+- 搜索历史（本地记录、折叠/展开、编辑删除）未做。
+- 应用页签（`sy_appbox` 插件）与文章页签（`SProContent`）无对应网页模块。
+- App 用瀑布流卡片（`forumCardItem`/`articleItem`），网页仍是单列卡片。
+
+### 验证
+
+- typecheck 0（先 `nuxi prepare`）；build 0；本地 3011：`/search`、`/search?q=GTA`、`/search?q=zzzzqqq` 均 200，SSR 输出含三枚 `search-tabs__btn`。
+- sloplint（源码目录）0 FAIL / 1 REFLEX / 42 WARN across 90 files（新增 1 条为页签行中文标签无 nowrap）。

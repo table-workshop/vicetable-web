@@ -3,43 +3,73 @@
     <section class="page-head">
       <div class="container">
         <p class="crumb"><NuxtLink to="/">首页</NuxtLink> / 搜索</p>
-        <h1>{{ q ? '搜「' + q + '」' : '搜一帖' }}</h1>
+        <h1>{{ q ? '搜「' + q + '」' : '搜索' }}</h1>
         <form class="search" @submit.prevent="go">
           <label class="visually-hidden" for="q">关键词</label>
-          <input id="q" v-model="keyword" name="q" type="search" placeholder="插件、Leonida、开服、FiveM" />
+          <input id="q" v-model="keyword" name="q" type="search" placeholder="搜索一下" />
           <button class="pill pill--fill" type="submit">找</button>
         </form>
-        <p v-if="q" class="page-head__meta">
-          <span>{{ total }} 条</span>
-          <span>按标题搜</span>
-        </p>
+        <nav v-if="q" class="search-tabs" aria-label="搜索范围">
+          <button
+            v-for="t in SEARCH_TABS"
+            :key="t.key"
+            type="button"
+            class="search-tabs__btn"
+            :class="{ 'is-on': tab === t.key }"
+            @click="tab = t.key"
+          >
+            {{ t.label }}
+          </button>
+        </nav>
       </div>
     </section>
 
     <section v-if="q" class="section section--feed">
       <div class="container">
-        <div v-if="hits.length" class="pcs">
-          <PostCard v-for="p in hits" :key="'p' + p.id" :post="p" />
+        <div v-if="cur.loading.value && !cur.loaded.value" class="empty">正在搜…</div>
+
+        <template v-else-if="tab === 'post'">
+          <div v-if="posts.items.value.length" class="pcs">
+            <PostCard v-for="p in posts.items.value" :key="'p' + p.id" :post="p" />
+          </div>
+          <p v-else class="empty">暂时没有数据</p>
+        </template>
+
+        <template v-else-if="tab === 'space'">
+          <div v-if="spaces.items.value.length" class="us-list">
+            <SpaceItem v-for="s in spaces.items.value" :key="'s' + s.id" :item="s" />
+          </div>
+          <p v-else class="empty">暂时没有动态</p>
+        </template>
+
+        <template v-else>
+          <div v-if="users.items.value.length" class="us-list">
+            <UserRow v-for="u in users.items.value" :key="'u' + u.uid" :user="u" />
+          </div>
+          <p v-else class="empty">暂时没有数据</p>
+        </template>
+
+        <div v-if="cur.items.value.length && !cur.done.value" class="more-row">
+          <button class="pill" type="button" :disabled="cur.loading.value" @click="cur.more()">
+            {{ cur.loading.value ? '正在加载中...' : '加载更多' }}
+          </button>
         </div>
-        <p v-else class="empty">没搜到。换个说法，或者<NuxtLink to="/#circles">直接翻圈子</NuxtLink>。</p>
       </div>
     </section>
 
     <section v-else class="section section--feed">
       <div class="container">
-        <p class="empty">输入一个词：插件、地图、开服、罪恶城都行。</p>
+        <p class="empty">暂时没有数据</p>
       </div>
     </section>
   </main>
 </template>
 
 <script setup lang="ts">
-import type { StarList, StarPost } from '~/types/starpro'
-
 const route = useRoute()
 const router = useRouter()
-const api = useBff()
-const q = computed(() => String(route.query.q || '').trim())
+
+const { q, tab, posts, spaces, users } = useSearch()
 const keyword = ref(q.value)
 
 watch(q, (next) => {
@@ -53,26 +83,9 @@ function go() {
   void router.push({ path: '/search', query: next ? { q: next } : {} })
 }
 
-// 与 App pages/contents/search.vue:739-746 同款：postList + searchKey + order=created。
-// 注意 searchKey 是后端标题匹配（正文不参与），不是本地过滤。
-const { data } = await useAsyncData(
-  () => 'search-' + q.value,
-  async () => {
-    if (!q.value) return { posts: [] as StarPost[], total: 0 }
-    const res = await api.get<StarList<StarPost>>('/SProForum/postList', {
-      searchParams: JSON.stringify({ status: '1' }),
-      limit: 15,
-      page: 1,
-      order: 'created',
-      searchKey: q.value
-    })
-    return { posts: res?.code === 1 ? res.data : [], total: res?.total ?? 0 }
-  },
-  { watch: [q] }
-)
+const cur = computed(() => (tab.value === 'space' ? spaces : tab.value === 'user' ? users : posts))
 
-const hits = computed(() => data.value?.posts ?? [])
-const total = computed(() => data.value?.total ?? 0)
+if (q.value) await posts.reload()
 
 useHead(() => ({
   title: q.value ? '搜「' + q.value + '」· ViceTable' : '搜索 · ViceTable',
