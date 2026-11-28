@@ -206,7 +206,6 @@ export function useMessages() {
     reset,
     rowUnread: read.rowUnread,
     markChatRead,
-    hydrateRead: read.hydrateRead,
-    // 工具
+    hydrateRead: read.hydrateRead
   }
 }

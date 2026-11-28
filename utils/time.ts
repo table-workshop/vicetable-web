@@ -8,6 +8,22 @@
  */
 const ZONE = 'Asia/Shanghai'
 
+/**
+ * 表单器只建一次：一屏 20 条消息的气泡时间 + 日期分隔行要问几十次日期，
+ * 按调用新建 `Intl.DateTimeFormat` 每次都要重新初始化 ICU 数据。
+ */
+const DATE_TIME = new Intl.DateTimeFormat('en-CA', {
+  timeZone: ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23'
+})
+
+const WEEKDAY = new Intl.DateTimeFormat('zh-CN', { timeZone: ZONE, weekday: 'short' })
+
 interface ShanghaiParts {
   year: string
   month: string
@@ -18,15 +34,7 @@ interface ShanghaiParts {
 
 export function shanghaiDateTime(d: Date | number): ShanghaiParts {
   const date = typeof d === 'number' ? new Date(d * 1000) : d
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: ZONE,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23'
-  }).formatToParts(date)
+  const parts = DATE_TIME.formatToParts(date)
   const at = (type: string) => parts.find((p) => p.type === type)?.value || ''
   return { year: at('year'), month: at('month'), day: at('day'), hour: at('hour'), minute: at('minute') }
 }

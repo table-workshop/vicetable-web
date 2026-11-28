@@ -13,11 +13,16 @@ export const OWO_GROUPS = [
   { key: 'quyinniang', label: '蛆音娘' }
 ] as const
 
-export function owoItems(key: string): OwoItem[] {
-  const g = OWO[key as keyof typeof OWO]
-  return g ? [...g.items] : []
+/** 分类键取自数据本身（paopao/adai/alu/quyinniang），写错分类名在编译期就报错 */
+export type OwoGroupKey = keyof typeof OWO
+
+/** 调用方会 sort / 持有这份列表，所以给一份可变副本（各分类 ≤60 项，拷贝成本可忽略） */
+export function owoItems(key: OwoGroupKey): OwoItem[] {
+  return OWO[key].items.slice()
 }
 
 export function owoAll(): OwoItem[] {
-  return Object.values(OWO).flatMap((g) => [...g.items])
+  const all: OwoItem[] = []
+  for (const group of Object.values(OWO)) all.push(...group.items)
+  return all
 }

@@ -1,5 +1,5 @@
 /* Hallmark · shape: Split Studio · genre: atmospheric · theme: Spore (deal 3/3, seed gta6-gaming-community-web-b732·949dc48f·2026-11-23·r0) · job: join · draw: 03b3d0 · axes: photo × split × join · contrast: dark ground, one pink · fold: headline + live thread · hero: settled(/) ledge(/chat) · v2.0.0
-   pre-emit critique (P_H_E_S_R_V_): P 一列对话，不做多余栏 · H 头顶名字 > 日期 > 气泡 > 时间 · E 自己的气泡用 paper-3 一处 · S 气泡间距 12 · R 日期分隔居中等高 · V 文案照 App；_ weakest: 语音只能播不能录，转账只能看不能发
+   pre-emit critique (P_H_E_S_R_V_): P 一列对话，不做多余栏 · H 头顶名字 > 日期 > 气泡 > 时间 · E 自己的气泡用 paper-3 一处 · S 气泡间距 12 · R 日期分隔居中等高 · V 文案照 App；_ weakest: 消息卡面板与专属页各写一套（本轮只统一了正文渲染），录音没有波形
 */
 /* —— 会话详情 —— 对齐 App pages/chat/chat.vue：文本/图片/语音/转账/系统提示 + 日期分隔 + 输入区 */
 
@@ -336,17 +336,11 @@
   text-align: center;
 }
 
+/* 转账校验、发送失败都只在这里说一句，手机上不能藏（藏了等于没报错） */
 .ct-note {
   flex: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
   margin: 0;
   font-size: var(--text-xs);
-  color: var(--color-muted);
-}
-
-.ct-note__soon {
   color: var(--color-muted);
 }
 
@@ -548,10 +542,6 @@
 
   .ct-shot img {
     max-width: 100%;
-  }
-
-  .ct-note {
-    display: none;
   }
 
   .ct-hint {

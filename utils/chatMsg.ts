@@ -1,9 +1,10 @@
 /**
- * 私聊消息的展示规则：时间戳、日期分隔、语音可播判定、转账正文解析。
- * 专属页（`pages/chat/[id].vue`）、气泡（`components/chat/ChatBubble.vue`）、
+ * 私聊消息的展示规则：时间戳、日期分隔、正文 HTML、语音可播判定、转账正文解析。
+ * 专属页（`pages/chat/[id]/index.vue`）、气泡（`components/chat/ChatBubble.vue`）、
  * 面板内嵌会话（`components/message/MessageChat.vue`）共用这一份，避免各写一套。
  */
 import { shanghaiDateTime, shanghaiDay, shanghaiWeekday, shanghaiYear } from '~/utils/time'
+import { renderRich } from '~/utils/richText'
 import type { StarChat } from '~/types/starpro'
 
 /** 一条消息的长度上限，对齐 App chat.vue 输入框的 300 */
@@ -44,6 +45,14 @@ export function msgStamp(ts: number): string {
   const { year, month, day } = shanghaiDateTime(ts)
   const md = `${Number(month)}月${Number(day)}日`
   return year === shanghaiYear() ? `${md} ${time}` : `${year}年${md} ${time}`
+}
+
+/**
+ * 文本消息的正文 HTML：走与帖子同一套 `renderRich`（白名单清洗 + 表情 + 链接 + @提及）。
+ * 专属页气泡和抽屉里的会话都用这一份，免得面板把 `::(开心)` 原样显示成字符。
+ */
+export function chatHtml(raw: string | undefined, isVip: boolean): string {
+  return renderRich(String(raw || ''), { isComment: false, isVip, isAuthor: false, purview: 0 })
 }
 
 /** 语音消息只渲染不录制：能播的只认这几种后缀，其余按「暂不支持」展示 */

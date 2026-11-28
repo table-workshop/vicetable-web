@@ -3,7 +3,7 @@
  * 私聊输入区：文本（≤300）、OwO 表情、图片、语音（MediaRecorder）、转账。
  * App 还有 @ 提及、群聊分享面板；网页端不做群聊，@ 只在评论区出现。
  */
-import { OWO_GROUPS, owoItems, type OwoItem } from '~/utils/owo'
+import { OWO_GROUPS, owoItems, type OwoGroupKey, type OwoItem } from '~/utils/owo'
 import { MSG_MAX_LENGTH } from '~/utils/chatMsg'
 
 const props = defineProps<{
@@ -16,18 +16,18 @@ const props = defineProps<{
   onVoice: (file: File, duration: number) => Promise<boolean>
   /** 金额按字符串传：上游要的是 `/^\d+$/` 正整数，转成 number 会先把「1.5」悄悄变成 1 */
   onTransfer: (amount: string, remark: string) => Promise<boolean>
-  /** 金额区间与货币名，来自 SProMultiApp/info（缺失时按 1～999999 / 金币） */
-  transferMin?: number
-  transferMax?: number
-  transferEnabled?: boolean
-  currencyName?: string
+  /** 金额区间、开关与货币名：都来自 `useAppInfo().transfer`（那边已按 App 口径回落 1～999999 / 金币） */
+  transferMin: number
+  transferMax: number
+  transferEnabled: boolean
+  currencyName: string
   /** 从举报/帮助页跳进来时的预填内容（照 App chat.vue 的 text 参数） */
   initialText?: string
 }>()
 
 const draft = ref(String(props.initialText || '').slice(0, MSG_MAX_LENGTH))
 const panel = ref<'none' | 'emoji' | 'transfer'>('none')
-const group = ref<string>(OWO_GROUPS[0]?.key || 'paopao')
+const group = ref<OwoGroupKey>(OWO_GROUPS[0].key)
 const items = computed<OwoItem[]>(() => owoItems(group.value))
 const canSend = computed(() => !props.disabled && !props.sending && !!draft.value.trim())
 const sendLabel = computed(() => (props.uploading ? '传图中' : props.sending ? '发送中' : '发送'))
@@ -36,7 +36,7 @@ const sendLabel = computed(() => (props.uploading ? '传图中' : props.sending 
 const payAmount = ref('')
 const payRemark = ref('')
 const payBusy = ref(false)
-const payRange = computed(() => `${props.transferMin ?? 1}～${props.transferMax ?? 999999}`)
+const payRange = computed(() => `${props.transferMin}～${props.transferMax}`)
 const payReady = computed(() => /^\d+$/.test(payAmount.value) && !payBusy.value)
 
 function typeAmount(ev: Event) {
@@ -139,6 +139,13 @@ async function submit() {
   if (await props.onSend(text)) draft.value = ''
 }
 
+/** 输入法上屏那一下也会派发 enter（isComposing / keyCode 229），只该确认候选词，不该把半句发出去 */
+function onEnter(ev: KeyboardEvent) {
+  if (ev.isComposing || ev.keyCode === 229) return
+  ev.preventDefault()
+  submit()
+}
+
 async function pick(ev: Event) {
   const input = ev.target as HTMLInputElement
   const file = input.files?.[0]
@@ -171,7 +178,7 @@ async function pick(ev: Event) {
       </ul>
     </div>
     <div v-if="panel === 'transfer'" class="ct-form__panel ct-form__panel--pay" role="group" aria-label="转账">
-      <p class="ct-pay__hint">金额为整数，{{ payRange }} {{ currencyName || '金币' }}；备注可留空，最多 50 字。</p>
+      <p class="ct-pay__hint">金额为整数，{{ payRange }} {{ currencyName }}；备注可留空，最多 50 字。</p>
       <div class="ct-pay__fields">
         <label class="ct-pay__field">
           <span class="ct-pay__label">金额</span>
@@ -217,7 +224,7 @@ async function pick(ev: Event) {
         :maxlength="MSG_MAX_LENGTH"
         :disabled="disabled"
         placeholder="发消息…"
-        @keydown.enter.exact.prevent="submit"
+        @keydown.enter.exact="onEnter"
       />
       <button
         v-if="canRecord"
@@ -230,7 +237,7 @@ async function pick(ev: Event) {
         {{ recording ? `停止 ${seconds}s` : '录音' }}
       </button>
       <button
-        v-if="transferEnabled !== false"
+        v-if="transferEnabled"
         type="button"
         class="ct-key nowrap"
         :class="{ 'is-armed': panel === 'transfer' }"

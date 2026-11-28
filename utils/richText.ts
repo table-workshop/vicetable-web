@@ -137,10 +137,8 @@ function audioBlock(src: string, poster: string, name: string, author: string): 
   }</figcaption><audio controls preload="none" src="${escapeHtml(href)}"></audio></figure>`
 }
 
-/** 表情：147 个代号 → 行内图（App markExpand 第 10 步） */
-const EMOJI = owoAll()
-  .slice()
-  .sort((a, b) => b.code.length - a.code.length)
+/** 表情：147 个代号 → 行内图（App markExpand 第 10 步）。owoAll 每次都是新数组，不用再拷一层 */
+const EMOJI = owoAll().sort((a, b) => b.code.length - a.code.length)
 
 function emojiInText(text: string): string {
   let out = text

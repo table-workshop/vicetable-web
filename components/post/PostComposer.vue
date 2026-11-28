@@ -103,7 +103,7 @@
 </template>
 
 <script setup lang="ts">
-import { OWO_GROUPS, type OwoItem } from '~/utils/owo'
+import { OWO_GROUPS, type OwoGroupKey, type OwoItem } from '~/utils/owo'
 import type { MentionUser } from '~/composables/useCommentComposer'
 
 const props = defineProps<{
@@ -113,7 +113,7 @@ const props = defineProps<{
   uploading: boolean
   busy: boolean
   panel: 'none' | 'emoji'
-  group: string
+  group: OwoGroupKey
   list: OwoItem[]
   atOpen: boolean
   atKey: string
@@ -128,7 +128,7 @@ const emit = defineEmits<{
   drop: [i: number]
   panel: [v: 'none' | 'emoji']
   emoji: [e: OwoItem]
-  group: [key: string]
+  group: [key: OwoGroupKey]
   at: [v: boolean]
   'at-key': [v: string]
   search: []

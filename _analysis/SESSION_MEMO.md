@@ -697,3 +697,33 @@ gate 50 报的「长词」是**模板源码**里的 `forwardList.length`（17 �
   77 帖子页两段式 ×1、F7 容器/圆角配方重复 ×4、F15 容器宽度与列间距 ×2。
 - 部署：`tar czf .output` → scp → `/www/wwwroot/web.tbwork.cn` 换 `.output` →
   `docker compose up -d --build --force-recreate`（容器 `vicetable-web` 重建），线上代表路由 200。
+## 二十四、审计第十三轮：私聊模块口径统一（2026-11-28）
+
+范围：私聊收发链路（`utils/chatMsg.ts`、`time.ts`、`owo.ts`、`richText.ts`；`ChatBubble` / `ChatComposer` / `MessageChat`；`pages/chat/[id]/index.vue` / `info.vue`；`useChatThread` / `useMessages`）。
+
+### 修掉的自身 bug
+
+| 问题 | 后果 | 修法 |
+| --- | --- | --- |
+| 输入法回车 | `@keydown.enter.exact.prevent="submit"` 不判 `isComposing`，中文候选词上屏那一脚回车会把半句发出去 | `onEnter` 先看 `ev.isComposing \|\| ev.keyCode === 229` |
+| 手机上藏掉错误 | `16-chat.css` 的 `@media(max-width:40rem) .ct-note{display:none}` 正是金额校验/发送失败的唯一出口 | 删规则；`.ct-note` 顺手从 flex 收回普通块（不再并排两个 span） |
+| 转账被打回「待领取」 | `syncTransfer` 用 `Number.isNaN` 判断，`Number(null) === 0` 会过闸写回 status 0 | 先 `res.data.status == null` 挡掉，再 `Number()` |
+| 截断劈开 emoji | `sendText` 里 `String(raw).slice(0, MSG_MAX_LENGTH)` 按 UTF-16 截，代理对会被切成半个 | 去掉截断，超长改为「消息最多 N 字」提示（两个输入框本来有 maxlength） |
+| 会话链到自己 | `info.vue` 的 `peerUid` 兜底 `data.uid`，而 myChat 的 uid 是「我自己」 | 只认 `userJson.uid`；`useChatThread` 抽出 `resolvedPeerUid`，`toggleFollow` 与返回值共用 |
+| 面板里 `::()` 显示成字符 | `MessageChat` 自己拼 `<p>{{ text }}</p>`，与专属页 `ChatBubble` 的 `renderRich` 两套 | 新增 `chatHtml(raw, isVip)` 两处共用；文本气泡改 `div` + `v-html`（renderRich 会带段落标签，p 嵌 p 会被浏览器拆开） |
+| 兜底套娃 | `useAppInfo.transfer` 已回落 1～999999 / 开关 / 「金币」，各处 `?? 1`、`!== false`、`\|\| '金币'`、`initial \|\| '·'/'?'` 都是第二三层 | 一律改必填 / 去掉兜底；`OWO_GROUPS[0].key` 收紧成 `OwoGroupKey`（`owo.ts` 导出），`useCommentComposer` / `PostComposer` 跟着改，分类名写错现在编译期报错 |
+| 死代码 / 残留文案 | `owoItems` 的副本+死分支、`owoAll` 的 `[...g.items]`、`richText` 的 `.slice()`、`useMessages` 末尾悬空的 `// 工具`、页面给用户看的「聊天记录、拉黑、举报要先做对应页面」 | 全删（`owo.ts` 仍给可变副本：调用方会 sort / 持有，且 `as const` 字面量不能直接标成可变） |
+
+另外把 `time.ts` 的 `Intl.DateTimeFormat` 提到模块级（注释原本就写着「全站只建一次」，实际每次调用都新建），`chatHtml` 落在 `utils/chatMsg.ts` 供两处渲染共用。
+
+### 验证
+
+- `npx vue-tsc --noEmit -p .nuxt/tsconfig.json` → 0 错误。
+- `npx nuxt build` → 0（3.19 MB / 775 kB gzip）。
+- sloplint（7 文件 + `--url http://127.0.0.1:3210/`，`--render`）→ **0 FAIL / 16 WARN**，全部既有主题项（WARN 3/41/49、F7/F15）；全站基线仍是 0 FAIL / 33 WARN。
+- 又踩一次已知坑：单独 lint 一个 `.vue` 会假报 `FAIL 26a / REFLEX 26b`（样式在 CSS 里），必须把 CSS 一起传（见第 45 行约定）。
+
+### 留下的结构债（下轮候选，要视觉回归）
+
+- `MessageChat` 与 `ChatBubble` 各写一套气泡，`15-messages.css` 与 `16-chat.css` 各一套样式；本轮只统一了正文渲染。合并要点：转账卡（`payState` / `payStatus` / `payExpire` / `payClaimable` 已同名）、语音块、时间戳。
+- 录音只走 `MediaRecorder` 的 WebM/OGG，Safari 不支持 `audio/webm`；没有波形与试听。

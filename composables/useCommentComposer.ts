@@ -1,6 +1,6 @@
 import { useImageUpload } from '~/composables/useImageUpload'
 import type { StarComment } from '~/types/starpro'
-import { OWO_GROUPS, owoItems, type OwoItem } from '~/utils/owo'
+import { OWO_GROUPS, owoItems, type OwoGroupKey, type OwoItem } from '~/utils/owo'
 
 /** 纯文字评论的最少字数（App `pages/forum/info.vue:1075-1085` 同款） */
 const MIN_TEXT_LENGTH = 4
@@ -33,7 +33,7 @@ export function useCommentComposer(opts: {
   const uploading = ref(false)
   const panel = ref<'none' | 'emoji'>('none')
 
-  const emojiGroup = ref<string>(OWO_GROUPS[0]?.key || 'paopao')
+  const emojiGroup = ref<OwoGroupKey>(OWO_GROUPS[0].key)
   const emojiList = computed<OwoItem[]>(() => owoItems(emojiGroup.value))
 
   function open(target?: StarComment) {

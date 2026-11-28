@@ -84,6 +84,9 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
   )
   const { data } = pending
 
+  /** 对端是谁以服务端为准：userInfo 没回来时，路由/行数据给的 peerUid 只是第二选择 */
+  const resolvedPeerUid = computed(() => Number(data.value?.peerUid || peerUid || 0))
+
   const messages = ref<StarChatMsg[]>([])
   const hasMore = ref(false)
   const loadingOlder = ref(false)
@@ -206,8 +209,13 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
       await navigateTo('/login?from=' + encodeURIComponent('/chat/' + chatid))
       return false
     }
-    const text = String(raw || '').slice(0, MSG_MAX_LENGTH)
+    // 不在这里 slice：两个输入框都有 maxlength，这里截断只会把 emoji 的代理对从中间劈开
+    const text = String(raw || '')
     if (!text.trim() || sending.value) return false
+    if (text.length > MSG_MAX_LENGTH) {
+      feedback.note.value = `消息最多 ${MSG_MAX_LENGTH} 字`
+      return false
+    }
     sending.value = true
     feedback.note.value = ''
     const local = optimistic({ type: 0, text })
@@ -324,9 +332,9 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
       transferId
     })
     if (Number(res?.code) !== 1 || !res?.data) return
-    const status = Number(res.data.status)
-    if (Number.isNaN(status)) return
-    patchTransferStatus(transferId, status)
+    // 这里不能用 Number.isNaN 挡：Number(null) 是 0，会把 null 状态当成「待领取」写回卡片
+    if (res.data.status == null) return
+    patchTransferStatus(transferId, Number(res.data.status))
   }
 
   /** 点转账卡片：能领就领，否则只是同步状态（App onTransferCardTap 3503） */
@@ -402,7 +410,7 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
       return
     }
     const type = followed.value ? 0 : 1
-    const target = Number(data.value?.peerUid || peerUid || 0)
+    const target = resolvedPeerUid.value
     if (!target) {
       feedback.note.value = '拿不到对方是谁，刷新一下'
       return
@@ -417,7 +425,7 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
   }
 
   return {
-    peerUid: computed(() => Number(data.value?.peerUid || peerUid || 0)),
+    peerUid: resolvedPeerUid,
     peer,
     messages,
     hasMore,

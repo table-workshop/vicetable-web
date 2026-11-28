@@ -2,10 +2,12 @@
 /**
  * 消息面板里的内嵌会话：列表点某一行就地打开，不用跳页。
  * 收发、翻旧消息、3 秒轮询都跟专属页一致（面板不能阉割）；「全屏」才去 `/chat/{id}`。
+ * 正文渲染与专属页共用 chatHtml：面板里出现 `::()` 原样字符就是两套渲染各走各的后果。
  */
 import type { StarChat, StarChatMsg } from '~/types/starpro'
 import {
   MSG_MAX_LENGTH,
+  chatHtml,
   msgStamp,
   dayLabel,
   isPlayableAudio,
@@ -47,6 +49,8 @@ const sendLabel = computed(() => (sending.value ? '发送中' : '发送'))
 const isMine = (uid: number) => Number(uid) === Number(auth.user?.uid || 0)
 /** 后端 type 可能是 "0" 字符串，统一 Number 再比 */
 const kind = (msg: StarChatMsg) => Number(msg.type || 0)
+/** 文本消息正文：与专属页、面板同一份 renderRich（VIP 决定表情包能否展开） */
+const bodyHtml = (msg: StarChatMsg) => chatHtml(msg.text, Boolean(auth.isVip))
 const shot = (msg: StarChatMsg) => String(msg.url || '')
 const transfer = (msg: StarChatMsg) => transferOf(msg.text)
 /** 转账卡片：与专属页同一套状态口径（待领取 / 已存入余额 / 已超时退回） */
@@ -109,7 +113,7 @@ onBeforeUnmount(stopPolling)
       <template v-for="row in rows" :key="row.key">
         <p v-if="row.showDay" class="mc-day">{{ dayLabel(row.day) }}</p>
         <div class="mc-row" :class="{ 'mc-row--mine': isMine(row.msg.uid) }">
-          <p v-if="kind(row.msg) === 4" class="mc-tip">{{ row.msg.text || '系统提示' }}</p>
+          <p v-if="kind(row.msg) === 4" class="mc-tip">{{ row.msg.text }}</p>
           <template v-else>
             <a
               v-if="kind(row.msg) === 1 && shot(row.msg)"
@@ -129,7 +133,7 @@ onBeforeUnmount(stopPolling)
               @click="thread.tapTransfer(transfer(row.msg))"
             >
               <span class="mc-pay__head">
-                转账 <b>{{ transfer(row.msg).amount || '—' }} {{ currencyName || '金币' }}</b>
+                转账 <b>{{ transfer(row.msg).amount || '—' }} {{ currencyName }}</b>
               </span>
               <span v-if="transfer(row.msg).remark" class="mc-pay__note">{{ transfer(row.msg).remark }}</span>
               <span class="mc-pay__foot">
@@ -144,7 +148,8 @@ onBeforeUnmount(stopPolling)
               </template>
               <template v-else>这条语音暂时听不了</template>
             </p>
-            <p v-else-if="kind(row.msg) === 0" class="mc-bubble">{{ row.msg.text }}</p>
+            <!-- div 而不是 p：renderRich 会带回段落标签，p 里嵌 p 会被浏览器直接拆开 -->
+            <div v-else-if="kind(row.msg) === 0" class="mc-bubble" v-html="bodyHtml(row.msg)" />
             <p v-else class="mc-bubble mc-bubble--soft">暂不支持的消息</p>
           </template>
           <span class="mc-time">{{ msgStamp(Number(row.msg.created || 0)) }}</span>

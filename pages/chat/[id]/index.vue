@@ -28,7 +28,7 @@ const fallbackName = String(route.query.name || '')
 const draftText = String(route.query.text || '')
 const name = computed(() => String(peer.value?.screenName || peer.value?.name || fallbackName || '对方'))
 const avatar = computed(() => String(peer.value?.avatar || ''))
-const initial = computed(() => (Array.from(name.value)[0] || '·').toUpperCase())
+const initial = computed(() => Array.from(name.value)[0].toUpperCase())
 const banned = computed(() => Number(peer.value?.bantime || 0) > 0)
 const myUid = computed(() => Number(auth.user?.uid || 0))
 
@@ -135,10 +135,7 @@ useHead({ title: () => name.value + ' · 私信 | ViceTable' })
       </ol>
       <p v-else class="ct-empty">还没有消息，先打个招呼吧。</p>
 
-      <p class="ct-note">
-        <span v-if="note">{{ note }}</span>
-        <span class="ct-note__soon">聊天记录、拉黑、举报要先做对应页面，这里先不铺。</span>
-      </p>
+      <p v-if="note" class="ct-note">{{ note }}</p>
     </section>
 
     <ChatComposer

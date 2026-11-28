@@ -6,6 +6,7 @@
  */
 import type { StarChatMsg } from '~/types/starpro'
 import {
+  chatHtml,
   isPlayableAudio,
   msgStamp,
   transferClaimable,
@@ -14,7 +15,6 @@ import {
   transferStatusText,
   type TransferPayload
 } from '~/utils/chatMsg'
-import { renderRich } from '~/utils/richText'
 
 const props = defineProps<{
   msg: StarChatMsg
@@ -22,8 +22,8 @@ const props = defineProps<{
   peerUid: number
   peerAvatar: string
   peerInitial: string
-  /** 站点货币名（SProMultiApp/info），转账卡片上跟着金额一起出现 */
-  currencyName?: string
+  /** 站点货币名（SProMultiApp/info 必给，缺配置时那边已回落「金币」） */
+  currencyName: string
 }>()
 
 const emit = defineEmits<{ 'tap-transfer': [TransferPayload] }>()
@@ -34,14 +34,8 @@ const stamp = computed(() => msgStamp(Number(props.msg.created || 0)))
 /** 后端 type 可能是数字也可能是字符串 "0"，一律走 Number 再比（同 App） */
 const kind = computed(() => Number(props.msg.type || 0))
 const isTip = computed(() => kind.value === 4)
-const html = computed(() =>
-  renderRich(String(props.msg.text || ''), {
-    isComment: false,
-    isVip: Boolean(auth.isVip),
-    isAuthor: false,
-    purview: 0
-  })
-)
+/** 只有文本消息才走富文本渲染：图片/语音/转账的正文不该被当成帖子正文解析一遍 */
+const html = computed(() => (kind.value === 0 ? chatHtml(props.msg.text, Boolean(auth.isVip)) : ''))
 
 const playable = computed(() => isPlayableAudio(props.msg.url))
 
@@ -57,7 +51,6 @@ const isReceiver = computed(() => {
 const statusText = computed(() => transferStatusText(payStatus.value, isReceiver.value))
 const expireText = computed(() => (payStatus.value === 0 ? transferRemainText(transfer.value.expireAt) : ''))
 const claimable = computed(() => transferClaimable(transfer.value, Number(auth.user?.uid || 0)))
-const currency = computed(() => props.currencyName || '金币')
 
 function onTransferTap() {
   emit('tap-transfer', transfer.value)
@@ -111,7 +104,7 @@ watch(() => props.peerAvatar, () => { broken.value = false })
           >
             <span class="ct-pay__head">
               <span class="ct-pay__k">转账</span>
-              <span class="ct-pay__v">{{ transfer.amount || '—' }} {{ currency }}</span>
+              <span class="ct-pay__v">{{ transfer.amount || '—' }} {{ currencyName }}</span>
             </span>
             <span v-if="transfer.remark" class="ct-pay__note">{{ transfer.remark }}</span>
             <span class="ct-pay__foot">
