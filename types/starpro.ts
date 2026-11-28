@@ -249,6 +249,10 @@ export interface StarAd {
 export interface StarAppSwitch {
   name?: string
   logo?: string
+  /** 站点主体（App `pages/user/about.vue` 的 GetAppSubject，后台可能留空） */
+  appSubject?: string
+  /** 备案号（同上 GetAppBeianNo） */
+  appBeianNo?: string
   tippingEnabled?: number
   tippingUserDisplayMode?: number
   shareEnabled?: number

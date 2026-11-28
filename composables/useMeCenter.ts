@@ -132,6 +132,7 @@ export async function useMeCenter() {
     list.push({ key: 'profile', label: '个人资料', to: '/settings/profile' })
     list.push({ key: 'identify', label: '实名认证', to: '/me/identify' })
     if (shopof === 2) list.push({ key: 'safe', label: '账号安全', to: '/settings/security' })
+    list.push({ key: 'settings', label: '设置', to: '/settings' })
     return list
   })
 

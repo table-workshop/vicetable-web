@@ -1,0 +1,61 @@
+<template>
+  <main class="mlist">
+    <header class="mlist__head">
+      <NuxtLink class="mlist__back" to="/me">←</NuxtLink>
+      <h1 class="mlist__title">设置</h1>
+    </header>
+
+    <ul class="st-list">
+      <li v-for="row in rows" :key="row.to">
+        <NuxtLink class="st-row" :to="row.to">
+          <span class="st-row__text">
+            <span class="st-row__label">{{ row.label }}</span>
+            <span class="st-row__desc">{{ row.desc }}</span>
+          </span>
+          <span class="st-row__go">去看看</span>
+        </NuxtLink>
+      </li>
+      <li class="st-row st-row--quit">
+        <span class="st-row__text">
+          <span class="st-row__label">退出登录</span>
+          <span class="st-row__desc">退出后要重新登录才能发帖和私信。</span>
+        </span>
+        <button class="st-quit" type="button" :disabled="busy" @click="signOut">
+          {{ busy ? '退出中' : '退出' }}
+        </button>
+      </li>
+    </ul>
+  </main>
+</template>
+
+<script setup lang="ts">
+definePageMeta({ middleware: 'auth' })
+
+const auth = useAuth()
+const busy = ref(false)
+
+/**
+ * 设置总入口。App `pages/user/setup.vue` 有 14 行，网页端只保留有真页面的：
+ * 账号安全 / 隐私 / 通知 / 输入 / 关于。收货地址是上游死代码（API_ISSUES 第 25 条），
+ * 提现与切换账号是 App 渠道和多账号体系，外观固定深色，清缓存没有对应 Web 缓存。
+ */
+const rows = [
+  { to: '/settings/security', label: '账号安全', desc: '改密码、看登录设备、下线其它设备。' },
+  { to: '/settings/privacy', label: '隐私设置', desc: '关注列表和粉丝列表给不给别人看。' },
+  { to: '/settings/notify', label: '消息通知', desc: '点赞、评论、@ 这些提醒收不收。' },
+  { to: '/settings/input', label: '输入设置', desc: '回车发送、表情连续输入。' },
+  { to: '/settings/about', label: '关于我们', desc: '站点名称、备案与版权。' }
+]
+
+async function signOut() {
+  if (busy.value) return
+  busy.value = true
+  try {
+    await auth.signOut()
+  } finally {
+    busy.value = false
+  }
+}
+
+useHead({ title: '设置 · ViceTable' })
+</script>

@@ -442,3 +442,25 @@ curl -s "https://gtaapi.tbwork.cn/SProShop/buyShop?sid=99999&token=$T"
 
 **建议**：`shopInfo` 与其它接口统一外壳（至少补 `code:1`）；`userStatus` 补 `address`；
 若实体商品确实要地址，请在 `buyShop` 里校验并返回明确错误，否则删掉 App 的地址页与死分支。
+
+## ⚠️ 26. 设置页依赖的三个「联系我们 / 关于」接口全 404
+
+App `pages/user/setup.vue` 的「联系我们」读 `Plugins/sy_starpro/api.php` 的三个 `act`：
+
+```bash
+for a in qqun shenhe kefu; do
+  curl -s -o /dev/null -w "%{http_code} $a\n" "https://gtaapi.tbwork.cn/Plugins/sy_starpro/api.php?act=$a"
+done
+# 404 qqun / 404 shenhe / 404 kefu
+# body: {"timestamp":"...","status":404,"error":"Not Found","path":"/Plugins/sy_starpro/api.php"}
+```
+
+三个都回 Spring 的默认 404（不是插件自己的 `{code:0}` 外壳），说明这个 PHP 插件根本没部署在
+`gtaapi.tbwork.cn` 上，而不是某个 `act` 的参数错了——换 `act` 结果一样。
+
+**影响**：App 的「联系我们」页无群号/审核群/客服可显示，只能报网络错误；网页端因此不做「联系我们」，
+只做关于页的品牌块（`/settings/about`）；`SProMultiApp/info` 的 `appSubject`、`appBeianNo`
+实测为空串，关于页的「主体 / 备案号」两行只能按空处理。
+
+**建议**：要么把这套插件的路由挂回 Java 服务（并统一成 `{code,msg,data}`），要么在 App 里删掉入口；
+后台把 `appSubject` / `appBeianNo` 填上，否则关于页永远是「只有名字和版权」。

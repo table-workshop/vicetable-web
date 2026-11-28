@@ -7,6 +7,7 @@ import { OWO_GROUPS, owoItems, type OwoGroupKey, type OwoItem } from '~/utils/ow
 import { MSG_MAX_LENGTH } from '~/utils/chatMsg'
 import { appendMentions, type MentionUser } from '~/utils/mention'
 import { clipUnits } from '~/utils/text'
+import { useInputSettings } from '~/composables/useInputSettings'
 
 const props = defineProps<{
   disabled: boolean
@@ -51,6 +52,9 @@ function typeAmount(ev: Event) {
   payAmount.value = digits
   input.value = digits
 }
+
+/* 输入偏好在本地：回车是否直接发、选完表情要不要收面板（/settings/input 可改） */
+const input = useInputSettings()
 
 /* 语音：浏览器只保证 webm/ogg，上游按 App 的 type=2 收 url+duration；格式不合会在发送时回错 */
 const recording = ref(false)
@@ -137,6 +141,7 @@ function toggleEmoji() {
 
 function addEmoji(item: OwoItem) {
   draft.value = clipUnits(draft.value + item.code, MSG_MAX_LENGTH)
+  if (!input.prefs.value.emojiStay) panel.value = 'none'
 }
 
 function toggleMention() {
@@ -162,6 +167,9 @@ async function submit() {
 /** 输入法上屏那一下也会派发 enter（isComposing / keyCode 229），只该确认候选词，不该把半句发出去 */
 function onEnter(ev: KeyboardEvent) {
   if (ev.isComposing || ev.keyCode === 229) return
+  input.hydrate()
+  // 关掉「回车发送」后回车就是换行：不拦默认行为，让 textarea 自己插入换行
+  if (!input.prefs.value.enterToSend) return
   ev.preventDefault()
   submit()
 }
