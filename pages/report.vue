@@ -6,11 +6,18 @@
     </header>
 
     <p class="mlist__state">
-      举报走私聊管理员，说明情况后会有人跟进。先选一位管理员，再写清楚发生了什么。
+      举报走私聊管理员，说明情况后会有人跟进。请写清被举报的内容、时间与对方账号 id，有截图一并带上；选一位管理员打开会话，原因会自动填进输入框。
     </p>
 
+    <form class="idf" @submit.prevent>
+      <label class="idf__row">
+        <span class="idf__k">举报原因</span>
+        <textarea v-model="reason" class="idf__input" rows="4" maxlength="1000" placeholder="写清楚被举报的内容、时间和原因（选填）" />
+      </label>
+    </form>
+
     <p v-if="loading && !loaded" class="mlist__state">正在取管理员…</p>
-    <p v-else-if="note" class="mlist__note">{{ note }}</p>
+    <p v-else-if="!rows.length" class="mlist__state">{{ note || '暂时没有可联系的管理员' }}</p>
 
     <ul v-else class="mlist__rows">
       <li v-for="u in rows" :key="u.uid" class="mlist__user">
@@ -19,16 +26,11 @@
           <p class="mlist__name">{{ u.screenName || u.name || '管理员' }}</p>
           <p class="mlist__intro">点右侧按钮打开会话，举报内容会自动填进输入框。</p>
         </div>
-        <button class="mlist__actbtn" type="button" :disabled="busy" @click="start(u)">去举报</button>
+        <button class="mlist__actbtn" type="button" :disabled="opener.busy.value" @click="start(u)">去举报</button>
       </li>
     </ul>
 
-    <form class="idf" @submit.prevent>
-      <label class="idf__row">
-        <span class="idf__k">举报原因</span>
-        <textarea v-model="reason" class="idf__input" rows="4" maxlength="200" placeholder="写清楚被举报的内容、时间和原因" />
-      </label>
-    </form>
+    <p v-if="rows.length && note" class="mlist__note" role="status">{{ note }}</p>
   </main>
 </template>
 
@@ -44,6 +46,7 @@ interface AdminRow {
 
 const route = useRoute()
 const bff = useBff()
+const opener = useOpenChat()
 
 /** 从谁那里点进来就回谁那；直接打开则回首页（`//host` 这类协议相对地址不放行） */
 const backTo = computed(() => {
@@ -54,13 +57,13 @@ const backTo = computed(() => {
 const rows = ref<AdminRow[]>([])
 const loading = ref(false)
 const loaded = ref(false)
-const note = ref('')
+const loadNote = ref('')
 const reason = ref('')
-const busy = ref(false)
+const note = computed(() => loadNote.value || opener.note.value)
 
 async function load() {
   loading.value = true
-  note.value = ''
+  loadNote.value = ''
   try {
     const res = await bff.get<{ code: number; msg?: string; data?: AdminRow[] }>('/SProUsers/userList', {
       searchParams: JSON.stringify({ groupKey: 'administrator' }),
@@ -69,7 +72,7 @@ async function load() {
       order: 'created'
     })
     if (res?.code !== 1) {
-      note.value = res?.msg || '管理员列表没取回来，稍后再试'
+      loadNote.value = res?.msg || '管理员列表没取回来，稍后再试'
       return
     }
     rows.value = Array.isArray(res.data) ? res.data : []
@@ -79,25 +82,9 @@ async function load() {
   }
 }
 
-async function start(admin: AdminRow) {
-  if (busy.value) return
-  busy.value = true
-  try {
-    const res = await bff.get<{ code: number; msg?: string; data?: number }>('/SProChat/getPrivateChat', {
-      uid: admin.uid
-    })
-    if (res?.code !== 1 || !res.data) {
-      note.value = res?.msg || '会话没建起来，稍后再试'
-      return
-    }
-    const name = String(admin.screenName || admin.name || '管理员')
-    await navigateTo({
-      path: `/chat/${res.data}`,
-      query: { uid: admin.uid, name, text: reason.value || '' }
-    })
-  } finally {
-    busy.value = false
-  }
+function start(admin: AdminRow) {
+  const name = String(admin.screenName || admin.name || '管理员')
+  return opener.open(admin.uid, name, reason.value)
 }
 
 await load()

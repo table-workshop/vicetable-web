@@ -56,8 +56,13 @@
 }
 
 .pay-row__subject {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
   font-size: var(--text-md, 15px);
   color: var(--color-ink);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .pay-row__unpaid {

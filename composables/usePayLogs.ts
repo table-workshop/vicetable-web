@@ -28,11 +28,16 @@ export function usePayLogs() {
         return
       }
       note.value = ''
-      // 接口不带正负标记：App 也是看金额字符串是否以 '-' 开头来区分收支
+      // App `assets.vue:234` 只处理字符串金额：'-' 开头记支出并去掉负号；
+      // 非字符串原样保留接口给的 isAdd，网页端不额外推断。
       rows.value = (Array.isArray(res.data) ? res.data : []).map((row) => {
-        const raw = String(row.totalAmount ?? '')
-        const negative = raw.startsWith('-')
-        return { ...row, totalAmount: negative ? raw.slice(1) : raw, isAdd: !negative }
+        if (typeof row.totalAmount !== 'string') return row
+        const negative = row.totalAmount.startsWith('-')
+        return {
+          ...row,
+          totalAmount: negative ? row.totalAmount.slice(1) : row.totalAmount,
+          isAdd: !negative
+        }
       })
     } finally {
       loading.value = false

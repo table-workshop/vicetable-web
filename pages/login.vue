@@ -54,7 +54,7 @@
               <button class="pill pill--fill nowrap" type="button" :disabled="busy" @click="quickLogin">
                 {{ quickLabel }}
               </button>
-              <button class="pill pill--quiet" type="button" :disabled="busy" @click="formOpen = true">
+              <button class="pill pill--quiet" type="button" :disabled="busy" @click="openForm">
                 换个账号
               </button>
             </div>
@@ -165,6 +165,12 @@ function nextTarget() {
   const origin = import.meta.client ? location.origin : ''
   const referrer = import.meta.client ? document.referrer : ''
   return loginTarget(route.query.from, origin, referrer)
+}
+
+/** 从「上次登录」卡片切到表单时，把上一次快捷登录的失败提示清掉 */
+function openForm() {
+  error.value = ''
+  formOpen.value = true
 }
 
 async function submit() {

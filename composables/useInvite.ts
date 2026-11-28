@@ -54,10 +54,13 @@ function truthy(v: boolean | number | string | undefined): boolean {
   return v === true || v === 1 || v === '1'
 }
 
-/** 秒/毫秒都认，交给 stampDate 前先统一成秒 */
-function toSeconds(v: number | undefined): number {
-  const n = Number(v) || 0
-  return n > 1e12 ? Math.floor(n / 1000) : n
+/** 邀请记录时间：App 用 `created || bindTime || time`，数字/数字字符串按秒（>1e12 视为毫秒） */
+function inviteAt(user: StarInviteUser): string {
+  const raw = user.created || user.bindTime || user.time
+  if (raw == null) return ''
+  const n = Number(raw)
+  if (!Number.isFinite(n) || n <= 0) return ''
+  return stampDate(n > 1e12 ? Math.floor(n / 1000) : n)
 }
 
 export function useInvite() {
@@ -96,8 +99,8 @@ export function useInvite() {
       if (!Array.isArray(raw) && raw?.total != null) count.value = Number(raw.total)
       return {
         rows: rows.map((user) => ({
-          user,
-          at: stampDate(toSeconds(user.created ?? user.bindTime ?? user.time))
+          user: { ...user, avatar: user.avatar || user.userAvatar || '' },
+          at: inviteAt(user)
         }))
       }
     }
@@ -181,7 +184,7 @@ export function useInvite() {
     code.value = mine.data?.code || ''
     enabled.value = mine.data?.enabled !== false && mine.data?.enabled !== 0
     filled.value = truthy(mine.data?.filled)
-    benefits.value = mine.data?.benefits || stats?.data?.benefits || null
+    benefits.value = stats?.data?.benefits || mine.data?.benefits || null
     const total = stats?.data?.inviteCount ?? stats?.data?.count
     if (total != null) count.value = Number(total)
 

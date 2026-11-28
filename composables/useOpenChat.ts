@@ -8,9 +8,14 @@ export function useOpenChat() {
   const busy = ref(false)
   const note = ref('')
 
-  async function open(uid: number, name: string) {
+  /** `text` 是 App `chat.vue?text=` 的预填内容（举报/帮助页带过来的原因） */
+  async function open(uid: number, name: string, text = '') {
     if (!auth.logged) {
       await navigateTo('/login?from=' + encodeURIComponent('/user/' + uid))
+      return
+    }
+    if (Number(auth.user?.uid || 0) === Number(uid)) {
+      note.value = '不能给自己发私信'
       return
     }
     if (busy.value) return
@@ -22,7 +27,10 @@ export function useOpenChat() {
       })
       const chatid = Number(res?.data || 0)
       if (Number(res?.code) === 1 && chatid) {
-        await navigateTo('/chat/' + chatid + '?uid=' + uid + '&name=' + encodeURIComponent(name))
+        let to = '/chat/' + chatid + '?uid=' + uid + '&name=' + encodeURIComponent(name)
+        const draft = String(text || '').trim()
+        if (draft) to += '&text=' + encodeURIComponent(draft)
+        await navigateTo(to)
         return
       }
       note.value = res?.msg || '私信没打开'

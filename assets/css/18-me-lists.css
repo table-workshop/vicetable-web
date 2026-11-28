@@ -121,6 +121,7 @@
   background: var(--color-paper);
   color: var(--color-ink);
   font-size: 14px;
+  white-space: nowrap;
   cursor: pointer;
 }
 

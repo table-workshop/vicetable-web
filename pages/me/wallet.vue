@@ -6,7 +6,7 @@
     </header>
 
     <section class="pay-balance">
-      <p class="pay-balance__num">{{ formatNumber(auth.user?.assets) }}</p>
+      <p class="pay-balance__num">{{ balance }}</p>
       <p class="pay-balance__unit">{{ currencyName }}</p>
     </section>
 
@@ -19,7 +19,7 @@
     <ul v-if="rows.length" class="pay-rows">
       <li v-for="(row, i) in rows" :key="row.outTradeNo || i" class="pay-row">
         <button class="pay-row__body" type="button" @click="copyTrade(row)">
-          <span class="pay-row__subject">
+          <span class="pay-row__subject nowrap">
             {{ row.subject || '收支' }}
             <span v-if="Number(row.status) === 0" class="pay-row__unpaid">未支付</span>
           </span>
@@ -45,6 +45,10 @@ definePageMeta({ middleware: 'auth' })
 
 const auth = useAuth()
 const { currencyName } = useAppInfo()
+
+/** App assets.vue 每次 onShow 都回源 userStatus；这里同样先刷新快照，余额不能拿登录时的旧值 */
+await auth.refresh()
+const balance = computed(() => String(auth.user?.assets ?? 0))
 
 const { rows, loading, loaded, note: loadNote, load } = usePayLogs()
 await load()

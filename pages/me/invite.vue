@@ -6,7 +6,7 @@
     </header>
 
     <p v-if="!loaded" class="mlist__state">正在取…</p>
-    <p v-else-if="!enabled" class="mlist__state">邀请功能未开启。</p>
+    <p v-else-if="!enabled" class="mlist__state">{{ note || '邀请功能未开启。' }}</p>
     <template v-else>
       <!-- 主操作：填写他人邀请码（已填过则只显示状态与待领奖励） -->
       <section v-if="canFill || fillDone" class="inv-block">
@@ -87,7 +87,7 @@
               <UserRow :user="row.user" :meta="row.at" />
             </li>
           </ul>
-          <button v-if="!done" class="mlist__more" type="button" :disabled="loading" @click="more">
+          <button v-if="!done" class="mlist__more nowrap" type="button" :disabled="loading" @click="more">
             {{ loading ? '正在加载' : '加载更多' }}
           </button>
         </template>

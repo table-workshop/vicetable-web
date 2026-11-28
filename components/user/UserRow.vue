@@ -4,7 +4,7 @@
     <span v-else class="mlist__avatar mlist__avatar--text">{{ initial }}</span>
     <div class="mlist__body">
       <p class="mlist__name">{{ name }}</p>
-      <p v-if="meta || user.introduce" class="mlist__intro">{{ meta || user.introduce }}</p>
+      <p v-if="sub" class="mlist__intro">{{ sub }}</p>
     </div>
   </NuxtLink>
 </template>
@@ -27,4 +27,6 @@ const name = computed(() => {
 })
 /** 首字按码点取，emoji 昵称不会被截成半个字符 */
 const initial = computed(() => firstGlyph(name.value))
+/** 传了 meta 就只显示 meta（邀请记录时间可能为空，此时留白，不回落到签名） */
+const sub = computed(() => (props.meta !== undefined ? props.meta : props.user?.introduce || ''))
 </script>

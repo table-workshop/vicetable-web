@@ -36,9 +36,11 @@ export interface StarUser {
 
 /** 邀请记录一行：关系时间由 `invite/list` 给出，不是用户自身的注册时间 */
 export interface StarInviteUser extends StarUser {
-  created?: number
-  bindTime?: number
-  time?: number
+  /** 老版邀请列表头像字段，App `invite.vue` 也回落到它 */
+  userAvatar?: string
+  created?: number | string
+  bindTime?: number | string
+  time?: number | string
 }
 
 /** 邀请权益（`invite/myCode` 或 `invite/stats` 的 `benefits`） */
