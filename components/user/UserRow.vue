@@ -3,8 +3,8 @@
     <img v-if="user.avatar" class="mlist__avatar" :src="user.avatar" alt="" loading="lazy" decoding="async" />
     <span v-else class="mlist__avatar mlist__avatar--text">{{ initial }}</span>
     <div class="mlist__body">
-      <p class="mlist__name">{{ user.name || '这位用户' }}</p>
-      <p v-if="user.introduce" class="mlist__intro">{{ user.introduce }}</p>
+      <p class="mlist__name">{{ name }}</p>
+      <p v-if="meta || user.introduce" class="mlist__intro">{{ meta || user.introduce }}</p>
     </div>
   </NuxtLink>
 </template>
@@ -13,10 +13,18 @@
 import type { StarUser } from '~/types/starpro'
 import { firstGlyph } from '~/utils/text'
 
-/** 关注/粉丝列表的一行：只负责把一位用户展示成可点的一行。 */
-const props = defineProps<{ user: StarUser }>()
+/**
+ * 关注/粉丝/邀请列表的一行：把一位用户展示成可点的一行。
+ * `meta` 是关系时间之类的副标题（邀请记录用），不传时退回用户签名。
+ */
+const props = defineProps<{ user: StarUser; meta?: string }>()
 
 const uid = computed(() => Number(props.user?.uid || 0))
+/** 昵称口径同 App：screenName → name → UID，兜底文案只在两者都空时出现 */
+const name = computed(() => {
+  const u = props.user
+  return u?.screenName || u?.name || (uid.value ? `UID ${uid.value}` : '这位用户')
+})
 /** 首字按码点取，emoji 昵称不会被截成半个字符 */
-const initial = computed(() => firstGlyph(props.user?.name))
+const initial = computed(() => firstGlyph(name.value))
 </script>

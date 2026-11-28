@@ -79,7 +79,7 @@ export function isInviteFillDone(task?: StarTask | null, inviteFilled = false): 
   if (!isInviteTask(task)) return false
   if (inviteFilled) return true
   const status = taskStatusOf(task)
-  if (status === 'claimed' || status === 'finished') return true
+  if (status === 'claimable' || status === 'claimed' || status === 'finished') return true
   return Number(task?.claimedCount) > 0
 }
 

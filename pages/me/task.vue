@@ -36,8 +36,8 @@
             <div class="tk-task__body">
               <p class="tk-task__name">{{ row.task.title }}</p>
               <p v-if="row.task.description" class="tk-task__desc">{{ row.task.description }}</p>
-              <p v-if="row.chips.length" class="tk-task__chips">
-                <span v-for="chip in row.chips" :key="chip" class="tk-chip">{{ chip }}</span>
+              <p v-if="row.chips.length" class="chips">
+                <span v-for="chip in row.chips" :key="chip" class="chip">{{ chip }}</span>
               </p>
               <p v-if="row.line" class="tk-task__progress">{{ row.line }}</p>
             </div>

@@ -439,14 +439,14 @@
   color: var(--color-muted);
 }
 
-.tk-task__chips {
+.chips {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3xs) var(--space-2xs);
   margin-top: var(--space-3xs);
 }
 
-.tk-chip {
+.chip {
   padding: 0 var(--space-2xs);
   border: var(--rule-hair) solid var(--color-rule);
   border-radius: var(--radius-pill);
@@ -574,9 +574,171 @@
   color: var(--color-ink);
 }
 
-.inv-sub {
-  margin: var(--space-lg) 0 var(--space-sm);
+/* 填写邀请码 / 邀请权益 / 受邀用户 */
+.inv-block {
+  display: grid;
+  gap: var(--space-sm);
+  justify-items: start;
+  margin-bottom: var(--space-lg);
+  padding: var(--space-lg) var(--space-md);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
 }
+
+.inv-block__title {
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.inv-block__sub,
+.inv-block__tip {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+.inv-block__tip {
+  color: var(--color-ink-2);
+}
+
+.inv-fill {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  width: 100%;
+}
+
+.inv-fill__input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 var(--space-sm);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-pill);
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+}
+
+.inv-filled {
+  color: var(--color-accent);
+  font-size: var(--text-sm);
+}
+
+.inv-claim {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.inv-claim__tip {
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+}
+
+.inv-benefits {
+  display: grid;
+  gap: var(--space-sm);
+  width: 100%;
+  list-style: none;
+}
+
+.inv-benefit {
+  display: grid;
+  gap: var(--space-3xs);
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--color-rule);
+}
+
+.inv-benefit:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.inv-benefit__title {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.inv-benefit__desc {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+}
+
+.inv-benefit__more {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.inv-list {
+  display: grid;
+  gap: var(--space-md);
+  margin-top: var(--space-lg);
+}
+
+.inv-list__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.inv-list__title {
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.inv-list__count {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+}
+
+.inv-empty {
+  display: grid;
+  gap: var(--space-2xs);
+  justify-items: center;
+  padding: var(--space-xl) var(--space-md);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
+  text-align: center;
+}
+
+.inv-empty__title {
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+}
+
+.inv-empty__tip {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+}
+
+.inv-tasks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  list-style: none;
+}
+
+.inv-task {
+  padding: var(--space-2xs) var(--space-sm);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-pill);
+  color: var(--color-ink-2);
+  font-size: var(--text-xs);
+}
+
+
 
 /* 实名认证 / 蓝V */
 .idf {

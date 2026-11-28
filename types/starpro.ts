@@ -32,6 +32,30 @@ export interface StarUser {
   introduce?: string
 }
 
+/** 邀请记录一行：关系时间由 `invite/list` 给出，不是用户自身的注册时间 */
+export interface StarInviteUser extends StarUser {
+  created?: number
+  bindTime?: number
+  time?: number
+}
+
+/** 邀请权益（`invite/myCode` 或 `invite/stats` 的 `benefits`） */
+export interface StarInviteBenefit {
+  key?: string
+  title?: string
+  desc?: string
+  /** 接口可能给 true/false 或 1/0 */
+  enabled?: boolean | number
+  taskKeys?: string[]
+}
+
+export interface StarInviteBenefits {
+  /** 权益说明，正文里的「货币」按站点资产名替换 */
+  pageDescription?: string
+  items?: StarInviteBenefit[]
+  activityReward?: { taskKeys?: string[] }
+}
+
 /** 私聊单条消息（`SProChat/msgList{chatid,limit,page}`，data 按 created 正序，末条最新） */
 export interface StarChatMsg {
   id?: number
