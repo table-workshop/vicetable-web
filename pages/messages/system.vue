@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 系统通知列表 —— App `pages/inbox/message.vue?type=system` 的网页版。
- * 只做这一页：列表 / 分页 / 已读 / 帖子跳转；审核管理类通知的页面还没做，行内标「待开放」。
+ * 列表 / 分页 / 已读 / 帖子跳转。审核类通知只展示，不跳管理页（网页端没有管理端）。
  */
 import { renderComment } from '~/utils/richText'
 import {
@@ -134,7 +134,6 @@ onMounted(() => {
               <div class="sib-row__top">
                 <span class="sib-row__name">{{ row.name || '系统消息' }}</span>
                 <span class="sib-row__tag">系统通知</span>
-                <span v-if="row.kind === 'audit'" class="sib-row__state">审核提醒 · 待开放</span>
               </div>
 
               <NuxtLink

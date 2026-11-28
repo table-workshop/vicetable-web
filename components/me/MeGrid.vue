@@ -7,11 +7,6 @@
           <span class="me-grid__idx">{{ idx(i) }}</span>
           <span class="me-grid__label">{{ entry.label }}</span>
         </NuxtLink>
-        <span v-else class="me-grid__link is-soon">
-          <span class="me-grid__idx">{{ idx(i) }}</span>
-          <span class="me-grid__label">{{ entry.label }}</span>
-          <span class="me-grid__soon">待开放</span>
-        </span>
       </li>
     </ul>
   </section>
@@ -20,7 +15,7 @@
 <script setup lang="ts">
 import type { MeEntry } from '~/composables/useMeCenter'
 
-/** 有页面的条目给 to，没有页面的（如我的文章）才显示占位标记 */
+/** 每个入口都对应真实页面。 */
 defineProps<{ entries: MeEntry[] }>()
 
 const idx = (i: number) => String(i + 1).padStart(2, '0')

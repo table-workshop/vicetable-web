@@ -151,7 +151,6 @@ export async function useMeCenter() {
     const tzof = Number(app.value?.switchForum ?? 1)
     const shopof = Number(app.value?.switchShop ?? 0)
     const list: MeEntry[] = []
-    if (wzof === 1) list.push({ key: 'article', label: '我的文章' })
     if (tzof === 1) list.push({ key: 'post', label: '我的帖子', to: '/me/posts' })
     if (tzof === 2 || wzof === 2) list.push({ key: 'follow', label: '我的关注', to: '/me/follows' })
     if (wzof === 1 || wzof === 2) list.push({ key: 'mark', label: '我的收藏', to: '/me/marks' })
@@ -180,9 +179,6 @@ export async function useMeCenter() {
     return list
   })
 
-  /** 宫格里没有「设置」页，App 的 settext 说明在 v2 配置里不存在，故只留一句占位说明 */
-  const soonNote = computed(() => '标记「待开放」的入口要等对应页面做出来，先占位。')
-
   return {
     logged,
     uid,
@@ -205,7 +201,6 @@ export async function useMeCenter() {
     note: feedback.note,
     grid,
     rows,
-    soonNote,
     signin
   }
 }

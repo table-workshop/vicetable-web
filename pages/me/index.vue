@@ -31,7 +31,6 @@
       :entries="rows"
       :busy="busy"
       :quit-label="quitLabel"
-      :note="soonNote"
       @logout="signOut"
     />
 
@@ -68,7 +67,6 @@ const {
   signBusy,
   grid,
   rows,
-  soonNote,
   note,
   signin
 } = center
