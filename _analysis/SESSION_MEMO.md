@@ -1340,3 +1340,11 @@ gate 50 报的「长词」是**模板源码**里的 `forwardList.length`（17 �
 - 仍无登录态实测（库中只剩 uid=2、密码未知）：签到成功链路（`/api/sign` → config/日历刷新、toast 行、连续/累计状态）只做了类型/构建/匿名回归，等探针号补浏览器实测。
 - 连续奖励在 App 里同时出现在「每日签到奖励」卡（仅 `continuousBonuses`）与「签到额外奖励」卡；网页收敛为只在后者出现一次，避免重复。
 - `calendar` 跨天不自动翻页：页面打开期间跨过零点，`isToday` 要等下一次刷新/翻月才更新（App 同款 `onShow` 刷新，网页无 onShow）。
+
+### 部署与线上回归
+
+- 提交 `60571cc`（`feat: 新增签到中心页并对齐 App 签到流程；等级分档修回 9 级封顶，奖励格式化抽公共`），已 push `origin/main`。
+- `tar czf .deploy.tgz .output` → `cat | ssh` 写 `/tmp/vt-web.tgz` → 服务器 `.output` 备份为 `.output.prev` 后解包 → `docker compose up -d --build --force-recreate web`，`vicetable-web` 重建并监听 3000。
+- 容器内 18 条路由：`/ /login /me /rank /search /compose /post/1 /section/1 /sections /user/2` 200；`/me/signin /me/task /me/wallet /chat/1 /messages/inbox /settings/profile` 302；`/space/999999 /post/999999` 404，0 个 500。
+- 外网：`https://web.tbwork.cn/` 200；`/me/signin` 302 → `location: /login?from=/me/signin`；产物 chunk 命中「今日签到奖励以档位为准」。
+- sloplint（4 个新文件 + `--url https://web.tbwork.cn/ --render`）→ **clean. 0 FAIL, 0 REFLEX, 0 WARN across 4 file(s) and 1 URL(s)**。
