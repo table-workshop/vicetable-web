@@ -554,3 +554,12 @@ lint 与实现坑：
 - 仍未对标：动态详情/回复（App `pages/space/info.vue`，评论实为 type=3 的动态，需另建页）、
   聊天发送侧（语音录制、转账、@ 提及、群分享面板）、支付（充值/提现/下单依赖 App 渠道）、
   管理端 `pages/manage/*`（用户先明确不做）。
+
+## 十九、审计第八轮：动态详情页、详情页错误码、清掉聊天「待开放」
+
+- 动态详情 `pages/space/[id].vue` + `composables/useSpaceDetail.ts`：App `pages/space/info.vue` 的「评论」其实是另一条动态（`SProSpace/spaceList` 带 `searchParams={toid,type:3}`），「转发」是 `type:2`；详情 `SProSpace/spaceInfo{id}`，点赞 `SProSpace/spaceLikes{id}`，回复 `SProSpace/addSpace{type:3,text,toid}`。`pages/user/[uid].vue`、`pages/me/moments.vue` 的动态卡外面包了 `/space/{id}` 链接。
+- 详情页错误码统一：`useAsyncData` 会把 loader 里的 `createError` 收进 `error`，不会自动让页面报错；`useSpaceDetail`/`useShopDetail` 改成「传输失败 → 502、上游说不存在 → 404」，`usePostDetail`/`useUserSpace` 里那段永远跑不到的 throw 删掉（页面已按 `post`/`profile` 为空分 404/502）。线上 `/space/999999`、`/shop/999999`、`/post/999999`、`/user/1` 现在分别是 404/404/404/404。
+- `useShopDetail` 改成 async 并在页面 `await`，否则首屏 `pending` 还没落地，`!shop` 判定永远不成立，SSR 会白页。
+- 聊天输入区不再摆「语音、转账、@ 提及待开放」：`components/chat/ChatComposer.vue` 删掉 `.ct-form__soon` 文案，相关注释改成「只做文字、图片与表情」；`utils/systemInbox.ts`、`assets/css/17-system-inbox.css` 的注释同步去掉「待开放」字样。
+- 提交：`2a1ea89 feat: 动态详情页（回复/转发/点赞），详情页不存在时按 404 处理`、`006614f chore: 清掉聊天输入区的待开放文案与相关注释`；均已 push，已部署（`web.tbwork.cn`）。
+- 仍未对标（有意）：聊天发送侧的语音录制、转账、群分享面板（需要新增协议与支付/录音权限），管理端 `pages/manage/*`（用户早先明确不做），文章模块（本站 `switchArticle=0`）。
