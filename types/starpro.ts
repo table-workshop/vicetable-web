@@ -198,6 +198,25 @@ export interface StarShopItem {
   pic?: string
 }
 
+/** VIP 套餐（App `pages/user/buyvip.vue` getVipTypeList → vipTypeListStar 的 `data.vip`） */
+export interface StarVipPlan {
+  id: number
+  name: string
+  price: number | string
+  intro?: string
+  /** 额外赠送天数，App 只在 >0 时显示角标 */
+  giftDay?: number
+}
+
+/** VIP 站点折扣（App getVipInfo → `SProShop/vipInfo` 的 `data`） */
+export interface StarVipInfo {
+  /** 后端可能给字符串 '1.0'；App 用 == 比较，这里统一 Number() */
+  vipDiscount?: number | string
+  vipPrice?: number | string
+  scale?: number | string
+  vipDay?: number | string
+}
+
 /** 首页横幅广告（App pages/tabPage/home.vue:1071-1090 getAdsList type=1） */
 export interface StarAd {
   img: string

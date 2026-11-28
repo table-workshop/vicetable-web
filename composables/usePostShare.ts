@@ -17,10 +17,6 @@ export function usePostShare(opts: {
   const shareUrl = computed(() =>
     import.meta.client ? window.location.href : `/post/${opts.id}`
   )
-  const weiboUrl = computed(() => {
-    const title = encodeURIComponent(opts.post.value?.title || '')
-    return `https://service.weibo.com/share/share.php?url=${encodeURIComponent(shareUrl.value)}&title=${title}`
-  })
 
   async function copyShare() {
     shareOpen.value = false
@@ -28,5 +24,5 @@ export function usePostShare(opts: {
     opts.note.value = ok ? '链接复制成功' : '复制没成功，手动选一下地址栏'
   }
 
-  return { shareOpen, shareOn, shareUrl, weiboUrl, copyShare }
+  return { shareOpen, shareOn, shareUrl, copyShare }
 }

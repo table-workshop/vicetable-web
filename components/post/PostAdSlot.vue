@@ -1,14 +1,15 @@
 <template>
-  <a
+  <component
+    :is="ad.url ? 'a' : 'div'"
     v-if="ad"
     class="pd-ad"
-    :href="ad.url || '#'"
-    target="_blank"
-    rel="noopener noreferrer nofollow"
+    :href="ad.url || undefined"
+    :target="ad.url ? '_blank' : undefined"
+    :rel="ad.url ? 'noopener noreferrer nofollow' : undefined"
   >
     <img :src="ad.img" :alt="ad.name || '站点推广'" />
     <span v-if="ad.intro" class="pd-ad__note">{{ ad.intro }}</span>
-  </a>
+  </component>
 </template>
 
 <script setup lang="ts">

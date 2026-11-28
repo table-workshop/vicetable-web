@@ -83,6 +83,5 @@ export function usePostLikeMark(opts: {
     }
   }
 
-
   return { liked, marked, likes, marksNum, toggleLike, toggleMark }
 }

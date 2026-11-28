@@ -1,0 +1,227 @@
+/* Hallmark · shape: Split Studio · genre: atmospheric · theme: Spore (deal 3/3, seed gta6-gaming-community-web-b732·949dc48f·2026-11-23·r0) · job: join · draw: 03b3d0 · axes: photo × split × join · contrast: dark ground, one pink · fold: headline + live thread · v2.0.0
+   pre-emit critique (P_H_E_S_R_V_): P profile · H hierarchy · E emphasis · S spacing · R rhythm · V voice · _ weakest: 中文显示字体靠宋体栈补强
+*/
+/* VIP 中心 —— 会员状态、套餐选择、权益与说明 */
+.vip-user {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+}
+
+.vip-user__avatar {
+  display: block;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.vip-user__avatar--empty {
+  display: grid;
+  place-items: center;
+  background: var(--color-paper-3);
+  color: var(--color-ink-2);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+}
+
+.vip-user__info {
+  display: grid;
+  gap: var(--space-3xs);
+  min-width: 0;
+}
+
+.vip-user__name {
+  margin: 0;
+  min-width: 0;
+  color: var(--color-ink);
+  font-size: var(--text-lg);
+  overflow-wrap: break-word;
+}
+
+.vip-user__state {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.vip-user__mark {
+  margin: 0;
+  color: var(--color-accent-2);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  letter-spacing: normal;
+}
+
+.vip-plans {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-sm);
+}
+
+.vip-plan {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2xs);
+  position: relative;
+  min-height: 150px;
+  padding: var(--space-md);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-micro) var(--ease-out),
+    background-color var(--dur-micro) var(--ease-out);
+}
+
+.vip-plan:hover {
+  border-color: var(--color-accent-2);
+}
+
+.vip-plan:active {
+  border-color: var(--color-accent);
+}
+
+.vip-plan:focus-visible,
+.vip-buy:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.vip-plan.is-on {
+  border-color: var(--color-accent);
+  background: var(--color-paper-2);
+}
+
+.vip-plan__name {
+  color: var(--color-ink);
+  font-size: var(--text-md);
+}
+
+.vip-plan__price {
+  color: var(--color-accent-2);
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-variant-numeric: tabular-nums;
+}
+
+.vip-plan__price small {
+  margin-left: var(--space-3xs);
+  color: var(--color-muted);
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+}
+
+.vip-plan__intro {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+}
+
+.vip-plan__gift {
+  justify-self: start;
+  margin-top: var(--space-2xs);
+  padding: var(--space-3xs) var(--space-xs);
+  border-radius: var(--radius-pill);
+  background: var(--color-error);
+  color: var(--color-paper);
+  font-size: var(--text-xs);
+}
+
+.vip-buy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 52px;
+  margin-top: var(--space-lg);
+  padding: var(--space-sm) var(--space-md);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  font: inherit;
+  font-size: var(--text-md);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-micro) var(--ease-out),
+    opacity var(--dur-micro) var(--ease-out);
+}
+
+.vip-buy:hover:not(:disabled) {
+  background: var(--color-accent-2);
+}
+
+.vip-buy:active:not(:disabled) {
+  background: var(--color-accent-2);
+  opacity: 0.85;
+}
+
+.vip-buy:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.vip-buy--static {
+  border: 1px solid var(--color-rule);
+  background: transparent;
+  color: var(--color-muted);
+  cursor: default;
+}
+
+.vip-adv {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vip-adv__item {
+  padding: var(--space-md);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
+}
+
+.vip-adv__name {
+  margin: 0;
+  color: var(--color-accent-2);
+  font-size: var(--text-md);
+}
+
+.vip-adv__desc {
+  margin: var(--space-3xs) 0 0;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.vip-note {
+  display: grid;
+  gap: var(--space-2xs);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+.vip-note p {
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vip-plan,
+  .vip-buy {
+    transition: none;
+  }
+}
