@@ -59,18 +59,31 @@
 }
 .sib-row__bell svg { height: 1rem; width: 1rem; }
 .sib-row.is-audit .sib-row__bell { color: var(--color-muted); }
+/* 有头像就用头像，没有才回落到首字铃铛 */
+.sib-row__av {
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-pill);
+  height: 2.25rem;
+  object-fit: cover;
+  position: relative;
+  width: 2.25rem;
+  z-index: 1;
+}
 
 .sib-row__body { display: grid; gap: var(--space-xs); min-width: 0; }
 .sib-row__top { align-items: center; display: flex; flex-wrap: wrap; gap: var(--space-xs); }
 .sib-row__name { color: var(--color-ink); font-size: var(--text-md); font-weight: 600; transition: color var(--dur-micro) var(--ease-out); }
 .sib-row__tag { border: var(--rule-hair) solid var(--color-accent); border-radius: var(--radius-pill); color: var(--color-accent-2); font-size: var(--text-xs); line-height: 1.7; padding-inline: var(--space-xs); }
+/* 称号与 VIP 徽标改描边色，形状跟系统/财务标签一致 */
+.sib-row__tag--custom { border-color: var(--color-rule); color: var(--color-muted); }
+.sib-row__tag--vip { border-color: var(--color-accent-2); color: var(--color-accent); }
+.sib-row__tag--vip-gold { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-paper); }
 .sib-row__text { color: var(--color-ink-2); font-size: var(--text-md); line-height: 1.7; overflow-wrap: anywhere; }
 .sib-row__text--link { text-decoration-color: transparent; text-underline-offset: 3px; transition: color var(--dur-micro) var(--ease-out); }
 .sib-row__text--link:hover { color: var(--color-ink); text-decoration: underline; text-decoration-color: var(--color-accent); }
 .sib-row__text--link:active { color: var(--color-accent-2); }
 .sib-row__text--link:focus-visible,
 .sib-row__go:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-.sib-quote { color: var(--color-ink); font-weight: 500; }
 .sib-row__pics { display: grid; gap: var(--space-xs); grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); margin-top: var(--space-2xs); max-width: 32rem; }
 .sib-row__pics img { border: var(--rule-hair) solid var(--color-rule); border-radius: 10px; height: 7rem; object-fit: cover; width: 100%; }
 .sib-row__ref { border-left: 2px solid var(--color-rule); color: var(--color-muted); font-size: var(--text-sm); padding-left: var(--space-sm); }
@@ -107,7 +120,8 @@
   .sib-feed { padding-block: var(--space-xl) var(--section-gap-s); }
   .sib-bar__title { font-size: var(--text-lg); }
   .sib-row { padding-block: var(--space-md); }
-  .sib-row__bell { height: 2rem; width: 2rem; }
+  .sib-row__bell,
+  .sib-row__av { height: 2rem; width: 2rem; }
   .sib-row__text { font-size: var(--text-sm); }
   .sib-docket { border-left: 0; border-top: 2px solid var(--color-accent); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; padding: var(--space-sm) 0 0; }
   .sib-docket__num { font-size: var(--text-3xl); }

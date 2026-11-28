@@ -22,6 +22,8 @@ export interface StarUser {
   experience?: number
   vip?: number
   lvrz?: number
+  /** 用户自封的称号，帖子/评论/通知里直接显示（App 各页 `userJson.customize`） */
+  customize?: string
   local?: string
   bantime?: number
   /** `SProUsers/userInfo` 会带，会话详情用来显示在线 */
@@ -197,6 +199,10 @@ export interface StarAppSwitch {
   switchShopPublish?: number
   switchVip?: number
   switchPay?: number
+  /** 个人实名入口开关（App utils/multiAppExtensions.js:33，缺省 0 关） */
+  switchConsumerIdentify?: number
+  /** 企业蓝V入口开关（同上，缺省 1 开） */
+  switchCompanyIdentify?: number
   inviteRewardDescription?: string
   vipPrivilegeDescription?: string
   checkInPageDescription?: string
@@ -390,6 +396,9 @@ export interface StarInboxItem {
   contentsInfo?: { cid?: number; title?: string }
   /** 文章标题（contentsInfo 缺省时的兜底） */
   contenTitle?: string
+  /** 部分互动通知把图片挂在评论摘要上（App `getCommentPics` 的兜底顺序） */
+  commentsInfo?: { pic?: string }
+  commentJson?: { pic?: string }
   /** 1 = 视频帖 */
   isVideo?: number
   userJson?: StarUser

@@ -8,7 +8,7 @@
     <p class="mlist__state">所有群聊都收集在这里，点进去直接说话。</p>
 
     <label class="mlist__search">
-      <input v-model="keyword"  type="search" placeholder="搜索群聊名称" />
+      <input v-model="keyword" type="search" placeholder="搜索群聊名称" />
     </label>
 
     <p v-if="loading && !loaded" class="mlist__state">正在取群聊…</p>

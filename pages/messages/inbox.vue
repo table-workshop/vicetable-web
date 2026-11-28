@@ -5,10 +5,16 @@
  * 行内跳转按 `utils/systemInbox.ts:inboxTarget`（文章版块网页端没有，mention 回落发件人主页）。
  */
 import { useInboxFeed } from '~/composables/useInboxFeed'
-import { renderComment } from '~/utils/richText'
-import { splitPics } from '~/utils/postMedia'
 import { firstGlyph } from '~/utils/text'
-import { inboxTarget, systemTimeParts } from '~/utils/systemInbox'
+import {
+  inboxPics,
+  inboxRefTitle,
+  inboxTarget,
+  inboxTextHtml,
+  inboxUserTags,
+  systemSenderName,
+  systemTimeParts
+} from '~/utils/systemInbox'
 import type { StarInboxItem } from '~/types/starpro'
 
 definePageMeta({ middleware: 'auth', key: route => route.fullPath })
@@ -31,13 +37,17 @@ useHead(() => ({ title: `${title.value} · ViceTable` }))
 const rows = computed(() =>
   items.value.map((item: StarInboxItem) => {
     const time = systemTimeParts(item.created)
+    const tag = item.type === 'finance' ? '财务通知' : item.type === 'system' ? '系统通知' : ''
     return {
       item,
       time,
-      name: item.userJson?.name || (kind.value === 'finance' ? '账户通知' : '有人'),
-      html: renderComment(item.text || ''),
-      pics: splitPics(item.pic),
-      refTitle: item.postTitle || item.contenTitle || item.contentsInfo?.title || '',
+      name: systemSenderName(item),
+      avatar: item.userJson?.avatar || '',
+      tags: inboxUserTags(item),
+      tag,
+      html: inboxTextHtml(item),
+      pics: inboxPics(item),
+      refTitle: inboxRefTitle(item),
       target: inboxTarget(item)
     }
   })
@@ -86,13 +96,20 @@ async function onMarkRead() {
             </div>
 
             <div class="sib-row__rail" aria-hidden="true">
-              <span class="sib-row__bell">{{ firstGlyph(row.name) }}</span>
+              <img v-if="row.avatar" class="sib-row__av" :src="row.avatar" alt="" loading="lazy" />
+              <span v-else class="sib-row__bell">{{ firstGlyph(row.name) }}</span>
             </div>
 
             <div class="sib-row__body">
               <div class="sib-row__top">
-                <span class="sib-row__name">{{ row.name }}</span>
-                <span class="sib-row__tag">{{ title }}</span>
+                <span v-if="row.name" class="sib-row__name">{{ row.name }}</span>
+                <span v-if="row.tag" class="sib-row__tag">{{ row.tag }}</span>
+                <span
+                  v-for="t in row.tags"
+                  :key="t.text"
+                  class="sib-row__tag"
+                  :class="`sib-row__tag--${t.kind}`"
+                >{{ t.text }}</span>
               </div>
 
               <NuxtLink

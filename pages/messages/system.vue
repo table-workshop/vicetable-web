@@ -3,9 +3,10 @@
  * 系统通知列表 —— App `pages/inbox/message.vue?type=system` 的网页版。
  * 列表 / 分页 / 已读 / 帖子跳转。审核类通知只展示，不跳管理页（网页端没有管理端）。
  */
-import { renderComment } from '~/utils/richText'
-import { splitPics } from '~/utils/postMedia'
 import {
+  inboxPics,
+  inboxRefTitle,
+  inboxTextHtml,
   systemNoticeKind,
   systemNoticePostId,
   systemOperatorLabel,
@@ -13,41 +14,26 @@ import {
   systemTimeParts
 } from '~/utils/systemInbox'
 import { useInboxFeed } from '~/composables/useInboxFeed'
-import type { StarInboxItem } from '~/types/starpro'
 
 definePageMeta({ middleware: 'auth' })
 
 const inbox = await useInboxFeed('system')
-const { items, total, loading, marking, loaded, hasMore, note, readDone, more, markRead } = inbox
+const { items, loading, marking, loaded, hasMore, note, readDone, more, markRead } = inbox
 await inbox.load()
 
 useHead(() => ({ title: '系统通知 | ViceTable' }))
 
-const displayTotal = computed(() => total.value || items.value.length)
 const latest = computed(() => (items.value[0] ? systemTimeParts(items.value[0].created).full : ''))
 const statusLine = computed(() => {
   if (loading.value && !items.value.length) return '正在取通知'
-  return `共 ${displayTotal.value} 条`
+  // 接口不回总条数（App 也不读），这里报的是「已经取到多少条」
+  return `共 ${items.value.length} 条`
 })
 const markLabel = computed(() => {
   if (marking.value) return '标记中…'
   if (readDone.value) return '已全部已读'
   return '全部已读'
 })
-
-function picsOf(item: StarInboxItem): string[] {
-  return splitPics(item.pic)
-}
-
-function refTitleOf(item: StarInboxItem): string {
-  return item.contenTitle || item.contentsInfo?.title || item.postTitle || ''
-}
-
-/** 富文本里把【帖子标题】留成可读的重点，不改变 App 的原文 */
-function textHtmlOf(item: StarInboxItem): string {
-  const html = renderComment(item.text || '')
-  return html.replace(/【([^】]{1,100})】/g, '<span class="sib-quote">【$1】</span>')
-}
 
 const rows = computed(() =>
   items.value.map((item) => {
@@ -61,9 +47,9 @@ const rows = computed(() =>
       postId,
       name: systemSenderName(item),
       operator: systemOperatorLabel(item),
-      html: textHtmlOf(item),
-      pics: picsOf(item),
-      refTitle: refTitleOf(item)
+      html: inboxTextHtml(item),
+      pics: inboxPics(item),
+      refTitle: inboxRefTitle(item)
     }
   })
 )
@@ -88,7 +74,7 @@ onMounted(() => {
         </div>
 
         <aside class="sib-docket" aria-label="通知统计">
-          <p class="sib-docket__num num">{{ displayTotal }}</p>
+          <p class="sib-docket__num num">{{ items.length }}</p>
           <p class="sib-docket__k">条通知</p>
           <p v-if="latest" class="sib-docket__note num">最近一条 {{ latest }}</p>
           <button class="pill pill--fill sib-docket__act" type="button" :disabled="marking || readDone" @click="onMarkRead">

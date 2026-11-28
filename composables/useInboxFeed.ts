@@ -20,6 +20,16 @@ interface InboxPage {
 
 const PAGE_SIZE = 8
 const INTERACTION_TYPES = ['postComment', 'comment', 'at_mention'] as const
+/**
+ * 标记已读要发的 type，对齐 App `pages/inbox/message.vue:setRead`：
+ * 后端拿 `comment` 一次清掉 postComment/comment/space 三个桶，@ 提醒单独清，
+ * 所以互动消息只发两条；单类页面原样发。App 从不发 `postComment`。
+ */
+const READ_TYPES: Record<InboxKind, readonly string[]> = {
+  system: ['system'],
+  finance: ['finance'],
+  interaction: ['comment', 'at_mention']
+}
 
 export function useInboxFeed(kind: InboxKind) {
   const bff = useBff()
@@ -29,7 +39,6 @@ export function useInboxFeed(kind: InboxKind) {
   const prefix = `inbox-${kind}`
   const items = useState<StarInboxItem[]>(`${prefix}-items`, () => [])
   const page = useState<number>(`${prefix}-page`, () => 0)
-  const total = useState<number>(`${prefix}-total`, () => 0)
   const loading = useState<boolean>(`${prefix}-loading`, () => false)
   const marking = useState<boolean>(`${prefix}-marking`, () => false)
   const loaded = useState<boolean>(`${prefix}-loaded`, () => false)
@@ -62,10 +71,10 @@ export function useInboxFeed(kind: InboxKind) {
         rows = rows.concat(data)
         if (data.length >= PAGE_SIZE) full = true
       }
-      if (!rows.length) {
-        // 互动消息三路里有一路失败时不要把「空」当成「没有消息」
-        note.value = failure || ''
-        if (failure) return
+      // 互动消息三路里有一路失败、又没拿到任何行时，不要把「空」当成「没有消息」
+      if (!rows.length && failure) {
+        note.value = failure
+        return
       }
       const merged = replace ? rows : items.value.concat(rows)
       merged.sort((a, b) => Number(b.created || 0) - Number(a.created || 0))
@@ -78,7 +87,6 @@ export function useInboxFeed(kind: InboxKind) {
         return true
       })
       page.value = nextPage
-      total.value = items.value.length
       // App 从不读 total 决定分页：这一页满了就还有下一页
       hasMore.value = full
       loaded.value = true
@@ -91,10 +99,9 @@ export function useInboxFeed(kind: InboxKind) {
   async function load() {
     if (!auth.logged) {
       // 游客态把整组分页状态一起复位：只清 items 会留下上一个账号的
-      // page/total/hasMore/readDone，登录后首屏直接显示错的「共 N 条」。
+      // page/hasMore/readDone，登录后首屏直接显示错的「加载更多」。
       items.value = []
       page.value = 0
-      total.value = 0
       hasMore.value = false
       loaded.value = true
       readDone.value = false
@@ -117,7 +124,7 @@ export function useInboxFeed(kind: InboxKind) {
     let ok = true
     let failure = ''
     try {
-      for (const type of types) {
+      for (const type of READ_TYPES[kind]) {
         const res = await bff.get<{ code: number; msg?: string }>('/SProUsers/setRead', { type })
         if (res?.code !== 1) {
           ok = false
@@ -142,7 +149,6 @@ export function useInboxFeed(kind: InboxKind) {
   return {
     items,
     page,
-    total,
     loading,
     marking,
     loaded,

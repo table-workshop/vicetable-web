@@ -957,3 +957,47 @@ gate 50 报的「长词」是**模板源码**里的 `forwardList.length`（17 �
 ### 仍未闭合
 
 - 本轮同样**没有登录态实测**：网页端不开放自助注册（`pages/login.vue:102`），`typecho_users` 只剩 uid=2（密码未知），无法重建探针号。`/settings/profile` 的取数层本轮被改（app-info/identify 都换成共享缓存），运行时链路只靠类型/构建/产物断言把关 —— **下一轮若能造出探针号，优先补这三页的浏览器回归**。
+
+## 三十、审计第十九轮：消息三页（互动/资产、系统通知、群聊助手）（2026-11-28）
+
+### 审计范围
+
+`pages/messages/{inbox,system,groups}.vue`、`composables/useInboxFeed.ts`、`utils/systemInbox.ts`、`utils/chatMsg.ts`，逐行比对 App `pages/inbox/{message,group,home}.vue`、`utils/inboxSystemRoute.js`、`utils/mentionAt.js`。
+
+### 修掉的自身 bug（口径错在网页，不在 API）
+
+| 问题 | 事实 | 改法 |
+| --- | --- | --- |
+| 标记已读发错 type | App `message.vue:setRead()` 对互动消息只发两条：`comment`（后端一次清掉 postComment/comment/space 三桶）与 `at_mention`；**App 从不发 `postComment`**。网页三条全发，多出的那条若回 `code!==1` 会整页报「没标记成功」 | `useInboxFeed.ts` 加 `READ_TYPES: Record<InboxKind, readonly string[]>`（system→`['system']`、finance→`['finance']`、interaction→`['comment','at_mention']`），`markRead` 循环改 `for (const type of READ_TYPES[kind])` |
+| 假总数 | `total.value = items.value.length` 却让 `system.vue` 显示「共 N 条」，还叠 `total \|\| items.length` 兜底 | 删掉 `total` state（含游客态复位、fetchPage 赋值、返回值）；`system.vue` 用 `items.value.length`，注释写明「接口不回总条数（App 也不读）」 |
+| 错误提示双写 | `note.value = failure \|\| ''; if (failure) return` | 压成 `if (!rows.length && failure) { note.value = failure; return }` |
+| 自己造名字 | `item.userJson?.name \|\| (finance ? '账户通知' : '有人')` | 改用 `systemSenderName(item)`（App `getInboxDisplayName`） |
+| 标签恒为页面标题 | `{{ title }}` | 按行给 `item.type === 'finance' ? '财务通知' : 'system' ? '系统通知' : ''`，再叠 `inboxUserTags(item)` 的称号/VIP 徽标（App `pages/user/inbox.vue:53` 的 `userJson.customize` 与 `isvip`/`vip`） |
+| `[图片]` 占位没隐藏 | App `showCommentText` 只在非 @ 类型时把纯 `[图片]` 当占位隐藏 | 新增 `inboxTextHtml()`：@ 类一律显示；否则 `text === '[图片]'` 返回空串；其余 `renderComment(text)` |
+| 图片只读 `item.pic` | App `getCommentPics` 顺序 `pic` → `commentsInfo.pic` → `commentJson.pic` | 新增 `inboxPics()`，`types/starpro.ts` 的 `StarInboxItem` 补 `commentsInfo?: { pic?: string }`、`commentJson?: { pic?: string }` |
+| 引用标题两处各写一份 | `contenTitle \|\| contentsInfo.title \|\| postTitle` | 收口成 `inboxRefTitle()` |
+| 自造的富文本包装 | `system.vue` 把 `【标题】` 包成 `span.sib-quote`，App 直接 `rich-text` 渲染 | 删 `textHtmlOf()` 与 `.sib-quote` 样式（已确认为死样式，全仓仅 CSS 一处引用） |
+
+另外删掉 `system.vue` 里重复的 `picsOf`/`refTitleOf`/`displayTotal`，`inbox.vue` 的铃铛轨改为「有头像用头像，没有回落首字铃铛」，CSS 补 `.sib-row__av`（2.25rem，移动端 2rem）与 `.sib-row__tag--custom/--vip/--vip-gold`。
+
+### 已核对、确认不改
+
+- `groups.vue` 的预览前缀：App `inbox/group.vue:67-72` 自己也是「我:」/`{{item.name}}:`（把群名当发送者前缀），网页 `previewOf` 传 `senderName: row.name` 与之一致。
+- `utils/chatMsg.ts:183 chatPreview(chat, {group, myUid, senderName})` 已覆盖 type 0/1/2/4/5 与系统提示，`groups.vue` 无需本地拼串。
+
+### 钩子：类型文件曾被旧内容覆盖
+
+本轮 `vue-tsc` 报出 `switchConsumerIdentify`/`switchCompanyIdentify`/`StarUser.customize` 三个 `TS2339`，而第十八轮 memo 记为「已补进 `types/starpro.ts`」。实际是那批字段只存在于当时的内存写入、随后被一次整文件重写覆盖掉（`commentsInfo`/`commentJson` 反而在）。教训：**改 `types/starpro.ts` 这类多调用点文件后，typecheck 不能省，且要 grep 回读确认**。三个字段本轮已补（第 25–26、203–205 行）。
+
+### 未偿
+
+- 网页端无自助注册（`pages/login.vue:102`），`typecho_users` 只剩 uid=2 且密码未知 → 消息三页仍无登录态实测。
+- App `groups.vue` 的搜索清除按钮（`searchClose`）网页未做，按「需要新增交互的暂不做」留待后续。
+
+### 验证
+
+- `npx vue-tsc --noEmit -p .nuxt/tsconfig.json` → 0。
+- `npx nuxt build` → 0（3.21 MB / 782 kB gzip）。
+- 本地产物 `127.0.0.1:3011`：`/ /login /me /rank /search /compose /post/1 /section/1 /user/2` 200、`/me/wallet /messages/{inbox,system,groups} /chat/1 /settings/profile /me/identify` 302、`/space/999999` 404，无 500。
+- `sloplint assets/css layouts pages components` → **0 FAIL / 34 WARN across 88 files**（与第十八轮基线一致）。
+- 产物核对：`vE7EK2fc.js` 同时含 `sib-row__tag--vip-gold`、`未知归属地`、`loginTypeText`。

@@ -3,6 +3,8 @@
  * 这里只放纯函数，方便页面、抽屉和以后别的收件箱页面共用。
  */
 import type { StarInboxItem } from '~/types/starpro'
+import { splitPics } from '~/utils/postMedia'
+import { renderComment } from '~/utils/richText'
 import { shanghaiDateTime } from '~/utils/time'
 
 type SystemNoticeKind = 'audit' | 'post' | 'plain'
@@ -30,6 +32,50 @@ export function systemOperatorLabel(item: StarInboxItem | null | undefined): str
   if (!item || item.type !== 'system') return ''
   const name = item.operatorJson?.name
   return name ? '操作人：' + name : ''
+}
+
+/**
+ * 通知里的图片，对齐 App `message.vue:getCommentPics` 的兜底顺序：
+ * `pic` → `commentsInfo.pic` → `commentJson.pic`。
+ */
+export function inboxPics(item: StarInboxItem | null | undefined): string[] {
+  if (!item) return []
+  const raw = item.pic || item.commentsInfo?.pic || item.commentJson?.pic
+  return splitPics(raw)
+}
+
+/** 引用标题（帖子/文章标题），App `commentRefTitle` + `postTitle` 的合并口径 */
+export function inboxRefTitle(item: StarInboxItem | null | undefined): string {
+  if (!item) return ''
+  return item.contenTitle || item.contentsInfo?.title || item.postTitle || ''
+}
+
+/**
+ * 正文 HTML。App `showCommentText`：互动通知一律显示正文，
+ * 其余类型在正文不是占位串 `[图片]` 时才显示。
+ */
+export function inboxTextHtml(item: StarInboxItem | null | undefined): string {
+  if (!item) return ''
+  const text = String(item.text || '')
+  if (!text) return ''
+  const atType = AT_TYPES.includes(item.type)
+  if (!atType && text === '[图片]') return ''
+  return renderComment(text)
+}
+
+/**
+ * 评论区才带的名片标签，对齐 App `message.vue` 顶部的两个 `<text>`：
+ * 自定义称号（userJson.customize）与 VIP（vip=1 普通 / 其它金色）。
+ */
+export function inboxUserTags(item: StarInboxItem | null | undefined): { text: string; kind: 'custom' | 'vip' | 'vip-gold' }[] {
+  if (!item || item.type !== 'comment' || !item.userJson) return []
+  const tags: { text: string; kind: 'custom' | 'vip' | 'vip-gold' }[] = []
+  const customize = String(item.userJson.customize || '').trim()
+  if (customize) tags.push({ text: customize, kind: 'custom' })
+  if (Number(item.userJson.isvip || 0) > 0) {
+    tags.push({ text: 'VIP', kind: Number(item.userJson.vip) === 1 ? 'vip' : 'vip-gold' })
+  }
+  return tags
 }
 
 /** 管理审核类通知：App 会跳到 pages/manage/*，网页端这一批页面还没做 */
