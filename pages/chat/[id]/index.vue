@@ -49,6 +49,7 @@ const view = useChatView({
   }
 })
 const { listEl, rows, olderLabel, onScroll, toBottom, startPolling, stopPolling } = view
+const sender = useChatSend(chat, toBottom)
 
 /** 进会话即标记已读，并把导航上的未读数同步刷新（服务端 setRead 后 unreadNum 归零） */
 onMounted(() => {
@@ -63,29 +64,7 @@ onBeforeUnmount(() => {
   void chat.setRead()
 })
 
-async function onSend(text: string) {
-  const ok = await chat.sendText(text)
-  if (ok) toBottom(true)
-  return ok
-}
 
-async function onVoice(file: File, duration: number) {
-  const ok = await chat.sendVoice(file, duration)
-  if (ok) await chat.load(false)
-  return ok
-}
-
-async function onTransfer(amount: string, remark: string) {
-  const ok = await chat.sendTransfer(amount, remark)
-  if (ok) await chat.load(false)
-  return ok
-}
-
-async function onImage(file: File) {
-  const ok = await chat.sendImage(file)
-  if (ok) toBottom(true)
-  return ok
-}
 
 useHead({ title: () => name.value + ' · 私信 | ViceTable' })
 </script>
@@ -125,12 +104,15 @@ useHead({ title: () => name.value + ' · 私信 | ViceTable' })
           <ChatBubble
             :msg="row.msg"
             :mine="Number(row.msg.uid) === myUid"
-            :peer-uid="peerUid"
-            :peer-avatar="avatar"
-            :peer-initial="initial"
             :currency-name="currencyName"
             @tap-transfer="chat.tapTransfer"
-          />
+          >
+            <template #face>
+              <NuxtLink v-if="peerUid" :to="'/user/' + peerUid" class="ct-face-link">
+                <ChatFace :avatar="avatar" :initial="initial" :name="name" small />
+              </NuxtLink>
+            </template>
+          </ChatBubble>
         </template>
       </ol>
       <p v-else class="ct-empty">还没有消息，先打个招呼吧。</p>
@@ -142,10 +124,10 @@ useHead({ title: () => name.value + ' · 私信 | ViceTable' })
       :disabled="!auth.logged || banned"
       :sending="sending"
       :uploading="uploading"
-      :on-send="onSend"
-      :on-image="onImage"
-      :on-voice="onVoice"
-      :on-transfer="onTransfer"
+      :on-send="sender.sendText"
+      :on-image="sender.sendImage"
+      :on-voice="sender.sendVoice"
+      :on-transfer="sender.sendTransfer"
       :transfer-min="transfer.min"
       :transfer-max="transfer.max"
       :transfer-enabled="transfer.enabled"

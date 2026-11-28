@@ -727,3 +727,43 @@ gate 50 报的「长词」是**模板源码**里的 `forwardList.length`（17 �
 
 - `MessageChat` 与 `ChatBubble` 各写一套气泡，`15-messages.css` 与 `16-chat.css` 各一套样式；本轮只统一了正文渲染。合并要点：转账卡（`payState` / `payStatus` / `payExpire` / `payClaimable` 已同名）、语音块、时间戳。
 - 录音只走 `MediaRecorder` 的 WebM/OGG，Safari 不支持 `audio/webm`；没有波形与试听。
+## 二十五、审计第十四轮：私聊气泡与输入区合并（2026-11-28）
+
+范围：第 13 轮记下的结构债——`MessageChat` 与 `ChatBubble` 两套气泡、`15-messages.css` 与 `16-chat.css` 两套样式；顺带收口页头头像与三处发送回调重复。
+
+### 结构改动
+
+| 文件 | 动作 |
+| --- | --- |
+| `components/chat/ChatFace.vue` | 新增。头像唯一实现：`avatar/initial/name/small`，坏图 `@error` 回落首字；页头 48px、行内 36px 同一份 |
+| `components/chat/ChatBubble.vue` | 只留消息本体与行布局；头像改 `#face` 插槽（面板窄不给头像）；`mine` 由调用方判 |
+| `components/message/MessageChat.vue` | 删自家 `draft/submit/payState/payStatus/kind/bodyHtml/shot` 等 12 处实现，列表改 `<ol class="ct-list msgchat__list">` + `<ChatBubble>` + `<ChatComposer>` |
+| `composables/useChatSend.ts` | 新增。发送 + 滚底合成一件：`sendText/sendImage/sendVoice/sendTransfer`，成败都回传，失败保留草稿 |
+| `pages/chat/[id]/index.vue`、`components/chat/ChatHeader.vue` | 发送回调改 `useChatSend`；页头头像改 `ChatFace`（删第二份 broken 逻辑） |
+| `assets/css/15-messages.css` | 删 `mc-*` 全套与 `msgchat__form/blank/note`；只留面板壳层，宽度/内边距按 `.msgchat` 前缀调（15 先于 16 载入，同特异性会被 `.ct-*` 覆盖） |
+| `assets/css/16-chat.css` | 补 `.ct-who__text`（一直被引用却没定义）、`.ct-face-slot`；行改命名区摆位 |
+
+### 修掉的自身 bug
+
+| 问题 | 根因 | 修法 |
+| --- | --- | --- |
+| 自己发的消息，头像浮在气泡上方一行 | 合并后 `#face` 插槽是调用方的元素（`<NuxtLink>`/`<span>`），grid 里「先放第 2 列、再放第 1 列」按规范会把第二个元素挤到下一行 | 行改 `grid-template-areas: "bubble face"`，插槽包 `.ct-face-slot` 吃 `grid-area: face`；面板覆盖成单列 `"bubble"` 并隐藏空槽 |
+| 收到的长文本气泡被拉成整行 | `.ct-row` 的 `justify-items` 默认 `stretch`，`max-width` 只管上限 | `justify-items: start`（自己的行 `end`），气泡按内容宽 |
+| 面板输入区高成一坨 | `textarea rows="2"` 把高度写死，CSS `min-height` 只能加不能减 | 改 `rows="1"`，高度交给 CSS：专属页 4.5rem、面板 2.75rem |
+| 输入框边缘只有 1.41:1 | 边框用 `--color-rule`（31% 亮度对 19% 底色） | 边框改 `--color-muted`，sloplint FAIL 40 消失 |
+| `.ct-older` 的 `justify-self: center` 无效 | `.ct-thread` 是 flex column，`justify-self` 不作用于 flex 项 | 改 `align-self: center` |
+
+### 验证
+
+- `npx vue-tsc --noEmit -p .nuxt/tsconfig.json` → 0。
+- `npx nuxt build` → 0（3.18 MB / 775 kB gzip）。
+- 本地产物 31 条匿名路由：0 × 500；守卫页 302→`/login?from=`，空记录页（/space/1 /shop/1 /user/1）404，`/me` 200 属设计（未登录内联登录态）。
+- sloplint（`assets/css` + chat/message/pages-chat 共 31 文件 + 本地产物 URL，`--render`）→ **0 FAIL / 16 WARN**；线上 `https://web.tbwork.cn/` → **0 FAIL / 10 WARN**。残留 WARN 全是既有主题项（WARN 3 转账卡左竖条、28a 首图懒加载、49 长按钮文案、F7/F15 容器配方）。
+- REFLEX 39b（转账卡 111/87px）判定为卡片而非控件，已在 `16-chat.css` 的 `.ct-pay` 注释里写明豁免理由。
+- 视觉回归用临时页 `pages/__probe-chat.vue`（56rem 气泡列 + 360px 面板抽屉，8 条假消息覆盖文本/表情/图片/语音/双向转账）在 1440 与 375 截图核对，**页面与截图已删**。
+- 部署：`tar czf .output` → scp `64.90.17.210:2006` → `/www/wwwroot/web.tbwork.cn` 换 `.output` → `docker compose up -d --build --force-recreate web`（`vicetable-web` 重建）；线上 `/ /login /me /rank /search /compose /post/1 /section/1 /user/2` 200、`/chat/* /messages/* /me/wallet /settings/profile` 302、`/space/999999` 404，新样式 `ct-face-slot` 已在页面内联样式中出现。
+
+### 留下的结构债（下轮候选）
+
+- 录音仍只有 `<audio controls>`，没有波形与试听；Safari 不支持 `audio/webm`。
+- 面板抽屉 360px 下图片与转账卡只能等比缩，没有单独的窄版排版。

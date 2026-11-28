@@ -220,7 +220,7 @@ async function pick(ev: Event) {
       <textarea
         v-model="draft"
         class="ct-input"
-        rows="2"
+        rows="1"
         :maxlength="MSG_MAX_LENGTH"
         :disabled="disabled"
         placeholder="发消息…"

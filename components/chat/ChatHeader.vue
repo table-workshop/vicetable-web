@@ -14,9 +14,6 @@ const props = defineProps<{
   banned: boolean
 }>()
 
-const broken = ref(false)
-const face = computed(() => (broken.value ? '' : props.avatar))
-watch(() => props.avatar, () => { broken.value = false })
 const status = computed(() => (props.banned ? '暂时无法发送消息' : props.online ? '在线' : '离线'))
 </script>
 
@@ -24,10 +21,7 @@ const status = computed(() => (props.banned ? '暂时无法发送消息' : props
   <section class="ct-head">
     <NuxtLink class="ct-back" to="/" aria-label="回到首页">←</NuxtLink>
     <NuxtLink v-if="peerUid" class="ct-who" :to="'/user/' + peerUid">
-      <span class="ct-face">
-        <img v-if="face" :src="face" :alt="name" width="48" height="48" fetchpriority="high" @error="broken = true" />
-        <span v-else class="ct-face__initial">{{ initial }}</span>
-      </span>
+      <ChatFace :avatar="avatar" :initial="initial" :name="name" />
       <span class="ct-who__text">
         <span class="ct-who__name">{{ name }}</span>
         <span class="ct-who__status">{{ status }}</span>

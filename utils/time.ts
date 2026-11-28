@@ -22,8 +22,6 @@ const DATE_TIME = new Intl.DateTimeFormat('en-CA', {
   hourCycle: 'h23'
 })
 
-const WEEKDAY = new Intl.DateTimeFormat('zh-CN', { timeZone: ZONE, weekday: 'short' })
-
 interface ShanghaiParts {
   year: string
   month: string

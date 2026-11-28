@@ -1,5 +1,5 @@
 /* Hallmark · shape: Split Studio · genre: atmospheric · theme: Spore (deal 3/3, seed gta6-gaming-community-web-b732·949dc48f·2026-11-23·r0) · job: join · draw: 03b3d0 · axes: photo × split × join · contrast: dark ground, one pink · fold: headline + live thread · hero: settled(/) ledge(/chat) · v2.0.0
-   pre-emit critique (P_H_E_S_R_V_): P 一列对话，不做多余栏 · H 头顶名字 > 日期 > 气泡 > 时间 · E 自己的气泡用 paper-3 一处 · S 气泡间距 12 · R 日期分隔居中等高 · V 文案照 App；_ weakest: 消息卡面板与专属页各写一套（本轮只统一了正文渲染），录音没有波形
+   pre-emit critique (P_H_E_S_R_V_): P 一列对话，不做多余栏 · H 头顶名字 > 日期 > 气泡 > 时间 · E 自己的气泡用 paper-3 一处 · S 气泡间距 12 · R 日期分隔居中等高 · V 文案照 App；_ weakest: 录音只有播放器，没有波形与试听
 */
 /* —— 会话详情 —— 对齐 App pages/chat/chat.vue：文本/图片/语音/转账/系统提示 + 日期分隔 + 输入区 */
 
@@ -65,6 +65,11 @@
   height: 36px;
 }
 
+/* 消息行里的头像是一层链接：格子里撑满，不影响气泡列 */
+.ct-face-link {
+  display: grid;
+}
+
 .ct-face img {
   width: 100%;
   height: 100%;
@@ -75,6 +80,12 @@
   font-family: var(--font-display);
   font-size: var(--text-lg);
   color: var(--color-ink);
+}
+
+.ct-who__text {
+  display: grid;
+  gap: var(--space-3xs);
+  min-width: 0;
 }
 
 .ct-who__name {
@@ -118,7 +129,7 @@
 }
 
 .ct-older {
-  justify-self: center;
+  align-self: center;
   min-height: 44px;
 }
 
@@ -149,24 +160,42 @@
   background: var(--color-paper-2);
 }
 
+/* 行用命名区摆位：头像在前、气泡在后，靠 areas 而不是自动流（自动流在
+   「先放第 2 列、再放第 1 列」时会把第二个元素挤到下一行）。 */
 .ct-row {
   display: grid;
   grid-template-columns: 36px minmax(0, 1fr);
+  grid-template-areas: "face bubble";
   gap: var(--space-sm);
-  align-items: end;
+  align-items: start;
+  /* 气泡按内容宽，不许被 1fr 拉成整行（max-width 只管上限） */
+  justify-items: start;
+}
+
+.ct-face-slot {
+  display: grid;
+  grid-area: face;
+  align-content: start;
+}
+
+.ct-bubble {
+  grid-area: bubble;
 }
 
 .ct-row--mine {
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 36px;
+  grid-template-areas: "bubble face";
   justify-items: end;
 }
 
 .ct-row--tip {
   grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "tip";
   justify-items: center;
 }
 
 .ct-tip {
+  grid-area: tip;
   padding: var(--space-3xs) var(--space-sm);
   border-radius: 10px;
   background: var(--color-paper-2);
@@ -249,7 +278,8 @@
   color: var(--color-muted);
 }
 
-/* 转账卡片：整块可点（待领取=领取，其余=回源同步状态），左侧竖条区分状态 */
+/* 转账卡片：整块可点（待领取=领取，其余=回源同步状态），左侧竖条区分状态。
+   hallmark waiver：卡片承载金额/备注/状态三段，111px 是内容高，不套 44–52 控件尺（REFLEX 39b）。 */
 .ct-pay {
   display: grid;
   gap: var(--space-3xs);
@@ -500,7 +530,8 @@
   width: 100%;
   min-height: 4.5rem;
   padding: var(--space-sm);
-  border: var(--rule-hair) solid var(--color-rule);
+  /* 输入框边缘对底色要够 3:1（--color-rule 只有 1.41:1，sloplint FAIL 40）。 */
+  border: var(--rule-hair) solid var(--color-muted);
   border-radius: 10px;
   background: var(--color-paper-2);
   color: var(--color-ink);
