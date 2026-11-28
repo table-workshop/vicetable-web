@@ -11,7 +11,7 @@
           height="44"
           @error="broken = true"
         />
-        <template v-else>{{ initialOf(chat.userJson?.name) }}</template>
+        <template v-else>{{ firstGlyph(chat.userJson?.name) }}</template>
         <span v-if="chat.userJson?.isOnline === 1" class="msg-row__dot" aria-hidden="true" />
       </span>
       <span class="msg-row__body">
@@ -62,6 +62,7 @@
  */
 import type { StarChat } from '~/types/starpro'
 import { chatPreview, chatStamp } from '~/utils/chatMsg'
+import { firstGlyph } from '~/utils/text'
 
 const props = defineProps<{
   kind: 'system' | 'group' | 'chat'
@@ -93,10 +94,5 @@ function onOpen(e: MouseEvent) {
   if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
   e.preventDefault()
   emit('open')
-}
-
-function initialOf(name?: string) {
-  const chars = Array.from((name || '').trim())
-  return (chars[0] || '·').toUpperCase()
 }
 </script>

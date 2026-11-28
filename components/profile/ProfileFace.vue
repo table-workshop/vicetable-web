@@ -1,11 +1,13 @@
 <script setup lang="ts">
+import { firstGlyph } from '~/utils/text'
+
 const props = defineProps<{ avatar: string; name: string; busy: boolean }>()
 const emit = defineEmits<{ pick: [file: File] }>()
 
 const input = ref<HTMLInputElement | null>(null)
 const broken = ref(false)
 const shown = computed(() => (broken.value ? '' : props.avatar))
-const initial = computed(() => (props.name || '我').slice(0, 1).toUpperCase())
+const initial = computed(() => firstGlyph(props.name, '我').toUpperCase())
 
 watch(
   () => props.avatar,

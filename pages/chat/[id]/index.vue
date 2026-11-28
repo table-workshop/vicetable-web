@@ -1,11 +1,13 @@
 <script setup lang="ts">
 /**
- * 会话详情（私聊收发）。对齐 App `pages/chat/chat.vue` 的语义：
+ * 会话详情（私聊与群聊收发共用这一页，靠 `groupInfo` 分辨）。对齐 App `pages/chat/chat.vue`：
  * 分页取最新一页、往上翻更早、3 秒轮询、进页与离开各调一次 `msgSetRead`、转账收发与领取。
- * 不做（都属「需要新增页面/协议」）：群聊、@ 提及选人、聊天记录页、
- * 拉黑/举报/删除聊天室（App 在 `pages/chat/info.vue`，网页端顶栏只保留「对方主页」）。
+ * 群聊差异：顶栏不显示在线状态、只透出全体禁言；头像按每条消息的发言人出；没有转账入口（App 同）。
+ * 不做（都属「需要新增协议/权限」）：@ 提及选人、聊天记录页、管理员删/禁言单条消息、分享面板。
  */
 import { dayLabel } from '~/utils/chatMsg'
+import { firstGlyph } from '~/utils/text'
+import type { StarChatMsg } from '~/types/starpro'
 
 /* /chat/1 → /chat/2 同组件复用，不按路径重建就会继续显示上一个会话 */
 definePageMeta({ middleware: 'auth', key: route => route.path })
@@ -20,17 +22,52 @@ const peerHint = Number(route.query.uid || 0)
 if (!chatid) throw createError({ statusCode: 404, statusMessage: '会话不存在' })
 
 const chat = await useChatThread(chatid, peerHint)
-const { peer, peerUid, messages, hasMore, loadingOlder, sending, uploading, notFollowed, empty, note } = chat
+const {
+  peer,
+  peerUid,
+  isGroup,
+  groupName,
+  groupAvatar,
+  groupBanned,
+  messages,
+  hasMore,
+  loadingOlder,
+  sending,
+  uploading,
+  notFollowed,
+  empty,
+  note
+} = chat
 const messagesBox = useMessages()
 
 const fallbackName = String(route.query.name || '')
 /** 举报/帮助页可以带一句预填内容（App chat.vue 的 text 参数） */
 const draftText = String(route.query.text || '')
-const name = computed(() => String(peer.value?.screenName || peer.value?.name || fallbackName || '对方'))
-const avatar = computed(() => String(peer.value?.avatar || ''))
-const initial = computed(() => Array.from(name.value)[0].toUpperCase())
+const name = computed(() =>
+  isGroup.value ? groupName.value : String(peer.value?.screenName || peer.value?.name || fallbackName || '对方')
+)
+const avatar = computed(() => (isGroup.value ? groupAvatar.value : String(peer.value?.avatar || '')))
+const initial = computed(() => firstGlyph(name.value, '聊').toUpperCase())
 const banned = computed(() => Number(peer.value?.bantime || 0) > 0)
 const myUid = computed(() => Number(auth.user?.uid || 0))
+
+/** 群聊里每条消息的头像取发言人；私聊统一是对端（自己发的不链回自己主页） */
+function faceOf(msg: StarChatMsg): { avatar: string; initial: string; name: string } {
+  if (!isGroup.value) return { avatar: avatar.value, initial: initial.value, name: name.value }
+  const u = msg.userJson
+  return {
+    avatar: String(u?.avatar || ''),
+    initial: firstGlyph(u?.name, '群'),
+    name: String(u?.name || '群成员')
+  }
+}
+
+/** 头像点进主页：群聊只给「别人发的」链到发言人，私聊只给对端 */
+function faceHref(msg: StarChatMsg): string {
+  if (Number(msg.uid) === myUid.value) return ''
+  const uid = isGroup.value ? Number(msg.userJson?.uid || 0) : peerUid.value
+  return uid ? '/user/' + uid : ''
+}
 
 /** 面板里正在看同一个会话时由面板轮询，这里就不再重复请求 */
 function panelOwnsThisChat(): boolean {
@@ -66,7 +103,7 @@ onBeforeUnmount(() => {
 
 
 
-useHead({ title: () => name.value + ' · 私信 | ViceTable' })
+useHead({ title: () => name.value + (isGroup.value ? ' · 群聊' : ' · 私信') + ' | ViceTable' })
 </script>
 
 <template>
@@ -79,6 +116,8 @@ useHead({ title: () => name.value + ' · 私信 | ViceTable' })
       :initial="initial"
       :online="Number(peer?.isOnline || 0) === 1"
       :banned="banned"
+      :group="isGroup"
+      :muted="groupBanned"
     />
 
     <section class="ct-thread">
@@ -105,12 +144,14 @@ useHead({ title: () => name.value + ' · 私信 | ViceTable' })
             :msg="row.msg"
             :mine="Number(row.msg.uid) === myUid"
             :currency-name="currencyName"
+            :group="isGroup"
             @tap-transfer="chat.tapTransfer"
           >
             <template #face>
-              <NuxtLink v-if="peerUid" :to="'/user/' + peerUid" class="ct-face-link">
-                <ChatFace :avatar="avatar" :initial="initial" :name="name" small />
+              <NuxtLink v-if="faceHref(row.msg)" :to="faceHref(row.msg)" class="ct-face-link">
+                <ChatFace v-bind="faceOf(row.msg)" small />
               </NuxtLink>
+              <ChatFace v-else v-bind="faceOf(row.msg)" small />
             </template>
           </ChatBubble>
         </template>
@@ -130,7 +171,7 @@ useHead({ title: () => name.value + ' · 私信 | ViceTable' })
       :on-transfer="sender.sendTransfer"
       :transfer-min="transfer.min"
       :transfer-max="transfer.max"
-      :transfer-enabled="transfer.enabled"
+      :transfer-enabled="transfer.enabled && !isGroup"
       :currency-name="currencyName"
       :initial-text="draftText"
     />

@@ -767,3 +767,56 @@ gate 50 报的「长词」是**模板源码**里的 `forwardList.length`（17 �
 
 - 录音仍只有 `<audio controls>`，没有波形与试听；Safari 不支持 `audio/webm`。
 - 面板抽屉 360px 下图片与转账卡只能等比缩，没有单独的窄版排版。
+
+## 二十六、审计第十五轮：群聊落地 + 首字/截断/系统提示收口（2026-11-28）
+
+范围：第 6 轮目标里「网页端对标 App」的三处缺口——群聊对话完全没有识别、系统提示把控制码原样吐出来、首字与截断各写一份且会切坏 emoji；外加消息面板一条死链和一句过期文案。
+
+### 结构改动
+
+| 文件 | 动作 |
+| --- | --- |
+| `utils/text.ts` | 新增。`firstGlyph(name, fallback)` 取首个码点（emoji/生僻字整字）、`clipText(text, max)` 按码点截并补省略号、`clipUnits(text, max)` 按 UTF-16 截且不切开代理对 |
+| `utils/richText.ts` | `cutText` 改调 `clipText`，不再自带一份截断 |
+| `utils/chatMsg.ts` | 新增 `PreviewMsg`、`chatSystemTip(msg, {group,myUid,bracket})`（逐条移植 App `utils/chatSystemTip.js`：`ban`/解除控制码/`bracket`）、`chatPreview` 增 `{group,myUid,senderName}`：type 4 走系统提示、群聊非系统消息带 `我:`/`发言人:` 前缀 |
+| `pages/messages/groups.vue` | 删本地 `previewOf` 的 type 分支（第二套会话预览），改调 `chatPreview(row,{group:true,...})` |
+| `components/PostCard.vue`、`pages/login.vue`、`components/profile/ProfileFace.vue`、`composables/useUserSpace.ts`、`components/message/MessageRow.vue` | 五处首字改 `firstGlyph`；PostCard 删本地 `cut()`（`clipText(…, 88/150)`、标题 `clipText(…,72)`） |
+| `components/chat/ChatComposer.vue` | `initialText` 与 `addEmoji` 改 `clipUnits`（原来是 `slice`，emoji 追加到上限会被切成半个代理对） |
+| `composables/useChatThread.ts` | 首屏并行取 `msgList` + `groupInfo{id}`：`code==1` 即群聊，直接返回 `group` 且 `peer:null / peerUid:0`（不再把第一个发言人当对端）；私聊分支变量改名 `user`（`info` 已被群信息占用）；导出 `isGroup/groupName/groupAvatar/groupBanned` |
+| `components/chat/ChatHeader.vue` | 群聊形态：无在线状态，只在 `ban` 时给「全体禁言中」，头像与名字链到 `/chat/{id}/info` |
+| `pages/chat/[id]/index.vue` | 名字/头像按群取；`#face` 插槽群聊按发言人出（自己那条不链主页）；顶栏传 `group/muted`；气泡传 `group`；转账入口 `transfer.enabled && !isGroup`（App `showTransferEntry = this.type == 0 && …`）；标题按群聊/私聊分叉 |
+| `components/message/MessageDrawer.vue`、`assets/css/15-messages.css` | 群聊助手行补 `@open="openGroups"`；删 `msg__tail` 过期文案与规则 |
+
+### 修掉的自身 bug
+
+| 问题 | 根因 | 修法 |
+| --- | --- | --- |
+| 面板里点「群聊助手」没反应 | `MessageRow` 的 `<a>` 在 `onOpen` 里 `preventDefault()` 后只 `emit('open')`，面板没绑 `@open` | 面板补 `openGroups()`（`msg.close()` + 跳 `/messages/groups`） |
+| 群聊被当成私聊 | 只看 `msgList`，对端取「第一个不是我的发言人」 | 用 `groupInfo` 判定；群聊不进私聊分支，也不给关注/转账 |
+| 系统提示显示 `ban`、`0`、`noban` 原样英文 | 气泡直接 `{{ msg.text }}` | `chatSystemTip` 翻译成「管理员开启全体禁言」等，群聊/私聊文案分叉 |
+| 自己发的消息，头像点进去是对方主页 | 插槽只判 `peerUid` 就包 `/user/{peerUid}` | `faceHref` 先判 `msg.uid === myUid` |
+| 群聊列表预览：不剥 HTML、不认转账、type 4 露控制码 | `groups.vue` 自带一套 `previewOf` | 收归 `chatPreview` |
+| 首字是 emoji/生僻字时显示半个字符 | 多处 `String(x).slice(0,1)` 或 `Array.from(x)[0]` 各写一份 | 统一 `firstGlyph` |
+| 输入区到上限再插表情被切坏 | `.slice(0, MSG_MAX_LENGTH)` 按 UTF-16 截 | `clipUnits`（丢弃末尾高位代理） |
+
+### 对齐 App 的判定
+
+- 群聊 `ban` 在 App 里只管顶栏图标与系统提示，**不禁用输入区**（服务端拒绝），网页端同口径：只透出「全体禁言中」，`disabled` 仍只看 `!logged || banned`。
+- App 群聊**没有转账入口**，网页端跟着关掉；私聊保留。
+- `groupInfo` 不带成员数，所以网页端不做「N 人」行（App 也没有）。
+
+### 验证
+
+- `npx vue-tsc --noEmit -p .nuxt/tsconfig.json` → 0。
+- `npx nuxt build` → 0（3.19 MB / 777 kB gzip）。
+- `sloplint assets/css layouts pages components --genre atmospheric` → **0 FAIL / 31 WARN across 87 files**，全是既有主题项（F7 pill 半径、F15 容器配方、WARN 49 长按钮文案），无新增 FAIL。
+- 本机 3210 无服务、探针账号已删（`typecho_users` 只剩 uid=2），本轮**没有登录态实测**；群聊页的运行时行为靠 App 同构推断 + 类型/构建把关，下轮如能重建探针号再补。
+- 提交 `c618a9a feat(chat): 群聊识别与发言人头像、系统提示翻译控制码；首字/截断收归 utils/text`，已 push `main`（`git push` 首次被 reset，加 `-c http.version=HTTP/1.1 -c http.postBuffer=524288000` 后成功）。
+- 部署：`tar czf` → ssh 管道写 `/tmp/vt-web.tgz`（Windows `scp` 读不到 MSYS `/tmp`，改 `cat | ssh 'cat > …'`）→ 服务器 `.output` 备份成 `.output.prev` 后解包 → `docker compose up -d --build --force-recreate web`；容器 `vicetable-web` Up，`/tmp/vt-web.tgz` 已清。
+- 线上：容器内 `127.0.0.1:3000` 跑 14 条路由——`/ /login /me /rank /search /compose /post/1 /section/1 /user/2` 200、`/chat/1 /messages/groups /messages/system` 302→登录、`/messages` 404（无该索引页）、`/space/999999` 404；新文案「管理员开启全体禁言」命中 `.output/public/_nuxt/C7fJT4G9.js`；外网 `https://web.tbwork.cn` `/ /post/1` 200、`/chat/1 /messages/groups` 302。
+
+### 留下的债（下轮候选）
+
+- 群聊 `@` 提及选人（App `mention-at-picker`）、分享面板、管理员对单条消息「删除/禁言」、聊天记录页。
+- 群成员列表：`groupInfo` 没有成员字段，需要新接口。
+- 面板只列私聊（`myChat` 不含群），群会话目前只能从群聊助手页进。

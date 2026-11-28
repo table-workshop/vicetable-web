@@ -21,7 +21,7 @@
       <li v-for="row in shown" :key="row.id">
         <NuxtLink class="mlist__user" :to="{ path: `/chat/${row.id}`, query: { name: row.name || '群聊' } }">
           <img v-if="row.avatar" class="mlist__avatar" :src="row.avatar" alt="" />
-          <span v-else class="mlist__avatar mlist__avatar--text">{{ (Array.from(row.name || '群')[0] || '群') }}</span>
+          <span v-else class="mlist__avatar mlist__avatar--text">{{ firstGlyph(row.name, '群') }}</span>
           <div class="mlist__body">
             <p class="mlist__name">{{ row.name || '群聊' }}</p>
             <p class="mlist__intro">{{ previewOf(row) }}</p>
@@ -45,9 +45,12 @@
 
 <script setup lang="ts">
 import { useGroupChats, type GroupChat } from '~/composables/useGroupChats'
+import { chatPreview } from '~/utils/chatMsg'
+import { firstGlyph } from '~/utils/text'
 
 definePageMeta({ middleware: 'auth' })
 
+const auth = useAuth()
 const { list } = useGroupChats()
 const { items, loading, loaded, done, note, more } = list
 
@@ -61,15 +64,8 @@ const shown = computed(() => {
 await list.reload()
 useHead({ title: '群聊助手 · ViceTable' })
 
-/** App `pages/inbox/group.vue` 的预览：文本 / [图片] / [语音] / 系统提示 */
+/** 预览统一走 `chatPreview`，群聊多一个「发送者:」前缀（App `inbox/group.vue`） */
 function previewOf(row: GroupChat) {
-  const last = row.lastMsg
-  if (!last) return '还没有消息'
-  const type = Number(last.type || 0)
-  if (type === 0) return String(last.text || '').slice(0, 40)
-  if (type === 1) return '[图片]'
-  if (type === 2) return '[语音]'
-  if (type === 4) return String(last.text || '[系统提示]')
-  return '[消息]'
+  return chatPreview(row, { group: true, myUid: Number(auth.user?.uid || 0), senderName: String(row.name || '群聊') })
 }
 </script>

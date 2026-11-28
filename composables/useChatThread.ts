@@ -1,5 +1,5 @@
 /**
- * 会话详情（私聊）取数与动作，对齐 App `pages/chat/chat.vue` 的语义（不搬手势/键盘逻辑）。
+ * 会话详情（私聊 + 群聊）取数与动作，对齐 App `pages/chat/chat.vue` 的语义（不搬手势/键盘逻辑）。
  *
  * 接口实测（见 SESSION_MEMO「会话详情」）：
  *  - `SProChat/msgList{chatid,limit,page,forceRefresh}`：page 1 = 最新一页，data 按 created 正序，末条最新；
@@ -7,6 +7,8 @@
  *  - `SProChat/sendMsg`：文本 `{chatid,msg,type:0}`、图片 `{chatid,url,type:1}`、语音 `{chatid,url,type:2,duration}`。
  *    服务端会校验语音格式，浏览器侧不自造。
  *  - `SProChat/msgSetRead{chatid}` 回 `code:0` 但服务端确实标记已读（只报告不修）。
+ *  - `SProChat/groupInfo{id}`：只认群聊（私聊回「群聊不存在」）——用 `code==1` 判定这条 chatid 是不是群，
+ *    免得群聊被当成私聊、把「第一个发过言的成员」认成对端。
  */
 import { useImageUpload } from '~/composables/useImageUpload'
 import type { StarChat, StarChatMsg, StarUser } from '~/types/starpro'
@@ -19,6 +21,17 @@ interface MsgPage {
   msg?: string
   data?: StarChatMsg[]
   hasMore?: boolean
+}
+
+/** `groupInfo` 的 data：TypechoChat 行（chatName/pic/ban/uid=群主） */
+interface ChatGroup {
+  id?: number
+  type?: number
+  ban?: number
+  chatName?: string
+  name?: string
+  pic?: string
+  uid?: number
 }
 
 interface SendResult {
@@ -43,13 +56,21 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
   const pending = useAsyncData(
     'chat-' + chatid,
     async () => {
-      const list = await bff.get<MsgPage>('/SProChat/msgList', {
-        chatid,
-        limit: MSG_PAGE_SIZE,
-        page: 1,
-        forceRefresh: 1
-      })
+      const [list, info] = await Promise.all([
+        bff.get<MsgPage>('/SProChat/msgList', {
+          chatid,
+          limit: MSG_PAGE_SIZE,
+          page: 1,
+          forceRefresh: 1
+        }),
+        // 群聊与私聊共用 msgList/sendMsg，只有这条接口能分辨：私聊回「群聊不存在」
+        bff.get<{ code?: number; data?: ChatGroup }>('/SProChat/groupInfo', { id: chatid })
+      ])
       const page = Array.isArray(list?.data) ? list.data : []
+      const group = Number(info?.code) === 1 && info?.data ? info.data : null
+      const base = { page, hasMore: Boolean(list?.hasMore), ok: Number(list?.code) === 1 }
+      // 群聊没有「对端」：别再拿第一条别人的消息当会话对象，否则顶栏会挂着某个成员的资料
+      if (group) return { ...base, followed: null, peer: null, peerUid: 0, group }
       // 对端 uid 以消息为准：URL 上的 uid 可能来自旧链接、也可能是服务端 myChat 的 toid
       //（那个字段是「我自己」）。消息里第一个不是我就发消息的人，才是这段会话的对方。
       const mine = Number(auth.user?.uid || 0)
@@ -66,19 +87,18 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
         const hit = (rooms?.data || []).find((c) => Number(c.id) === chatid)
         peer = Number(hit?.userJson?.uid || 0)
       }
-      const [follow, info] = await Promise.all([
+      const [follow, user] = await Promise.all([
         peer ? bff.get<{ code?: number }>('/SProUsers/isFollow', { touid: peer }) : Promise.resolve(null),
         // userInfo 和其余接口一样是 { code, data } 信封，别直接当 StarUser 用（否则 peer 恒 null，
         // 顶栏就没名字、没头像、永远「离线」）
         peer ? bff.get<{ code?: number; data?: StarUser }>('/SProUsers/userInfo', { key: peer }) : Promise.resolve(null)
       ])
       return {
-        page,
-        hasMore: Boolean(list?.hasMore),
+        ...base,
         followed: follow ? Number(follow.code) === 1 : null,
-        peer: info?.data && info.data.uid ? info.data : null,
-        peerUid: Number(info?.data?.uid || peer || 0),
-        ok: Number(list?.code) === 1
+        peer: user?.data && user.data.uid ? user.data : null,
+        peerUid: Number(user?.data?.uid || peer || 0),
+        group: null
       }
     }
   )
@@ -133,6 +153,12 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
   watch(data, apply, { immediate: true })
 
   const peer = computed<StarUser | null>(() => data.value?.peer ?? null)
+  const group = computed<ChatGroup | null>(() => data.value?.group ?? null)
+  const isGroup = computed(() => Boolean(group.value))
+  const groupName = computed(() => String(group.value?.chatName || group.value?.name || '群聊'))
+  const groupAvatar = computed(() => String(group.value?.pic || ''))
+  /** 群聊 `ban` = 全体禁言（管理员在 `/chat/{id}/info` 开关） */
+  const groupBanned = computed(() => Number(group.value?.ban || 0) > 0)
 
   const notFollowed = computed(() => followed.value === false)
   const empty = computed(() => !messages.value.length)
@@ -427,6 +453,10 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
   return {
     peerUid: resolvedPeerUid,
     peer,
+    isGroup,
+    groupName,
+    groupAvatar,
+    groupBanned,
     messages,
     hasMore,
     loadingOlder,

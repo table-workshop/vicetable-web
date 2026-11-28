@@ -11,7 +11,7 @@ export interface GroupChat {
   myUnRead?: number
   unread?: number
   lastTime?: number
-  lastMsg?: { type?: number; uid?: number; text?: string; url?: string; duration?: number } | null
+  lastMsg?: { type?: number; uid?: number; text?: string; previewText?: string; url?: string; duration?: number } | null
 }
 
 const GROUP_PAGE_SIZE = 30

@@ -34,7 +34,7 @@
 
           <ul class="msg__list">
             <MessageRow kind="system" :stamp="systemStamp" :preview="systemPreview" :unread="systemUnread" @open="openSystem" />
-            <MessageRow v-if="msg.groupOn.value" kind="group" preview="所有群聊都收集在里面啦" />
+            <MessageRow v-if="msg.groupOn.value" kind="group" preview="所有群聊都收集在里面啦" @open="openGroups" />
             <MessageRow
               v-for="chat in msg.chats.value"
               :key="chat.id"
@@ -46,7 +46,6 @@
           </ul>
 
           <p v-if="msg.empty.value" class="msg__note">还没有人和你私信。</p>
-          <p class="msg__tail">会话可以直接点开。系统通知、群聊助手都有页面了；关注/评论/收益三个数字还得等对应列表页。</p>
         </template>
 
         <p v-if="msg.note.value" class="msg__note msg__note--live">{{ msg.note.value }}</p>
@@ -78,10 +77,16 @@ const systemPreview = computed(() => msg.systemPreview.value)
 const systemUnread = computed(() => Number(msg.unread.value.system || 0))
 const systemStamp = computed(() => (msg.system.value?.created ? chatStamp(msg.system.value.created) : ''))
 
-/** 系统通知列表是独立页：先收抽屉，再整页跳过去 */
+/** 系统通知列表是独立页：先收抽屉，再跳过去 */
 function openSystem() {
   msg.close()
   navigateTo('/messages/system')
+}
+
+/** 群聊助手同样是独立页（App `msg.vue` 的 groupList），点行不该没反应 */
+function openGroups() {
+  msg.close()
+  navigateTo('/messages/groups')
 }
 
 /** 窄屏时面板占满一屏，这时才需要锁住后面的页面 */

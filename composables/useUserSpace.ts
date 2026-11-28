@@ -1,5 +1,6 @@
 import type { StarList, StarPost, StarProfile, StarSpace } from '~/types/starpro'
 import { copyText } from '~/utils/clipboard'
+import { firstGlyph } from '~/utils/text'
 
 /** 每页条数（App `pages/contents/userinfo.vue` 帖子与动态都是 limit 10） */
 const USER_PAGE_SIZE = 10
@@ -82,7 +83,7 @@ export async function useUserSpace(uid: number) {
   })
 
   const displayName = computed(() => profile.value?.screenName || profile.value?.name || '这位')
-  const initial = computed(() => (displayName.value || '·').slice(0, 1).toUpperCase())
+  const initial = computed(() => firstGlyph(displayName.value).toUpperCase())
   const intro = computed(() => profile.value?.introduce || 'Ta还没有个人介绍哦')
   const cover = computed(() => profile.value?.userBg || '')
   const vipOn = computed(() => Number(profile.value?.isvip || 0) > 0)

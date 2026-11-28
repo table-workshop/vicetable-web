@@ -3,6 +3,7 @@ import type { StarPost } from '~/types/starpro'
 import { postImages } from '~/utils/postMedia'
 import { richToText } from '~/utils/richText'
 import { formatNumber, stampDate } from '~/utils/formatApp'
+import { clipText, firstGlyph } from '~/utils/text'
 
 const props = withDefaults(defineProps<{ post: StarPost; density?: 'list' | 'grid' }>(), { density: 'list' })
 
@@ -17,12 +18,7 @@ const sectionHref = computed(() => (props.post.section ? `/section/${props.post.
 const userHref = computed(() => `/user/${props.post.userJson?.uid || 0}`)
 const when = computed(() => stampDate(props.post.created || props.post.modified))
 const line = computed(() => richToText(props.post.text || ''))
-const excerpt = computed(() => cut(line.value, props.density === 'grid' ? 88 : 150))
-
-function cut(text: string | null | undefined, n: number) {
-  const chars = Array.from(String(text || ''))
-  return chars.length > n ? chars.slice(0, n).join('').trimEnd() + '…' : chars.join('')
-}
+const excerpt = computed(() => clipText(line.value, props.density === 'grid' ? 88 : 150))
 
 </script>
 
@@ -37,12 +33,12 @@ function cut(text: string | null | undefined, n: number) {
     </NuxtLink>
 
     <div class="pc__main">
-      <NuxtLink class="pc__title" :to="`/post/${post.id}`">{{ cut(post.title, 72) }}</NuxtLink>
+      <NuxtLink class="pc__title" :to="`/post/${post.id}`">{{ clipText(post.title, 72) }}</NuxtLink>
 
       <p class="pc__meta">
         <NuxtLink class="pc__who" :to="userHref">
           <img v-if="post.userJson?.avatar" class="pc__ava" :src="post.userJson.avatar" :alt="post.userJson?.name || '作者头像'" loading="lazy" />
-          <span v-else class="pc__ava pc__ava--txt">{{ (post.userJson?.name || '匿').slice(0, 1) }}</span>
+          <span v-else class="pc__ava pc__ava--txt">{{ firstGlyph(post.userJson?.name, '匿') }}</span>
           <b>{{ post.userJson?.name || '匿名' }}</b>
         </NuxtLink>
         <span class="pc__sep">/</span>

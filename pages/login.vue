@@ -127,6 +127,7 @@
  * 所以 App 自己也显示不出这两个登录方式。没有开关就不该凭空造按钮。
  */
 import { loginTarget } from '~/utils/loginTarget'
+import { firstGlyph } from '~/utils/text'
 
 const auth = useAuth()
 const route = useRoute()
@@ -140,8 +141,8 @@ const formOpen = ref(false)
 
 const rememberCard = computed(() => auth.state.remember)
 
-const initial = computed(() => (auth.user?.screenName || auth.user?.name || '我').slice(0, 1))
-const rememberInitial = computed(() => (rememberCard.value?.name || '我').slice(0, 1))
+const initial = computed(() => firstGlyph(auth.user?.screenName || auth.user?.name, '我'))
+const rememberInitial = computed(() => firstGlyph(rememberCard.value?.name, '我'))
 
 const submitLabel = computed(() => (busy.value ? '登录中' : '登录'))
 const quitLabel = computed(() => (busy.value ? '退出中' : '退出登录'))

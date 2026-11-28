@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /**
- * 私聊输入区：文本（≤300）、OwO 表情、图片、语音（MediaRecorder）、转账。
- * App 还有 @ 提及、群聊分享面板；网页端不做群聊，@ 只在评论区出现。
+ * 会话输入区（私聊与群聊共用同一条 `sendMsg` 通道）：文本（≤300）、OwO 表情、图片、语音（MediaRecorder）、转账。
+ * App 还有 @ 提及与分享面板，网页端未做（见 SESSION_MEMO「仍未对标」）。
  */
 import { OWO_GROUPS, owoItems, type OwoGroupKey, type OwoItem } from '~/utils/owo'
 import { MSG_MAX_LENGTH } from '~/utils/chatMsg'
+import { clipUnits } from '~/utils/text'
 
 const props = defineProps<{
   disabled: boolean
@@ -25,7 +26,7 @@ const props = defineProps<{
   initialText?: string
 }>()
 
-const draft = ref(String(props.initialText || '').slice(0, MSG_MAX_LENGTH))
+const draft = ref(clipUnits(props.initialText, MSG_MAX_LENGTH))
 const panel = ref<'none' | 'emoji' | 'transfer'>('none')
 const group = ref<OwoGroupKey>(OWO_GROUPS[0].key)
 const items = computed<OwoItem[]>(() => owoItems(group.value))
@@ -130,7 +131,7 @@ function toggleEmoji() {
 }
 
 function addEmoji(item: OwoItem) {
-  draft.value = (draft.value + item.code).slice(0, MSG_MAX_LENGTH)
+  draft.value = clipUnits(draft.value + item.code, MSG_MAX_LENGTH)
 }
 
 async function submit() {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * 单条私聊消息：气泡 + 时间，系统提示走居中条。专属页与消息面板共用这一份。
+ * 单条消息：气泡 + 时间，系统提示走居中条。专属页与消息面板共用这一份。
  * 对齐 App `pages/chat/chat.vue` 的模板分支：
  * 0 文本 / 1 图片 / 2 语音 / 4 系统提示 / 5 转账 / 其它「暂不支持的消息」。
  * 头像由调用方经 `#face` 插槽给（面板窄，不带头像）。
@@ -8,6 +8,7 @@
 import type { StarChatMsg } from '~/types/starpro'
 import {
   chatHtml,
+  chatSystemTip,
   isPlayableAudio,
   msgStamp,
   transferClaimable,
@@ -22,6 +23,8 @@ const props = defineProps<{
   mine: boolean
   /** 站点货币名（SProMultiApp/info 必给，缺配置时那边已回落「金币」） */
   currencyName: string
+  /** 群聊里 `ban` 是「管理员开启全体禁言」，私聊里是「屏蔽」，文案不同 */
+  group?: boolean
 }>()
 
 const emit = defineEmits<{ 'tap-transfer': [TransferPayload] }>()
@@ -32,6 +35,10 @@ const stamp = computed(() => msgStamp(Number(props.msg.created || 0)))
 /** 后端 type 可能是数字也可能是字符串 "0"，一律走 Number 再比（同 App） */
 const kind = computed(() => Number(props.msg.type || 0))
 const isTip = computed(() => kind.value === 4)
+/** 系统提示要翻译控制码（ban/unban/0），原样显示就只剩英文字母 */
+const tip = computed(() =>
+  chatSystemTip(props.msg, { group: props.group, myUid: Number(auth.user?.uid || 0) })
+)
 /** 只有文本消息才走富文本渲染：图片/语音/转账的正文不该被当成帖子正文解析一遍 */
 const html = computed(() => (kind.value === 0 ? chatHtml(props.msg.text, Boolean(auth.isVip)) : ''))
 
@@ -57,7 +64,7 @@ function onTransferTap() {
 
 <template>
   <li class="ct-row" :class="{ 'ct-row--mine': mine, 'ct-row--tip': isTip }">
-    <span v-if="isTip" class="ct-tip">{{ msg.text }}</span>
+    <span v-if="isTip" class="ct-tip">{{ tip }}</span>
     <template v-else>
       <span class="ct-face-slot"><slot name="face" /></span>
       <div class="ct-bubble" :class="{ 'ct-bubble--wide': kind === 1 }">

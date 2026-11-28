@@ -5,7 +5,6 @@
  */
 import { shanghaiDateTime, shanghaiDay, shanghaiWeekday, shanghaiYear } from '~/utils/time'
 import { renderRich } from '~/utils/richText'
-import type { StarChat } from '~/types/starpro'
 
 /** 一条消息的长度上限，对齐 App chat.vue 输入框的 300 */
 export const MSG_MAX_LENGTH = 300
@@ -133,16 +132,70 @@ export function transferClaimable(payload: TransferPayload, myUid: number): bool
   return Boolean(myUid) && to === Number(myUid)
 }
 
-/** 会话最后一条消息的预览文案（对齐 App msg.vue 模板分支：0 文本 / 1 图 / 2 语音 / 4 系统 / 5 转账） */
-export function chatPreview(chat: StarChat): string {
+/** 会话最后一条消息的预览形状：`myChat` 的 `lastMsg` 和 `allChat` 的都算，字段全可选 */
+export interface PreviewMsg {
+  type?: number
+  uid?: number
+  text?: string
+  previewText?: string
+}
+
+/**
+ * type=4 系统提示的文案，逐条对齐 App `utils/chatSystemTip.js`：
+ *  - `ban`：群聊「管理员开启全体禁言」，私聊按是谁屏蔽了谁；
+ *  - 解除控制码（空 / unban / noban / 0 / 短英文码）：群聊「管理员关闭全体禁言」，私聊「解除屏蔽」；
+ *  - 其它（火花点亮、升降级等）：原样展示后端文案。
+ * `bracket` 给列表预览用，加方括号区分系统提示与普通消息。
+ */
+export function chatSystemTip(
+  msg: PreviewMsg | null | undefined,
+  opts: { group?: boolean; myUid?: number; bracket?: boolean } = {}
+): string {
+  const text = msg?.text != null ? String(msg.text) : ''
+  const display = text || (msg?.previewText != null ? String(msg.previewText) : '')
+  const isSelf = Boolean(msg) && opts.myUid != null && String(msg?.uid ?? '') === String(opts.myUid)
+  let out = ''
+  if (text === 'ban') {
+    out = opts.group ? '管理员开启全体禁言' : isSelf ? '你屏蔽了对方' : '对方屏蔽了你'
+  } else if (isUnbanCode(text)) {
+    out = opts.group ? '管理员关闭全体禁言' : isSelf ? '你解除了屏蔽' : '对方解除了屏蔽'
+  } else {
+    out = display
+  }
+  if (!out) return ''
+  return opts.bracket ? `[${out}]` : out
+}
+
+/** 历史「解除屏蔽 / 关闭全体禁言」控制码：含中文或长文案的普通提示不算 */
+function isUnbanCode(text: string): boolean {
+  if (text == null) return true
+  if (text === '' || text === 'unban' || text === 'noban' || text === '0') return true
+  if (/[\u4e00-\u9fff]/.test(text) || text.length > 16) return false
+  return /^[a-zA-Z0-9_]+$/.test(text) && text !== 'ban'
+}
+
+/**
+ * 会话最后一条消息的预览文案（对齐 App `msg.vue` / `inbox/group.vue` 的模板分支）：
+ * 0 文本 / 1 图片 / 2 语音 / 4 系统提示 / 5 转账，其余「[消息]」。
+ * 群聊列表在正文前加发送者（`我:` / `群名:`），系统提示不加。
+ */
+export function chatPreview(
+  chat: { lastMsg?: PreviewMsg | null },
+  opts: { group?: boolean; myUid?: number; senderName?: string } = {}
+): string {
   const msg = chat.lastMsg
   if (!msg) return '暂无消息'
   const type = Number(msg.type || 0)
-  if (type === 1) return '[图片]'
-  if (type === 2) return '[语音]'
-  if (type === 5) return '[转账]'
-  if (type !== 0) return '[消息]'
-  return (msg.text || '').replace(/<[^>]*>/g, '').trim() || '暂无消息'
+  let body: string
+  if (type === 4) body = chatSystemTip(msg, { group: opts.group, myUid: opts.myUid, bracket: true })
+  else if (type === 1) body = '[图片]'
+  else if (type === 2) body = '[语音]'
+  else if (type === 5) body = '[转账]'
+  else if (type === 0) body = (msg.text || '').replace(/<[^>]*>/g, '').trim() || '暂无消息'
+  else body = '[消息]'
+  if (!opts.group || type === 4) return body
+  const who = Number(msg.uid ?? 0) === Number(opts.myUid ?? 0) ? '我' : opts.senderName || '群聊'
+  return `${who}: ${body}`
 }
 
 /** 会话行的时间（对齐 App `chatFormatDate`）：今天给时分，其它给月日 */

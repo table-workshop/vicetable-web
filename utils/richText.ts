@@ -9,6 +9,7 @@
  */
 import { owoAll } from '~/utils/owo'
 import { renderMarkdown } from '~/utils/markdown'
+import { clipText } from '~/utils/text'
 
 export type RichCtx = {
   /** 我是否已经评论过（解锁 [hide]） */
@@ -292,10 +293,9 @@ export function richToText(raw: string): string {
   return decodeBlockText(String(raw || '').replace(/\[(hide|vip)\]/gi, '').replace(/\[\/(hide|vip)\]/gi, ''))
 }
 
-/** 富文本转纯文本后按字数截断，列表卡片的标题都用它 */
+/** 富文本转纯文本后按字数截断，列表卡片的标题都用它（截断本身在 `utils/text`） */
 export function cutText(raw: string | undefined, max: number): string {
-  const chars = Array.from(richToText(raw || ''))
-  return chars.length > max ? chars.slice(0, max).join('') + '…' : chars.join('')
+  return clipText(richToText(raw || ''), max)
 }
 
 /**
