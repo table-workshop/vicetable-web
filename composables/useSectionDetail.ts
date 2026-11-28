@@ -110,8 +110,9 @@ export async function useSectionDetail(sectionId: number) {
     topList.value = next ?? []
   })
 
-  if (!info.value && error.value) {
-    throw createError({ statusCode: 502, statusMessage: '圈子取不到' })
+  // 取不到圈子就是不存在：code!=1 时不会进 error，只留下空 info，页面会假装成功
+  if (!info.value) {
+    throw createError({ statusCode: 404, statusMessage: '这个圈子不存在' })
   }
 
   const joined = computed(() => Number(info.value?.isFollow || 0) === 1)

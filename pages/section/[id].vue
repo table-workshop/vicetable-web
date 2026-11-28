@@ -62,7 +62,7 @@ useHead(() => ({
             <button v-if="!joined" class="pill pill--fill nowrap" type="button" :disabled="busy" @click="toggleFollow">加入</button>
             <button v-else class="pill pill--quiet nowrap" type="button" :disabled="busy" @click="toggleFollow">已加入</button>
             <button v-if="signinOpen && !signed" class="pill nowrap" type="button" :disabled="busy" @click="doSignin">签到</button>
-            <button v-else-if="signinOpen" class="pill pill--quiet nowrap" type="button" disabled>已签</button>
+            <button v-else-if="signinOpen" class="pill pill--quiet nowrap" type="button" disabled>已签到</button>
           </div>
         </div>
 
@@ -80,9 +80,8 @@ useHead(() => ({
             <span>{{ moderators.length }} 位圈主</span>
           </NuxtLink>
           <p class="sch__nums">
-            <span>{{ info?.postNum ?? total }} 条帖子</span>
+            <span>帖子 {{ info?.postNum ?? total }} 条</span>
             <span>签到 {{ signinDays }} 人</span>
-            <span>{{ info?.followNum ?? 0 }} 人加入</span>
           </p>
         </div>
 
@@ -106,25 +105,23 @@ useHead(() => ({
               {{ o.label }}
             </button>
           </div>
-          <NuxtLink class="sch-tabs__rank" :to="`/rank?period=week&section=${id}`">本周榜单</NuxtLink>
+          <NuxtLink v-if="SECTION_ORDERS[tab].key === 'recommend'" class="sch-tabs__rank" :to="`/rank?period=week&section=${id}`">榜单</NuxtLink>
         </div>
 
         <div v-if="topList.length" class="sch-top">
-          <p class="sch-top__label">置顶</p>
-          <PostCard v-for="p in topList" :key="'t' + p.id" :post="p" />
+          <NuxtLink v-for="p in topList" :key="'t' + p.id" class="sch-top__row" :to="`/post/${p.id}`">
+            <span class="sch-top__tag">{{ Number(p.isTop) === 2 ? '全局' : '置顶' }}</span>
+            <span class="sch-top__title">{{ p.title }}</span>
+          </NuxtLink>
         </div>
 
         <div v-if="posts.length" class="pcs">
           <PostCard v-for="p in posts" :key="'p' + p.id" :post="p" />
         </div>
-        <p v-else class="empty">这个圈子还没有帖子。第一帖留给你。</p>
+        <p v-else class="empty">暂时没有数据</p>
 
         <div v-if="posts.length && !done" class="more-row">
-          <button class="pill" type="button" :disabled="busy" @click="loadMore">{{ busy ? '等' : '更多' }}</button>
-        </div>
-
-        <div class="sch-send">
-          <NuxtLink class="pill pill--fill" :to="`/compose?section=${id}`">在这个圈子发帖</NuxtLink>
+          <button class="pill" type="button" :disabled="busy" @click="loadMore">{{ busy ? '正在加载中...' : '加载更多' }}</button>
         </div>
       </div>
     </section>

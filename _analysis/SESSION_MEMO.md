@@ -1122,3 +1122,37 @@ gate 50 报的「长词」是**模板源码**里的 `forwardList.length`（17 �
 - `npx vue-tsc --noEmit -p .nuxt/tsconfig.json` → 0；`npx nuxt build` → 0。
 - 本地 3011：`/ /user/2` 200；`/me/posts /me/marks /me/moments` 302（需登录）；`/space/999999` 404。
 - `sloplint .` → 0 FAIL / 1 REFLEX / 40 WARN across 91 files。
+
+## 三十五、审计第二十四轮：圈子详情（2026-11-28）
+
+对照 App `pages/forum/home.vue`（1692 行）—— 它才是「某个圈子」的详情页，`pages/forum/section.vue` 是「所有圈子」列表（按分类分组 + 加入/选择/发帖四种 type 模式），网页没有那个列表页。
+
+### 对齐的偏差
+
+- **统计口径**：App 头部只显示「帖子 N 条」「签到 N 人」两行，网页多了一条「N 人加入」（`followNum`）—— App 没有，删。
+- **置顶区**：App 是「标签 + 标题」的紧凑行，标签 `isTop==1` → 「置顶」、`isTop==2` → 「全局」，点行进详情；网页原来只写一个「置顶」标题再把 `PostCard` 整卡铺上去。改成同款紧凑行，`.sch-top__row/__tag/__title` 替换原 `.sch-top__label`。
+- **空态**：App「暂时没有数据」，网页原来写「这个圈子还没有帖子。第一帖留给你。」→ 改。
+- **榜单入口**：App 只在 `orderKey === 'recommend'`（精华页签）时显示，文字是「榜单」，跳 `/pages/user/featuredRank?period=week&section=id[&sectionName=]`；网页原来无条件显示「本周榜单」。改成 `v-if="SECTION_ORDERS[tab].key === 'recommend'"` + 文案「榜单」（URL 参数与网页 `/rank` 的 `period/section` 一致，保留）。
+- **签到按钮**：App 未签到「签到」、已签到「已签到」，网页原来「已签」→ 改。
+- **加载更多**：App `moreText` 默认「加载更多」、加载时「正在加载中...」，网页原来「更多」「等」→ 改。
+- **底部「在这个圈子发帖」**：App 圈子详情没有这个按钮（发帖入口在圈子列表页的 `addPost`、帖子详情等处），删按钮与 `.sch-send` 规则。代价是网页圈子页暂时没有发帖入口 —— 记入未偿。
+- **精华页签的请求**已核对：App `getPostList` 里 `order=='recommend'` → `searchParams.isrecommend=1` 且把 `orderKey` 变成 `created`，实际请求 `order=created`；网页 `searchFor/orderFor` 是同一套，注释也写对了。
+
+### 顺手修的真 bug
+
+- `/section/999999` 之前返回 **200**：`useSectionDetail` 只在 `error` 存在时抛 502，而 `sectionInfo` 返回 `code!=1` 时既不进 error 也不填 info，页面就渲染成空壳。改成 `if (!info.value) throw createError(404, '这个圈子不存在')`，实测 404。
+
+### 工具坑
+
+- `sloplint .` 会走进 `.output/`（构建产物），报 10907 FAIL / 609 files，纯噪音；应显式传源码目录：`sloplint pages components assets composables utils layouts middleware plugins` → 0 FAIL / 1 REFLEX / 41 WARN across 90 files。`.output/`、`.nuxt/` 在 `.gitignore` 里，但 sloplint 自己不看 ignore。
+
+### 未偿
+
+- 圈子列表页（App `forum/section.vue`，type 0 浏览 / 1 选择圈子 / 2 发帖 / 3 审核选圈子）网页没有对应路由。
+- 圈子详情里的「发帖」入口随按钮删除后暂时缺失（网页 `/compose` 支持 `?section=`，只是没有入口）。
+- App 圈子页对非 VIP 会往列表里插 `pushAds` 广告（`localStorage.pushAds`，`isvip==0`），网页没有广告系统。
+
+### 验证
+
+- typecheck 0；build 0；本地 3011：`/ /section/1 /rank` 200、`/section/999999` 404。
+- sloplint（源码目录）0 FAIL / 1 REFLEX / 41 WARN across 90 files。
