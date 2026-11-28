@@ -1964,3 +1964,65 @@ usePostLikeMark|usePostFollow|usePostAdmin|useCommentThread`、`utils/postView|r
 
 部署：tar 2,552,486 B → 同前流程（`/www/wwwroot/web.tbwork.cn` 换 `.output` → `docker compose up -d --build
 --force-recreate web`）。commit `c7803ed` 已推送。
+
+## 55. 审计第四十四轮：设置三页 / 消息已读游标 / 签到开关（2026-11-29）
+
+### 做了什么
+
+本轮把 `git ls-files` 与 memo 正文做差集，挑出「从未按文件名出现过」的 48 个文件作为第二轮补课清单，
+先通读「设置 + 消息」这一簇：
+
+- `pages/settings/{notify,privacy,input}.vue`、`composables/{useNotifySettings,useSocialPrivacy,useInputSettings}.ts`；
+- `composables/useMessageReadMap.ts` + `useMessages.ts`（已读游标的消费方）、`components/message/MessageDrawer.vue`；
+- 签到开关的两个判定点 `composables/useSigninCenter.ts:73` / `useMeCenter.ts:84`；
+- `server/api/ads/image.get.ts`（13 个 server 文件里唯一没被 memo 点名的）。
+
+### 真 bug（自身造成，已根源修）
+
+1. **隐私开关字段对调。** App `pages/user/socialPrivacy.vue:21/33` 是「关注列表 → `followVisible`」「粉丝列表 → `fanVisible`」；
+   网页端 `useSocialPrivacy.ts` 把第一个开关绑在 `fan`（= `fanListVisible`）上、第二个绑在 `follow`（= `followListVisible`）上，
+   `flush()` 又把 `fanVisible` 发成「关注列表」开关的值 —— 两个开关互换，用户关关注列表，实际关掉的是粉丝列表。
+   修：composable 的 ref 直接按接口字段命名 `fanVisible` / `followVisible`；页面「关注」绑 `followVisible` + `toggleFollow`，
+   「粉丝」绑 `fanVisible` + `toggleFan`。改名而不是只换绑定，避免下次再按字面猜。
+2. **隐私设置取不到时仍画开关。** `loaded=false` 时模板走 `v-else` 分支，两枚 `ref(true)` 的开关照常渲染成「都开着」，
+   与服务器状态无关。修：`!loaded` 只出错误条（`st-note is-bad`）+ 行内「重试」，开关只在 `loaded` 后出现。
+
+### 清掉的垃圾 / 兜底 / 死分支
+
+- `useNotifySettings.apply()` 里「没有 `groups` 就退回扁平 `settings` 当一组」的兼容分支删除：契约里分组才是页面结构，
+  扁平表只是同一份数据的另一种排法，留着只会掩盖上游改结构。`NotifyData.settings`、`NotifyItem.group/groupName` 三个类型字段一并删。
+- `MessageDrawer.vue` 的 `closeLabel` 三元永远走真分支（`×` 只在抽屉打开时存在），换成字面量 `aria-label="收起消息"`。
+- `useMessageReadMap` 公开面从 7 项收成 5 项：`readMap`、`persistRead` 不再外露；`stampChat` 自带落盘，
+  `stampAllRead` 整批记完只落盘一次（`useMessages.ts:143` 的 `stampChat` + `persistRead` 两行合一行）。
+- 签到开关判定两处重复且写法不同（`Number(value ?? 0) !== 0` vs `!== false`），收进 `utils/appSwitch.ts` 的
+  `isSigninEnabled(value)`：口径取 App `pages/user/signin.vue:296` 的 `enabled !== false && enabled !== 0`，
+  再把接口偶尔写成字符串的 `'0'` 也算关闭。
+
+### 判过、不动的
+
+- `server/api/ads/image.get.ts`：实测 `gtaadmin.tbwork.cn/Plugins/sy_starpro/api.php?act=adimg2` 正常返回
+  `{adimage_sl:0,…}`（站点当前没配广告位），`code:0, data:[]` 是失败回传而非「兜底垃圾」；`httpUrl()` 的协议白名单同理保留。
+- 页面里显式 `import { useX } from '~/composables/useX'` 是全项目惯例（38 处），Nuxt 虽可自动导入，但不属于本轮要删的残留。
+- `utils/appSwitch.ts` 的 `ONLINE_SWITCH` 是照抄 App `showUserOnlineStatus()` 的整站开关（3 个消费点），不是死常量。
+- API #24（`SProForum/postList` 忽略 `searchParams.status`）本轮再测一次：status=0/1/2 三次请求 `total` 都是 9、首条 id 相同，
+  `authorId` 生效；`useMyPosts` 的前端过滤是对标 App 的必要做法，不删。
+
+### 验证
+
+- `npx vue-tsc --noEmit -p .nuxt/tsconfig.json --noUnusedLocals --noUnusedParameters` exit 0。
+- `npx nuxt build` Σ 3.46 MB（844 kB gzip）；tar 2,553,324 B（sha256 `8ed44669…`）。
+- 本地 3077（最终产物）45 条路由：42 条 200/302，`/user/1` `/space/1` `/shop/1` 三条 404 是「实体不存在」的既定终态（页面自己 `createError` 404，文案「这个用户不存在」），0 个 5xx。
+- 线上 `https://web.tbwork.cn` 同一份路由表：42 条 200/302、同样三条 404、0 个 5xx；`/_nuxt/CRiknV8q.js` 200 且含新文案「隐私设置没取回来」，产物确实换新。
+- sloplint（`pages/settings/privacy.vue` + `assets/css/36-settings.css`）：0 FAIL / 0 REFLEX / 0 WARN。
+
+### 部署与提交
+
+- tar → `ssh -i C:/Users/ASUS/.ssh/vt_id3_fixed -p 2006 root@64.90.17.210`，`/www/wwwroot/web.tbwork.cn`
+  备份 `.output.prev` 后换新 `.output`，`docker compose up -d --build --force-recreate web`，`vicetable-web` Up（`127.0.0.1:3000->3000/tcp`）；
+  随后删服务器 `.output.prev`、`/tmp/vt-web.tgz`、`/tmp/vt-web-out` 与本地 `.deploy.tgz`。
+
+### 下轮
+
+- 补课清单还剩 `components/me/{MeGrid,MeRows,MeVipBar,MeWallet}.vue`、`components/post/Post*.vue` 六件、
+  `components/user/{SpaceItem,UserCover,UserTabs}.vue`、`composables/{useChatHistory,useChatRoom,useCommentThread,usePost*}.ts`、
+  `pages/me/marks.vue`、`utils/taskKeys.ts` 与 11 张未被点名的分片样式表。
