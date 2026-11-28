@@ -1348,3 +1348,29 @@ gate 50 报的「长词」是**模板源码**里的 `forwardList.length`（17 �
 - 容器内 18 条路由：`/ /login /me /rank /search /compose /post/1 /section/1 /sections /user/2` 200；`/me/signin /me/task /me/wallet /chat/1 /messages/inbox /settings/profile` 302；`/space/999999 /post/999999` 404，0 个 500。
 - 外网：`https://web.tbwork.cn/` 200；`/me/signin` 302 → `location: /login?from=/me/signin`；产物 chunk 命中「今日签到奖励以档位为准」。
 - sloplint（4 个新文件 + `--url https://web.tbwork.cn/ --render`）→ **clean. 0 FAIL, 0 REFLEX, 0 WARN across 4 file(s) and 1 URL(s)**。
+
+## 41. 审计第三十轮：18-me-lists.css 按职责拆分
+
+### 拆分
+
+- 原 `assets/css/18-me-lists.css` 1025 行混装列表骨架、我的动态、任务、收支、邀请、认证表单、店铺、订单、设备、群聊角标、商品/动态详情、草稿箱 13 类东西。
+- 拆成 `20-me-space`（mrow）、`21-chips`（任务/邀请共用标签）、`22-tasks`（tk-*）、`23-wallet`（pay-*）、`24-invite`（inv-*）、`25-identity`（idf-*，实名/蓝V/改密/举报共用）、`26-shop`（shop-*）、`27-orders`（order-*）、`28-devices`（dev__*）、`29-group-chat`（mlist__badge）、`30-shop-detail`（sd__*）、`31-space-detail`（sp__*）、`32-drafts`（df__*）。
+- 18 只留 `.mlist` 骨架与关注/粉丝行；`index.css` 按原顺序追加 13 条 import。拆分后选择器守恒：原 187 = 新 187，无缺失/多余。
+- `.mlist__avatar--text` 被 UserRow、群聊页、会话资料页共用，放回 18 的 `.mlist__avatar` 后面；29 只剩群聊未读角标。
+- 删 `12-me.css` 两条无模板使用的 `.me__note`（MeIdentity 用的是 `me-hero__note`）。
+- 去掉只在本文件用的导出：`useDailyTasks` 的 isManualClaim/isAutoClaim/canManualClaim/isInviteProgressFull/taskGroupTitle，`useInvite` InviteRow、`useSearch` SearchTab、`useSectionList` StarSectionGroup；删 `types/starpro.ts` 未使用的 `StarSigninResult`。
+
+### 扫描与验证
+
+- 模板感知扫描：未用 import 0、未用组件 0、未用 CSS token 0/27、未用 export 0；只有 1 个 keyframes 且在用。
+- `vue-tsc --noEmit --noUnusedLocals --noUnusedParameters` 0 输出；`pnpm build` Σ 3.31 MB（806 kB gzip）。
+- 本地 16 条路由无 500；CSS 被 Nitro 内联，首页 `<style>` 中 `tk-task/mrow/mlist__user/shop__cover/df__title/dev__row/sp__main/sd__cover` 均命中，`me__note` 为 0。
+- sloplint 15 个改动文件全量：0 FAIL / 2 WARN（既有 `.sp__fwd` 竖条、F7 容器同配方）。只跑 CSS 子集时会因站点级 focus/active 规则不在子集里误报 26a/26b，不作为失败依据。
+
+### 部署
+
+- 提交 `776a493`（refactor: 18-me-lists.css 按页面拆成 13 个职责文件；删死规则与冗余导出）。
+- `tar czf .deploy.tgz .output` → `cat | ssh` → 服务器 `.output` 备份 `.output.prev` 后换新 → `docker compose up -d --build --force-recreate web`，`vicetable-web` Up。
+- 容器内 18 条路由无 500：10 条 200、6 条 302、2 条 404；外网 `https://web.tbwork.cn/` 200，`/me/signin` 302 到登录，内联样式含新拆分出的类，`me__note` 已消失。
+- 已删服务器 `.output.prev`、`/tmp/vt-web.tgz` 与本地 `.deploy.tgz`。
+- push 失败：`Recv failure: Connection was reset`（GitHub 直连被重置，本机无代理）；提交已在本地，待网络恢复补推。
