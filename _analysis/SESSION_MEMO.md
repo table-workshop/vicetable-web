@@ -1374,3 +1374,38 @@ gate 50 报的「长词」是**模板源码**里的 `forwardList.length`（17 �
 - 容器内 18 条路由无 500：10 条 200、6 条 302、2 条 404；外网 `https://web.tbwork.cn/` 200，`/me/signin` 302 到登录，内联样式含新拆分出的类，`me__note` 已消失。
 - 已删服务器 `.output.prev`、`/tmp/vt-web.tgz` 与本地 `.deploy.tgz`。
 - push 失败：`Recv failure: Connection was reset`（GitHub 直连被重置，本机无代理）；提交已在本地，待网络恢复补推。
+
+## 42. 审计第三十一轮：VIP 中心（2026-11-29）
+
+### 缺口与接口口径
+
+- `pages/user/buyvip.vue`（App 708 行）是 me 模块最后一个确认缺口；`MeVipBar` 原来无链接，注释写着「buyvip 还没做」。
+- 套餐：`systemStarPro/vipTypeList` → `data.vip`（`id/name/price/intro/giftDay`）；折扣：`SProShop/vipInfo` → `data`（`vipDiscount/vipPrice/scale/vipDay`）；购买：`SProShop/buyVIPpackage` GET `{id}`（token 由 BFF 从 httpOnly cookie 补）。
+- 匿名实测：`vipTypeList` 当前 `{"code":1,"count":0,"vip":[]}`（无套餐）；`vipInfo` 为 `{"vipDiscount":"0.1","vipPrice":200,"vipDay":300,"scale":100}`（1 折）。
+- App 折扣文案：`'1.0' → 无折扣`、`'0.0' → 免费`、其余 `discount*10 折`（`==` 宽松比较，数字 1/0 也命中前两支）；网页用 `Number()` 得到同一结果。
+- 会员状态不再单独打 `userStatus`：`auth.user` 已由会话接口映射 `isvip/vip/assets`；`vip==1` 为永久。
+- 会员说明取 `SProMultiApp/info.vipPrivilegeDescription`（App 映射名 `viptext`）。App 用 `v-html`，网页沿用公告条先例剥标签转纯文本，避免后台文案成为脚本入口。
+- 充值页是 App 支付渠道，网页不做；资产不足只提示「请在 App 内充值后再试」。
+
+### 实现
+
+- 新增 `types/starpro.ts` 的 `StarVipPlan`、`StarVipInfo`；新增 `composables/useVipCenter.ts`（`useAsyncData('vip-center')` 并发两接口，返回 `plans` 与 `discountText`）。
+- 新增 `pages/me/buyvip.vue`（`middleware: 'auth'`）：会员条（头像/首字母、永久/到期 `shanghaiDateTime`/未开通）、套餐卡（`aria-pressed` 选中态、`giftDay` 角标）、开通/续费按钮（永久会员显示静态「无需开通」）、整站折扣条件项、五条固定权益、会员说明；购买走 `useFeedback().run(..., '确定要购买「x」套餐吗？')`，成功后 `auth.refresh()` 再回 `/me`。
+- 新增 `assets/css/33-vip.css`（Hallmark stamp，全部 token，显式 `:focus-visible/:active`、`prefers-reduced-motion`），`assets/css/index.css` 末尾 import。
+- `MeVipBar` 改 `NuxtLink to="/me/buyvip"`，补 hover/去下划线。
+- 顺带清理：删 `usePostShare` 死导出 `weiboUrl`、删 `usePostLikeMark` 多余空行、`PostAdSlot` 无 url 时渲染 `div`（不再打开空白标签页，App `goAds` 对空 url 同样无操作）。
+
+### 验证
+
+- `vue-tsc -p .nuxt/tsconfig.json --noEmit --noUnusedLocals --noUnusedParameters` 0；`pnpm build` Σ 3.33 MB / 810 kB gzip。
+- sloplint（buyvip.vue + 33-vip.css）：0 FAIL / 2 WARN（套餐卡长可点击标签，多行属预期）。
+- 本地 3011：10 条公开路由 200；`/me/buyvip /me/wallet /messages/inbox /chat/1 /settings/profile` 302，其中 `/me/buyvip → /login?from=/me/buyvip`；登录页内联样式命中 `vip-plan__price ×3 / vip-user__mark / vip-buy--static`。
+- 线上 `/_nuxt/CzW_aHgt.js` 命中 `SProShop/buyVIPpackage / 会员到期时间 / 整站购物 / 暂无套餐`。
+- 未测：登录态真实购买（库里没有可用密码，且当前站点无套餐）；等探针号再做一次开通/续费实测。
+
+### 部署与提交
+
+- 提交 `fe3b80d`（feat: VIP 中心 + 清理）；`tar czf .deploy.tgz .output` → `cat | ssh` → `.output.prev` 备份换新 → `docker compose up -d --build --force-recreate web`，`vicetable-web` Up。
+- 容器/主机 3000 端口 17 条路由无 500：10 条 200、5 条 302、2 条 404；外网 `https://web.tbwork.cn/` 200，`/me/buyvip` 302 到登录。
+- 已清服务器 `.output.prev`、`/tmp/vt-web.tgz` 与本地 `.deploy.tgz`。
+- 网络恢复后 `git push origin main` 成功：`eba8549..fe3b80d`，积压的 `776a493`、`db81992` 一并推上。
