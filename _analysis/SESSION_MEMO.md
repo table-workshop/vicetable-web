@@ -811,7 +811,7 @@ gate 50 报的「长词」是**模板源码**里的 `forwardList.length`（17 �
 - `npx nuxt build` → 0（3.19 MB / 777 kB gzip）。
 - `sloplint assets/css layouts pages components --genre atmospheric` → **0 FAIL / 31 WARN across 87 files**，全是既有主题项（F7 pill 半径、F15 容器配方、WARN 49 长按钮文案），无新增 FAIL。
 - 本机 3210 无服务、探针账号已删（`typecho_users` 只剩 uid=2），本轮**没有登录态实测**；群聊页的运行时行为靠 App 同构推断 + 类型/构建把关，下轮如能重建探针号再补。
-- 提交 `c618a9a feat(chat): 群聊识别与发言人头像、系统提示翻译控制码；首字/截断收归 utils/text`，已 push `main`（`git push` 首次被 reset，加 `-c http.version=HTTP/1.1 -c http.postBuffer=524288000` 后成功）。
+- 提交 `072d2c8 feat(chat): 群聊识别与发言人头像、系统提示翻译控制码；首字/截断收归 utils/text`，已 push `main`（`c618a9a` 为首版，补部署记录后 amend 成 `072d2c8` 并 force-with-lease；GitHub 全程时通时断，靠重试成功）。
 - 部署：`tar czf` → ssh 管道写 `/tmp/vt-web.tgz`（Windows `scp` 读不到 MSYS `/tmp`，改 `cat | ssh 'cat > …'`）→ 服务器 `.output` 备份成 `.output.prev` 后解包 → `docker compose up -d --build --force-recreate web`；容器 `vicetable-web` Up，`/tmp/vt-web.tgz` 已清。
 - 线上：容器内 `127.0.0.1:3000` 跑 14 条路由——`/ /login /me /rank /search /compose /post/1 /section/1 /user/2` 200、`/chat/1 /messages/groups /messages/system` 302→登录、`/messages` 404（无该索引页）、`/space/999999` 404；新文案「管理员开启全体禁言」命中 `.output/public/_nuxt/C7fJT4G9.js`；外网 `https://web.tbwork.cn` `/ /post/1` 200、`/chat/1 /messages/groups` 302。
 
