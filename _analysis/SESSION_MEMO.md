@@ -1504,3 +1504,54 @@ gate 50 报的「长词」是**模板源码**里的 `forwardList.length`（17 �
 - 收口：宫格入口收进 `switchForum==1` 后二次构建（tgz 700f0220…）并按同流程重部署；线上 `/follow` 仍 302 到登录，产物 `_nuxt/B-AAMcoD.js` 200 且 `followPosts/关注动态/暂时没有数据` 均在。
 - 未测：登录态真实关注流（`typecho_users` 仍只有 uid=2、密码未知）；下轮有探针号时补「关注一人 → 其发帖出现在 /follow → 加载更多」。
 
+## 46. 审计第三十五轮：设置集群（总入口 / 通知 / 隐私 / 输入 / 关于）（2026-11-29）
+
+### 做了什么
+
+- `/settings` 总入口（`middleware: 'auth'`）：账号安全 → `/settings/security`、隐私、通知、输入、关于；
+  退出登录从整行按钮收成右侧 `.st-quit`，整行不再可点（退出是不可逆动作，手滑代价太大）。
+- `/settings/notify`：直接渲染上游 `data.groups`；写 `notifySettingsUpdate{key,enabled}` 后用返回的整份设置覆盖本地。
+- `/settings/privacy`：`userStatus` 读、`setSocialVisible` 写，两个参数都发，成功后回源。
+- `/settings/input`：回车发送 / 表情连续输入，只存本机，桌面默认开、触屏默认关。
+- `/settings/about`：logo + 站点名 + 主体 + 备案 + 版权，空字段不渲染。
+- `ChatComposer`：`onEnter` 在 composing/229 守卫之后才看「回车发送」；`addEmoji` 按 `emojiStay` 决定收不收面板。
+- `useMeCenter` rows 末尾加「设置」；`StarAppSwitch` 补 `appSubject` / `appBeianNo`。
+- 新增 `assets/css/36-settings.css`（`.st-list/.st-row/.st-sw/.st-quit/.st-brand`，48×28 开关，reduced-motion 降级）。
+
+### 契约（javap 核对，避免再翻 jar）
+
+- `TypechoUsersController.notifySettings(token)` → `data.settings` 扁平 14 项 + `data.groups`；
+  `notifySettingsUpdate` 支持 `key+enabled` 或 `settings` JSON，`enabled` 只认 0/1，
+  `updateSettingsCount<1` 回 code 0「没有有效修改」，成功时再回整份设置。
+- `setSocialVisible(token, fanVisible, followVisible, targetUid?)`：两参可空但至少一个，只认 0/1。
+- `SProUsers/userStatus` 才带 `fanListVisible/followListVisible`，`vt_sess` 快照里没有。
+
+### 验证
+
+- `vue-tsc -p .nuxt/tsconfig.json --noEmit --noUnusedLocals --noUnusedParameters` 0。
+- `nuxt build` Σ 3.41 MB（831 kB gzip），产物含 `useInputSettings-*.mjs`。
+- sloplint（pages/settings + 36-settings.css + ChatComposer.vue）：0 FAIL / 3 WARN（WARN 49 均为长标签未 nowrap，
+  `.st-quit` 与两个转账/录音按钮，与主题既有 WARN 同级）。
+- 本机 3055（最终产物）45 条路由 0 个 500：`/settings /settings/notify /settings/privacy /settings/input` 与
+  其余受保护页 302 到 `/login?from=…`；`/settings/about` 200（品牌页公开，App 需登录但网页无个人数据）。
+- 伪造本地 `vt_sess`（`NUXT_SESSION_SECRET=smoke-…`，3056 实例，只在本机）跑登录态 SSR：
+  `/me /me/follows /settings /settings/notify /settings/privacy /settings/input /settings/about` 全 200，
+  模板与 composable 的登录态分支都走通（上游 token 无效，页面落到错误提示分支，正是要看的那条）。
+- 线上 `https://web.tbwork.cn`：25 条路由 0 个 500；新五条与预期一致；登录页内联样式含
+  `st-sw__knob / st-quit / prefers-reduced-motion / st-brand__logo / st-row__go`；
+  `_nuxt/D8i3EnMc.js`（vt-input-prefs）、`_nuxt/DTpVSWoM.js`（setSocialVisible）、
+  `_nuxt/w2BOw3f-.js`（notifySettingsUpdate）均 200。
+
+### 部署与提交
+
+- 打包 2,514,365 B（sha256 `dc3603d5…`）`cat | ssh` 到 `/tmp/vt-web.tgz`；服务器解包 `.output.new`、校验
+  `server/index.mjs` 后 `.output` 备份 `.output.prev` 再换新，`docker compose up -d --build --force-recreate web`，
+  `vicetable-web` Up（`127.0.0.1:3000->3000/tcp`）。
+- 提交 `af85b17`（feat(settings): 设置集群对齐 App），随后推送。
+- 已清服务器 `.output.prev` 与 `/tmp/vt-web.tgz`、本地 `.deploy.tgz`。
+
+### 未测 / 下轮
+
+- 真登录态下开关是否落库（`typecho_users` 仍只有 uid=2、密码未知）：有探针号时补「切通知项 → 刷新仍在」
+  与「关关注列表 → 匿名访问 /user/2 看不到」。
+- 关于页目前公开；若要做「登录后才进设置集群」的一致性，可在 `settings/about.vue` 加 `middleware: 'auth'`。
