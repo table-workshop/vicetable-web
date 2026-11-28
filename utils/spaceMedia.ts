@@ -9,7 +9,7 @@ const VIDEO_SEP = '___'
 const VIDEO_EXT = /\.(mp4|m3u8|mov|webm)(\?|#|$)/i
 const IMAGE_EXT = /\.(png|jpe?g|gif|webp|bmp)(\?|#|$)/i
 
-export function isVideoUrl(raw: unknown): boolean {
+function isVideoUrl(raw: unknown): boolean {
   const s = String(raw ?? '')
   return VIDEO_EXT.test(s) || /\/video\//i.test(s)
 }
@@ -18,7 +18,7 @@ function isImageUrl(raw: unknown): boolean {
   return IMAGE_EXT.test(String(raw ?? ''))
 }
 
-export function parseSpaceVideoPic(raw: unknown): { url: string; poster: string } {
+function parseSpaceVideoPic(raw: unknown): { url: string; poster: string } {
   const s = String(raw ?? '')
   if (!s) return { url: '', poster: '' }
   let i = s.indexOf(VIDEO_SEP)

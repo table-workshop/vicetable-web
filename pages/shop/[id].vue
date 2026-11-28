@@ -72,6 +72,7 @@ useHead({ title: computed(() => (shop.value?.title ? shop.value.title + ' · Vic
         <button class="mlist__actbtn" :disabled="opener.busy.value" @click="contact">咨询卖家</button>
         <NuxtLink class="mlist__actbtn sd__buy" :to="`/shop/${id}/order`">立即购买</NuxtLink>
       </div>
+      <p v-if="opener.note.value" class="mlist__note">{{ opener.note.value }}</p>
     </template>
   </main>
 </template>

@@ -20,13 +20,13 @@
     <ul v-else class="mlist__rows">
       <li v-for="row in shown" :key="row.id">
         <NuxtLink class="mlist__user" :to="{ path: `/chat/${row.id}`, query: { name: row.name || '群聊' } }">
-          <img v-if="row.avatar" class="mlist__avatar" :src="row.avatar" alt="" />
+          <img v-if="row.pic" class="mlist__avatar" :src="row.pic" alt="" />
           <span v-else class="mlist__avatar mlist__avatar--text">{{ firstGlyph(row.name, '群') }}</span>
           <div class="mlist__body">
             <p class="mlist__name">{{ row.name || '群聊' }}</p>
             <p class="mlist__intro">{{ previewOf(row) }}</p>
           </div>
-          <span v-if="row.unread" class="mlist__badge">{{ row.unread > 99 ? '99+' : row.unread }}</span>
+          <span v-if="row.unRead" class="mlist__badge">{{ row.unRead > 99 ? '99+' : row.unRead }}</span>
         </NuxtLink>
       </li>
     </ul>

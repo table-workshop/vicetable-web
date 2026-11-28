@@ -8,7 +8,7 @@
  *    直接用返回值覆盖本地，避免「本地已切、后台没落库」的漂移。
  *  - `enabled` 只认 0/1，传别的值会被服务端拒；`updateSettingsCount<1`（没有任何有效修改）也回 code 0。
  */
-export interface NotifyItem {
+interface NotifyItem {
   key: string
   name: string
   group?: string
@@ -16,7 +16,7 @@ export interface NotifyItem {
   enabled: number
 }
 
-export interface NotifyGroup {
+interface NotifyGroup {
   key: string
   name: string
   items: NotifyItem[]

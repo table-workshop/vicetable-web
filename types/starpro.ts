@@ -340,7 +340,7 @@ export interface StarSigninConfig {
 }
 
 /** GET task/signin/calendar?month=YYYY-MM */
-export interface StarSigninCalendarDay {
+interface StarSigninCalendarDay {
   date: string
   signed: boolean | number
 }

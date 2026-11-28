@@ -3,6 +3,7 @@
  * 会话详情页头：返回 + 对方头像/名字/在线状态 + 「聊天信息」。
  * 「聊天信息」对应 App `pages/chat/info.vue`（查看主页 / 屏蔽 / 举报 / 群管理）。
  * 群聊没有「在线」这一说：只在全体禁言时给一行状态，名字点进去就是群资料。
+ * 返回同 App 的 navigateBack：有上一页就回上一页（帖子/用户页发起的私信），直接打开则回会话列表。
  */
 const props = defineProps<{
   chatid: number
@@ -22,11 +23,20 @@ const status = computed(() => {
   if (props.group) return props.muted ? '全体禁言中' : ''
   return props.banned ? '暂时无法发送消息' : props.online ? '在线' : '离线'
 })
+
+const router = useRouter()
+
+function onBack(e: MouseEvent) {
+  if (import.meta.client && window.history.state?.back) {
+    e.preventDefault()
+    router.back()
+  }
+}
 </script>
 
 <template>
   <section class="ct-head">
-    <NuxtLink class="ct-back" to="/" aria-label="回到首页">←</NuxtLink>
+    <NuxtLink class="ct-back" to="/messages/inbox" aria-label="返回会话列表" @click="onBack">←</NuxtLink>
     <NuxtLink v-if="peerUid && !group" class="ct-who" :to="'/user/' + peerUid">
       <ChatFace :avatar="avatar" :initial="initial" :name="name" />
       <span class="ct-who__text">

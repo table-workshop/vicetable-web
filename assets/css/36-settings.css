@@ -153,8 +153,13 @@ button.st-row:active:not(:disabled) .st-row__label {
 }
 
 .st-sw:disabled {
-  opacity: 0.5;
-  cursor: default;
+  border-color: var(--color-rule);
+  background: var(--color-paper-3);
+  cursor: not-allowed;
+}
+
+.st-sw:disabled .st-sw__knob {
+  background: var(--color-rule);
 }
 
 .st-note {

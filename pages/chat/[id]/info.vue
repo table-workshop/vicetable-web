@@ -26,7 +26,9 @@
       </div>
 
       <div v-else-if="type === 1" class="mlist__row">
-        <NuxtLink class="mlist__actbtn" :to="`/user/${creatorUid}`">创建人</NuxtLink>
+        <NuxtLink v-if="creatorUid" class="mlist__actbtn" :to="`/user/${creatorUid}`">
+          创建人{{ creatorName ? ' · ' + creatorName : '' }}
+        </NuxtLink>
         <button v-if="isAdmin" class="mlist__actbtn" type="button" :disabled="busy" @click="toggleBan">
           {{ banned ? '解除禁言' : '全体禁言' }}
         </button>
@@ -46,6 +48,7 @@
  * 取数走 `SProChat/groupInfo{id}`（私聊群聊同一条接口，type 区分）。
  */
 import type { StarUser } from '~/types/starpro'
+import { userDisplayName } from '~/utils/mention'
 import { firstGlyph } from '~/utils/text'
 
 definePageMeta({ middleware: 'auth', key: route => route.path })
@@ -63,7 +66,6 @@ interface ChatInfo {
   id?: number
   type?: number
   ban?: number
-  chatName?: string
   name?: string
   pic?: string
   uid?: number
@@ -87,9 +89,10 @@ if (!data.value) throw createError({ statusCode: 404, statusMessage: '这个会�
 const type = computed(() => Number(data.value?.type || 0))
 /** myChat 行里的 `uid` 是「我自己」，私聊对端在 userJson.uid（同 MessageRow / MessageChat 口径） */
 const peerUid = computed(() => Number(data.value?.userJson?.uid || 0))
-const creatorUid = computed(() => Number(data.value?.userJson?.uid || 0))
+/** groupInfo 行的 `uid` 是群主（App `pages/chat/info.vue`: groupUser = data.uid）；创建人只对群聊有意义 */
+const creatorUid = computed(() => (type.value === 1 ? Number(data.value?.uid || 0) : 0))
 const isSelf = computed(() => peerUid.value === Number(auth.user?.uid || 0))
-const isCreator = computed(() => creatorUid.value === Number(auth.user?.uid || 0))
+const isCreator = computed(() => creatorUid.value > 0 && creatorUid.value === Number(auth.user?.uid || 0))
 const isAdmin = computed(() => {
   const group = String(auth.user?.groupKey || '')
   return type.value === 1 && (group === 'administrator' || group === 'editor')
@@ -102,8 +105,15 @@ const { data: peer } = await useAsyncData(`chat-info-peer-${chatid}`, async () =
   return Number(res?.code) === 1 ? (res?.data ?? null) : null
 })
 
+const { data: creator } = await useAsyncData(`chat-info-creator-${chatid}`, async () => {
+  if (!creatorUid.value) return null
+  const res = await bff.get<{ code?: number; data?: StarUser }>('/SProUsers/userInfo', { key: creatorUid.value })
+  return Number(res?.code) === 1 ? (res?.data ?? null) : null
+})
+const creatorName = computed(() => userDisplayName(creator.value))
+
 const name = computed(() => {
-  if (type.value === 1) return String(data.value?.chatName || data.value?.name || '群聊')
+  if (type.value === 1) return String(data.value?.name || '群聊')
   return String(peer.value?.screenName || peer.value?.name || '对方')
 })
 const avatar = computed(() =>

@@ -6,6 +6,7 @@
  */
 import type { StarChat } from '~/types/starpro'
 import { dayLabel } from '~/utils/chatMsg'
+import { userDisplayName } from '~/utils/mention'
 
 const props = defineProps<{ chat: StarChat }>()
 const emit = defineEmits<{ (e: 'back'): void }>()
@@ -22,7 +23,10 @@ const { messages, empty, sending, uploading, hasMore, loadingOlder, note } = thr
 /** 面板只列私聊，但 @[uid] 仍可能出现在正文里（App 私聊也允许提及） */
 const { names } = useChatMentions(messages)
 
-const peerName = computed(() => thread.peer.value?.name || props.chat.userJson?.name || '对方')
+// 名字口径同 pages/chat/[id]/index.vue：screenName 优先，其次 name
+const peerName = computed(
+  () => userDisplayName(thread.peer.value) || userDisplayName(props.chat.userJson) || '对方'
+)
 const fullLink = computed(
   () => '/chat/' + chatid.value + '?uid=' + peerUid.value + '&name=' + encodeURIComponent(peerName.value)
 )

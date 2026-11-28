@@ -24,12 +24,11 @@ interface MsgPage {
   hasMore?: boolean
 }
 
-/** `groupInfo` 的 data：TypechoChat 行（chatName/pic/ban/uid=群主） */
+/** `groupInfo` 的 data：TypechoChat 行（name/pic/ban/uid=群主） */
 interface ChatGroup {
   id?: number
   type?: number
   ban?: number
-  chatName?: string
   name?: string
   pic?: string
   uid?: number
@@ -153,7 +152,7 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
   const peer = computed<StarUser | null>(() => data.value?.peer ?? null)
   const group = computed<ChatGroup | null>(() => data.value?.group ?? null)
   const isGroup = computed(() => Boolean(group.value))
-  const groupName = computed(() => String(group.value?.chatName || group.value?.name || '群聊'))
+  const groupName = computed(() => String(group.value?.name || '群聊'))
   const groupAvatar = computed(() => String(group.value?.pic || ''))
   /** 群聊 `ban` = 全体禁言（管理员在 `/chat/{id}/info` 开关） */
   const groupBanned = computed(() => Number(group.value?.ban || 0) > 0)
@@ -268,7 +267,11 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
       await navigateTo('/login?from=' + encodeURIComponent('/chat/' + chatid))
       return false
     }
-    if (uploading.value) return false
+    // 录音期间可以先去传图：这里挡下来要说清原因，否则刚录的那段会被静默丢掉
+    if (uploading.value) {
+      feedback.note.value = '上一个文件还在传，传完再发语音'
+      return false
+    }
     uploading.value = true
     feedback.note.value = ''
     try {

@@ -7,7 +7,7 @@
  *    服务端两个参数只认 0/1，成功后 App 会重新拉一次 userStatus —— 网页端同样以回源结果为准，
  *    不把本地乐观值当最终态。
  */
-export interface SocialVisibility {
+interface SocialVisibility {
   fanListVisible: number
   followListVisible: number
 }

@@ -6,10 +6,10 @@
 export interface GroupChat {
   id: number
   name?: string
+  /** 群头像（App `inbox/group.vue` 用 `item.pic`） */
   pic?: string
-  avatar?: string
-  myUnRead?: number
-  unread?: number
+  /** 未读数（App 群聊列表用 `item.unRead`，与 msg.vue 的 `myUnRead` 不是一个字段） */
+  unRead?: number
   lastTime?: number
   lastMsg?: { type?: number; uid?: number; text?: string; previewText?: string; url?: string; duration?: number } | null
 }
@@ -31,12 +31,7 @@ export function useGroupChats() {
         order: 'lastTime'
       })
       if (res?.code !== 1) return { rows: [], msg: res?.msg || '群聊没取回来，待会儿再试' }
-      const rows = (Array.isArray(res.data) ? res.data : []).map((row) => ({
-        ...row,
-        avatar: row.avatar || row.pic,
-        unread: row.myUnRead ?? row.unread
-      }))
-      return { rows }
+      return { rows: Array.isArray(res.data) ? res.data : [] }
     }
   })
 

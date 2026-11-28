@@ -169,7 +169,6 @@ export function chatSystemTip(
 
 /** 历史「解除屏蔽 / 关闭全体禁言」控制码：含中文或长文案的普通提示不算 */
 function isUnbanCode(text: string): boolean {
-  if (text == null) return true
   if (text === '' || text === 'unban' || text === 'noban' || text === '0') return true
   if (/[\u4e00-\u9fff]/.test(text) || text.length > 16) return false
   return /^[a-zA-Z0-9_]+$/.test(text) && text !== 'ban'

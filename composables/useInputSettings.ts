@@ -8,7 +8,7 @@
  * SSR 读不到 localStorage，也拿不到 `matchMedia`，所以 `prefs` 在服务端为 null；
  * 页面/输入框在客户端 `hydrate()` 之后再渲染开关，避免水合前后不一致。
  */
-export interface InputPrefs {
+interface InputPrefs {
   enterToSend: boolean
   emojiStay: boolean
 }

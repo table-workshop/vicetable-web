@@ -271,7 +271,7 @@ async function pick(ev: Event) {
         @keydown.enter.exact="onEnter"
       />
       <button
-        v-if="canRecord"
+        v-if="recording || canRecord"
         type="button"
         class="ct-key nowrap"
         :class="{ 'is-on': recording }"

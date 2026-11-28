@@ -8,6 +8,7 @@
     <p v-if="loading && !loaded" class="mlist__state">正在取订单…</p>
     <p v-else-if="note" class="mlist__state">{{ note }}</p>
     <p v-else-if="empty" class="mlist__state">还没有订单。</p>
+    <p v-if="opener.note.value" class="mlist__note">{{ opener.note.value }}</p>
 
     <ul v-else class="mlist__rows">
       <li v-for="row in rows" :key="row.id" class="mlist__row order">
