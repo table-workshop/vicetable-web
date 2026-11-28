@@ -43,7 +43,6 @@
 }
 .me-hero__sign:hover { background: var(--color-accent-2); }
 .me-hero__sign:active { background: var(--color-ink-2); }
-.me-hero__sign:disabled { background: var(--color-paper-3); color: var(--color-muted); cursor: default; }
 
 .me-vip { align-items: center; border-block: var(--rule-hair) solid var(--color-rule); display: grid; gap: var(--space-2xs) var(--space-md); grid-template-columns: minmax(0, 1fr) auto; padding-block: var(--space-md); }
 .me-vip__text { color: var(--color-accent-2); font-size: var(--text-md); margin: 0; }

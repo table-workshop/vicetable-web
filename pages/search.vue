@@ -66,7 +66,6 @@
 </template>
 
 <script setup lang="ts">
-const route = useRoute()
 const router = useRouter()
 
 const { q, tab, posts, spaces, users } = useSearch()

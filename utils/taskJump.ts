@@ -12,7 +12,7 @@ const STATIC_ROUTES: Record<string, string> = {
   '/pages/user/invite': '/me/invite',
   '/pages/user/inviteList': '/me/invite',
   '/pages/user/rebate': '/me/invite',
-  '/pages/user/signin': '/me',
+  '/pages/user/signin': '/me/signin',
   '/pages/user/assets': '/me/wallet',
   '/pages/user/userrecharge': '/me/wallet',
   '/pages/user/task': '/me/task',

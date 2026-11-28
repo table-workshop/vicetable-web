@@ -1,0 +1,341 @@
+/* Hallmark · shape: Split Studio · genre: atmospheric · theme: Spore (deal 3/3, seed gta6-gaming-community-web-b732·949dc48f·2026-11-23·r0) · job: join · draw: 03b3d0 · axes: photo × split × join · contrast: dark ground, one pink · fold: headline + live thread · v2.0.0
+   pre-emit critique (P_H_E_S_R_V_): P profile · H hierarchy · E emphasis · S spacing · R rhythm · V voice · _ weakest: 中文显示字体靠宋体栈补强
+*/
+/* 签到中心 —— 对齐 App pages/user/signin.vue：等级、今日签到、月历、每日档位、额外奖励。 */
+.signin {
+  display: grid;
+  gap: var(--space-md);
+}
+.signin > .mlist__head {
+  margin-bottom: 0;
+}
+
+.si-card {
+  background: var(--color-paper-2);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-card);
+  display: grid;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+}
+.si-card__title {
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--display-weight);
+  letter-spacing: var(--tracking-display);
+  margin: 0;
+}
+
+/* —— 等级 —— */
+.si-level__row {
+  align-items: baseline;
+  display: flex;
+  gap: var(--space-sm);
+  justify-content: space-between;
+}
+.si-level__lv {
+  color: var(--color-accent-2);
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: var(--display-weight);
+}
+.si-level__exp {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.si-level__bar {
+  background: var(--color-paper-3);
+  border-radius: var(--radius-pill);
+  height: 10px;
+  overflow: hidden;
+}
+.si-level__fill {
+  background: var(--color-accent);
+  border-radius: inherit;
+  display: block;
+  height: 100%;
+}
+.si-level__tip {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  margin: 0;
+}
+
+.si-desc {
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  line-height: 1.7;
+  margin: 0;
+  white-space: pre-line;
+}
+
+/* —— 今日签到 —— */
+.si-today__head {
+  align-items: center;
+  display: flex;
+  gap: var(--space-md);
+  justify-content: space-between;
+}
+.si-today__title {
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--display-weight);
+  margin: 0;
+}
+.si-today__sub {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  margin: var(--space-3xs) 0 0;
+}
+.si-today__hint {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  margin: 0;
+}
+
+.si-btn {
+  background: var(--color-accent);
+  border: 0;
+  border-radius: var(--radius-pill);
+  color: var(--color-accent-ink);
+  cursor: pointer;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  min-height: 44px;
+  padding-inline: var(--space-lg);
+  white-space: nowrap;
+}
+.si-btn:hover:not(:disabled) {
+  background: var(--color-accent-2);
+}
+.si-btn:active:not(:disabled) {
+  background: var(--color-ink-2);
+}
+.si-btn:disabled {
+  background: var(--color-paper-3);
+  color: var(--color-muted);
+  cursor: default;
+}
+.si-btn:focus-visible,
+.si-cal__arrow:focus-visible,
+.signin a:focus-visible {
+  outline: 2px solid var(--color-accent-2);
+  outline-offset: 3px;
+}
+
+.si-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin: 0;
+}
+.si-chip {
+  background: var(--color-paper-3);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-pill);
+  color: var(--color-accent-2);
+  font-size: var(--text-xs);
+  padding: var(--space-3xs) var(--space-sm);
+}
+
+/* —— 月历 —— */
+.si-cal__head {
+  align-items: center;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  text-align: center;
+}
+.si-cal__arrow {
+  background: none;
+  border: 0;
+  color: var(--color-muted);
+  cursor: pointer;
+  font-size: var(--text-lg);
+  min-height: 44px;
+}
+.si-cal__arrow:hover {
+  color: var(--color-accent-2);
+}
+.si-cal__month {
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+}
+.si-cal__week,
+.si-cal__grid {
+  display: grid;
+  gap: var(--space-3xs);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.si-cal__week {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  text-align: center;
+}
+.si-cal__cell {
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  display: grid;
+  gap: 1px;
+  justify-items: center;
+  min-height: 38px;
+  padding: 2px;
+}
+.si-cal__cell.is-muted {
+  color: var(--color-muted);
+}
+.si-cal__cell.is-today {
+  border-color: var(--color-accent);
+  color: var(--color-accent-2);
+  font-weight: 600;
+}
+.si-cal__cell.is-signed {
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+.si-cal__day {
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.si-cal__check {
+  font-size: var(--text-xs);
+  line-height: 1;
+}
+
+/* —— 每日档位 —— */
+.si-daily {
+  display: flex;
+  gap: var(--space-sm);
+  list-style: none;
+  margin: 0;
+  overflow-x: auto;
+  padding: 0 0 var(--space-xs);
+}
+.si-daily__item {
+  background: var(--color-paper);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-card);
+  display: grid;
+  flex: 0 0 auto;
+  gap: var(--space-3xs);
+  min-width: 6.5rem;
+  padding: var(--space-sm);
+}
+.si-daily__item.is-on {
+  background: var(--color-paper-3);
+  border-color: var(--color-accent);
+}
+.si-daily__day {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+}
+.si-daily__item.is-on .si-daily__day {
+  color: var(--color-accent-2);
+}
+.si-daily__reward {
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+}
+
+/* —— 额外奖励 —— */
+.si-bonus {
+  display: grid;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.si-bonus__row {
+  align-items: center;
+  border-top: var(--rule-hair) solid var(--color-rule);
+  display: flex;
+  gap: var(--space-md);
+  justify-content: space-between;
+  padding-block: var(--space-sm);
+}
+.si-bonus__row:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.si-bonus__left {
+  display: grid;
+  gap: var(--space-3xs);
+}
+.si-bonus__name {
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+}
+.si-bonus__rewards {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+}
+.si-bonus__tag {
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-pill);
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  padding: var(--space-3xs) var(--space-sm);
+  white-space: nowrap;
+}
+.si-bonus__tag.is-ok {
+  border-color: var(--color-accent-2);
+  color: var(--color-accent-2);
+}
+.si-bonus__tag.is-done {
+  background: var(--color-paper-3);
+}
+
+/* —— 成功轻弹层 —— */
+.si-toast-mask {
+  align-items: center;
+  background: var(--color-scrim-4);
+  display: grid;
+  inset: 0;
+  padding: var(--space-lg);
+  place-items: center;
+  position: fixed;
+  z-index: var(--z-modal);
+}
+.si-toast {
+  background: var(--color-paper-2);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-card);
+  display: grid;
+  gap: var(--space-sm);
+  min-width: min(20rem, 100%);
+  padding: var(--space-xl);
+  text-align: center;
+}
+.si-toast__title {
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--display-weight);
+  margin: 0;
+}
+.si-toast__line {
+  color: var(--color-accent-2);
+  font-size: var(--text-sm);
+  margin: 0;
+}
+
+@media (max-width: 40rem) {
+  .si-card {
+    padding: var(--space-md);
+  }
+  .si-today__head {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .si-today__head .si-btn {
+    width: 100%;
+  }
+  .si-cal__cell {
+    min-height: 34px;
+  }
+}

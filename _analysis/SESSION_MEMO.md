@@ -1302,3 +1302,41 @@ gate 50 报的「长词」是**模板源码**里的 `forwardList.length`（17 �
 - 行内不显示 `followNum` 与简介（App 行只有帖子数，网页保持一致，简介留空）。
 - **加入/退出无登录态实测**（无可用账号）：只验证了匿名 302 与接口连通；返回码语义冲突已记在上面，等有探针号时定案。
 - 首页 `#circles` 货架仍在（广告兜底 href 还指它），未动。
+
+---
+
+## 四十、审计第二十九轮：签到中心（2026-11-29）
+
+### App 事实（`pages/user/signin.vue`，794 行）
+
+- 结构：等级卡（Lv/经验/进度条）、签到说明、今日签到卡（状态/连续/累计/按钮/今日奖励 chips）、月历（可翻月）、每日档位横滑、额外奖励（连续/累计带状态标签）、成功轻弹层。
+- 取数：`SProUsers/userInfo{key:uid}` 取 experience；`task/signin/config` 取 `enabled/signedToday/continuousDays/totalDays/pageDescription/dailyRewards/continuousBonuses/totalBonuses/todayPreview`；`task/signin/calendar{month:YYYY-MM}` 取 `days[]`。
+- `enabled` 判定 `!== false && !== 0`；`todayPreview` 同时接受 `{day,rewards}` 与裸数组；没有正数预览奖励时按连续天 `pickDailyRewards` 推算今日档位。
+- 签到 POST `task/signin`，参数由 `withClaimSign` 生成；成功 toast = `rewards` 每项 + `bonusRewards` 每项前缀「额外 」。
+- `pages/tabPage/user.vue:1257 toSignin()` 只跳转 `/pages/user/signin`，不在「我的」页直接签。
+- 奖励口径 `utils/taskReward.js`：金额依次取 amount/num/value，正数带 `+`；等级阈值 `[0,10,50,200,500,1000,2000,5000,10000]`，9 级封顶。
+
+### 改动
+
+- 新增 `pages/me/signin.vue` + `components/me/SigninCalendar.vue` + `components/me/SigninRewards.vue` + `composables/useSigninCenter.ts` + `assets/css/19-signin.css`（`index.css` 末尾导入）。
+- `useSigninCenter`：并发 config + userInfo，日历单独 `useAsyncData` 并 watch month；月历用 UTC 起头/天数 + `shanghaiDay` 判今天，避免时区差；签到走 `/api/sign`（服务端签名），成功后刷新 config/日历/登录快照；今日奖励、档位高亮、额外奖励状态全部照 App。
+- `components/me/MeIdentity.vue` 签到按钮由「页内直接签到」改为 `NuxtLink` → `/me/signin`（未登录 → `/login?from=/me`）；`useMeCenter` 删掉 `signin/rewardText/signBusy/signDisabled/note`，只保留只读签到状态。
+- `pages/me/task.vue` 顶部「签到」、`utils/taskJump.ts` 的 `/pages/user/signin` 映射统一改到 `/me/signin`。
+- `utils/formatApp.ts`：`levelOf` 修回 App 的 9 级封顶；新增 `levelProgress()` 供签到页用。
+- 新增 `utils/taskReward.ts`：`rewardAmount/formatRewardItem/formatRewardList/hasPositiveRewards/pickDailyRewards`；`useDailyTasks.rewardChips` 改为复用，删掉重复实现。
+- `types/starpro.ts`：`StarSigninConfig.enabled/signedToday` 放宽为 `boolean | number`，`todayPreview` 改联合类型；新增 `StarDailyReward/StarBonusReward/StarSigninCalendarDay/StarSigninCalendar`。
+- 顺手清掉 typecheck 报出的未使用绑定：`useChatThread appInfo`、`useMeCenter refresh`、`useSectionDetail error`、`pages/search route`。
+
+### 验证
+
+- `npx nuxi prepare` → `vue-tsc --noEmit -p .nuxt/tsconfig.json --noUnusedLocals --noUnusedParameters` 0。
+- `npx nuxt build` 0（3.31 MB / 806 kB gzip）。
+- sloplint（`pages/me/signin.vue`、两个签到组件、`19-signin.css` 合并）0 FAIL / 0 REFLEX / 0 WARN；首轮修掉 `:focus-visible`、CSS stamp、width transition、箭头标签与长按钮文案。
+- 本地 3011 共 38 条路由：公开 13 条 200（含 `/me/signin` 未登录 302→`/login?from=/me/signin`），受保护 21 条 302，不存在资源 4 条 404，0 个 500。
+- 客户端 chunk 已含「今日签到奖励以档位为准」「签到成功」。
+
+### 未偿
+
+- 仍无登录态实测（库中只剩 uid=2、密码未知）：签到成功链路（`/api/sign` → config/日历刷新、toast 行、连续/累计状态）只做了类型/构建/匿名回归，等探针号补浏览器实测。
+- 连续奖励在 App 里同时出现在「每日签到奖励」卡（仅 `continuousBonuses`）与「签到额外奖励」卡；网页收敛为只在后者出现一次，避免重复。
+- `calendar` 跨天不自动翻页：页面打开期间跨过零点，`isToday` 要等下一次刷新/翻月才更新（App 同款 `onShow` 刷新，网页无 onShow）。

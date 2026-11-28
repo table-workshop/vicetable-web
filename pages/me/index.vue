@@ -10,9 +10,6 @@
       :logged="logged"
       :label="signLabel"
       :note="signNote"
-      :disabled="signDisabled"
-      :busy="signBusy"
-      @sign="signin"
     />
 
     <MeVipBar v-if="logged" :is-vip="isVip" />
@@ -33,8 +30,6 @@
       :quit-label="quitLabel"
       @logout="signOut"
     />
-
-    <p v-if="note" class="me__note">{{ note }}</p>
   </main>
 </template>
 
@@ -63,12 +58,8 @@ const {
   assets,
   signLabel,
   signNote,
-  signDisabled,
-  signBusy,
   grid,
-  rows,
-  note,
-  signin
+  rows
 } = center
 
 const busy = ref(false)

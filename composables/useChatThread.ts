@@ -50,7 +50,6 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
   const auth = useAuth()
   const feedback = useFeedback()
   const uploader = useImageUpload()
-  const appInfo = useAppInfo()
 
   // key 只带 chatid：带上 uid 会因为在服务端/客户端解析登录态的时刻不同而算出不同 key，
   // 首屏 hydration 拿不到同一份数据 → Vue 报 mismatch 并整棵重渲染。

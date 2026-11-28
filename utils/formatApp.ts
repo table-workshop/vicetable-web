@@ -46,20 +46,41 @@ export function heatOf(n?: number | null): string {
   return v.toFixed(1)
 }
 
+/** 等级下限：与 App utils/api.js:1743 getLever 一致（9 级封顶） */
+const LEVEL_FLOORS = [0, 10, 50, 200, 500, 1000, 2000, 5000, 10000] as const
+
 /** 与 App utils/api.js:1743 getLever 同款分档 */
 export function levelOf(experience?: number | null): number {
   const e = Number(experience || 0)
-  if (e < 10) return 1
-  if (e < 50) return 2
-  if (e < 200) return 3
-  if (e < 500) return 4
-  if (e < 1000) return 5
-  if (e < 2000) return 6
-  if (e < 5000) return 7
-  if (e < 10000) return 8
-  if (e < 20000) return 9
-  if (e < 50000) return 10
-  return 11
+  let level = 1
+  for (let i = 1; i < LEVEL_FLOORS.length; i++) {
+    if (e >= LEVEL_FLOORS[i]) level = i + 1
+  }
+  return level
+}
+
+/** 与 App utils/taskReward.js calcLevelProgress 同款：签到页的等级/进度/距下一级 */
+export function levelProgress(experience?: number | null): {
+  level: number
+  nextLevel: number
+  remain: number
+  percent: number
+  maxed: boolean
+} {
+  const exp = Number(experience || 0)
+  const level = levelOf(exp)
+  const maxed = exp >= 10000
+  const floor = LEVEL_FLOORS[level - 1] ?? 0
+  const next = maxed ? floor : LEVEL_FLOORS[level] ?? floor
+  const span = Math.max(1, next - floor)
+  const done = Math.max(0, exp - floor)
+  return {
+    level,
+    nextLevel: maxed ? level : level + 1,
+    remain: maxed ? 0 : Math.max(0, next - exp),
+    percent: maxed ? 100 : Math.min(100, Math.floor((done / span) * 100)),
+    maxed
+  }
 }
 
 /** 与 App utils/tipConfig.js 同款：平台抽成后的作者实收 */

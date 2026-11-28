@@ -1,10 +1,4 @@
-import type {
-  StarMeData,
-  StarRewardItem,
-  StarSigninConfig,
-  StarSigninResult,
-  StarUser
-} from '~/types/starpro'
+import type { StarMeData, StarSigninConfig, StarUser } from '~/types/starpro'
 import { cutText } from '~/utils/richText'
 import { levelOf } from '~/utils/formatApp'
 import { useAppInfo } from '~/composables/useAppInfo'
@@ -16,7 +10,7 @@ import { useAppInfo } from '~/composables/useAppInfo'
  *  - `getUserData()`   → `SProUsers/userData`（assets / likeNum / fanNum / postNum …）
  *  - `userPurview()`   → 由登录态快照直接判（站点管理员视为 purview 5），不再单独请求
  *  - `withSpSet()`     → `SProMultiApp/info`（currencyName / switchArticle / switchForum / switchShop）
- *  - 签到               → `task/signin/config` 读状态，`/api/sign`（服务端签名）执行（同 App pages/user/signin.vue:374）
+ *  - 签到               → `task/signin/config` 只读状态；签到动作在 `pages/me/signin.vue`（App 的按钮也是跳转，不在「我的」页直接签）
  *
  * 页面本体在 `pages/me/index.vue`；`introduce` 只有 `SProUsers/userInfo` 有（userData 不返回）。
  */
@@ -37,14 +31,13 @@ interface MeCenterData {
 export async function useMeCenter() {
   const auth = useAuth()
   const bff = useBff()
-  const feedback = useFeedback()
   const uid = computed(() => Number(auth.user?.uid || 0))
   const logged = computed(() => Boolean(auth.logged && uid.value > 0))
 
   // 站点开关是公开接口，未登录也要取，否则宫格会少条（App 的 SpSet 同样全局可用）
   const { app, currencyName } = useAppInfo()
 
-  const { data, refresh } = await useAsyncData<MeCenterData>('me', async () => {
+  const { data } = await useAsyncData<MeCenterData>('me', async () => {
     if (!logged.value) {
       return { me: null, profile: null, cfg: null }
     }
@@ -88,51 +81,18 @@ export async function useMeCenter() {
   /** 站标，未登录时替头像（App 未登录用占位头像，网页端用站点 logo 更像一页封面） */
   const logo = computed(() => String(app.value?.logo || ''))
 
-  const signinOn = computed(() => Boolean(cfg.value?.enabled))
+  const signinOn = computed(() => cfg.value?.enabled !== false && Number(cfg.value?.enabled ?? 0) !== 0)
   const signedToday = computed(() => Boolean(cfg.value?.signedToday))
   const signDays = computed(() => Number(cfg.value?.continuousDays || 0))
   const signLabel = computed(() =>
     !signinOn.value ? '未开启' : signedToday.value ? '已签到' : '签到'
   )
-  const signDisabled = computed(() => !signinOn.value || signedToday.value)
   const signNote = computed(() => {
     if (!logged.value) return '登录后才能签到'
     if (!signinOn.value) return '站点还没打开签到'
     if (signedToday.value) return `已连续签到 ${signDays.value} 天`
     return `连续 ${signDays.value} 天，今天还没签`
   })
-
-  const signBusy = ref(false)
-
-  function rewardText(list?: StarRewardItem[]) {
-    return (list || [])
-      .filter((r) => Number(r?.amount) > 0)
-      .map((r) => `${Number(r.amount)}${r.type === 'experience' ? ' 经验' : ' ' + currency.value}`)
-      .join('、')
-  }
-
-  /** 对齐 App pages/user/signin.vue:374 doSignin；签名由 `/api/sign` 在服务端算 */
-  async function signin() {
-    if (signBusy.value || !logged.value || !signinOn.value || signedToday.value) return
-    signBusy.value = true
-    try {
-      const res = await $fetch<{ code: number; msg?: string; data?: StarSigninResult }>('/api/sign', {
-        method: 'POST',
-        body: { kind: 'signin' }
-      })
-      if (res?.code !== 1) {
-        feedback.note.value = res?.msg || '签到失败'
-        await refresh()
-        return
-      }
-      const got = rewardText(res.data?.rewards) + (res.data?.bonusRewards?.length ? '，额外 ' + rewardText(res.data.bonusRewards) : '')
-      feedback.note.value = got ? `签到成功：${got}` : '签到成功'
-      await refresh()
-      await auth.refresh()
-    } finally {
-      signBusy.value = false
-    }
-  }
 
   /**
    * 功能宫格。开关语义照 App 模板：
@@ -184,16 +144,9 @@ export async function useMeCenter() {
     inviteHint,
     assets,
     logo,
-    signinOn,
-    signedToday,
-    signDays,
     signLabel,
-    signDisabled,
     signNote,
-    signBusy,
-    note: feedback.note,
     grid,
-    rows,
-    signin
+    rows
   }
 }

@@ -6,8 +6,9 @@
  *  - 同一组内可领优先，再按接口顺序（`_homeOrder` → `sort` → taskKey）；
  *  - 按钮六种态（领取 / 去完成 / 已完成 / 已领取 / 进行中 / 未完成）与 `btnText` 一一对应。
  */
-import type { StarRewardItem, StarTask, StarTaskGroup } from '~/types/starpro'
+import type { StarTask, StarTaskGroup } from '~/types/starpro'
 import { levelOf } from '~/utils/formatApp'
+import { formatRewardItem } from '~/utils/taskReward'
 import { webPathOfJump } from '~/utils/taskJump'
 
 export interface TaskButton {
@@ -104,12 +105,7 @@ export function progressText(task?: StarTask | null): string {
 
 /** 奖励 chips：`+50 金币` / `+10 经验`，负数（回扣）保留减号 */
 export function rewardChips(task: StarTask | null | undefined, assetsName: string): string[] {
-  return (task?.rewards || []).map((reward: StarRewardItem) => {
-    const amount = Number(reward?.amount ?? reward?.num ?? reward?.value ?? 0) || 0
-    const label =
-      reward?.type === 'assets' ? assetsName || '资产' : reward?.type === 'experience' ? '经验' : reward?.type === 'points' ? '积分' : String(reward?.type || '')
-    return `${amount > 0 ? '+' : ''}${amount} ${label}`.trim()
-  })
+  return (task?.rewards || []).map((reward) => formatRewardItem(reward, assetsName)).filter(Boolean)
 }
 
 export function taskButton(task?: StarTask | null, inviteFilled = false): TaskButton {

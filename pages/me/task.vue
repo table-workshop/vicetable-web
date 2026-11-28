@@ -4,7 +4,7 @@
       <NuxtLink class="mlist__back" to="/me">← 我的</NuxtLink>
       <h1 class="mlist__title">任务中心</h1>
       <div class="tk-nav">
-        <NuxtLink class="mlist__act" to="/me">签到</NuxtLink>
+        <NuxtLink class="mlist__act" to="/me/signin">签到</NuxtLink>
         <NuxtLink class="mlist__act" to="/me/wallet">钱包</NuxtLink>
       </div>
     </header>

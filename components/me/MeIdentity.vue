@@ -20,16 +20,9 @@
         <p v-if="logged" class="me-hero__lv">Lv.{{ level }}<span v-if="isVip"> · 会员</span></p>
       </div>
       <div class="me-hero__signbox">
-        <button
-          v-if="logged"
-          class="me-hero__sign"
-          type="button"
-          :disabled="disabled || busy"
-          @click="$emit('sign')"
-        >
-          {{ label }}
-        </button>
-        <NuxtLink v-else class="me-hero__sign" to="/login?from=/me">去登录</NuxtLink>
+        <NuxtLink class="me-hero__sign" :to="logged ? '/me/signin' : '/login?from=/me'">
+          {{ logged ? label : '去登录' }}
+        </NuxtLink>
         <p class="me-hero__note">{{ note }}</p>
       </div>
     </div>
@@ -48,11 +41,7 @@ const props = defineProps<{
   logged: boolean
   label: string
   note: string
-  disabled: boolean
-  busy: boolean
 }>()
-
-defineEmits<{ sign: [] }>()
 
 /** 头像加载失败就退回首字母，别留一个空圆 */
 const broken = ref(false)

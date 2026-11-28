@@ -270,17 +270,32 @@ export interface StarRewardItem {
   value?: number
 }
 
+/** 每日签到档位（App `signin.vue` dailyRewards） */
+export interface StarDailyReward {
+  day: number
+  rewards: StarRewardItem[]
+}
+
+/** 连续 / 累计签到额外奖励（App `signin.vue` continuousBonuses / totalBonuses） */
+export interface StarBonusReward {
+  requireDays: number
+  rewards: StarRewardItem[]
+  claimed?: boolean
+}
+
 /** GET task/signin/config（App pages/user/signin.vue:279 loadConfig） */
 export interface StarSigninConfig {
-  enabled: boolean
-  signedToday: boolean
+  /** 后端可能给 true/false 或 1/0 */
+  enabled: boolean | number
+  signedToday: boolean | number
   continuousDays: number
   totalDays: number
   pageDescription?: string
-  dailyRewards?: { day: number; rewards: StarRewardItem[] }[]
-  continuousBonuses?: { requireDays: number; rewards: StarRewardItem[]; claimed?: boolean }[]
-  totalBonuses?: { requireDays: number; rewards: StarRewardItem[]; claimed?: boolean }[]
-  todayPreview?: { day?: number; rewards?: StarRewardItem[] }
+  dailyRewards?: StarDailyReward[]
+  continuousBonuses?: StarBonusReward[]
+  totalBonuses?: StarBonusReward[]
+  /** App `signin.vue:304` 同时接受 `{day,rewards}` 与裸数组两种回包 */
+  todayPreview?: { day?: number; rewards?: StarRewardItem[] } | StarRewardItem[]
 }
 
 /** POST task/signin 的回执 */
@@ -289,6 +304,16 @@ export interface StarSigninResult {
   continuousDays?: number
   rewards?: StarRewardItem[]
   bonusRewards?: StarRewardItem[]
+}
+
+/** GET task/signin/calendar?month=YYYY-MM */
+export interface StarSigninCalendarDay {
+  date: string
+  signed: boolean | number
+}
+
+export interface StarSigninCalendar {
+  days?: StarSigninCalendarDay[]
 }
 
 /** 任务的跳转配置：type 为 none/url/其它（其它即 App 内部路径） */

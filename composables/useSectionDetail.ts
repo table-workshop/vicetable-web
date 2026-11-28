@@ -83,7 +83,7 @@ export async function useSectionDetail(sectionId: number) {
     return [...mark(g?.code === 1 ? g.data : [], '2'), ...mark(s?.code === 1 ? s.data : [], '1')]
   }, { watch: [uid] })
 
-  const [{ data, error, refresh }, { data: tops }] = await Promise.all([main, topsTask])
+  const [{ data, refresh }, { data: tops }] = await Promise.all([main, topsTask])
 
   const info = ref<StarSectionDetail | null>(null)
   const posts = ref<StarPost[]>([])
