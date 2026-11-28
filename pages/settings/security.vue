@@ -44,14 +44,14 @@
         <li v-for="d in devices" :key="d.sessionId" class="dev__row">
           <div class="mlist__body">
             <p class="mlist__name">
-              {{ d.deviceName || d.deviceType || '未知设备' }}
+              {{ d.deviceName || '未知设备' }}
               <span v-if="Number(d.isCurrent) === 1" class="dev__tag">当前设备</span>
             </p>
             <p class="mlist__intro">
-              {{ d.loginType || '密码登录' }} / {{ d.ipLocation || '未知位置' }} /
+              {{ loginTypeText(d.loginType) }} / {{ d.ipLocation || '未知归属地' }} /
               {{ Number(d.isOnline) === 1 ? '在线' : '离线' }}
             </p>
-            <p class="mlist__intro">登录于 {{ stamp(d.createTime) }}</p>
+            <p class="mlist__intro">登录于 {{ stamp(d.loginAt) }}</p>
           </div>
           <button
             v-if="Number(d.isCurrent) !== 1"
@@ -68,6 +68,7 @@
 
 <script setup lang="ts">
 import { useSecurity } from '~/composables/useSecurity'
+import { loginTypeText } from '~/utils/device'
 
 definePageMeta({ middleware: 'auth' })
 
@@ -82,6 +83,5 @@ useHead({ title: '账号安全 · ViceTable' })
 
 const onChange = () => changePassword(oldPassword.value, password.value, repeat.value)
 
-/** 上游 createTime 是毫秒时间戳，页面里的 shanghaiMinute 吃秒 */
-const stamp = (ts?: number) => (ts ? shanghaiMinute(ts > 1e12 ? Math.floor(ts / 1000) : ts) : '—')
+const stamp = (sec?: number) => (sec ? shanghaiMinute(sec) : '—')
 </script>

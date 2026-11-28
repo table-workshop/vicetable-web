@@ -11,6 +11,18 @@ interface IdentifyStatus {
   identifyCompany: number
 }
 
+/** 1 已认证 / -1 审核中 / 0 未认证（App `getSmVerifyText`、`getLvVerifyText` 同口径） */
+export function identifyLabel(code: number, done: string): string {
+  if (code === 1) return done
+  if (code === -1) return '审核中'
+  return '未认证'
+}
+
+export function identifyTagClass(code: number): 'is-ok' | 'is-wait' | 'is-none' {
+  if (code === 1) return 'is-ok'
+  return code === -1 ? 'is-wait' : 'is-none'
+}
+
 export function useIdentify() {
   const bff = useBff()
   const auth = useAuth()
@@ -32,8 +44,10 @@ export function useIdentify() {
     loading.value = true
     note.value = ''
     try {
+      // App `identify.vue:139` 带 uid，不带会取到「当前会话」之外的默认值
       const res = await bff.get<{ code: number; msg?: string; data?: IdentifyStatus }>(
-        '/identify/identifyStatus'
+        '/identify/identifyStatus',
+        { uid: auth.user?.uid || 0 }
       )
       if (res?.code !== 1) {
         note.value = res?.msg || '认证状态没取回来，稍后再试'

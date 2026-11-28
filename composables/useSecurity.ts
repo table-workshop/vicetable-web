@@ -8,12 +8,17 @@
 interface DeviceRow {
   sessionId?: string
   deviceName?: string
-  deviceType?: string
   isCurrent?: number | boolean
   loginType?: string
   ipLocation?: string
   isOnline?: number
   createTime?: number
+  /** `createTime` 换成秒：这个接口给的是毫秒，页面时间格式化吃秒 */
+  loginAt?: number
+}
+
+function toDevice(row: DeviceRow): DeviceRow {
+  return { ...row, loginAt: row.createTime ? Math.floor(row.createTime / 1000) : undefined }
 }
 
 export function useSecurity() {
@@ -40,7 +45,7 @@ export function useSecurity() {
         note.value = res?.msg || '设备列表没取回来，稍后再试'
         return
       }
-      devices.value = Array.isArray(res.data) ? res.data : []
+      devices.value = (res.data ?? []).map(toDevice)
       loaded.value = true
     } finally {
       loading.value = false

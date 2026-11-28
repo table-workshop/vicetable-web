@@ -912,3 +912,48 @@ gate 50 报的「长词」是**模板源码**里的 `forwardList.length`（17 �
 
 - 首次 `git push` 失败是 DNS 被污染（`github.com` 解析到 `20.6.7.17`），`ipconfig /flushdns` 后解析回 `20.205.243.166` 即成功；与代码无关，记在此备查。
 - 本轮仍**没有登录态实测**（`typecho_users` 只剩 uid=2），转账拆分的调用链靠类型检查 + 构建 + 线上匿名回归把关。
+## 二十九、审计第十八轮：编辑资料/实名认证/账号安全（取数收口 + 设备信息对齐 App）（2026-11-28）
+
+### 审计范围
+
+`pages/settings/profile.vue`、`components/profile/{ProfileBasics,ProfileIntro}.vue`、`composables/useProfileEdit.ts`、`pages/me/identify.vue`、`composables/useIdentify.ts`、`pages/settings/security.vue`、`composables/useSecurity.ts`、`utils/device.ts`（新增），逐行比对 App `pages/user/useredit.vue`、`pages/user/identify.vue`、`pages/setting/deviceList.vue`、`utils/deviceHelper.js`、`utils/multiAppInfo.js`。
+
+### 结构改动
+
+| 文件 | 改法 |
+| --- | --- |
+| `composables/useProfileEdit.ts` | 自己又打了一次 `/SProMultiApp/info`（绕开 `useAppInfo` 的 `app-info` 缓存），并把 `identifyStatus` 拉进来算标签 → 改为 `const appInfo = useAppInfo()` + `const identify = useIdentify()`；`useAsyncData('profile-edit')` 只剩 `Promise.all([bff.get('/SProUsers/userStatus'), identify.load()])` 返回 `status`；`showConsumer/showCompany` 读 `appInfo.app.value?.switchConsumerIdentify ?? 0` / `switchCompanyIdentify ?? 1`（App `applyIdentifyVisibility` 口径）；`verifyRows` 在 `!identify.loaded.value` 时返回空数组（不再把「取数失败」说成「未认证」）；`save()` 的字段拼装压成一次循环；`note` 取 `feedback.note.value || identify.note.value` |
+| `composables/useIdentify.ts` | `load()` 补 `{ uid: auth.user?.uid || 0 }`（App `identify.vue:139` 带 uid）；把 `identifyLabel(code, done)`（1→done / -1→审核中 / 其它→未认证）与 `identifyTagClass(code)`（is-ok/is-wait/is-none）从两个调用点收口到本文件导出 |
+| `utils/device.ts`（新增） | App `utils/deviceHelper.js` 的 `LOGIN_TYPE_MAP`（password/api/phone/scan/remember）+ `loginTypeText(type)`（未知→「未知方式」），网页原来直出上游代号 |
+| `composables/useSecurity.ts` | `DeviceRow` 删 `deviceType`、加 `loginAt?: number`（`createTime` 是毫秒，`toDevice` 里 `Math.floor(row.createTime / 1000)`）；`devices.value` 去掉 `Array.isArray` 兜底 |
+| `pages/settings/security.vue` | 设备名 `d.deviceName || '未知设备'`（删 `deviceType` 兜底）、方式 `loginTypeText(d.loginType)`、位置 `d.ipLocation || '未知归属地'`、时间 `stamp(d.loginAt)`；删掉 `ts > 1e12 ? ts/1000 : ts` 兼容分支 |
+| `pages/settings/profile.vue` | 删 `submit` 包装（按钮 `@click="save()"`，写成 `@click="save"` 会把 MouseEvent 当 `silent` 传进去）；`pe-lead` 那句「背景图和认证要单独的页，先留着」已过时 → 改成名字/简介/性别的实际生效范围说明；`setName/setIntro/setGender` 三个包装**保留**：`const { name } = edit` 解构后模板里 `name = $event` 会生成对 const 赋值 |
+| `components/profile/ProfileBasics.vue` | 删 `genders = GENDERS`/`max = NAME_MAX` 别名；背景图行补缩略图（App `useredit.vue:49` 的 `sp-bg-preview`）：`.pe-row__v--bg` 内 `<img v-if="bg" class="pe-bg">`，CSS 4.5rem×2.5rem、`object-fit:cover` |
+| `components/profile/ProfileIntro.vue` | 删 `max`/`lineCap` 别名与 `onInput` 里的 `slice(0, max)`（长度由 `maxlength` 卡），模板直接用 `INTRO_MAX`/`INTRO_MAX_LINES` |
+| `pages/me/identify.vue` | 改用导出的 `identifyLabel`/`identifyTagClass`；两个 submit 包装内联成 `@submit.prevent="submitConsumer(name, idCard)"` / `submitCompany(title, reason)` |
+| `types/starpro.ts` | `StarAppSwitch` 补 `switchConsumerIdentify?: number`、`switchCompanyIdentify?: number` |
+| `pages/me/index.vue` | 头注释「只剩管理中心与账号安全没做」已过时 → 写明各页都有真页面、管理中心与圈子管理中心按用户要求不做 |
+
+### 结论：`/SProMultiApp/info` 的三个调用点不是重复取数（不改）
+
+上一轮留的候选：`useHomeFeed.ts:63`（`noticeContent`）与 `useMessages.ts:98`（`isshowgroup`）各自打了一次该接口。本轮核对后不动：
+
+- `useAppInfo()` 的调用点全在**页面级** composable/页面上（`useMeCenter` / `usePostDetail` / `useProfileEdit` / `useChatThread` / `useChatTransfer` / `shop/[id]` / `me/orders` / `me/shop` / `me/wallet` / `chat/[id]` / `MessageChat`），首页 `/` 一个都没有 → 首页只有 `useHomeFeed` 那一次请求，不存在同请求内双打。
+- `useMessages` 的那次是**有条件的**：`groupOn.value ? Promise.resolve(null) : bff.get(...)`，群聊开关已知为开时不再请求，一个会话里最多一次。
+- 真要在两个 `useAsyncData` 之间共享这份 payload，只能靠在 `useState` 里塞 Promise 或 `refreshNuxtData('app-info')`（会在缺值时**再打一次**上游），SSR payload 也会多带一份数据。收益是一次可省掉的请求，代价是把两处 SSR 时序绑在一起 —— 不做，记在这里备查。
+
+### 记录：本聚类未偿的功能债（App 有、网页没有）
+
+- App `pages/setting/deviceList.vue` 的「多设备登录开关」（`isMultiDevice`/`systemMultiDevice`/`setMultiDevice`）与「重命名设备」（`deviceActionSheet`）：网页端只有列表与下线。按「需要新增交互的暂时不做」留待后续。
+
+### 验证
+
+- `npx vue-tsc --noEmit -p .nuxt/tsconfig.json` → 0。
+- `npx nuxt build` → 0（3.21 MB / 782 kB gzip）。
+- 本地产物 `127.0.0.1:3011`：`/ /login /me /rank /search /compose /post/1 /section/1 /user/2` 200、`/me/wallet /messages/inbox /chat/1 /settings/profile /settings/security /me/identify` 302、`/space/999999` 404，无 500。
+- `sloplint assets/css layouts pages components` → **0 FAIL / 34 WARN across 88 files**（与第十七轮基线一致，无新增）。
+- 产物核对：`useAppInfo-HeNWZ93N.mjs` 是 `/SProMultiApp/info` 的唯一实现模块、`useIdentify-CoZIpVOA.mjs` 含 `identifyStatus`、`profile-CTMQ4ubF.mjs` 含 `SProUsers/userStatus`。
+
+### 仍未闭合
+
+- 本轮同样**没有登录态实测**：网页端不开放自助注册（`pages/login.vue:102`），`typecho_users` 只剩 uid=2（密码未知），无法重建探针号。`/settings/profile` 的取数层本轮被改（app-info/identify 都换成共享缓存），运行时链路只靠类型/构建/产物断言把关 —— **下一轮若能造出探针号，优先补这三页的浏览器回归**。

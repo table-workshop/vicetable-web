@@ -9,12 +9,12 @@
           <span aria-hidden="true">/</span>
           <span>编辑资料</span>
         </p>
-        <button class="pill pill--fill pe-save nowrap" type="button" :disabled="saving || !dirty" @click="submit">
+        <button class="pill pill--fill pe-save nowrap" type="button" :disabled="saving || !dirty" @click="save()">
           {{ saveLabel }}
         </button>
       </div>
 
-      <p class="pe-lead">名字、简介、性别都会立刻用在帖子、评论和主页上；背景图和认证要单独的页，先留着。</p>
+      <p class="pe-lead">名字、简介、性别保存后会立刻用在帖子、评论和主页上；头像和背景图选完就上传保存。</p>
 
       <div class="pe-head__say">
         <ProfileFace :avatar="avatar" :name="name" :busy="uploading" @pick="uploadAvatar" />
@@ -76,10 +76,6 @@ function setIntro(value: string) {
 
 function setGender(value: Gender) {
   gender.value = value
-}
-
-async function submit() {
-  await save()
 }
 
 onBeforeRouteLeave(() => {

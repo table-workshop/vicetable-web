@@ -1,14 +1,14 @@
 /**
  * 「编辑资料」的取数与动作，对齐 App `pages/user/useredit.vue`（type=setInfo）：
  *  - 读：`SProUsers/userStatus`（screenName / introduce / url / userBg / avatar）
- *        + `SProUsers/userInfo{key}`（lvrz / lvrzName，userStatus 不回这两项）
- *        + `identify/identifyStatus{uid}`（identifyConsumer / identifyCompany）
- *        + `SProMultiApp/info`（switchConsumerIdentify / switchCompanyIdentify 决定两行认证是否显示）
+ *        + `SProUsers/userInfo{key}`（lvrz / lvrzName，userStatus 不回这两项，页面不展示故不取）
+ *  - 认证状态与开关：`useIdentify()`（`identifyStatus`）+ `useAppInfo()`（站点开关），本文件不重复取
  *  - 写：`SProUsers/userEdit?params=…`（App 用 GET，实测 GET/POST 都能写，这里跟 App 一样走 GET）
  *  - 头像：`/api/upload` 带 scene=profile，成功后立刻保存（App 上传完直接调 userEdit）
  */
 
 import { useImageUpload } from '~/composables/useImageUpload'
+import { identifyLabel, useIdentify } from '~/composables/useIdentify'
 
 export type Gender = 'bm' | 'man' | 'woman'
 
@@ -36,13 +36,6 @@ function normalizeIntro(value: unknown): string {
   return lines.length > INTRO_MAX_LINES ? lines.slice(0, INTRO_MAX_LINES).join('\n') : text
 }
 
-/** App `getSmVerifyText` / `getLvVerifyText`：1 通过、-1 审核中、其它未认证 */
-function verifyLabel(code: number, done: string): string {
-  if (code === 1) return done
-  if (code === -1) return '审核中'
-  return '未认证'
-}
-
 interface UserStatusRaw {
   uid?: number
   name?: string
@@ -58,6 +51,8 @@ export async function useProfileEdit() {
   const bff = useBff()
   const uploader = useImageUpload()
   const feedback = useFeedback()
+  const appInfo = useAppInfo()
+  const identify = useIdentify()
 
   const name = ref('')
   const intro = ref('')
@@ -71,32 +66,26 @@ export async function useProfileEdit() {
   const origIntro = ref('')
   const origGender = ref<Gender>('bm')
 
-  const consumer = ref(0)
-  const company = ref(0)
-  const showConsumer = ref(true)
-  const showCompany = ref(true)
-
   const loaded = ref(false)
   const saving = ref(false)
   const uploading = ref(false)
 
-  const appKey = String(useRuntimeConfig().public.multiAppKey)
   const meta = await useAsyncData('profile-edit', async () => {
-    const [status, identity, app] = await Promise.all([
+    const [status] = await Promise.all([
       bff.get<{ code: number; data?: UserStatusRaw }>('/SProUsers/userStatus'),
-      bff.get<{ code: number; data?: { identifyConsumer?: number; identifyCompany?: number } }>('/identify/identifyStatus', {
-        uid: auth.user?.uid || 0,
-      }),
-      bff.get<{ code: number; data?: Record<string, unknown> }>('/SProMultiApp/info', { key: appKey }),
+      identify.load(),
     ])
-    return { status, identity, app }
+    return status
   }, { watch: [() => auth.user?.uid] })
 
-  const status = computed(() => meta.data.value?.status?.data ?? null)
-  const app = computed(() => meta.data.value?.app?.data ?? null)
+  const status = computed(() => meta.data.value?.data ?? null)
   /** 取数中 / 取数失败分开：失败不能伪装成「一直在加载」，页面要给出重试 */
   const pending = computed(() => meta.status.value === 'pending')
   const failed = computed(() => meta.status.value === 'error' || (meta.status.value === 'success' && !status.value))
+
+  /** 认证行开关：App `applyIdentifyVisibility` 口径（个人缺省关、蓝V缺省开） */
+  const showConsumer = computed(() => Number(appInfo.app.value?.switchConsumerIdentify ?? 0) === 1)
+  const showCompany = computed(() => Number(appInfo.app.value?.switchCompanyIdentify ?? 1) === 1)
 
   function syncOrig() {
     origName.value = name.value
@@ -113,12 +102,6 @@ export async function useProfileEdit() {
     avatar.value = String(d.avatar || '')
     bg.value = String(d.userBg || '')
     syncOrig()
-    const idn = meta.data.value?.identity?.data
-    consumer.value = Number(idn?.identifyConsumer ?? 0)
-    company.value = Number(idn?.identifyCompany ?? 0)
-    const a = app.value ?? {}
-    showConsumer.value = Number(a.switchConsumerIdentify ?? 0) === 1
-    showCompany.value = Number(a.switchCompanyIdentify ?? 1) === 1
     loaded.value = true
   }
 
@@ -128,13 +111,25 @@ export async function useProfileEdit() {
     () => loaded.value && (name.value !== origName.value || intro.value !== origIntro.value || gender.value !== origGender.value),
   )
   const introOverLines = computed(() => intro.value.split('\n').length > INTRO_MAX_LINES)
+  /** 认证状态没取回来就不列行：列个「未认证」会把取数失败说成用户没认证 */
   const verifyRows = computed(() => {
     const rows: { key: string; label: string; value: string; muted: boolean }[] = []
+    if (!identify.loaded.value) return rows
     if (showConsumer.value) {
-      rows.push({ key: 'consumer', label: '实名认证', value: verifyLabel(consumer.value, '已实名'), muted: consumer.value === 0 })
+      rows.push({
+        key: 'consumer',
+        label: '实名认证',
+        value: identifyLabel(identify.consumer.value, '已实名'),
+        muted: identify.consumer.value === 0,
+      })
     }
     if (showCompany.value) {
-      rows.push({ key: 'company', label: '蓝V认证', value: verifyLabel(company.value, '已认证'), muted: company.value === 0 })
+      rows.push({
+        key: 'company',
+        label: '蓝V认证',
+        value: identifyLabel(identify.company.value, '已认证'),
+        muted: identify.company.value === 0,
+      })
     }
     return rows
   })
@@ -156,16 +151,11 @@ export async function useProfileEdit() {
     saving.value = true
     try {
       // 与 App 的 removeObjectEmptyKey 同义：值为空的字段不提交，避免把已有资料清空
-      const fields: Record<string, string> = {
-        screenName: name.value,
-        introduce: normalizeIntro(intro.value),
-        url: gender.value,
-      }
-      if (avatarNew.value) fields.avatar = avatarNew.value
       const params: Record<string, string> = {}
-      for (const [k, v] of Object.entries(fields)) {
-        if (v !== '') params[k] = v
-      }
+      if (name.value) params.screenName = name.value
+      if (intro.value) params.introduce = normalizeIntro(intro.value)
+      if (gender.value) params.url = gender.value
+      if (avatarNew.value) params.avatar = avatarNew.value
       const res = await bff.get<{ code: number; msg?: string }>('/SProUsers/userEdit', { params: JSON.stringify(params) })
       if (res?.code === 1) {
         intro.value = params.introduce ?? intro.value
@@ -244,11 +234,11 @@ export async function useProfileEdit() {
     dirty,
     introOverLines,
     verifyRows,
-    note: feedback.note,
+    /** 保存提示 / 取数提示同一条：两处各显一行会把同一次失败说两遍 */
+    note: computed(() => feedback.note.value || identify.note.value),
     busy: feedback.busy,
     save,
     uploadAvatar,
     uploadBg,
-    genders: GENDERS,
   }
 }

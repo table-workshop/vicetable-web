@@ -50,6 +50,9 @@
 .pe-row__k { color: var(--color-ink-2); font-size: var(--text-md); }
 .pe-row__v { color: var(--color-ink); font-size: var(--text-md); }
 .pe-row__v.is-muted { color: var(--color-muted); }
+.pe-row__v--bg { display: flex; align-items: center; gap: var(--space-sm); }
+/* 背景图缩略：App useredit 的 sp-bg-preview 同位置，选完立刻能看到换成了什么 */
+.pe-bg { width: 4.5rem; height: 2.5rem; border-radius: 6px; object-fit: cover; }
 
 .pe-input, .pe-select, .pe-textarea {
   width: 100%; min-height: 44px; padding: var(--space-sm) var(--space-md);

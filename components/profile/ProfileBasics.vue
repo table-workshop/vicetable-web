@@ -9,8 +9,6 @@ const emit = defineEmits<{
   'pick-bg': [file: File]
 }>()
 
-const genders = GENDERS
-const max = NAME_MAX
 const bgText = computed(() => (props.bg ? '已设置' : '未设置'))
 
 function onName(e: Event) {
@@ -40,7 +38,7 @@ function onBg(e: Event) {
         class="pe-input"
         type="text"
         :value="name"
-        :maxlength="max"
+        :maxlength="NAME_MAX"
         :disabled="disabled"
         placeholder="请输入名称"
         autocomplete="nickname"
@@ -50,7 +48,10 @@ function onBg(e: Event) {
 
     <div class="pe-row">
       <span class="pe-row__k">背景图</span>
-      <span class="pe-row__v">{{ bgText }}</span>
+      <span class="pe-row__v pe-row__v--bg">
+        <img v-if="bg" class="pe-bg" :src="bg" alt="" />
+        <span :class="{ 'is-muted': !bg }">{{ bgText }}</span>
+      </span>
       <label class="pe-pick" :class="{ 'is-busy': disabled }">
         <input class="pe-pick__input" type="file" accept="image/*" :disabled="disabled" @change="onBg" />
         更换
@@ -60,10 +61,10 @@ function onBg(e: Event) {
     <div class="pe-row pe-row--last">
       <label class="pe-row__k" for="pe-gender">性别</label>
       <select id="pe-gender" class="pe-select" :value="gender" :disabled="disabled" @change="onGender">
-        <option v-for="g in genders" :key="g.value" :value="g.value">{{ g.label }}</option>
+        <option v-for="g in GENDERS" :key="g.value" :value="g.value">{{ g.label }}</option>
       </select>
     </div>
 
-    <p class="pe-tip">名字最多 {{ max }} 个字，不能带空格；背景图选中后立即上传保存。</p>
+    <p class="pe-tip">名字最多 {{ NAME_MAX }} 个字，不能带空格；背景图选中后立即上传保存。</p>
   </section>
 </template>

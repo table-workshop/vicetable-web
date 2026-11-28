@@ -11,10 +11,10 @@
     <section class="idf">
       <div class="idf__head">
         <h2 class="idf__title">个人认证</h2>
-        <span class="idf__tag" :class="tagClass(consumer)">{{ tagText(consumer) }}</span>
+        <span class="idf__tag" :class="identifyTagClass(consumer)">{{ identifyLabel(consumer, '已认证') }}</span>
       </div>
       <p class="idf__desc">认证后投稿不受限制，并获得认证标识。</p>
-      <form v-if="consumer === 0" class="idf__form" @submit.prevent="onConsumer">
+      <form v-if="consumer === 0" class="idf__form" @submit.prevent="submitConsumer(name, idCard)">
         <label class="idf__row">
           <span class="idf__k">姓名</span>
           <input v-model="name" class="idf__input" maxlength="20" placeholder="身份证上的姓名" />
@@ -30,10 +30,10 @@
     <section class="idf">
       <div class="idf__head">
         <h2 class="idf__title">蓝V认证</h2>
-        <span class="idf__tag" :class="tagClass(company)">{{ tagText(company) }}</span>
+        <span class="idf__tag" :class="identifyTagClass(company)">{{ identifyLabel(company, '已认证') }}</span>
       </div>
       <p class="idf__desc">企业 / 机构认证，通过后昵称旁展示蓝V标识。</p>
-      <form v-if="company === 0" class="idf__form" @submit.prevent="onCompany">
+      <form v-if="company === 0" class="idf__form" @submit.prevent="submitCompany(title, reason)">
         <label class="idf__row">
           <span class="idf__k">认证称号</span>
           <input v-model="title" class="idf__input" maxlength="30" placeholder="展示的认证名称" />
@@ -49,7 +49,7 @@
 </template>
 
 <script setup lang="ts">
-import { useIdentify } from '~/composables/useIdentify'
+import { identifyLabel, identifyTagClass, useIdentify } from '~/composables/useIdentify'
 
 definePageMeta({ middleware: 'auth' })
 
@@ -62,9 +62,4 @@ const reason = ref('')
 
 await load()
 useHead({ title: '实名认证 · ViceTable' })
-
-const tagText = (n: number) => (n === 1 ? '已认证' : n === -1 ? '审核中' : '未认证')
-const tagClass = (n: number) => (n === 1 ? 'is-ok' : n === -1 ? 'is-wait' : 'is-none')
-const onConsumer = () => submitConsumer(name.value, idCard.value)
-const onCompany = () => submitCompany(title.value, reason.value)
 </script>
