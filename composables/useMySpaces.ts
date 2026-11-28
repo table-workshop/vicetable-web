@@ -1,11 +1,10 @@
 import type { StarSpace } from '~/types/starpro'
 
-/** App `pages/space/mySpace.vue` 的四个页签 */
+/** App `pages/space/mySpace.vue` 的三个页签：`status` 过滤审核状态，不是内容类型 */
 const MY_SPACE_TABS = [
-  { type: 0, label: '图文' },
-  { type: 1, label: '帖子分享' },
-  { type: 2, label: '转发' },
-  { type: 3, label: '动态评论' }
+  { type: 0, label: '待审核' },
+  { type: 1, label: '已发布' },
+  { type: 2, label: '已锁定' }
 ] as const
 
 /** 每页 10 条，与 App 一致 */
@@ -28,7 +27,7 @@ export function useMySpaces() {
     enabled: () => Boolean(auth.logged),
     pageSize: SPACE_PAGE_SIZE,
     fetch: async (page) => {
-      const searchParams = JSON.stringify({ status: String(type.value), uid: Number(auth.user?.uid || 0) })
+      const searchParams = JSON.stringify({ status: type.value, uid: Number(auth.user?.uid || 0) })
       const res = await bff.get<{ code: number; msg?: string; data?: StarSpace[] }>('/SProSpace/spaceList', {
         searchParams,
         limit: SPACE_PAGE_SIZE,

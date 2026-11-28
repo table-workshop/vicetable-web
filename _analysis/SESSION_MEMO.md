@@ -1073,3 +1073,24 @@ gate 50 报的「长词」是**模板源码**里的 `forwardList.length`（17 �
 - `npx nuxt build` → 0（3.22 MB / 785 kB gzip）。
 - 本地 3011：`/ /login /post/1 /user/2 /me/follows` 200；`/me/fans /me/moments` 302（需登录）；`/user/999999`、`/space/999999` 404。
 - `sloplint .` → **0 FAIL / 37 WARN across 90 files**（新增 3 条是 `.sp__zbtn`/`.sp__mode` 长中文标签无 nowrap 的提示，与全站其他按钮同性质）。
+
+## 三十三、审计第二十二轮：我的动态（2026-11-28）
+
+对照 App `pages/space/mySpace.vue`（663 行）。
+
+### 改掉的错误
+
+- **页签全是自造的**：App 只有三个状态页签「待审核 / 已发布 / 已锁定」，`status` 传给 `spaceList` 的是 `0|1|2`（`toType(i)` → `getSpaceList` 里的 `data.status = that.type`）；网页原来写成「图文 / 帖子分享 / 转发 / 动态评论」四个内容类型页签，还把 `status` 转成字符串传。现改为三页签、`status` 传数字。
+- App 顶部那个「输入搜索关键字」搜索框是**死控件**：`searchTag()` 只把 `page=1` 然后 `getSpaceList()`，`searchText` 从来没进请求参数（`data` 只有 `status`+`uid`）。网页不实现，避免做个假搜索。
+- 条目原来统一用 `SpaceItem`（用户主页那套），App `mySpace.vue` 是按 `item.type` 分支渲染的：0 图文三列宫格、1 帖子分享（`contentJson`，`cid==0` 显示「文章不存在 / 该文章已被删除或数据缺失！」）、2 转发（`forwardJson.id==0` 显示「该动态已被删除或数据缺失！」）、3 动态评论（正文前加蓝色 `[动态评论]`）、4 视频、5 商品（`shopJson`，失效显示「该商品不存在或已被删除！」+ `-- 货币` + 剩余数量 0）。→ 新增 `components/me/MomentRow.vue` 承载这六个分支，`pages/me/moments.vue` 改用它。
+- 删除入口 App 是条目底部一条整宽「删除」红字（`forum-list-operate`），网页原来在右侧放 pill 按钮 → 改成底部整宽文字按钮，`busy` 时显示「删除中…」。
+- 删除逻辑本身对齐：`window.confirm('确定要删除该动态吗')` → `spaceDelete{id}` → 提示 `res.msg` → `page=1` 重新从第一页取（网页 `list.reload()` 同效）。
+- `types/starpro.ts` 的 `StarSpace` 补 `picList?: string[]`（`spaceList` 会带、`spaceInfo` 不带）、`contentJson`、`shopJson` 三个可选字段，并把 `type` 注释补全为 `0 图文 / 1 帖子分享 / 2 转发 / 3 动态评论 / 4 视频 / 5 商品`。
+- CSS：`assets/css/18-me-lists.css` 新增 `.mrow*` 一组（卡片框 + 头像/时间 + 三列宫格 + 文章/商品/转发卡片 + 底部删除），视频底色用 `var(--color-paper-3)`（先写 `#000` 被 sloplint 7a/48 判 FAIL，已改 token）。
+
+### 验证
+
+- `npx vue-tsc --noEmit -p .nuxt/tsconfig.json` → 0。
+- `npx nuxt build` → 0（3.23 MB / 785 kB gzip），`mrow__` 与「待审核/已锁定」已在 `public/_nuxt/*.js`。
+- 本地 3011：`/ /user/2` 200、`/space/999999` 404、`/me/moments` 302（需登录）。
+- `sloplint .` → **0 FAIL / 1 REFLEX / 40 WARN across 91 files**。

@@ -94,6 +94,168 @@
   border-top: 1px solid var(--color-rule);
 }
 
+/* 我的动态：一行（App mySpace.vue 的 type 0–5） */
+.mrow {
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
+  overflow: hidden;
+}
+
+.mrow__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-md) var(--space-md) 0;
+}
+
+.mrow__who {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  color: inherit;
+  text-decoration: none;
+}
+
+.mrow__avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--color-paper-3);
+}
+
+.mrow__name {
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+}
+
+.mrow__when {
+  margin-left: auto;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+}
+
+.mrow__body {
+  display: block;
+  padding: var(--space-sm) var(--space-md);
+  color: inherit;
+  text-decoration: none;
+}
+
+.mrow__text {
+  margin: 0;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.mrow__kind {
+  margin-right: var(--space-2xs);
+  color: var(--color-accent-2);
+}
+
+.mrow__pics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2xs);
+  margin-top: var(--space-sm);
+}
+
+.mrow__pics img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--radius-card);
+  background: var(--color-paper-3);
+}
+
+.mrow__video video {
+  display: block;
+  width: 100%;
+  margin-top: var(--space-sm);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-3);
+}
+
+.mrow__card,
+.mrow__fwd {
+  display: block;
+  margin: 0 var(--space-md) var(--space-md);
+  padding: var(--space-sm);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+  color: inherit;
+  text-decoration: none;
+}
+
+.mrow__card:hover,
+.mrow__fwd:hover {
+  border-color: var(--color-accent);
+}
+
+.mrow__card-pic {
+  display: block;
+  width: 100%;
+  max-height: 14rem;
+  object-fit: cover;
+  border-radius: var(--radius-card);
+  background: var(--color-paper-3);
+}
+
+.mrow__card-title,
+.mrow__card-price,
+.mrow__card-note,
+.mrow__fwd-who,
+.mrow__fwd-text {
+  margin: var(--space-2xs) 0 0;
+  line-height: 1.6;
+}
+
+.mrow__card-title {
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+}
+
+.mrow__card-price {
+  color: var(--color-error);
+  font-weight: 600;
+}
+
+.mrow__card-note,
+.mrow__fwd-text {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.mrow__fwd-who {
+  color: var(--color-accent-2);
+  font-size: var(--text-sm);
+}
+
+.mrow__acts {
+  padding: var(--space-sm) var(--space-md);
+  border-top: 1px solid var(--color-rule);
+  text-align: center;
+}
+
+.mrow__del {
+  min-height: 36px;
+  padding: 0 var(--space-lg);
+  border: 0;
+  background: none;
+  color: var(--color-error);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.mrow__del[disabled] {
+  color: var(--color-muted);
+  cursor: default;
+}
+
 .mlist__more {
   display: block;
   width: 100%;

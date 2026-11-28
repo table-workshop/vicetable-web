@@ -5,7 +5,7 @@
       <h1 class="mlist__title">我的动态</h1>
     </header>
 
-    <nav class="mlist__tabs" aria-label="动态类型">
+    <nav class="mlist__tabs" aria-label="动态状态">
       <button
         v-for="t in tabs"
         :key="t.type"
@@ -23,15 +23,8 @@
     <p v-else-if="loaded && !items.length" class="mlist__state">暂时没有数据</p>
 
     <ul v-if="items.length" class="mlist__rows">
-      <li v-for="space in items" :key="space.id" class="mlist__row">
-        <NuxtLink class="us-space__link" :to="`/space/${space.id}`">
-          <SpaceItem :item="space" />
-        </NuxtLink>
-        <div class="mlist__acts">
-          <button class="pill pill--quiet" type="button" :disabled="busyId === space.id" @click="remove(space)">
-            {{ busyId === space.id ? '删除中' : '删除' }}
-          </button>
-        </div>
+      <li v-for="space in items" :key="space.id">
+        <MomentRow :item="space" :busy="busyId === Number(space.id)" @remove="remove(space)" />
       </li>
     </ul>
 
@@ -44,7 +37,7 @@
 </template>
 
 <script setup lang="ts">
-/** 我的动态。对齐 App `pages/space/mySpace.vue`（四个页签 + 删除）。 */
+/** 我的动态。对齐 App `pages/space/mySpace.vue`（待审核/已发布/已锁定 + 删除）。 */
 definePageMeta({ middleware: 'auth' })
 
 const { type, tabs, list, busyId, remove, note: actionNote } = useMySpaces()

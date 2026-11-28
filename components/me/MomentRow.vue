@@ -1,0 +1,130 @@
+<script setup lang="ts">
+/** 我的动态的一行：对齐 App `pages/space/mySpace.vue` 的 type 0–5 分支与底部「删除」。 */
+import type { StarSpace } from '~/types/starpro'
+import { formatDate } from '~/utils/formatApp'
+import { splitPics } from '~/utils/postMedia'
+import { cutText, renderRich } from '~/utils/richText'
+
+const props = defineProps<{ item: StarSpace; busy?: boolean }>()
+const emit = defineEmits<{ remove: [] }>()
+
+const { currencyName } = useAppInfo()
+
+const kind = computed(() => Number(props.item.type || 0))
+const html = computed(() =>
+  renderRich(props.item.text || '', { isComment: false, isVip: false, isAuthor: false, purview: 0 })
+)
+const pics = computed(() => {
+  const list = props.item.picList?.length ? props.item.picList : splitPics(props.item.pic)
+  return list.slice(0, 9)
+})
+const when = computed(() => formatDate(props.item.created))
+
+const forward = computed(() => {
+  if (kind.value !== 2) return null
+  const f = props.item.forwardJson
+  if (!f || !Number(f.id)) return { gone: true, name: '', text: '', pics: [] as string[] }
+  return { gone: false, name: f.username || 'TA', text: cutText(f.text, 120), pics: splitPics(f.pic).slice(0, 9) }
+})
+
+const article = computed(() => {
+  if (kind.value !== 1) return null
+  const c = props.item.contentJson
+  if (!c || !Number(c.cid)) return { gone: true, cid: 0, title: '', text: '', cover: '' }
+  return {
+    gone: false,
+    cid: Number(c.cid),
+    title: c.title || '',
+    text: cutText(c.text, 80),
+    cover: c.images?.[0] || ''
+  }
+})
+
+const shop = computed(() => {
+  if (kind.value !== 5) return null
+  const s = props.item.shopJson
+  if (!s || !Number(s.id)) return { gone: true, id: 0, title: '', text: '', cover: '', price: '', num: 0 }
+  return {
+    gone: false,
+    id: Number(s.id),
+    title: s.title || '',
+    text: '',
+    cover: s.imgurl || '',
+    price: String(s.price ?? ''),
+    num: Number(s.num ?? 0)
+  }
+})
+</script>
+
+<template>
+  <article class="mrow">
+    <header class="mrow__head">
+      <NuxtLink v-if="item.userJson?.uid" class="mrow__who" :to="`/user/${item.userJson.uid}`">
+        <img v-if="item.userJson?.avatar" class="mrow__avatar" :src="item.userJson.avatar" alt="" loading="lazy" decoding="async" />
+        <span class="mrow__name">{{ item.userJson?.name || '用户已注销' }}</span>
+      </NuxtLink>
+      <span v-else class="mrow__name">用户已注销</span>
+      <time class="mrow__when">{{ when }}</time>
+    </header>
+
+    <NuxtLink class="mrow__body" :to="`/space/${item.id}`">
+      <p class="mrow__text">
+        <span v-if="kind === 3" class="mrow__kind">[动态评论]</span>
+        <span v-html="html" />
+      </p>
+
+      <div v-if="kind === 0 && pics.length" class="mrow__pics">
+        <img v-for="(src, i) in pics" :key="src + i" :src="src" alt="动态配图" loading="lazy" decoding="async" />
+      </div>
+
+      <p v-else-if="kind === 4 && item.pic" class="mrow__video">
+        <video :src="item.pic" controls preload="metadata" playsinline />
+      </p>
+    </NuxtLink>
+
+    <NuxtLink v-if="article" class="mrow__card" :to="article.gone ? `/space/${item.id}` : `/post/${article.cid}`">
+      <template v-if="article.gone">
+        <p class="mrow__card-title">文章不存在</p>
+        <p class="mrow__card-note">该文章已被删除或数据缺失！</p>
+      </template>
+      <template v-else>
+        <img v-if="article.cover" class="mrow__card-pic" :src="article.cover" alt="" loading="lazy" decoding="async" />
+        <p class="mrow__card-title">{{ article.title }}</p>
+        <p class="mrow__card-note">{{ article.text }}</p>
+      </template>
+    </NuxtLink>
+
+    <NuxtLink v-if="forward" class="mrow__fwd" :to="forward.gone ? `/space/${item.id}` : `/space/${item.forwardJson?.id}`">
+      <template v-if="forward.gone">
+        <p class="mrow__card-note">该动态已被删除或数据缺失！</p>
+      </template>
+      <template v-else>
+        <p class="mrow__fwd-who">@{{ forward.name }}：</p>
+        <p class="mrow__fwd-text">{{ forward.text }}</p>
+        <div v-if="forward.pics.length" class="mrow__pics">
+          <img v-for="(src, i) in forward.pics" :key="src + i" :src="src" alt="" loading="lazy" decoding="async" />
+        </div>
+      </template>
+    </NuxtLink>
+
+    <NuxtLink v-if="shop" class="mrow__card" :to="shop.gone ? `/space/${item.id}` : `/shop/${shop.id}`">
+      <template v-if="shop.gone">
+        <p class="mrow__card-title">该商品不存在或已被删除！</p>
+        <p class="mrow__card-price">-- {{ currencyName }}</p>
+        <p class="mrow__card-note">剩余数量：0</p>
+      </template>
+      <template v-else>
+        <img v-if="shop.cover" class="mrow__card-pic" :src="shop.cover" alt="" loading="lazy" decoding="async" />
+        <p class="mrow__card-title">{{ shop.title }}</p>
+        <p class="mrow__card-price">{{ shop.price }} {{ currencyName }}</p>
+        <p class="mrow__card-note">剩余数量：{{ shop.num }}</p>
+      </template>
+    </NuxtLink>
+
+    <footer class="mrow__acts">
+      <button class="mrow__del" type="button" :disabled="busy" @click="emit('remove')">
+        {{ busy ? '删除中…' : '删除' }}
+      </button>
+    </footer>
+  </article>
+</template>

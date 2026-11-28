@@ -321,11 +321,13 @@ export interface StarProfile {
 export interface StarSpace {
   id: number
   uid: number
-  /** 0 图文 / 2 转发 / 4 视频 */
+  /** 0 图文 / 1 帖子分享 / 2 转发 / 3 动态评论 / 4 视频 / 5 商品 */
   type: number
   text: string
   /** `||` 分隔的图片串 */
   pic: string
+  /** 服务端已切好的图片数组（`spaceList` 会带，`spaceInfo` 不带） */
+  picList?: string[]
   created: number
   likes: number
   isLikes: number
@@ -340,6 +342,21 @@ export interface StarSpace {
     text?: string
     pic?: string
     type?: number
+  } | null
+  /** `type==1` 帖子分享带上来的文章卡片（App `mySpace.vue` `contentJson`） */
+  contentJson?: {
+    cid: number
+    title?: string
+    text?: string
+    images?: string[]
+  } | null
+  /** `type==5` 商品分享带上来的商品卡片（App `mySpace.vue` `shopJson`） */
+  shopJson?: {
+    id: number
+    title?: string
+    imgurl?: string
+    price?: number
+    num?: number
   } | null
 }
 
