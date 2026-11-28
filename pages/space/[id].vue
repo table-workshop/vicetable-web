@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useSpaceDetail } from '~/composables/useSpaceDetail'
+import { formatNumber, localOf } from '~/utils/formatApp'
 import { renderRich } from '~/utils/richText'
 import { splitPics } from '~/utils/postMedia'
 import { shanghaiMinute } from '~/utils/time'
@@ -11,7 +12,8 @@ if (!Number.isFinite(id) || id <= 0) {
   throw createError({ statusCode: 404, statusMessage: '动态不存在' })
 }
 
-const { space, replies, forwards, like, liking, reply, sending } = await useSpaceDetail(id)
+const { space, replies, forwards, like, liking, reply, forward, likeItem, remove, isSelf, isAdmin, sending } =
+  await useSpaceDetail(id)
 const {
   items: replyList,
   loading: replyLoading,
@@ -19,20 +21,40 @@ const {
   loaded: replyLoaded,
   more: replyMore
 } = replies
-const { items: forwardList } = forwards
+const {
+  items: forwardList,
+  loading: forwardLoading,
+  done: forwardDone,
+  loaded: forwardLoaded,
+  more: forwardMore
+} = forwards
 
-/** 小标题文案在脚本里拼好：模板里只留短标识符，长串统计字段不进标题 */
-const replyTitle = computed(() => `回复 ${replyList.value.length}`)
-const forwardTitle = computed(() => `转发 ${forwardList.value.length}`)
+/** 条数取动态本身的总数：列表只是分页里的一段，拿它当总数会越翻越大 */
+const replyTitle = computed(() => `评论 ${formatNumber(space.value?.reply)}`)
+const forwardTitle = computed(() => `转发 ${formatNumber(space.value?.forward)}`)
 
 const html = computed(() =>
   space.value ? renderRich(space.value.text || '', { isComment: false, isVip: false, isAuthor: false, purview: 0 }) : ''
 )
 const pics = computed(() => splitPics(space.value?.pic))
+const shownPics = computed(() => pics.value.slice(0, 9))
+/** App `pages/components/spaceItem.vue:27` 缺省「用户已注销」 */
+const authorName = computed(() => space.value?.userJson?.name || '用户已注销')
+const authorUid = computed(() => Number(space.value?.userJson?.uid || space.value?.uid || 0))
+const land = computed(() => localOf(space.value?.userJson?.local))
+
 const draft = ref('')
+/** App 把「评论」和「转发」拆成两个入口（footer 的 转发 / 评论），这里同一块输入框换模式 */
+const mode = ref<'reply' | 'forward'>('reply')
+const placeholder = computed(() => (mode.value === 'reply' ? '写下你的回复…' : '说点什么，再转发这条动态…'))
+const submitLabel = computed(() => {
+  if (sending.value) return mode.value === 'reply' ? '回复中' : '转发中'
+  return mode.value === 'reply' ? '回复' : '转发'
+})
 
 async function submit() {
-  if (await reply(draft.value)) draft.value = ''
+  const ok = await (mode.value === 'reply' ? reply(draft.value) : forward(draft.value))
+  if (ok) draft.value = ''
 }
 
 await replies.reload()
@@ -50,61 +72,100 @@ useHead({ title: '动态 · ViceTable' })
 
     <template v-if="space">
       <article class="sp__main">
-        <NuxtLink v-if="space.userJson?.uid || space.uid" class="sp__who" :to="`/user/${space.userJson?.uid || space.uid}`">
-          <img v-if="space.userJson?.avatar" class="sp__avatar" :src="space.userJson.avatar" :alt="space.userJson?.name || '头像'">
-          <span>{{ space.userJson?.name || '匿名' }}</span>
+        <NuxtLink v-if="authorUid" class="sp__who" :to="`/user/${authorUid}`">
+          <img v-if="space.userJson?.avatar" class="sp__avatar" :src="space.userJson.avatar" :alt="`${authorName} 的头像`">
+          <span>{{ authorName }}</span>
           <time class="sp__when">{{ shanghaiMinute(space.created) }}</time>
+          <span v-if="land" class="sp__land">{{ land }}</span>
         </NuxtLink>
+        <p v-else class="sp__who">{{ authorName }}</p>
+
         <div class="sp__text" v-html="html" />
-        <div v-if="pics.length" class="us-space__pics" :class="`us-space__pics--${Math.min(pics.length, 9)}`">
-          <div v-for="(src, i) in pics.slice(0, 9)" :key="src + i" class="us-space__pic">
-            <img :src="src" alt="动态配图" loading="lazy">
+
+        <div v-if="shownPics.length" class="us-space__pics" :class="`us-space__pics--${Math.min(shownPics.length, 9)}`">
+          <div v-for="(src, i) in shownPics" :key="src + i" class="us-space__pic">
+            <img :src="src" alt="动态配图" :loading="i === 0 ? undefined : 'lazy'" decoding="async">
           </div>
         </div>
+
         <div v-if="space.forwardJson" class="sp__fwd">
-          <p class="sp__fwdwho">@{{ space.forwardJson.username || '原文' }}</p>
+          <p class="sp__fwdwho">@{{ space.forwardJson.username || '原文' }}：</p>
           <p class="sp__fwdtext">{{ space.forwardJson.text }}</p>
         </div>
+
         <div class="sp__acts">
           <button class="mlist__actbtn" :disabled="liking" @click="like">
-            {{ Number(space.isLikes) === 1 ? '已赞' : '点赞' }} {{ space.likes || 0 }}
+            {{ Number(space.isLikes) === 1 ? '已赞' : '点赞' }} {{ formatNumber(space.likes) }}
           </button>
-          <NuxtLink class="mlist__actbtn" :to="`/report?from=${encodeURIComponent(`/space/${id}`)}`">举报</NuxtLink>
+          <!-- App 的分支：站长/编辑能删任何一条，本人删自己的，其余人举报 -->
+          <button v-if="isAdmin || isSelf" class="mlist__actbtn" type="button" @click="remove">删除</button>
+          <NuxtLink v-else class="mlist__actbtn" :to="`/report?from=${encodeURIComponent(`/space/${id}`)}`">举报</NuxtLink>
         </div>
       </article>
 
       <form class="sp__form" @submit.prevent="submit">
-        <textarea v-model="draft" class="sp__input" rows="3" placeholder="写下你的回复…" maxlength="500" />
-        <button class="mlist__actbtn" type="submit" :disabled="sending || !draft.trim()">回复</button>
+        <div class="sp__modes">
+          <button
+            class="sp__mode"
+            :class="{ 'is-on': mode === 'reply' }"
+            type="button"
+            @click="mode = 'reply'"
+          >
+            评论
+          </button>
+          <button
+            class="sp__mode"
+            :class="{ 'is-on': mode === 'forward' }"
+            type="button"
+            @click="mode = 'forward'"
+          >
+            转发
+          </button>
+        </div>
+        <textarea v-model="draft" class="sp__input" rows="3" :placeholder="placeholder" maxlength="500" />
+        <button class="mlist__actbtn" type="submit" :disabled="sending || !draft.trim()">{{ submitLabel }}</button>
       </form>
 
       <h2 class="mlist__subtitle">{{ replyTitle }}</h2>
       <ul v-if="replyList.length" class="sp__replies">
         <li v-for="r in replyList" :key="r.id" class="sp__reply">
           <NuxtLink class="sp__who" :to="`/user/${r.userJson?.uid || r.uid}`">
-            <img v-if="r.userJson?.avatar" class="sp__avatar sp__avatar--sm" :src="r.userJson.avatar" :alt="r.userJson?.name || '头像'">
-            <span>{{ r.userJson?.name || '匿名' }}</span>
+            <img v-if="r.userJson?.avatar" class="sp__avatar sp__avatar--sm" :src="r.userJson.avatar" :alt="`${r.userJson?.name || '用户已注销'} 的头像`">
+            <span>{{ r.userJson?.name || '用户已注销' }}</span>
           </NuxtLink>
           <p class="sp__replytext">{{ r.text }}</p>
-          <time class="sp__when">{{ shanghaiMinute(r.created) }}</time>
+          <div class="sp__replyfoot">
+            <time class="sp__when">{{ shanghaiMinute(r.created) }}</time>
+            <button class="sp__zbtn" type="button" @click="likeItem(r)">
+              {{ Number(r.isLikes) === 1 ? '已赞' : '赞' }} {{ formatNumber(r.likes) }}
+            </button>
+          </div>
         </li>
       </ul>
-      <p v-else class="mlist__state">{{ replyLoaded ? '还没有回复。' : '正在取回复…' }}</p>
+      <p v-else class="mlist__state">{{ replyLoaded ? '暂时没有消息' : '正在取回复…' }}</p>
       <button v-if="!replyDone" class="mlist__more" :disabled="replyLoading" @click="replyMore()">
         {{ replyLoading ? '加载中…' : '加载更多回复' }}
       </button>
 
-      <template v-if="forwardList.length">
-        <h2 class="mlist__subtitle">{{ forwardTitle }}</h2>
-        <ul class="sp__replies">
-          <li v-for="f in forwardList" :key="f.id" class="sp__reply">
-            <NuxtLink class="sp__who" :to="`/user/${f.userJson?.uid || f.uid}`">
-              <span>{{ f.userJson?.name || '匿名' }}</span>
-            </NuxtLink>
-            <p class="sp__replytext">{{ f.text }}</p>
-          </li>
-        </ul>
-      </template>
+      <h2 class="mlist__subtitle">{{ forwardTitle }}</h2>
+      <ul v-if="forwardList.length" class="sp__replies">
+        <li v-for="f in forwardList" :key="f.id" class="sp__reply">
+          <NuxtLink class="sp__who" :to="`/user/${f.userJson?.uid || f.uid}`">
+            <span>{{ f.userJson?.name || '用户已注销' }}</span>
+          </NuxtLink>
+          <p class="sp__replytext">{{ f.text }}</p>
+          <div class="sp__replyfoot">
+            <time class="sp__when">{{ shanghaiMinute(f.created) }}</time>
+            <button class="sp__zbtn" type="button" @click="likeItem(f)">
+              {{ Number(f.isLikes) === 1 ? '已赞' : '赞' }} {{ formatNumber(f.likes) }}
+            </button>
+          </div>
+        </li>
+      </ul>
+      <p v-else class="mlist__state">{{ forwardLoaded ? '暂时还没有人转发' : '正在取转发…' }}</p>
+      <button v-if="!forwardDone" class="mlist__more" :disabled="forwardLoading" @click="forwardMore()">
+        {{ forwardLoading ? '加载中…' : '加载更多转发' }}
+      </button>
     </template>
   </main>
 </template>

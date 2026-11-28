@@ -9,19 +9,18 @@ const emit = defineEmits<{ pick: [key: UserTab] }>()
   <section class="us-tabs">
     <h2 class="us-h">TA 的内容</h2>
     <div class="us-tabs__bar" role="tablist">
-      <span v-for="t in tabs" :key="t.key" class="us-tabcell">
-        <button
-          class="us-tab nowrap"
-          :class="{ 'is-on': active === t.key }"
-          type="button"
-          role="tab"
-          :aria-selected="active === t.key"
-          @click="emit('pick', t.key)"
-        >
-          {{ t.label }}
-        </button>
-        <span class="us-tab__num">{{ t.count }}</span>
-      </span>
+      <button
+        v-for="t in tabs"
+        :key="t.key"
+        class="us-tab nowrap"
+        :class="{ 'is-on': active === t.key }"
+        type="button"
+        role="tab"
+        :aria-selected="active === t.key"
+        @click="emit('pick', t.key)"
+      >
+        {{ t.label }}
+      </button>
     </div>
   </section>
 </template>

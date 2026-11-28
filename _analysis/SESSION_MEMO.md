@@ -1038,3 +1038,38 @@ gate 50 报的「长词」是**模板源码**里的 `forwardList.length`（17 �
 - `npx nuxt build` → 0（3.22 MB / 784 kB gzip）。
 - 路由产物确认 `shop-id-text` 作为 `shop-id` 的子路由（`path:"text"`）；本地 3011：`/ /login /post/1 /user/2` 200、`/shop/1/text /me/orders /me/shop` 302、`/space/999999` 404；`/shop/1` 404 是测试库没有 id=1 的商品（页面在 `shopInfo` 无数据时主动 throw 404，日志里对应 `statusMessage` h3 提示），不是路由缺失。
 - `sloplint assets/css layouts pages components` → **0 FAIL / 34 WARN across 89 files**（多出的 1 个文件是新增的 `pages/shop/[id]/text.vue`，无新增 WARN 类别）。
+
+## 三十二、审计第二十一轮：用户主页/动态详情/空间条目（2026-11-28）
+
+对照 App `pages/contents/userinfo.vue`、`pages/space/info.vue`、`pages/space/reply.vue`、`pages/space/post.vue`、`pages/user/{fanList,followList}.vue`、`pages/components/spaceItem.vue`。
+
+### 删掉的网页自造
+
+- 用户主页「共 N 条」：App 模板没有任何条数展示，页签按钮也只有「应用/文章/帖子/动态」四个（还有个 `type==1` 的评论 tab 但 `onLoad` 只读 `uid`、无入口 = 死代码）。删 `UserTabRow.count`、`UserTabs` 的 `<span class="us-tab__num">`、页面底部 `us-list__count`，以及 `useUserSpace` 的 `listTotal`/`spaceTotal` 对外暴露。
+- `hasMore` 的动态页分支原来写成「total 缺失就 false」，动态接口不给 total 时永远无法翻页——自造 bug，统一成「有 total 比 total，无 total 按满页算（`>= USER_PAGE_SIZE`）」。
+- 动态详情的「评论 N / 转发 N」原来取**已加载列表长度**，翻页会越变越大 → 改用动态本身的 `space.reply`/`space.forward` + `formatNumber`（App `formatNumber` 输出 `1.2k / 1.2w`，网页 `utils/formatApp.ts:32` 同口径，不是「万」）。
+- 动态详情缺「删除/举报」分支：App `space/info.vue` 是 `group=='administrator'||'editor'` → 编辑/封禁/删除，本人 → 删除，其余 → 举报。网页补 `isAdmin`/`isSelf`（`useSpaceDetail`）与 `remove()`（`spaceDelete{id}`，`window.confirm('确定要删除该动态吗')` 后回 `/me/moments`），举报沿用已有入口。编辑/封禁需 App 的 `pages/space/post`、`pages/manage/banuser` 两个整页，未做（见「未偿」）。
+- 转发入口与评论入口原来只能各写各的：App 是同一个 `addSpace` 接口的 `type` 参数（评论 `type:3`、转发 `type:2`，见 `space/reply.vue:231`、`space/post.vue` footer），且**发送前把换行转成 `||rn||`**（`post.vue:647-648`，读取侧再还原）。网页 `useSpaceDetail` 收成一个 `send(type, raw)`，页面加「评论/转发」模式切换，转发按 App 补 `@{{username}}：` 前缀（全角冒号）。
+- 空态与文案：评论区「暂时没有消息」+「我要抢首评」、转发区「暂时还没有人转发」、删除态「该动态已被删除！」、私密标签 `[私密]`（网页原写「仅自己可见」）、作者名缺省「用户已注销」（原写「匿名」）、时间后跟属地 `getLocal`（网页原无属地）。
+- 回复/转发行原来没有点赞按钮，App `spaceItem.vue` 每条都有 → 新增 `likeItem(target)`（`spaceLikes{id}`，就地翻转 `isLikes`/`likes`）并渲染「赞 N / 已赞」。
+- 粉丝/关注列表：App `fanList?uid=` 传 `touid` 且要 token、`followList?uid=` 传 `uid` 不读 token；两页标题固定「粉丝列表」「关注列表」，空态「暂时没有数据」。网页 `useUserFollowList` 原来不收 target、标题写死、关注页还强制登录 → 改成 `(kind, targetUid)`，粉丝页保留 `middleware:'auth'`、关注页去掉，标题/空态对齐，返回按钮按有无 `uid` 决定「← 用户」/「← 我的」。
+- 用户主页的昵称点击行为：App 是复制昵称（`copyName`），网页原来只能复制 uid → 昵称包成按钮 `us-name__btn` 触达 `copyName()`；粉丝/关注数字按 App `goFanList`/`followList` 变成可点链接。
+
+### CSS
+
+- `assets/css/13-user.css`：删死规则 `.us-tabcell`、`.us-tab__num`、`.us-list__count`；新增 `.us-name__btn`（按钮重置 + hover 下划线）、`.us-stats a, .us-stats li > span`（`display:grid`、`color:inherit`、去下划线，hover 变 accent-2）。
+- `assets/css/18-me-lists.css`：`.sp__when` 去掉 `margin-left:auto`（右浮动会让属地挤到边缘），新增 `.sp__land`、`.sp__modes`、`.sp__mode(.is-on)`、`.sp__replyfoot`、`.sp__zbtn`。
+
+### 未偿（App 有、网页没有）
+
+- 发动态 / 编辑动态整页：App `pages/space/post.vue`（1487 行，图文、话题、@、图片上传、仅自己可见、verifyCode 人机验证）。
+- 管理员「封禁」(`/pages/manage/banuser`) 与「编辑动态」的网页路由。
+- 用户主页的文章 tab（`wzof==1`）、应用 tab（`sy_appbox` 插件）；评论 tab 是 App 死代码，不做。
+- 动态详情 App 的 1/2/3/4 宫格精确布局（网页统一 9 宫格）、转发内容里的图片、`replyType`（禁止转发时隐藏转发 tab）。
+
+### 验证
+
+- `npx vue-tsc --noEmit -p .nuxt/tsconfig.json` → 0。
+- `npx nuxt build` → 0（3.22 MB / 785 kB gzip）。
+- 本地 3011：`/ /login /post/1 /user/2 /me/follows` 200；`/me/fans /me/moments` 302（需登录）；`/user/999999`、`/space/999999` 404。
+- `sloplint .` → **0 FAIL / 37 WARN across 90 files**（新增 3 条是 `.sp__zbtn`/`.sp__mode` 长中文标签无 nowrap 的提示，与全站其他按钮同性质）。

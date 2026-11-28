@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { StarSpace } from '~/types/starpro'
-import { formatDate, formatNumber } from '~/utils/formatApp'
+import { formatDate, formatNumber, localOf } from '~/utils/formatApp'
 import { splitPics } from '~/utils/postMedia'
 import { cutText, renderRich } from '~/utils/richText'
 
@@ -25,11 +25,12 @@ const counts = computed(() => [
   { key: 'like', label: '赞', value: formatNumber(props.item.likes) }
 ])
 const onlyMe = computed(() => Number(props.item.onlyMe || 0) === 1)
+const land = computed(() => localOf(props.item.userJson?.local))
 </script>
 
 <template>
   <article class="us-space">
-    <p v-if="onlyMe" class="us-space__private">仅自己可见</p>
+    <p v-if="onlyMe" class="us-space__private">[私密]</p>
     <p class="us-space__text" v-html="html" />
     <div v-if="shown.length" class="us-space__pics" :class="`us-space__pics--${Math.min(shown.length, 9)}`">
       <div v-for="(src, i) in shown" :key="src + i" class="us-space__pic">
@@ -38,11 +39,12 @@ const onlyMe = computed(() => Number(props.item.onlyMe || 0) === 1)
       </div>
     </div>
     <blockquote v-if="fwd" class="us-space__fwd">
-      <p class="us-space__fwd-who">@{{ fwd.name }}</p>
+      <p class="us-space__fwd-who">@{{ fwd.name }}：</p>
       <p class="us-space__fwd-text">{{ fwd.text }}</p>
     </blockquote>
     <p class="us-space__foot">
       <span>{{ when }}</span>
+      <span v-if="land">{{ land }}</span>
       <span v-for="c in counts" :key="c.key">{{ c.label }} {{ c.value }}</span>
     </p>
   </article>

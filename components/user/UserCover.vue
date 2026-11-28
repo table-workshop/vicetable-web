@@ -22,7 +22,7 @@ const props = defineProps<{
   likeNum: number
 }>()
 
-const emit = defineEmits<{ copy: [] }>()
+const emit = defineEmits<{ copy: []; copyName: [] }>()
 
 const broken = ref(false)
 watch(() => props.avatar, () => { broken.value = false })
@@ -30,10 +30,11 @@ watch(() => props.avatar, () => { broken.value = false })
 /** 头像是页面首图：不懒加载，失败退回首字母 */
 const face = computed(() => (broken.value ? '' : props.avatar || ''))
 const level = computed(() => levelOf(props.experience))
+/** App `userinfo.vue` 的粉丝/关注数字都能点进列表（获赞不能） */
 const stats = computed(() => [
-  { key: 'fan', label: '粉丝', value: formatNumber(props.fanNum) },
-  { key: 'follow', label: '关注', value: formatNumber(props.followNum) },
-  { key: 'like', label: '获赞', value: formatNumber(props.likeNum) }
+  { key: 'fan', label: '粉丝', value: formatNumber(props.fanNum), to: `/me/fans?uid=${props.uid}` },
+  { key: 'follow', label: '关注', value: formatNumber(props.followNum), to: `/me/follows?uid=${props.uid}` },
+  { key: 'like', label: '获赞', value: formatNumber(props.likeNum), to: '' }
 ])
 const facts = computed(() => [props.groupLabel, props.gender, props.local].filter(Boolean))
 </script>
@@ -54,7 +55,7 @@ const facts = computed(() => [props.groupLabel, props.gender, props.local].filte
       </div>
 
       <h1 class="us-name">
-        {{ name }}
+        <button class="us-name__btn" type="button" :title="`复制昵称 ${name}`" @click="emit('copyName')">{{ name }}</button>
         <span v-if="vipOn" class="us-name__vip">VIP</span>
       </h1>
 
@@ -75,8 +76,14 @@ const facts = computed(() => [props.groupLabel, props.gender, props.local].filte
 
       <ul class="us-stats">
         <li v-for="s in stats" :key="s.key">
-          <b>{{ s.value }}</b>
-          <span>{{ s.label }}</span>
+          <NuxtLink v-if="s.to" :to="s.to">
+            <b>{{ s.value }}</b>
+            <span>{{ s.label }}</span>
+          </NuxtLink>
+          <span v-else>
+            <b>{{ s.value }}</b>
+            <span>{{ s.label }}</span>
+          </span>
         </li>
       </ul>
     </div>

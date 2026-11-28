@@ -1,13 +1,13 @@
 <template>
   <main class="mlist">
     <header class="mlist__head">
-      <NuxtLink class="mlist__back" to="/me">← 我的</NuxtLink>
-      <h1 class="mlist__title">我的粉丝</h1>
+      <NuxtLink class="mlist__back" :to="backTo">← {{ backLabel }}</NuxtLink>
+      <h1 class="mlist__title">粉丝列表</h1>
     </header>
 
     <p v-if="loading && !loaded" class="mlist__state">正在取…</p>
     <p v-else-if="!items.length && note" class="mlist__state">{{ note }}</p>
-    <p v-else-if="loaded && !items.length" class="mlist__state">还没有粉丝。</p>
+    <p v-else-if="loaded && !items.length" class="mlist__state">暂时没有数据</p>
 
     <ul v-if="items.length" class="mlist__rows">
       <li v-for="row in items" :key="row.userJson.uid" class="mlist__row">
@@ -23,13 +23,19 @@
 </template>
 
 <script setup lang="ts">
-/** 我的粉丝。对齐 App `pages/user/fanList.vue`（SProUsers/fanList）。 */
+/** 粉丝列表。对齐 App `pages/user/fanList.vue`（SProUsers/fanList，读登录态）。 */
 definePageMeta({ middleware: 'auth' })
 
-const { list } = useUserFollowList('fan')
+const route = useRoute()
+/** 从主页点粉丝数字进来会带 uid；不带就是看自己的 */
+const target = Number(route.query.uid || 0)
+const backTo = target ? `/user/${target}` : '/me'
+const backLabel = target ? '← 用户' : '← 我的'
+
+const { list } = useUserFollowList('fan', target)
 const { items, loading, done, loaded, note, more } = list
 
 await list.reload()
 
-useHead({ title: '我的粉丝 · ViceTable' })
+useHead({ title: '粉丝列表 · ViceTable' })
 </script>

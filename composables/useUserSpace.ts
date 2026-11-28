@@ -10,7 +10,6 @@ export type UserTab = 'post' | 'space'
 export interface UserTabRow {
   key: UserTab
   label: string
-  count: number
 }
 
 /**
@@ -101,19 +100,19 @@ export async function useUserSpace(uid: number) {
     return v === 'man' ? '男' : v === 'woman' ? '女' : ''
   })
   const local = computed(() => localOf(profile.value?.local))
+  /** 页签只有名字：App `userinfo.vue` 不显示条数，别处也没有「共 N 条」 */
   const tabs = computed<UserTabRow[]>(() => [
-    { key: 'post', label: '帖子', count: postTotal.value },
-    { key: 'space', label: '动态', count: spaceTotal.value }
+    { key: 'post', label: '帖子' },
+    { key: 'space', label: '动态' }
   ])
-  const listTotal = computed(() => (tab.value === 'post' ? postTotal.value : spaceTotal.value))
   const hasMore = computed(() => {
+    // total 缺省时用「满一页」判断还有更多（两个页签同一套口径）
     if (tab.value === 'post') {
-      // total 缺省时用「满一页」判断还有更多（与首页/评论同一套口径）
       return !postDone.value && (postTotal.value ? posts.value.length < postTotal.value : posts.value.length >= USER_PAGE_SIZE)
     }
-    return !spaceDone.value && (spaceTotal.value ? spaces.value.length < spaceTotal.value : false)
+    return !spaceDone.value && (spaceTotal.value ? spaces.value.length < spaceTotal.value : spaces.value.length >= USER_PAGE_SIZE)
   })
-  const emptyText = computed(() => (tab.value === 'post' ? '还没有发过帖子。' : '还没有发过动态。'))
+  const emptyText = computed(() => (tab.value === 'post' ? '暂时没有帖子' : '暂时没有动态'))
 
   async function loadSpaces() {
     if (spacesLoaded.value || spaceLoading.value) return
@@ -219,6 +218,12 @@ export async function useUserSpace(uid: number) {
     }
   }
 
+  async function copyName() {
+    const text = displayName.value
+    const ok = await copyText(text)
+    feedback.note.value = ok ? '昵称已复制：' + text : '复制没成功，手动选一下'
+  }
+
   async function copyUid() {
     const text = String(profile.value?.uid || uid)
     const ok = await copyText(text)
@@ -229,10 +234,8 @@ export async function useUserSpace(uid: number) {
     profile,
     posts,
     spaces,
-    spaceTotal,
     tab,
     tabs,
-    listTotal,
     hasMore,
     emptyText,
     busy,
@@ -255,6 +258,7 @@ export async function useUserSpace(uid: number) {
     pickTab,
     loadMore,
     toggleFollow,
-    copyUid
+    copyUid,
+    copyName
   }
 }

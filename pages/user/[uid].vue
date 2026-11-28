@@ -16,7 +16,6 @@ const {
   spaces,
   tab,
   tabs,
-  listTotal,
   hasMore,
   emptyText,
   moreBusy,
@@ -38,6 +37,7 @@ const {
   pickTab,
   loadMore,
   toggleFollow,
+  copyName,
   copyUid
 } = space
 
@@ -81,6 +81,7 @@ useHead(() => ({ title: displayName.value + ' · ViceTable' }))
       :follow-num="followNum"
       :like-num="likeNum"
       @copy="copyUid"
+      @copy-name="copyName"
     />
 
     <UserActions
@@ -107,7 +108,6 @@ useHead(() => ({ title: displayName.value + ' · ViceTable' }))
 
       <p v-if="hasMore" class="us-list__more">
         <button class="us-btn nowrap" type="button" :disabled="moreBusy" @click="loadMore">{{ moreLabel }}</button>
-        <span class="us-list__count">共 {{ listTotal }} 条</span>
       </p>
       <p v-if="note" class="us-note">{{ note }}</p>
     </section>
