@@ -111,6 +111,8 @@ export interface StarPost {
   sid?: number
   lvrz?: number
   heatScore?: number
+  /** featuredRankList 返回的名次（并列时分段相同，App getRankNo 优先用它） */
+  rankNo?: number | string
   userJson?: StarUser
   sectionJson?: StarSection
 }

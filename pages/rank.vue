@@ -10,6 +10,7 @@ const {
   mode,
   period,
   sectionId,
+  lockedSection,
   filterOfficial,
   tipOpen,
   loading,
@@ -23,6 +24,7 @@ const {
   computedLine,
   tipLines,
   schedule,
+  rankNoOf,
   fetchRank,
   pickPeriod,
   pickCircle,
@@ -88,6 +90,7 @@ const author = (p: StarPost) => p.userJson?.screenName || p.userJson?.name || 'ç
               {{ p.label }}
             </button>
             <button
+              v-if="!lockedSection"
               class="rank-bar__btn"
               :class="mode === 'circle' ? 'is-on' : ''"
               type="button"
@@ -113,7 +116,7 @@ const author = (p: StarPost) => p.userJson?.screenName || p.userJson?.name || 'ç
 
         <div v-if="shown.length" class="rank-rows">
           <NuxtLink v-for="(p, i) in shown" :key="'rr' + p.id" class="rr" :to="`/post/${p.id}`">
-            <span class="rr__no num" :class="i < 3 ? 'rr__no--top' : ''">{{ i + 1 }}</span>
+            <span class="rr__no num" :class="rankNoOf(p, i) <= 3 ? 'rr__no--top' : ''">{{ rankNoOf(p, i) }}</span>
             <span v-if="cover(p)" class="rr__shot">
               <img :src="cover(p)" :alt="p.title" loading="lazy" />
             </span>

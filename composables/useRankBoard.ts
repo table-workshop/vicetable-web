@@ -33,6 +33,8 @@ export async function useRankBoard() {
   const bff = useBff()
 
   const fromSection = Number(route.query.section || 0) || 0
+  // ?section=x 从圈子页进来（App enteredFromSection）：这一趟就是圈子榜，切周期不脱离圈子。
+  const lockedSection = fromSection > 0
   // ?mode=circle 供首页「所有圈子」入口用：直接进圈子榜，圈子在下面列全。
   const wantsCircle = route.query.mode === 'circle'
   const mode = ref<RankMode>(fromSection || wantsCircle ? 'circle' : 'global')
@@ -160,6 +162,14 @@ export async function useRankBoard() {
   }
 
   function pickPeriod(p: RankPeriod) {
+    // 从圈子页进来的（App enteredFromSection）：切周期留在本圈子，不清 section。
+    if (lockedSection) {
+      if (p === period.value) return
+      period.value = p
+      syncQuery()
+      void fetchRank(true)
+      return
+    }
     if (mode.value === 'global' && p === period.value) return
     mode.value = 'global'
     period.value = p
@@ -175,7 +185,15 @@ export async function useRankBoard() {
     void fetchRank(true)
   }
 
+  /** 名次：过滤官方或圈子榜按当前列表序号；全站榜优先用接口的 rankNo（并列名次相同，对齐 App getRankNo） */
+  function rankNoOf(p: StarPost, index: number) {
+    if (filterOfficial.value || sectionId.value) return index + 1
+    const n = Number(p.rankNo)
+    return Number.isFinite(n) && n > 0 ? n : index + 1
+  }
+
   async function toggleOfficial() {
+    if (loading.value) return
     filterOfficial.value = !filterOfficial.value
     await fetchRank(true)
   }
@@ -217,6 +235,7 @@ export async function useRankBoard() {
     mode,
     period,
     sectionId,
+    lockedSection,
     filterOfficial,
     tipOpen,
     loading,
@@ -231,6 +250,7 @@ export async function useRankBoard() {
     computedLine,
     tipLines,
     schedule,
+    rankNoOf,
     fetchRank,
     pickPeriod,
     pickCircle,
