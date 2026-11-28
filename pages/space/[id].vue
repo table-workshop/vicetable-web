@@ -3,6 +3,7 @@ import { useSpaceDetail } from '~/composables/useSpaceDetail'
 import { formatNumber, localOf } from '~/utils/formatApp'
 import { renderRich } from '~/utils/richText'
 import { shanghaiMinute } from '~/utils/time'
+import { spaceReportTo } from '~/utils/reportLink'
 import { spaceForwardMedia, spaceImagePics, spaceVideo } from '~/utils/spaceMedia'
 
 const route = useRoute()
@@ -55,6 +56,7 @@ const article = computed(() => {
 const authorName = computed(() => space.value?.userJson?.name || '用户已注销')
 const authorUid = computed(() => Number(space.value?.userJson?.uid || space.value?.uid || 0))
 const land = computed(() => localOf(space.value?.userJson?.local))
+const reportTo = computed(() => spaceReportTo(id, space.value))
 
 const draft = ref('')
 /** App 把「评论」和「转发」拆成两个入口（footer 的 转发 / 评论），这里同一块输入框换模式 */
@@ -148,7 +150,7 @@ useHead({ title: '动态 · ViceTable' })
           </button>
           <!-- App 的分支：站长/编辑能删任何一条，本人删自己的，其余人举报 -->
           <button v-if="isAdmin || isSelf" class="mlist__actbtn" type="button" @click="remove">删除</button>
-          <NuxtLink v-else class="mlist__actbtn" :to="`/report?from=${encodeURIComponent(`/space/${id}`)}`">举报</NuxtLink>
+          <NuxtLink v-else class="mlist__actbtn" :to="reportTo">举报</NuxtLink>
         </div>
       </article>
 

@@ -1,6 +1,6 @@
-import type { StarComment, StarPost } from '~/types/starpro'
+import type { StarComment, StarPost, StarSpace } from '~/types/starpro'
 import { commentUid } from '~/utils/comment'
-import { commentToText } from '~/utils/richText'
+import { commentToText, richToText } from '~/utils/richText'
 import { clipText } from '~/utils/text'
 
 /**
@@ -27,4 +27,15 @@ export function commentReportTo(postId: number, c: StarComment): string {
   const author = c.userJson?.name || '匿名用户'
   const uidPart = uid ? `UID:${uid}，` : ''
   return withReason(`/post/${postId}`, `帖子评论(ID:${c.id})：${uidPart}${author}：${preview}`)
+}
+
+/** App `pages/space/info.vue:69 toJb(markHtml(spaceInfo.text))`：非本人、非管理员才有「举报」 */
+export function spaceReportTo(id: number, space: StarSpace | null): string {
+  const preview = clipText(richToText(space?.text || ''), PREVIEW_MAX) || '[无正文]'
+  return withReason(`/space/${id}`, `动态(ID:${id})：${preview}`)
+}
+
+/** App `pages/contents/userinfo.vue:1160 toJb(title=昵称)`（`type=user`）：举报用户 */
+export function userReportTo(uid: number, name: string): string {
+  return withReason(`/user/${uid}`, `举报用户(ID:${uid})：${clipText(name, PREVIEW_MAX) || '未命名'}`)
 }

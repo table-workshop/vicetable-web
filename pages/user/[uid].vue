@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { userReportTo } from '~/utils/reportLink'
+
 /* 用户主页互跳时组件实例会被复用：按路径重建，否则列表仍是上一个用户 */
 definePageMeta({ key: route => route.path })
 
@@ -55,6 +57,7 @@ const followNum = computed(() => Number(profile.value?.followNum || 0))
 const likeNum = computed(() => Number(profile.value?.likeNum || 0))
 const verifiedName = computed(() => String(profile.value?.lvrzName || '已认证'))
 const moreLabel = computed(() => (moreBusy.value ? '正在取' : '再看一些'))
+const reportTo = computed(() => userReportTo(uid, displayName.value))
 
 useHead(() => ({ title: displayName.value + ' · ViceTable' }))
 </script>
@@ -90,6 +93,7 @@ useHead(() => ({ title: displayName.value + ' · ViceTable' }))
       :busy="busy"
       :peer-uid="uid"
       :peer-name="displayName"
+      :report-to="reportTo"
       @follow="toggleFollow"
     />
 

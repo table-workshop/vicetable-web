@@ -5,6 +5,7 @@ const props = defineProps<{
   busy: boolean
   peerUid: number
   peerName: string
+  reportTo: string
 }>()
 
 const emit = defineEmits<{ follow: [] }>()
@@ -53,7 +54,7 @@ const followHint = computed(() => (props.followed ? '已经关注了，再点一
             {{ chatLabel }}
           </button>
         </div>
-        <NuxtLink class="us-act" :to="`/report?from=${encodeURIComponent(`/user/${peerUid}`)}`">
+        <NuxtLink class="us-act" :to="reportTo">
           <p class="us-act__label">举报</p>
           <p class="us-act__hint">走私聊管理员：选管理员、写清原因即可。</p>
         </NuxtLink>
