@@ -34,11 +34,11 @@
 
 <script setup lang="ts">
 import { useMyShops } from '~/composables/useMyShops'
+import { useAppInfo } from '~/composables/useAppInfo'
 
 definePageMeta({ middleware: 'auth' })
 
-const center = await useMeCenter()
-const currencyName = computed(() => center.currency.value || '积分')
+const { currencyName } = useAppInfo()
 
 const { list, busyId, remove } = useMyShops()
 const { items, loading, loaded, done, note, more } = list

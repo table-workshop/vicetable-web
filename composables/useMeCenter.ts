@@ -1,5 +1,4 @@
 import type {
-  StarAppSwitch,
   StarMeData,
   StarRewardItem,
   StarSigninConfig,
@@ -8,6 +7,7 @@ import type {
 } from '~/types/starpro'
 import { cutText } from '~/utils/richText'
 import { levelOf } from '~/utils/formatApp'
+import { useAppInfo } from '~/composables/useAppInfo'
 
 /**
  * 「我的」页取数 / 动作。
@@ -32,43 +32,37 @@ interface MeCenterData {
   me: StarMeData | null
   profile: StarUser | null
   cfg: StarSigninConfig | null
-  app: StarAppSwitch | null
 }
 
 export async function useMeCenter() {
   const auth = useAuth()
   const bff = useBff()
   const feedback = useFeedback()
-  const appKey = String(useRuntimeConfig().public.multiAppKey)
-
   const uid = computed(() => Number(auth.user?.uid || 0))
   const logged = computed(() => Boolean(auth.logged && uid.value > 0))
 
+  // 站点开关是公开接口，未登录也要取，否则宫格会少条（App 的 SpSet 同样全局可用）
+  const { app, currencyName } = useAppInfo()
+
   const { data, refresh } = await useAsyncData<MeCenterData>('me', async () => {
-    // 开关是公开接口，未登录也要取，否则宫格会少条（App 的 SpSet 同样全局可用）
-    const appTask = bff.get<{ code: number; data?: StarAppSwitch }>('/SProMultiApp/info', { key: appKey })
     if (!logged.value) {
-      const app = await appTask
-      return { me: null, profile: null, cfg: null, app: app?.code === 1 ? app.data ?? null : null }
+      return { me: null, profile: null, cfg: null }
     }
-    const [me, profile, cfg, app] = await Promise.all([
+    const [me, profile, cfg] = await Promise.all([
       bff.get<{ code: number; data?: StarMeData }>('/SProUsers/userData', {}),
       bff.get<{ code: number; data?: StarUser }>('/SProUsers/userInfo', { key: uid.value }),
-      bff.get<{ code: number; data?: StarSigninConfig }>('/task/signin/config', {}),
-      appTask
+      bff.get<{ code: number; data?: StarSigninConfig }>('/task/signin/config', {})
     ])
     return {
       me: me?.code === 1 ? me.data ?? null : null,
       profile: profile?.code === 1 ? profile.data ?? null : null,
-      cfg: cfg?.code === 1 ? cfg.data ?? null : null,
-      app: app?.code === 1 ? app.data ?? null : null
+      cfg: cfg?.code === 1 ? cfg.data ?? null : null
     }
   }, { watch: [logged, uid] })
 
   const me = computed(() => data.value?.me ?? null)
   const profile = computed(() => data.value?.profile ?? null)
   const cfg = computed(() => data.value?.cfg ?? null)
-  const app = computed(() => data.value?.app ?? null)
 
   /** App `subText(userInfo.introduce, 10)`：空就给这句，超长截断加省略号 */
   const intro = computed(() => {
@@ -84,7 +78,7 @@ export async function useMeCenter() {
   const level = computed(() => levelOf(Number(auth.user?.experience ?? 0)))
   // App 与 useAuth 都用「>0」判定：`isvip` 是等级/到期相关数值，可能大于 1
   const isVip = computed(() => Number(auth.user?.isvip ?? 0) > 0)
-  const currency = computed(() => String(app.value?.currencyName || '').trim() || '金币')
+  const currency = currencyName
   /** App 钱包卡副标题：`邀请好友赚取更多{currencyName}` */
   const inviteHint = computed(() => '邀请好友赚取更多' + currency.value)
 

@@ -38,13 +38,13 @@
 <script setup lang="ts">
 /** 我的钱包。对齐 App `pages/user/assets.vue`：余额 + 收支明细（± 号、未支付标记、交易号可复制）。 */
 import { copyText } from '~/utils/clipboard'
+import { useAppInfo } from '~/composables/useAppInfo'
 import type { PayLog } from '~/composables/usePayLogs'
 
 definePageMeta({ middleware: 'auth' })
 
 const auth = useAuth()
-const center = await useMeCenter()
-const currencyName = computed(() => center.currency.value || '积分')
+const { currencyName } = useAppInfo()
 
 const { rows, loading, loaded, note: loadNote, load } = usePayLogs()
 await load()

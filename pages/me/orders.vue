@@ -40,13 +40,13 @@
 
 <script setup lang="ts">
 import { useOrders } from '~/composables/useOrders'
+import { useAppInfo } from '~/composables/useAppInfo'
 
 definePageMeta({ middleware: 'auth' })
 
 const { rows, loading, loaded, note, empty, load, typeName } = useOrders()
 const opener = useOpenChat()
-const center = await useMeCenter()
-const currencyName = computed(() => center.currency.value || '积分')
+const { currencyName } = useAppInfo()
 
 await load()
 useHead({ title: '我的订单 · ViceTable' })
