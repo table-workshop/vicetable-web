@@ -1607,3 +1607,79 @@ gate 50 报的「长词」是**模板源码**里的 `forwardList.length`（17 �
 ### 未偿
 - 没有可用真 token，没法端到端发一条带图帖；上传 + `SProForum/post` 的组合只做了代码级核对（stub 验证的是读取与表单逻辑）。
 - App 富文本独有的块（视频/音频/文件/隐藏区）网页仍不可编辑，明确引导回 App；若以后要支持，需要按块解析再重组，不能再用纯文本框。
+---
+
+## 四十八、第三十七轮：会话 / 群聊集群（2026-11-29）
+
+### 审计范围与扫描口径
+
+逐文件读：`assets/css/16-chat.css`(598) `15-messages.css`(155)、`composables/useChatThread.ts`(400) `useGroupChats.ts`(43)
+`useOpenChat.ts`(35) `useChatView.ts`(94)、`components/chat/ChatComposer.vue`(302) `ChatHeader.vue` `ChatBubble.vue`(127)
+`components/message/MessageChat.vue`、`pages/chat/[id]/{index,info}.vue`、`pages/messages/{inbox,groups,system}.vue`、
+`utils/chatMsg.ts`(209)。
+
+| 扫描 | 结果 |
+| --- | --- |
+| export 无外部消费者 | 7 个：`InputPrefs` `NotifyItem` `NotifyGroup` `SocialVisibility` `StarSigninCalendarDay` `isVideoUrl` `parseSpaceVideoPic`，`grep -w` 复核后全部收窄 |
+| CSS 死规则 | 0。`pc--*` `sib-row__tag--*` `ct-pay--*` `us-space__pics--*` 全是模板拼出来的动态类；`05-post-panels.css` 的 `content-shop` / `no-data` 只出现在注释（引用 App 类名） |
+| 未使用自定义属性 / keyframes | 0 / 0 |
+| 重复选择器 | 全在 `@media` 内重定义，假阳性 |
+| 孤儿组件/composable/util | 0 |
+| `TODO` `FIXME` `console.` 空 `catch` | 0 命中 |
+| `== null` | 20 处，只有 `utils/chatMsg.ts` 的 `isUnbanCode` 一处不可达（入参类型是 `string`） |
+
+### 改掉的 7 个真 bug（都是自己造成的）
+
+1. `pages/chat/[id]/info.vue` 群主取错了字段：`creatorUid` 读 `userJson.uid`，而 `groupInfo` 回的是 `TypechoChat` 行，
+   群主在 `data.uid`（App `pages/chat/info.vue` `that.groupUser = data.uid || 0`）。后果：群里「创建人」链到 `/user/0`，
+   群主自己看不到「删除群聊」。改为 `type===1 ? data.uid : 0`，并补创建人昵称（`SProUsers/userInfo{key}`，App 同款）。
+2. 群名口径：`info.vue` 与 `useChatThread.ts` 都写 `chatName || name`。App 全仓 grep 不到 `chatName`（0 命中），
+   一律用 `name`，网页端多出来的字段名等于自造协议，删。
+3. `components/chat/ChatHeader.vue` 返回键硬编码 `to="/"`（回首页），App 是 `navigateBack`。改成有 `history.state.back`
+   就回上一页（帖子/用户页发起的私信能原路返回），直接打开才落 `/messages/inbox`。
+4. `components/chat/ChatComposer.vue` 录音按钮 `v-if="canRecord"`，而 `canRecord = !disabled && !uploading && !sending`：
+   录音期间发一条文字或传一张图，按钮直接消失，录音停不下来。改 `v-if="recording || canRecord"`。
+5. `useChatThread.ts` `sendVoice` 首行 `if (uploading.value) return false`：录音被静默丢弃。改为写
+   `feedback.note.value = '上一个文件还在传，传完再发语音'`。
+6. `composables/useGroupChats.ts` 群聊列表取错未读字段：映射成 `unread: row.myUnRead ?? row.unread`，而 App
+   `pages/inbox/group.vue` 群聊列表用的是 `item.unRead`（`myUnRead` 是 `msg.vue` 私聊/主播会话的字段）。同时
+   `avatar: row.avatar || row.pic` 里的 `avatar` App 也不读（群头像就是 `pic`）。整段 map 删掉，直接用接口行。
+7. `components/message/MessageChat.vue` 的 `peerName` 用 `thread.peer.value?.name`，漏了 `screenName`，
+   与 `pages/chat/[id]/index.vue`、`info.vue` 的 `screenName → name` 口径不一致。改走 `utils/mention.ts` 的 `userDisplayName`。
+
+### 顺手的静默失败与设计门禁
+
+- `pages/shop/[id].vue` 与 `pages/me/orders.vue` 调 `useOpenChat().open()`，但从不渲染 `opener.note`：接口报错时页面毫无反应。
+  两页各补一行 `mlist__note`（订单页是共享 opener，只渲染一处）。
+- `assets/css/36-settings.css` `.st-sw:disabled` 只有 `opacity` 一条通道，sloplint `FAIL 39a`。改成 fill / ink / cursor 三通道
+  （`border-color` + `background` + 旋钮色 + `cursor: not-allowed`）。
+
+### 验证
+
+- `npx vue-tsc -p .nuxt/tsconfig.json --noEmit --noUnusedLocals --noUnusedParameters` → 0。
+- `sloplint assets/css --url http://127.0.0.1:3011/ --render` → **0 FAIL, 16 WARN**（F7 同款容器配方、pill 半径用在非控件、
+  一处 3px 侧条；都是既有设计系统提醒，本轮不动）。
+- `npx nuxt build` → Σ 3.42 MB / 833 kB gzip。
+- 本地 3011：43 条路由 0 个 500；404 只有 `/shop/1` `/space/1` `/user/1`（这三个 id 在上游本来就没有数据，
+  `/user/2` `/post/6` `/rank` 都是 200）。
+
+### 部署
+
+- `tar czf .deploy.tgz .output` = 2,521,648 B（sha256 前 16 位 `712d495d580c7d25`），
+  `cat .deploy.tgz | ssh -i C:/Users/ASUS/.ssh/vt_id3_fixed -p 2006 root@64.90.17.210 'cat > /tmp/vt-web.tgz'`。
+- 服务器 `/www/wwwroot/web.tbwork.cn`：解包 `.output.new` → `test -f .output.new/server/index.mjs` →
+  `.output` → `.output.prev` → `.output.new` → `.output` → `docker compose up -d --build --force-recreate web`，
+  `vicetable-web Up 127.0.0.1:3000->3000/tcp`。
+- 线上 `https://web.tbwork.cn` 43 条路由 **0 个 500**：200 × 12 / 302 × 28（登录门禁）/ 404 × 3（同上三个无数据的 id）。
+- 首页内联 CSS 命中新规则 `.st-sw:disabled{background:var(--color-paper-3);border-color:var(--color-rule);cursor:not-allowed}`，
+  确认线上跑的就是这次构建。
+- 清理：服务器 `.output.prev` 与 `/tmp/vt-web.tgz`，本地 `.deploy.tgz`。commit `63b645f`（代码）。
+
+### 未偿
+
+- **在线状态开关**：App 所有「在线/离线」都过 `$API.showUserOnlineStatus()`（`onlineSwitch === 1` 才显示，源码
+  `pages/chat/chat.vue`、`pages/tabPage/msg.vue`），网页端无条件显示。要接就得先把 multiApp info 里的 `onlineSwitch`
+  落到 `useAppInfo`，再串 `ChatHeader` / 消息列表 / 用户主页三处；这属于新协议接入，留到下一轮做。
+- **群头像编辑**：App `pages/chat/info.vue` 对管理员有 `canEditAvatar`（`addGroup` 改头像），网页端没有这条路径。
+- **群成员列表**：`groupInfo` 没有成员字段，需要新接口（`_analysis/API_ISSUES.md` 已记）。
+- 没有可用真 token：录音、转账、群主删除群聊都只做了代码级核对，没跑端到端。
