@@ -29,11 +29,11 @@ export function isInviteTask(task?: StarTask | null): boolean {
   return task?.taskKey === 'invite_code_fill'
 }
 
-export function isManualClaim(task?: StarTask | null): boolean {
+function isManualClaim(task?: StarTask | null): boolean {
   return String(task?.claimMode ?? '').toLowerCase() === 'manual'
 }
 
-export function isAutoClaim(task?: StarTask | null): boolean {
+function isAutoClaim(task?: StarTask | null): boolean {
   return String(task?.claimMode ?? '').toLowerCase() === 'auto'
 }
 
@@ -53,7 +53,7 @@ export function claimableCountOf(task?: StarTask | null): number {
   return api == null ? derived : Math.max(api, derived)
 }
 
-export function canManualClaim(task?: StarTask | null): boolean {
+function canManualClaim(task?: StarTask | null): boolean {
   if (!task || !isManualClaim(task)) return false
   if (taskStatusOf(task) === 'locked') return false
   if (isInviteTask(task)) return claimableCountOf(task) > 0
@@ -68,7 +68,7 @@ export function isInviteUnlimited(task?: StarTask | null): boolean {
   return max >= 999
 }
 
-export function isInviteProgressFull(task?: StarTask | null): boolean {
+function isInviteProgressFull(task?: StarTask | null): boolean {
   if (!isInviteTask(task) || isInviteUnlimited(task)) return false
   const max = Number(task?.maxPerPeriod ?? task?.max) || 0
   if (max <= 0) return true
@@ -151,7 +151,7 @@ export function taskButton(task?: StarTask | null, inviteFilled = false): TaskBu
 }
 
 /** 分组名兜底：接口没给 title 时按 group 名翻 */
-export function taskGroupTitle(group?: string): string {
+function taskGroupTitle(group?: string): string {
   if (group === 'daily') return '每日任务'
   if (group === 'once' || group === 'growth') return '成长任务'
   return '任务'

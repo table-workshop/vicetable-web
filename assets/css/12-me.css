@@ -8,7 +8,6 @@
 .me > * + * { margin-top: var(--section-gap-s); }
 .me > .me-wallet { margin-top: var(--section-gap); }
 .me > .me-rows { margin-top: var(--section-gap-l); }
-.me > .me__note { margin-top: var(--space-lg); }
 
 .me-hero { display: grid; gap: var(--space-xl); justify-items: center; text-align: center; }
 .me-hero > .crumb { justify-self: start; }
@@ -74,7 +73,6 @@
 .me-row__btn:active { color: var(--color-ink-2); }
 .me-row__btn:disabled { color: var(--color-muted); cursor: default; }
 
-.me__note { border-left: 2px solid var(--color-accent); color: var(--color-ink-2); font-size: var(--text-sm); margin: 0; padding: var(--space-2xs) 0 var(--space-2xs) var(--space-md); }
 
 
 

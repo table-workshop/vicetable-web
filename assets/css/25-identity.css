@@ -1,0 +1,83 @@
+/* Hallmark · shape: Split Studio · genre: atmospheric · theme: Spore (deal 3/3, seed gta6-gaming-community-web-b732·949dc48f·2026-11-23·r0) · job: join · draw: 03b3d0 · axes: photo × split × join · contrast: dark ground, one pink · fold: headline + live thread · v2.0.0
+   pre-emit critique (P_H_E_S_R_V_): P profile · H hierarchy · E emphasis · S spacing · R rhythm · V voice · _ weakest: 中文显示字体靠宋体栈补强
+*/
+/* 认证 / 表单：实名认证、蓝V、改密、举报共用 idf 骨架 */
+/* 实名认证 / 蓝V */
+.idf {
+  margin-top: var(--space-lg);
+  padding: var(--space-md);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
+}
+
+.idf__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.idf__title {
+  margin: 0;
+  font-size: 16px;
+  color: var(--color-ink);
+}
+
+.idf__tag {
+  padding: var(--space-3xs) var(--space-xs);
+  border-radius: 999px;
+  font-size: 12px;
+  border: 1px solid currentColor;
+}
+
+.idf__tag.is-ok { color: var(--color-ok); }
+.idf__tag.is-wait { color: var(--color-wait); }
+.idf__tag.is-none { color: var(--color-muted); }
+
+.idf__desc {
+  margin: var(--space-sm) 0 var(--space-md);
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.idf__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-sm);
+}
+
+.idf__k {
+  width: 72px;
+  flex: none;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.idf__input {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-xs) var(--space-sm);
+  border: 1px solid var(--color-rule);
+  border-radius: 10px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-size: 14px;
+  font-family: inherit;
+}
+
+.idf__submit {
+  width: 100%;
+  margin-top: var(--space-sm);
+  padding: var(--space-sm);
+  border: 0;
+  border-radius: 10px;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.idf__submit[disabled] { background: var(--color-paper-3); color: var(--color-muted); cursor: not-allowed; }
+

@@ -7,7 +7,7 @@ export const SEARCH_TABS = [
   { key: 'user', label: '用户' }
 ] as const
 
-export type SearchTab = (typeof SEARCH_TABS)[number]['key']
+type SearchTab = (typeof SEARCH_TABS)[number]['key']
 
 /**
  * 搜索页三份列表。App 是三套请求、各自分页，切页签只取当前那套：

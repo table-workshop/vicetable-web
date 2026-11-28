@@ -1,0 +1,109 @@
+/* Hallmark · shape: Split Studio · genre: atmospheric · theme: Spore (deal 3/3, seed gta6-gaming-community-web-b732·949dc48f·2026-11-23·r0) · job: join · draw: 03b3d0 · axes: photo × split × join · contrast: dark ground, one pink · fold: headline + live thread · v2.0.0
+   pre-emit critique (P_H_E_S_R_V_): P profile · H hierarchy · E emphasis · S spacing · R rhythm · V voice · _ weakest: 中文显示字体靠宋体栈补强
+*/
+/* 任务中心 —— 对齐 App pages/user/task.vue */
+/* 任务中心（App pages/user/task.vue） */
+.tk-nav {
+  display: flex;
+  gap: var(--space-md);
+  margin-left: auto;
+}
+
+.tk-nav .mlist__act {
+  margin-left: 0;
+}
+
+.tk-summary {
+  display: flex;
+  margin-bottom: var(--space-lg);
+  padding: var(--space-md) 0;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
+}
+
+.tk-summary__item {
+  flex: 1;
+  text-align: center;
+}
+
+.tk-summary__num {
+  display: block;
+  font-family: var(--font-display);
+  font-size: var(--text-xl, 20px);
+  font-weight: 600;
+}
+
+.tk-summary__label {
+  display: block;
+  margin-top: var(--space-3xs);
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
+
+.tk-group {
+  margin-bottom: var(--space-lg);
+}
+
+.tk-group__title {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+  margin-bottom: var(--space-xs);
+}
+
+.tk-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  list-style: none;
+}
+
+.tk-task {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
+}
+
+.tk-task--claimable {
+  border-color: var(--color-accent);
+}
+
+.tk-task__main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.tk-task__body {
+  min-width: 0;
+  flex: 1;
+}
+
+.tk-task__name {
+  font-size: var(--text-md, 15px);
+  color: var(--color-ink);
+}
+
+.tk-task__desc,
+.tk-task__progress {
+  margin-top: var(--space-3xs);
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
+
+.tk-bar {
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-paper-3);
+}
+
+.tk-bar__inner {
+  height: 100%;
+  background: var(--color-accent);
+}
+

@@ -1,0 +1,70 @@
+/* Hallmark · shape: Split Studio · genre: atmospheric · theme: Spore (deal 3/3, seed gta6-gaming-community-web-b732·949dc48f·2026-11-23·r0) · job: join · draw: 03b3d0 · axes: photo × split × join · contrast: dark ground, one pink · fold: headline + live thread · v2.0.0
+   pre-emit critique (P_H_E_S_R_V_): P profile · H hierarchy · E emphasis · S spacing · R rhythm · V voice · _ weakest: 中文显示字体靠宋体栈补强
+*/
+/* 我的店铺 */
+/* 我的店铺 */
+.shop {
+  display: grid;
+  gap: var(--space-md);
+  margin: var(--space-md) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shop__card {
+  display: flex;
+  gap: var(--space-md);
+  padding: var(--space-sm);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
+}
+
+.shop__cover {
+  width: 88px;
+  height: 88px;
+  object-fit: cover;
+  border-radius: 10px;
+  background: var(--color-rule);
+  flex: none;
+}
+
+.shop__body { flex: 1; min-width: 0; }
+
+.shop__title {
+  margin: 0 0 var(--space-xs);
+  color: var(--color-ink);
+  font-size: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shop__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: 0 0 var(--space-xs);
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.shop__price { color: var(--color-error); font-size: 15px; }
+
+.shop__tag { padding: var(--space-3xs) var(--space-xs); border: 1px solid var(--color-rule); border-radius: 6px; }
+.shop__tag.is-wait { color: var(--color-wait); border-color: currentColor; }
+.shop__tag.is-off { color: var(--color-error); border-color: currentColor; }
+
+.shop__del {
+  padding: var(--space-2xs) var(--space-sm);
+  border: 1px solid var(--color-rule);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-error);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.shop__del[disabled] { border-color: var(--color-rule); color: var(--color-muted); cursor: not-allowed; }
+

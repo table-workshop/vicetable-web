@@ -298,14 +298,6 @@ export interface StarSigninConfig {
   todayPreview?: { day?: number; rewards?: StarRewardItem[] } | StarRewardItem[]
 }
 
-/** POST task/signin 的回执 */
-export interface StarSigninResult {
-  totalDays?: number
-  continuousDays?: number
-  rewards?: StarRewardItem[]
-  bonusRewards?: StarRewardItem[]
-}
-
 /** GET task/signin/calendar?month=YYYY-MM */
 export interface StarSigninCalendarDay {
   date: string

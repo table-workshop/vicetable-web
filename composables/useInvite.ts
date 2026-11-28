@@ -44,7 +44,7 @@ type InviteListRaw =
   | { list?: StarInviteUser[]; records?: StarInviteUser[]; total?: number }
 
 /** 邀请记录一行：`at` 是建立邀请关系的时间，不是对方注册时间 */
-export interface InviteRow {
+interface InviteRow {
   user: StarInviteUser
   at: string
 }

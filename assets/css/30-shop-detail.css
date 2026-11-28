@@ -1,0 +1,20 @@
+/* Hallmark · shape: Split Studio · genre: atmospheric · theme: Spore (deal 3/3, seed gta6-gaming-community-web-b732·949dc48f·2026-11-23·r0) · job: join · draw: 03b3d0 · axes: photo × split × join · contrast: dark ground, one pink · fold: headline + live thread · v2.0.0
+   pre-emit critique (P_H_E_S_R_V_): P profile · H hierarchy · E emphasis · S spacing · R rhythm · V voice · _ weakest: 中文显示字体靠宋体栈补强
+*/
+/* 商品详情（sd__*） */
+.sd__cover { margin: 0 0 var(--space-md); border-radius: var(--radius-card); overflow: hidden; }
+.sd__cover img { display: block; width: 100%; height: auto; }
+.sd__head { display: flex; flex-direction: column; gap: var(--space-2xs); }
+.sd__title { margin: 0; font-size: 1.15rem; }
+.sd__price { margin: 0; color: var(--color-error); }
+.sd__price strong { font-size: 1.35rem; }
+.sd__old { margin-right: var(--space-xs); color: var(--color-muted); font-size: .85rem; }
+.sd__vip { margin-right: var(--space-xs); font-size: .85rem; color: var(--color-muted); }
+.sd__meta { margin: 0; font-size: .85rem; color: var(--color-muted); }
+.sd__body { margin-top: var(--space-md); }
+.sd__seller { margin-top: var(--space-lg); display: flex; flex-direction: column; gap: var(--space-2xs); }
+.sd__sellerlink { display: inline-flex; align-items: center; gap: var(--space-sm); color: inherit; }
+.sd__avatar { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: var(--color-paper); }
+.sd__note { margin: 0; font-size: .85rem; color: var(--color-muted); }
+.sd__acts { margin-top: var(--space-lg); display: flex; gap: var(--space-sm); }
+
