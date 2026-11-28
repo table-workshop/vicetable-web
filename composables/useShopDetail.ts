@@ -1,9 +1,11 @@
 interface ShopDetail {
-  id: number
+  id?: number
   title?: string
   imgurl?: string
-  price?: number | string
-  vipDiscount?: number | string
+  /** 1 = 实体商品 */
+  type?: number
+  price?: number
+  vipDiscount?: string
   num?: number
   sellNum?: number
   text?: string
@@ -20,17 +22,20 @@ interface ShopSeller {
 
 /**
  * 商品详情（App `pages/shop/shopinfo.vue`），接口是 `SProShop/shopInfo{key:sid}`。
- * 卖家资料单独取 `SProUsers/userInfo{key:uid}`，两件事互不依赖，所以分开拉。
+ *
+ * 这个接口和其它接口不一样：它直接把商品实体摊平返回（没有 `code/data` 外壳），
+ * 不存在时回一个空实体（只有 `lvrz/smrz/mentions`），所以用 `id` 判存在。
+ * 卖家资料单独取 `SProUsers/userInfo{key:uid}`，两件事互不依赖，分开拉。
  */
 export async function useShopDetail(id: number) {
   const auth = useAuth()
   const bff = useBff()
 
   const { data, pending, error } = await useAsyncData('shop-' + id, async () => {
-    const res = await bff.get<{ code: number; msg?: string; data?: ShopDetail }>('/SProShop/shopInfo', { key: id })
+    const res = await bff.get<ShopDetail>('/SProShop/shopInfo', { key: id })
     if (!res) throw createError({ statusCode: 502, statusMessage: '商品没取回来' })
-    if (res.code !== 1 || !res.data) return { shop: null, seller: null }
-    const shop = res.data
+    if (!res.id) return { shop: null, seller: null }
+    const shop = res
     const owner = shop.uid
       ? await bff.get<{ code: number; data?: ShopSeller }>('/SProUsers/userInfo', { key: shop.uid })
       : null

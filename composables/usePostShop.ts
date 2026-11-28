@@ -6,7 +6,7 @@ const SHOP_TYPE_READ = 4
 
 /**
  * 付费阅读。
- * App 只做 `type === 4`；其它商品类型会跳商品详情页，网页端没有商品页，所以不做。
+ * App 只做 `type === 4`；其它商品类型会跳商品详情页（网页端为 `/shop/{id}`），付费逻辑不在这里。
  *
  * 三个接口各司其职：
  *  - `SProShop/isBuyShop{sid}`   查是否买过
@@ -60,14 +60,12 @@ export function usePostShop(opts: {
     if (!s) return
     shopPulling.value = true
     try {
-      const res = await bff.get<{ code: number; msg?: string; value?: string; isMd?: number }>(
-        '/SProShop/shopInfo',
-        { key: s.id }
-      )
-      if (res?.code !== 1) {
+      // shopInfo 回的是摊平的商品实体，没有 code；没买过时只是少了 value 字段
+      const res = await bff.get<{ id?: number; value?: string; isMd?: number }>('/SProShop/shopInfo', { key: s.id })
+      if (!res) {
         shopValue.value = ''
         shopPulled.value = false
-        opts.feedback.note.value = res?.msg || '付费内容没取到'
+        opts.feedback.note.value = '付费内容没取到'
         return
       }
       shopIsMd.value = Number(res.isMd || 0)

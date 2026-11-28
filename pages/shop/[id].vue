@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 商品详情 —— App `pages/shop/shopinfo.vue` 的网页版。
- * 价格口径同 App：只有会员看折扣价，非会员只显示原价；库存原样显示。
+ * App 只有「咨询卖家 / 立即购买」两个动作：立即购买进确认订单页，不在详情页直接扣款。
  */
 import { useShopDetail } from '~/composables/useShopDetail'
 import { useAppInfo } from '~/composables/useAppInfo'
@@ -65,12 +65,12 @@ useHead({ title: computed(() => (shop.value?.title ? shop.value.title + ' · Vic
           <img v-if="seller?.avatar" class="sd__avatar" :src="seller.avatar" :alt="sellerName">
           <span>{{ sellerName }}</span>
         </NuxtLink>
-        <p class="sd__note">网页端不接支付渠道，购买请先联系卖家。</p>
+        <NuxtLink class="sd__report" :to="`/report?from=${encodeURIComponent(`/shop/${id}`)}`">举报商品</NuxtLink>
       </section>
 
       <div class="sd__acts">
-        <button class="mlist__actbtn" :disabled="opener.busy.value" @click="contact">联系卖家</button>
-        <NuxtLink class="mlist__actbtn" :to="`/report?from=${encodeURIComponent(`/shop/${id}`)}`">举报商品</NuxtLink>
+        <button class="mlist__actbtn" :disabled="opener.busy.value" @click="contact">咨询卖家</button>
+        <NuxtLink class="mlist__actbtn sd__buy" :to="`/shop/${id}/order`">立即购买</NuxtLink>
       </div>
     </template>
   </main>

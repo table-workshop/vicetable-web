@@ -1409,3 +1409,33 @@ gate 50 报的「长词」是**模板源码**里的 `forwardList.length`（17 �
 - 容器/主机 3000 端口 17 条路由无 500：10 条 200、5 条 302、2 条 404；外网 `https://web.tbwork.cn/` 200，`/me/buyvip` 302 到登录。
 - 已清服务器 `.output.prev`、`/tmp/vt-web.tgz` 与本地 `.deploy.tgz`。
 - 网络恢复后 `git push origin main` 成功：`eba8549..fe3b80d`，积压的 `776a493`、`db81992` 一并推上。
+
+## 43. 审计第三十二轮：商品购买链路（详情 / 确认订单）（2026-11-29）
+
+### 根因与接口口径
+
+- `SProShop/shopInfo` 不套 `{code,msg,data}`，直接把 `TypechoShop` 实体摊平返回；不存在时回 `{lvrz:0,smrz:0,mentions:[]}`。反编译 `StarProApi.jar`（CFR 0.152，JRE21）确认 `TypechoShopController.shopInfo` 结尾 `return JsonMap.toJSONString()`；同控制器 `shopList` / `isBuyShop` / `buyShop` 才有外壳。
+- 旧代码判 `res.code!==1` → 商品详情与购后内容永远 404/空。改为 `id` 判存在（`useShopDetail` / `useShopText`），`usePostShop` 只要响应非空就算拉取成功（未购买只是少了 `value`）。
+- `buyShop` 里 `getAddress()` 只赋值、从不校验，也永不回「购买实体商品前，需要先设置收货地址」；`userStatus` / `userInfo` 实测都没有 `address` 字段。地址链路是死代码 → 网页端不做地址页，也不放「设置收货地址」按钮（已记入 `API_ISSUES.md` 第 25 条，共 25 条）。
+- App 详情页只有「咨询卖家 / 立即购买」两个底部动作；「举报商品」藏在分享/更多弹层（卖家本人则是「编辑/删除商品」）。网页把举报降级成卖家区文字链，编辑/删除仍待商品管理页。
+
+### 实现
+
+- `useShopDetail.ts` 重写为只取 shop + seller，返回 `{ shop, seller, sellerName, price, html, vipPrice, pending }`；VIP 价 `Math.floor(price * vipDiscount)`，仅 `isvip>0 && 0<off<1`（对齐 App `parseInt(price*vipDiscount)`）；删掉 bought/purchased/isBuyShop/isPhysical/soldOut/buy/feedback。
+- 新增 `useShopOrder.ts`（并发 `shopInfo` + `userStatus`，`buy()` 调 `buyShop{ sid }`，`code===1` 去 `/me/orders`，否则把 `msg` 交给反馈条）与 `pages/shop/[id]/order.vue`（`middleware: 'auth'`，订单行「商品价格 / 剩余数量 / 我的钱包」，单按钮「确认购买」）。
+- `pages/shop/[id].vue` 重写：封面、标题、价格（VIP 划线原价 + 折扣价）、已售/库存、正文、卖家区（头像 + 昵称 + 举报）、底部「咨询卖家 / 立即购买」。
+- 新增 `assets/css/34-shop-order.css` 并登记 `index.css`；`30-shop-detail.css` 补 `.sd__report` / `.sd__acts` 换行 / `.sd__buy`，删 `.sd__note*`。
+
+### 验证
+
+- `vue-tsc -p .nuxt/tsconfig.json --noEmit` 0；`pnpm build` Σ 3.34 MB / 814 kB gzip。
+- 本地 3011 全部 36 条页面路由无 500：公开页 200，受保护页 302，`/shop/1` 404（当前库存无商品）。
+- sloplint（`00-base.css` + `34-shop-order.css` + `30-shop-detail.css` + `pages/shop/[id]/order.vue`）：0 FAIL / 1 WARN（长按钮文案 nowrap，既有主题级）。
+- 登录态购买未实测：生产 API 可用探针 token（`userStatus` assets=9079），但库存没有可买商品；`buyShop?sid=99999` 返回 `{"msg":"购买失败","code":0}`，前端会落到反馈条。
+
+### 部署与提交
+
+- `tar czf .deploy.tgz .output` → `cat | ssh` 写 `/tmp/vt-web.tgz` → 服务器 `.output` 备份 `.output.prev` 后换新 → `docker compose up -d --build --force-recreate web`，`vicetable-web` Up。
+- 线上 `https://web.tbwork.cn`：`/ /login /rank /search /compose /post/1 /section/1 /sections /user/2 /me` 200；`/me/orders /me/wallet /messages/inbox /settings/profile /chat/1 /shop/1/order /shop/1/text` 302（`/shop/1/order → /login?from=/shop/1/order`）；`/space/999999 /shop/1` 404；`BT9ZTYov.js` 命中「确认购买」。
+- 已清服务器 `.output.prev`、`/tmp/vt-web.tgz`、`/tmp/vt-deploy.log` 与本地 `.deploy.tgz`。
+- 提交 `e4b7a8f`（feat: 商品详情与确认订单页对齐 App，修正 shopInfo 摊平响应解析）；首次 push 被 GitHub 重置，后台重试成功 `946a656..e4b7a8f`。

@@ -7,7 +7,7 @@
 
 ## 总览
 
-共 **24 项**（1–18 为 2026-11-27 首采，19–24 为后续补录）：🔴 严重 4 项 / 🟠 中 7 项 / 🟡 轻微 4 项 / ℹ️ 约定与说明 3 项，其余为补录的 ⚠️ 项。
+共 **25 项**（1–18 为 2026-11-27 首采，19–25 为后续补录）：🔴 严重 4 项 / 🟠 中 7 项 / 🟡 轻微 4 项 / ℹ️ 约定与说明 3 项，其余为补录的 ⚠️ 项。
 
 | 编号 | 严重度 | 接口 | 一句话 |
 |---|---|---|---|
@@ -411,3 +411,34 @@ App 端 `pages/forum/myPost.vue:159-171` 已经在前端用 `matchPostStatus` �
 两边表现一致。
 
 **建议**：`postList` 按 `searchParams.status` 过滤，`status` 同时兼容数字与字符串。
+
+## ⚠️ 25. `SProShop/shopInfo` 没有统一外壳，`buyShop` 也从不校验收货地址
+
+**接口**：`GET SProShop/shopInfo?key=`、`GET SProShop/buyShop?sid=`
+
+**实测（2026-11-29）**
+
+```bash
+curl -s "https://gtaapi.tbwork.cn/SProShop/shopInfo?key=99999"
+# {"lvrz":0,"smrz":0,"mentions":[]}          ← 摊平实体，没有 code/msg/data
+curl -s "https://gtaapi.tbwork.cn/SProShop/buyShop?sid=99999&token=$T"
+# {"msg":"购买失败","code":0}                ← 这个接口才有外壳
+```
+
+`TypechoShopController.shopInfo` 直接 `return JsonMap.toJSONString()`，把商品实体摊平返回；
+商品不存在时回一个默认实体（只有 `lvrz/smrz/mentions`），所以客户端只能靠 `id` 判存在。
+同一控制器的 `shopList` / `isBuyShop` / `buyShop` 又都是 `{code,msg,data}` 外壳，四个接口三种形状。
+
+**收货地址链路是死的**
+
+- `buyShop` 里有一行 `String address = usersinfo.getAddress();`，但**从头到尾没有用它做校验**，
+  也**不会**返回 App 里判断的「购买实体商品前，需要先设置收货地址」；
+- `SProUsers/userStatus` 实测返回 27 个键，**没有 `address`**（`userInfo` 也没有），
+  App `pages/user/address.vue` 靠 `userStatus.data.address` 回填，等于每次打开都是空表单；
+- 结果：实体商品不需要地址也能下单，`typecho_users.address` 写了也没人读。
+
+**影响**：照文档/注释写客户端的，会把 `shopInfo` 当成 `{code,data}` 解析，商品详情页永远 404；
+做实体商品时又会以为「先设地址」是必经步骤，实际后端根本不拦。
+
+**建议**：`shopInfo` 与其它接口统一外壳（至少补 `code:1`）；`userStatus` 补 `address`；
+若实体商品确实要地址，请在 `buyShop` 里校验并返回明确错误，否则删掉 App 的地址页与死分支。

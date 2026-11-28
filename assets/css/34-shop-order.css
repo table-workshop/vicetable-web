@@ -1,0 +1,13 @@
+/* Hallmark · shape: Split Studio · genre: atmospheric · theme: Spore (deal 3/3, seed gta6-gaming-community-web-b732·949dc48f·2026-11-23·r0) · job: join · draw: 03b3d0 · axes: photo × split × join · contrast: dark ground, one pink · fold: headline + live thread · v2.0.0
+   pre-emit critique (P_H_E_S_R_V_): P profile · H hierarchy · E emphasis · S spacing · R rhythm · V voice · _ weakest: 中文显示字体靠宋体栈补强
+*/
+/* 确认订单（so__*），商品详情共用 sd__cover / sd__price / sd__acts */
+.so__goods { display: flex; align-items: center; gap: var(--space-sm); padding-bottom: var(--space-md); border-bottom: 1px solid var(--color-rule); }
+.so__thumb { width: 64px; height: 64px; border-radius: var(--radius-card); object-fit: cover; background: var(--color-paper-3); flex: none; }
+.so__title { margin: 0; font-size: 1rem; }
+.so__rows { margin: 0; }
+.so__row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-sm); padding: var(--space-sm) 0; border-bottom: 1px solid var(--color-rule); }
+.so__row dt { color: var(--color-muted); font-size: .9rem; }
+.so__row dd { margin: 0; text-align: right; }
+.so__num { font-size: 1.1rem; }
+.so__note { margin: var(--space-md) 0 0; font-size: .85rem; color: var(--color-error); }.sd__buy:disabled { background: var(--color-paper-3); border-color: var(--color-rule); color: var(--color-muted); cursor: not-allowed; }
