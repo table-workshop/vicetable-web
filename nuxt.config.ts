@@ -32,6 +32,9 @@ export default defineNuxtConfig({
     // 生产必须用 NUXT_SESSION_SECRET 注入（见 .env.example）；本地 dev 允许用固定值，
     // 免得 clone 下来跑不起来——但构建产物（NODE_ENV=production）缺密钥会直接报 500。
     sessionSecret: process.env.NUXT_SESSION_SECRET || (process.env.NODE_ENV === 'development' ? 'vicetable-dev-only-secret' : ''),
+    // 签到/领奖签名密钥：只在服务端使用，绝不能透给浏览器。
+    // 默认值等于 App 与后台当前配置；后台轮换时用 NUXT_CLAIM_SECRET 覆盖即可。
+    claimSecret: process.env.NUXT_CLAIM_SECRET || '55wkHXpW8QsG6AVXN5T4',
     public: {
       multiAppKey: 'NrhhpE5P'
     }

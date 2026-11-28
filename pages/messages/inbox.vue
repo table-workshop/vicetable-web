@@ -6,6 +6,7 @@
  */
 import { useInboxFeed } from '~/composables/useInboxFeed'
 import { renderComment } from '~/utils/richText'
+import { splitPics } from '~/utils/postMedia'
 import { inboxTarget, systemTimeParts } from '~/utils/systemInbox'
 import type { StarInboxItem } from '~/types/starpro'
 
@@ -34,10 +35,7 @@ const rows = computed(() =>
       time,
       name: item.userJson?.name || (kind.value === 'finance' ? '账户通知' : '有人'),
       html: renderComment(item.text || ''),
-      pics: String(item.pic || '')
-        .split('||')
-        .map((url) => url.trim())
-        .filter(Boolean),
+      pics: splitPics(item.pic),
       refTitle: item.postTitle || item.contenTitle || item.contentsInfo?.title || '',
       target: inboxTarget(item)
     }

@@ -32,14 +32,12 @@ export function useInvite() {
     enabled: () => Boolean(auth.logged) && enabled.value,
     pageSize: INVITE_PAGE_SIZE,
     fetch: async (page) => {
-      const res = await bff.get<{ code: number; msg?: string; data?: StarUser[] | { list?: StarUser[]; records?: StarUser[]; total?: number } }>(
+      const res = await bff.get<{ code: number; msg?: string; data?: { list?: StarUser[] } }>(
         '/invite/list',
         { page, limit: INVITE_PAGE_SIZE }
       )
       if (res?.code !== 1) return { rows: [], msg: res?.msg || '邀请记录没取回来' }
-      // 接口可能直接给数组，也可能给 {list|records,total}（App 两种都兼容）
-      const data = res.data
-      const rows = Array.isArray(data) ? data : data?.list || data?.records || []
+      const rows = res.data?.list || []
       return { rows }
     }
   })

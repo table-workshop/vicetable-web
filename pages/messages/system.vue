@@ -4,6 +4,7 @@
  * 列表 / 分页 / 已读 / 帖子跳转。审核类通知只展示，不跳管理页（网页端没有管理端）。
  */
 import { renderComment } from '~/utils/richText'
+import { splitPics } from '~/utils/postMedia'
 import {
   systemNoticeKind,
   systemNoticePostId,
@@ -35,10 +36,7 @@ const markLabel = computed(() => {
 })
 
 function picsOf(item: StarInboxItem): string[] {
-  return String(item.pic || '')
-    .split('||')
-    .map((url) => url.trim())
-    .filter(Boolean)
+  return splitPics(item.pic)
 }
 
 function refTitleOf(item: StarInboxItem): string {

@@ -378,3 +378,12 @@ curl -s "http://gtaapi.tbwork.cn/pay/payLogList?limit=5&page=1&token=<TOKEN>"
 互动消息的三种来源里，`postComment`、`comment`、`at_mention` 都能 `setRead` 成功，
 但传 `mention` 会回 `{"msg":"参数错误","code":0}`。App 端写的是 `at_mention`，网页端照抄即可；
 如果后台准备改类型名，需要同时兼容已存在的 `at_mention` 行。
+
+## ⚠️ 23. 领奖签名把密钥发到了客户端
+
+`utils/taskClaimSign.js:8` 把 `CLAIM_SECRET`（`55wkHXpW8QsG6AVXN5T4`）打进 App 包，签名算法是
+`md5(secret|uid|actionKey|claimTs)`。任何人解包后都能给任意 uid / 任意 `actionKey` 签名，
+`task/taskClaim`、`task/signin`、`task/sectionSignin` 的「凭证」因此形同虚设。
+
+网页端已改为服务端签名（`server/api/sign.post.ts`，密钥可经 `NUXT_CLAIM_SECRET` 注入），
+前端不再携带密钥。建议后台轮换 `taskSystemJson.system.claimSecret`，并在 App 端也改成服务端签名。

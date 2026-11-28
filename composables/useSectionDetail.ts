@@ -1,5 +1,4 @@
 import type { StarList, StarPost, StarSectionDetail, StarSectionSigninConfig, StarModerator } from '~/types/starpro'
-import { buildClaimSign } from '~/utils/claimSign'
 
 /** 圈子页的排序页签，对齐 App `pages/forum/home.vue` 的 tab 顺序 */
 export const SECTION_ORDERS = [
@@ -216,10 +215,9 @@ export async function useSectionDetail(sectionId: number) {
     busy.value = true
     note.value = ''
     try {
-      const sign = uid.value ? buildClaimSign(uid.value, 'section_signin') : {}
-      const res = await bff.post<{ code: number; msg?: string; data?: StarSectionSigninConfig }>('/task/sectionSignin', {
-        sectionId: id,
-        ...sign
+      const res = await $fetch<{ code: number; msg?: string; data?: StarSectionSigninConfig }>('/api/sign', {
+        method: 'POST',
+        body: { kind: 'sectionSignin', sectionId: id }
       })
       note.value = res?.code === 1 ? '签到成功' : res?.msg || '签到没成功'
       if (res?.code === 1) await refresh()

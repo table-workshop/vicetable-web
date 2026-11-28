@@ -6,7 +6,6 @@ import type {
   StarSigninResult,
   StarUser
 } from '~/types/starpro'
-import { buildClaimSign } from '~/utils/claimSign'
 import { cutText } from '~/utils/richText'
 import { levelOf } from '~/utils/formatApp'
 
@@ -17,7 +16,7 @@ import { levelOf } from '~/utils/formatApp'
  *  - `getUserData()`   → `SProUsers/userData`（assets / likeNum / fanNum / postNum …）
  *  - `userPurview()`   → 由登录态快照直接判（站点管理员视为 purview 5），不再单独请求
  *  - `withSpSet()`     → `SProMultiApp/info`（currencyName / switchArticle / switchForum / switchShop）
- *  - 签到               → `task/signin/config` 读状态，`task/signin` + claimSign 执行（同 App pages/user/signin.vue:374）
+ *  - 签到               → `task/signin/config` 读状态，`/api/sign`（服务端签名）执行（同 App pages/user/signin.vue:374）
  *
  * 页面本体在 `pages/me.vue`；`introduce` 只有 `SProUsers/userInfo` 有（userData 不返回）。
  */
@@ -118,15 +117,15 @@ export async function useMeCenter() {
       .join('、')
   }
 
-  /** 对齐 App pages/user/signin.vue:374 doSignin：POST task/signin，带 claimSign('signin') */
+  /** 对齐 App pages/user/signin.vue:374 doSignin；签名由 `/api/sign` 在服务端算 */
   async function signin() {
     if (signBusy.value || !logged.value || !signinOn.value || signedToday.value) return
     signBusy.value = true
     try {
-      const res = await bff.post<{ code: number; msg?: string; data?: StarSigninResult }>(
-        '/task/signin',
-        { ...buildClaimSign(uid.value, 'signin') }
-      )
+      const res = await $fetch<{ code: number; msg?: string; data?: StarSigninResult }>('/api/sign', {
+        method: 'POST',
+        body: { kind: 'signin' }
+      })
       if (res?.code !== 1) {
         feedback.note.value = res?.msg || '签到失败'
         await refresh()

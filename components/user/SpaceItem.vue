@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { StarSpace } from '~/types/starpro'
 import { formatDate, formatNumber } from '~/utils/formatApp'
+import { splitPics } from '~/utils/postMedia'
 import { cutText, renderRich } from '~/utils/richText'
 
 const props = defineProps<{ item: StarSpace }>()
@@ -8,11 +9,7 @@ const props = defineProps<{ item: StarSpace }>()
 const html = computed(() =>
   renderRich(props.item.text || '', { isComment: false, isVip: false, isAuthor: false, purview: 0 })
 )
-const pics = computed(() => {
-  const raw = String(props.item.pic || '')
-  if (!raw) return [] as string[]
-  return raw.split('||').map((s) => s.trim()).filter(Boolean)
-})
+const pics = computed(() => splitPics(props.item.pic))
 const shown = computed(() => pics.value.slice(0, 9))
 const restNum = computed(() => Math.max(0, pics.value.length - 9))
 const when = computed(() => formatDate(props.item.created))

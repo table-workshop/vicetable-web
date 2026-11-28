@@ -1,5 +1,6 @@
 import type { StarComment } from '~/types/starpro'
 import { renderComment } from '~/utils/richText'
+import { splitPics } from '~/utils/postMedia'
 
 /**
  * 楼中楼引用的上一层。
@@ -36,7 +37,7 @@ export function parentHtml(c: StarComment, names: Record<string, string>): strin
 }
 
 export function parentPics(c: StarComment): string[] {
-  return (parseParent(c)?.pic || '').split('||').filter(Boolean)
+  return splitPics(parseParent(c)?.pic)
 }
 
 export function commentHtml(c: StarComment, names: Record<string, string>): string {
@@ -45,7 +46,7 @@ export function commentHtml(c: StarComment, names: Record<string, string>): stri
 
 /** 评论配图用 `||` 拼（App `itemPicArray = item.pic.split('||')`） */
 export function commentPics(c: StarComment): string[] {
-  return (c.pic || '').split('||').filter(Boolean)
+  return splitPics(c.pic)
 }
 
 /** 作者 uid：后端有的行只带 `uid`，有的带 `userJson.uid` */

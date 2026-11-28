@@ -1,4 +1,4 @@
-/** 每日任务：`task/taskList` 取分组，`task/taskClaim` 领取（带 claimSign）。 */
+/** 每日任务：`task/taskList` 取分组，领取走 `/api/sign`（签名在服务端算）。 */
 
 interface TaskItem {
   taskKey: string
@@ -60,9 +60,9 @@ export function useDailyTasks() {
     if (busyKey.value || !taskClaimable(task)) return
     busyKey.value = task.taskKey
     try {
-      const res = await bff.post<{ code: number; msg?: string }>('/task/taskClaim', {
-        taskKey: task.taskKey,
-        ...buildClaimSign(Number(auth.user?.uid || 0), task.taskKey)
+      const res = await $fetch<{ code: number; msg?: string }>('/api/sign', {
+        method: 'POST',
+        body: { kind: 'taskClaim', taskKey: task.taskKey }
       })
       note.value = res?.msg || (res?.code === 1 ? '领取成功' : '领取失败')
       if (res?.code === 1) await Promise.all([load(), auth.refresh()])
