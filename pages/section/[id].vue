@@ -47,7 +47,7 @@ useHead(() => ({
       <img v-if="backSrc" class="sch__bg" :src="backSrc" :alt="info?.name || '圈子封面'" fetchpriority="high" />
       <div class="sch__scrim" />
       <div class="container sch__inner">
-        <p class="crumb sch__crumb"><NuxtLink to="/">首页</NuxtLink> / <NuxtLink to="/#circles">圈子</NuxtLink></p>
+        <p class="crumb sch__crumb"><NuxtLink to="/">首页</NuxtLink> / <NuxtLink to="/sections">圈子</NuxtLink></p>
 
         <div class="sch__row">
           <span class="sch__face">

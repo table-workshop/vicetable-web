@@ -8,6 +8,8 @@ export interface StarSection {
   followNum: number
   orderKey: number
   restrictKey: number
+  /** 当前用户是否已加入（sectionList 行上也带，App section.vue 用它决定 加入/退出） */
+  isFollow?: number
 }
 
 export interface StarUser {
@@ -127,7 +129,6 @@ export interface StarSectionDetail extends StarSection {
   sectionExp?: number
   isrecommend?: number
   clockNum?: number
-  isFollow?: number
   isClock?: number
   moderators?: StarModerator[]
 }

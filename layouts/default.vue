@@ -4,7 +4,7 @@
       <div class="container slab__inner">
         <NuxtLink class="slab__mark" to="/">ViceTable<span>Table Workshop</span></NuxtLink>
         <nav class="slab__links" aria-label="主导航">
-          <NuxtLink to="/#circles">圈子</NuxtLink>
+          <NuxtLink to="/sections">圈子</NuxtLink>
           <NuxtLink to="/search">搜索</NuxtLink>
           <NuxtLink v-if="auth.logged" to="/compose">发帖</NuxtLink>
           <button
@@ -39,7 +39,7 @@
           <div>
             <h3>社区</h3>
             <ul>
-              <li><NuxtLink to="/#circles">圈子</NuxtLink></li>
+              <li><NuxtLink to="/sections">圈子</NuxtLink></li>
               <li><NuxtLink to="/search">搜索</NuxtLink></li>
             </ul>
           </div>

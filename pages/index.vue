@@ -81,7 +81,7 @@
           <h2>圈子推荐</h2>
           <!-- 与 App pages/tabPage/home.vue:97-101 同款：标题右侧「所有圈子」跳到圈子总览。
                网页端没有 /pages/forum/section 的对应页，链到榜单页的圈子榜（那里列了全部圈子）。 -->
-          <NuxtLink to="/rank?mode=circle">所有圈子</NuxtLink>
+          <NuxtLink to="/sections">所有圈子</NuxtLink>
         </div>
         <div class="sects">
           <NuxtLink v-for="s in sections" :key="'s' + s.id" class="sect" :to="`/section/${s.id}`">

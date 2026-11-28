@@ -118,3 +118,23 @@
 .empty--panel{align-content:center;background-color:var(--color-paper-2);border:1px solid var(--color-rule);border-radius:var(--radius-card);color:var(--color-ink-2);display:grid;gap:var(--space-sm);justify-items:center;margin-top:var(--space-lg);max-width:46rem;min-height:18rem;padding:var(--space-3xl) var(--space-xl);text-align:center;}
 .empty--panel .pill{margin-top:var(--space-xs);}
 
+
+/* —— 圈子总览（App pages/forum/section.vue：父圈子分组 + 封面/名字/帖子数/加入） —— */
+.hub__state{color:var(--color-muted);font-size:var(--text-sm);padding-block:var(--space-2xl);text-align:center;}
+.hub__group{display:grid;gap:var(--space-sm);margin-bottom:var(--space-2xl);}
+.hub__groupname{border-left:3px solid var(--color-accent);font-family:var(--font-display);font-size:var(--text-section);line-height:1.15;margin:0;padding-left:var(--space-sm);}
+.hub__rows{border:1px solid var(--color-rule);border-radius:var(--radius-card);display:grid;list-style:none;margin:0;overflow:hidden;padding:0;}
+.hub__row{align-items:center;background-color:var(--color-paper);display:grid;gap:var(--space-md);grid-template-columns:3.5rem minmax(0,1fr) auto;padding:var(--space-sm) var(--space-md);}
+.hub__row + .hub__row{border-top:1px solid var(--color-rule);}
+.hub__face{background-color:var(--color-paper-2);background-position:50%;background-size:cover;border-radius:12px;color:var(--color-accent-2);display:grid;height:3.5rem;place-items:center;text-decoration:none;width:3.5rem;}
+.hub__body{display:grid;gap:var(--space-2xs);min-width:0;text-decoration:none;}
+.hub__name{color:var(--color-ink);font-size:var(--text-md);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.hub__num{color:var(--color-muted);font-size:var(--text-sm);}
+.hub__row:hover .hub__name{color:var(--color-accent-2);}
+.hub__row .pill{white-space:nowrap;}
+.hub__note{color:var(--color-muted);font-size:var(--text-sm);margin-top:var(--space-md);}
+
+@media (max-width:40rem){
+  .hub__row{grid-template-columns:2.75rem minmax(0,1fr) auto;gap:var(--space-sm);}
+  .hub__face{height:2.75rem;width:2.75rem;}
+}

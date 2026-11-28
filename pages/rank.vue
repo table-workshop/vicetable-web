@@ -37,7 +37,7 @@ const author = (p: StarPost) => p.userJson?.screenName || p.userJson?.name || '�
   <main>
     <section class="rank">
       <div class="container rank__inner">
-        <p class="crumb"><NuxtLink to="/">首页</NuxtLink> / <NuxtLink to="/#circles">圈子</NuxtLink> / 榜单</p>
+        <p class="crumb"><NuxtLink to="/">首页</NuxtLink> / <NuxtLink to="/sections">圈子</NuxtLink> / 榜单</p>
         <p v-if="metaLine" class="rank__period">{{ metaLine }}</p>
         <h1>精选排行榜</h1>
         <p class="lead rank__lead">

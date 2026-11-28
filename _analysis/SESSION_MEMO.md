@@ -1262,3 +1262,43 @@ gate 50 报的「长词」是**模板源码**里的 `forwardList.length`（17 �
 
 - 无登录态实测（库中只剩 uid=2 且密码未知），草稿箱的增删改链路只做了类型/构建/接口连通与匿名回归；下轮有探针号时补浏览器实测。
 - App 草稿行还渲染作者头像/等级/图片网格；网页行收敛为标题 + 摘要 + 时间。
+
+---
+
+## 三十九、审计第二十八轮：圈子总览「所有圈子」（2026-11-29）
+
+### App 事实（`pages/forum/section.vue`，324 行）
+
+- 标题 **所有圈子**（`type==3` 时 **选择圈子（可多选）**）；`SProForum/sectionList{limit:50,page:1,token}`，**单页无翻页**。
+- 返回平铺数组：`parent==0` 为父圈子，子圈子按 `section.parent == parent.id` 挂进 `parent.subList`（`section.vue:180-205`）。
+- 行结构：封面 `pic` + 名字 + **N 帖子**；浏览态右侧 **加入**（`isFollow==0`）/ **退出**（`isFollow==1`），调 `SProForum/sectionFollow{sectionId,type}`；点行进圈子详情。
+- 入口是 App tabBar 的 `/pages/forum/section`。
+
+### 接口实测（`https://gtaapi.tbwork.cn`）
+
+- `GET SProForum/sectionList?limit=50&page=1` → `{"total":2,"code":1,"data":[...]}`，行含 `id,name,text,pic,parent,postNum,followNum,orderKey,restrictKey,isFollow,isrecommend,sectionExp,slug`；例如 `id=1 罪恶城 GTA6 parent=0 postNum=7 isFollow=0`。
+- `GET SProForum/sectionFollow?sectionId=1&type=1` 匿名 → `{"msg":"用户未登录或Token验证失败","code":0}`（**未登录失败也回 code 0**）。
+- **语义冲突**：App 自己两处判断相反 —— `pages/forum/section.vue:282` 判 `code==0` 才重取，`pages/forum/home.vue:916` 判 `code==1` 才刷新。库里无可用账号（只剩 uid=2、密码未知），拿不到成功样本。**不猜返回码**：调用后一律把 `res.msg` 原样显示并 `await load()` 重取，行上的加入状态永远来自接口（这也正是 App 的 toast msg + 重取行为）。
+
+### 改动
+
+- 新增 `composables/useSectionList.ts`（`SECTION_LIMIT=50`；`StarSectionGroup{id,name,subList}`；`useSectionList()` 出 `groups/pending/busyId/note/load/toggleFollow`；`build()` 按 `Number(row.parent)` 分组；未登录跳 `/login?from=`，`type = isFollow===1 ? 0 : 1`）。
+- 新增 `pages/sections.vue`：面包屑 首页 / 圈子 + h1 **所有圈子**，按父圈子分组，行 = 封面（无图取 `firstGlyph`）+ 名字 + **N 帖子** + 加入/退出 pill，空态 **暂时没有数据**。
+- `types/starpro.ts`：`isFollow?` 从 `StarSectionDetail` 上提到 `StarSection`（列表行也带该字段），Detail 去掉重复声明。
+- 入口收口：`layouts/default.vue` 主导航与页脚「圈子」`/#circles` → `/sections`；`pages/index.vue:84`「所有圈子」`/rank?mode=circle` → `/sections`；`pages/rank.vue`、`pages/section/[id].vue` 面包屑的「圈子」→ `/sections`。
+- `assets/css/10-pages-detail.css` 追加 `.hub__state/.hub__group/.hub__groupname/.hub__rows/.hub__row/.hub__face/.hub__body/.hub__name/.hub__num/.hub__note` + 40rem 断点，只用既有 token。
+
+### 验证
+
+- `npx nuxi prepare` → `vue-tsc --noEmit -p .nuxt/tsconfig.json` 0（首轮报 `Property 'isFollow' does not exist on type 'StarSection'`，补类型后 0）。
+- `npm run build` 0（3.29 MB / 800 kB gzip）。
+- sloplint 源码目录 0 FAIL / 1 REFLEX / 48 WARN across 92 files。
+- 本地 3011 共 29 条路由：`/ /login /me /rank /search /sections /compose /compose?id=999999 /post/1 /section/1 /user/2 /me/follows` 200；`/me/drafts /me/posts /me/wallet /messages/inbox /chat/1 /settings/profile /me/identify /me/task /me/moments /me/fans` 302（→ `/login?from=`）；`/post/999999 /section/999999 /space/1 /space/999999 /shop/1 /task /sections/999` 404，无 500。
+- `/sections` SSR 直出含「所有圈子」与父圈子名「罪恶城 GTA6」，说明 BFF → 上游 `sectionList` 通。
+
+### 未偿
+
+- `type==3` 的**选择圈子（可多选）**态与发帖选圈子没做（网页发帖页 `/compose?section=` 自带选圈子）。
+- 行内不显示 `followNum` 与简介（App 行只有帖子数，网页保持一致，简介留空）。
+- **加入/退出无登录态实测**（无可用账号）：只验证了匿名 302 与接口连通；返回码语义冲突已记在上面，等有探针号时定案。
+- 首页 `#circles` 货架仍在（广告兜底 href 还指它），未动。
