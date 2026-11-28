@@ -2026,3 +2026,85 @@ usePostLikeMark|usePostFollow|usePostAdmin|useCommentThread`、`utils/postView|r
 - 补课清单还剩 `components/me/{MeGrid,MeRows,MeVipBar,MeWallet}.vue`、`components/post/Post*.vue` 六件、
   `components/user/{SpaceItem,UserCover,UserTabs}.vue`、`composables/{useChatHistory,useChatRoom,useCommentThread,usePost*}.ts`、
   `pages/me/marks.vue`、`utils/taskKeys.ts` 与 11 张未被点名的分片样式表。
+
+## 56. 审计第四十五轮：「我的」页组件簇 / 收藏 / 任务名表（2026-11-29）
+
+### 范围
+
+`components/me/{MeGrid,MeRows,MeVipBar,MeWallet}.vue`、`pages/me/marks.vue`、`utils/taskKeys.ts`、
+`composables/useMeCenter.ts`；对照 App `pages/tabPage/user.vue`（1757 行，含 :85-334 的模板与 :450-500、
+:868-900 的回源段）、`pages/user/usermark.vue`、`utils/taskReward.js:156-186`。
+补课清单里的 `components/post/*`（12 个）与 `components/user/*`（4 个）经查已在第三十八/四十三轮逐文件读过，
+本轮不重复；清单剩 chat 一组也已在第三十九轮覆盖，下一轮转向从未点名的 CSS 分片。
+
+### 真 bug（自身造成，已根源修）
+
+1. **「我的」页用的是登录时的旧快照。** `useMeCenter` 先请求 `SProUsers/userInfo`（`profile`），却把昵称/头像/
+   等级/会员都取 `auth.user`（登录那一刻的 cookie 快照）。App `pages/tabPage/user.vue:879-898` 每次显示都用
+   `userStatus` 回包覆盖 `localStorage.userinfo` 的 `isvip` / `experience`，VIP 到期或改名后立刻变。
+   修：`name`（`screenName → name`）、`avatar`、`level`（`experience`）、`isVip` 一律 `profile` 优先，
+   `auth.user` 仅当 userInfo 没回来时充当 App 那份 localStorage 缓存的等价物。
+   连带：`levelOf` 用 `profile.experience`，刚做完任务加的经验在「我的」页立刻生效。
+2. **钱包余额拿旧快照充数。** `assets` 原为 `me.assets ?? auth.user.assets ?? 0`，上一行注释还写着
+   「登录快照里的 assets 可能过期」——自相矛盾。App 钱包卡只认 `userData.assets`（:101-121），取不到就是 0。
+   修：`Number(me.value?.assets ?? 0)`，删掉快照分支。
+3. **宫格 `switchForum` 缺省 1。** 同文件的 `switchArticle` / `switchShop` 都缺省 0，只有 `tzof` 写 1，
+   站点配置没取回来时会凭空长出「我的帖子 / 关注动态」，与 App 的初值 0（:415-417）不一致。改为 `?? 0`。
+4. **竖排「设置」文案与 App 不同。** App :331 是「系统设置」，网页写「设置」。改为「系统设置」。
+5. **`MeWallet` 多余的 `Number(...) || 0`。** 组件 prop 已是 `number`、上游 `useMeCenter` 已归一，
+   格式化前再转一次只会把 `NaN` 洗成 0 掩盖脏数据。删掉，直接 `format(props.assets)`。
+6. **收藏页不可达的「正在取…」分支。** `marks.vue` 在 setup 里 `await list.reload()`，模板渲染时
+   `loading` 必为 false、`loaded` 必为 true，`v-if="loading && !loaded"` 永远不成立；`usePagedList.reload`
+   也已经把 `loaded` 置真。删掉该分支，保留「错误提示 / 暂时没有数据」两态。
+
+### 判过、不动的
+
+- `MeVipBar` 两句文案与 App :88-98 完全一致（已开通尊贵VIP / 开通VIP享受十余项尊贵特权），两种状态都跳
+  `/me/buyvip`，与 App 的 `toLink('/pages/user/buyvip')` 同。
+- `MeGrid` 的入口集合逐条对 App :125-231：`wzof==1` 文章（网页无文章模块）、`tzof==1` 我的帖子、
+  `tzof==2||wzof==2` 我的关注、`wzof==1||wzof==2` 我的收藏、我的动态/邀请、`shopof==2` 订单、`shopof==1` 店铺、
+  蓝V、任务；「关注动态」是网页端第三十六轮自己加的入口（memo :1488），仍收在 `tzof==1` 下。
+- `MeRows` 的 `shopof` 反向口径（:277 订单用 `==1`、:312 账号安全用 `==2`）照抄 App，第三轮已记录，不动。
+- `MeWallet` 的千分位格式：App 用 D-DIN 直出 `{{userData.assets}}`，网页保留 `Intl.NumberFormat('zh-CN')`，
+  金额语义不变（钱包页第十二轮已定「精确值，不压成 9k」）。
+- `marks.vue` 每页 8 条与 App `usermark.vue:185/244` 的 `limit:8` 一致；`postMarkList` 行内就是帖子。
+- `utils/taskKeys.ts` 的 22 条静态表与 `taskReward.js:156-179` 逐字一致，`taskKeyLabel` 的
+  「任务标题优先、再静态表、都不认识原样显示」与 App :181-186 同序；唯一消费方 `useInvite.activityTaskNames`
+  传的正是 `titles`（`task/list` 的 title 表）。不是死代码。
+
+### 机械扫描（全仓）
+
+- `TODO|FIXME|XXX|HACK`、`console.*|debugger`、`@ts-ignore|@ts-expect-error|: any|as any`：0 命中。
+- 未被引用的源文件：0（脚本按 basename 扫 185 个 .vue/.ts；只有 `server/api/**` 8 个文件「无人 import」，
+  那是 Nitro 文件路由，属正常）。
+- `兜底|兼容|fallback|旧` 剩余命中逐条看过：`utils/text.firstGlyph` 的默认字形、`systemInbox` 的配图顺序、
+  `useDailyTasks` 的分组名、`chat/[id]/index.vue` 的 `?name=` 回跳名，都是照 App 既有行为，不是本轮要删的补丁。
+- git 跟踪文件里没有任何 `*.bak/*.prev/*.old/*.orig/*.rej/*.swp/*.tmp` 或备份目录。
+
+### 验证
+
+- `npx vue-tsc --noEmit -p .nuxt/tsconfig.json --noUnusedLocals --noUnusedParameters` exit 0。
+- `npx nuxt build` Σ 3.46 MB（844 kB gzip）；tar 2,553,022 B（sha256 前 16 位 `104595b828f7a37e`）。
+- 本地 3077（最终产物）46 条路由 0 个 5xx：`/user/1` `/space/1` `/shop/1` 三条 404 是实体不存在，其余 200/302。
+  匿名 `/me` SSR 含「我的帖子 / 关注动态 / 我的动态 / 每日任务」，`switchArticle=0` 故无「我的收藏」；
+  `switchForum` 线上回 1，改缺省后宫格不变。
+- sloplint（`assets/css` + 两个改动组件 + `--url http://127.0.0.1:3077/me --render`）：
+  0 FAIL / 1 REFLEX / 19 WARN（全是既有设计系统项）。单文件跑 `pages/me/marks.vue` 会报 26a「无 :focus-visible」，
+  是假阳性：全局 `assets/css/00-base.css:9` 已定义，与第二十七轮同一条。
+- 线上 `https://web.tbwork.cn` 24 条路由 12×200 / 9×302 / 3×404、0 个 5xx；新产物
+  `/_nuxt/WtxXo18L.js` 200 且含「系统设置」，确认容器已换新。
+
+### 部署事故与修正（记下来，别再犯）
+
+第一次上传用 `tar czf .deploy.tgz .output` → 远端 `tar xzf - -C /tmp/vt-web-out`，tar 保留了顶层
+`.output/` 前缀，`mv /tmp/vt-web-out .output` 得到 `.output/.output/server/index.mjs`，容器
+`Cannot find module '/app/.output/server/index.mjs'` 反复重启（502 24 条）。
+修正：远端把 `.output/.output` 提出来再换回 `.output` 后重启；后续远端解包必须带 `--strip-components=1`
+或先 `cd /tmp/vt-web-out` 再取 `.output` 子目录。验证通过后删 `.output.prev`、`/tmp/vt-web-out`、
+`/tmp/vt-web-fixed` 与本地 `.deploy.tgz`。
+
+### 下轮
+
+- 39 张 CSS 分片的死规则扫描：把 `assets/css/*.css` 的类名与全部 `.vue/.ts` 做差集，逐条确认后删除；
+  先做 `01-shell / 02-home / 09-cards / 12-me / 19-signin` 这一组从未被点名的。
+- 顺手复核 `layouts/default.vue` 与 `assets/css/index.css` 的 import 顺序是否与分片编号一致。

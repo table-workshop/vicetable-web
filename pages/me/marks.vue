@@ -6,8 +6,7 @@
       <NuxtLink class="mlist__act" to="/search" aria-label="搜索">搜索</NuxtLink>
     </header>
 
-    <p v-if="loading && !loaded" class="mlist__state">正在取…</p>
-    <p v-else-if="!items.length && note" class="mlist__state">{{ note }}</p>
+    <p v-if="!items.length && note" class="mlist__state">{{ note }}</p>
     <p v-else-if="loaded && !items.length" class="mlist__state">暂时没有数据</p>
 
     <ul v-if="items.length" class="mlist__rows">

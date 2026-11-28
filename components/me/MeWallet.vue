@@ -18,5 +18,5 @@
  */
 const props = defineProps<{ assets: number; currency: string; hint: string }>()
 
-const amount = computed(() => new Intl.NumberFormat('zh-CN').format(Number(props.assets) || 0))
+const amount = computed(() => new Intl.NumberFormat('zh-CN').format(props.assets))
 </script>

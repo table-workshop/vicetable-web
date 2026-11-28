@@ -64,20 +64,30 @@ export async function useMeCenter() {
     return cutText(profile.value?.introduce || '', 10) || '还没有个人介绍哦'
   })
 
+  /**
+   * 昵称/头像/等级/会员一律以 `SProUsers/userInfo` 为准：App `pages/tabPage/user.vue:879-898`
+   * 每次显示都拿回源数据覆盖 `localStorage.userinfo` 里的 isvip / experience，登录快照只是那份缓存的等价物。
+   */
   const name = computed(() => {
     if (!logged.value) return '还没登录'
-    return auth.user?.screenName || auth.user?.name || profile.value?.screenName || '这位'
+    return (
+      profile.value?.screenName ||
+      profile.value?.name ||
+      auth.user?.screenName ||
+      auth.user?.name ||
+      '这位'
+    )
   })
-  const avatar = computed(() => auth.user?.avatar || profile.value?.avatar || '')
-  const level = computed(() => levelOf(Number(auth.user?.experience ?? 0)))
+  const avatar = computed(() => profile.value?.avatar || auth.user?.avatar || '')
+  const level = computed(() => levelOf(Number(profile.value?.experience ?? auth.user?.experience ?? 0)))
   // App 与 useAuth 都用「>0」判定：`isvip` 是等级/到期相关数值，可能大于 1
-  const isVip = computed(() => Number(auth.user?.isvip ?? 0) > 0)
+  const isVip = computed(() => Number(profile.value?.isvip ?? auth.user?.isvip ?? 0) > 0)
   const currency = currencyName
   /** App 钱包卡副标题：`邀请好友赚取更多{currencyName}` */
   const inviteHint = computed(() => '邀请好友赚取更多' + currency.value)
 
-  /** userData 的 assets 才是实时余额；登录快照里的 assets 可能过期 */
-  const assets = computed(() => Number(me.value?.assets ?? auth.user?.assets ?? 0))
+  /** 钱包卡只认 `SProUsers/userData.assets`（App 同款，未取到就是 0），不拿登录快照的旧余额充数 */
+  const assets = computed(() => Number(me.value?.assets ?? 0))
 
   /** 站标，未登录时替头像（App 未登录用占位头像，网页端用站点 logo 更像一页封面） */
   const logo = computed(() => String(app.value?.logo || ''))
@@ -102,7 +112,7 @@ export async function useMeCenter() {
    */
   const grid = computed<MeEntry[]>(() => {
     const wzof = Number(app.value?.switchArticle ?? 0)
-    const tzof = Number(app.value?.switchForum ?? 1)
+    const tzof = Number(app.value?.switchForum ?? 0)
     const shopof = Number(app.value?.switchShop ?? 0)
     const list: MeEntry[] = []
     if (tzof === 1) {
@@ -133,7 +143,7 @@ export async function useMeCenter() {
     list.push({ key: 'profile', label: '个人资料', to: '/settings/profile' })
     list.push({ key: 'identify', label: '实名认证', to: '/me/identify' })
     if (shopof === 2) list.push({ key: 'safe', label: '账号安全', to: '/settings/security' })
-    list.push({ key: 'settings', label: '设置', to: '/settings' })
+    list.push({ key: 'settings', label: '系统设置', to: '/settings' })
     return list
   })
 
