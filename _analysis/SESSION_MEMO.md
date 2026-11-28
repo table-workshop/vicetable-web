@@ -2108,3 +2108,65 @@ usePostLikeMark|usePostFollow|usePostAdmin|useCommentThread`、`utils/postView|r
 - 39 张 CSS 分片的死规则扫描：把 `assets/css/*.css` 的类名与全部 `.vue/.ts` 做差集，逐条确认后删除；
   先做 `01-shell / 02-home / 09-cards / 12-me / 19-signin` 这一组从未被点名的。
 - 顺手复核 `layouts/default.vue` 与 `assets/css/index.css` 的 import 顺序是否与分片编号一致。
+
+## 57. 审计第四十六轮：39 张 CSS 分片死规则 / 导入顺序（2026-11-29）
+
+### 范围与方法
+
+`assets/css/` 全部 39 张分片（6,038 行、1,335 条规则、1,215 个选择器）+ `assets/css/index.css` 的 import 表；
+对照对象是仓库内全部 `.vue/.ts` 模板与脚本（共 225 个文件）。四组机械判据，都写成一次性脚本跑完即删：
+
+1. **类名差集**：每条规则里的 `.class` 在全仓 `.vue/.ts` 里按整词匹配（排除 `\w-` 边界），
+   同时处理 `pc--${mode}`、`us-space__pics--${n}`、`ct-pay--${state}`、`sib-row__tag--${kind}` 这类模板字面量。
+2. **层叠覆盖**：按 `@media/@supports` 上下文分组，同一选择器出现多次时，若前一条的每个属性都被后一条
+   重新声明，判前一条整条被覆盖（shorthand 与 longhand 交叉的组直接跳过，不硬判）。
+3. **元素 / id / 属性选择器**：`#id` 对 `id="…"`、`[attr]` 对属性名、裸标签对 `<tag`，
+   富文本容器（`.pd__body` 的 `h4/blockquote/table/th/td`）按 `v-html` 运行时标签处理，不算死。
+4. **静态资源**：`public/` 147 个文件与 `assets/` 非 CSS 文件逐个反查引用。
+
+### 结果
+
+- 类名差集：**0 个未引用类**。10 个初始候选全部是模板字面量拼接，逐条核对取值集合后确认可产生。
+- 层叠覆盖：**0 条整条被覆盖**的规则；跨文件同上下文重复选择器 **0**。
+  其余「同一选择器多次出现」都在不同 `@media` 上下文里，是响应式覆盖，不是冗余。
+- id / 属性选择器：只有 `[data-slot]` 一组真的没人用；裸标签候选全在 `.pd__body` 富文本里，保留。
+- import 顺序：`index.css` 与磁盘编号 00→37 完全一致，没有乱序或漏挂。
+- 静态资源：`public/` 147 个（owo 表情 4 套、vice 图）全部有引用；`assets/` 下只有 `css/`，无孤立图片/字体。
+
+### 删掉的两处
+
+1. **`00-base.css` 的 `[data-slot]` 工具组（4 条规则）**：`[data-slot]`、`[data-slot] > img`、
+   `[data-slot]:has(> img) > :not(img):not([data-keep])` 与末尾的 `[data-slot] > img{filter:…}`。
+   这是 Hallmark 设计系统给「图片槽」的通用工具，仓库里没有任何组件写这个属性：全仓 grep 只命中 CSS 自己；
+   线上 5 个页面（`/ /post/1 /user/2 /section/1 /me`）HTML 里唯一一处 `data-slot` 是 Nuxt 内联的 `<style>`，
+   用 `<[^>]*data-slot=[^>]*>` 匹配元素数为 0。删掉后线上首页内联样式里 `data-slot` 计数从 1 变 0。
+2. **`10-pages-detail.css` 的空 `@media (max-width:40rem){}`**：同一文件 111 行已有同条件的真规则块，
+   101-102 这块是空的。删掉后排行榜页断点行为不变。
+
+### 判过、不动的
+
+- `.pc--grid/.pc--list/.pc--plain/.pc--thumb`（`09-cards.css`）：`PostCard` 用 `pc--${mode}`/`pc--${density}` 拼，
+  mode ∈ gallery/thumb/plain、density ∈ list/grid，四个都可产生。
+- `.ct-pay--done/.ct-pay--back`（`16-chat.css`）：`ChatBubble` 的 `payState` 三值 pending/done/back。
+- `.sib-row__tag--custom/--vip/--vip-gold`（`17-system-inbox.css`）：`inboxUserTags` 的 kind 联合类型。
+- `.us-space__pics--1`（`13-user.css`）：`--${Math.min(len,9)}`，1 张图时就是 `--1`。
+- `[hidden]`、`:focus-visible`、`::selection`、reduced-motion 降级：全局基线，保留。
+- `.pd__body h4` 在 138 行组内与 173 行各出现一次，后者只覆盖颜色/字体/字号/字重，属有意分级，不是重复。
+
+### 验证
+
+- `npx vue-tsc --noEmit -p .nuxt/tsconfig.json --noUnusedLocals --noUnusedParameters` exit 0；
+  `npx nuxt build` Σ 3.46 MB（844 kB gzip）。
+- 本地 3077 最终产物 46 条路由：13×200 / 30×302 / 3×404（`/user/1 /space/1 /shop/1` 实体不存在），0 个 5xx；
+  首页 SSR 内联样式 `data-slot` 计数 = 0。
+- sloplint（`assets/css` + `/ /post/1 /me /rank`）0 FAIL / 1 REFLEX / 19 WARN（40 文件 4 URL，既有设计系统项）。
+- 部署：tar 2,552,885 B（sha256 前 16 位 `e588d5158f6ec26e`）；远端这次 `tar xzf -C /tmp/vt-web-out --strip-components=1`
+  先验 `server/index.mjs` 再换目录，没有再出现上轮的双层 `.output`。容器 `vicetable-web` 重建后 Up。
+- 线上 24 条路由 12×200 / 9×302 / 3×404、0 个 5xx；`https://web.tbwork.cn/` 内联样式 `data-slot` = 0，
+  证明线上 CSS 已是新产物；`/me` 200。
+
+### 下轮
+
+- 代码清理已到头（类名、导出、文件、静态资源、层叠五路全 0）。下一轮转向「行为对标清单」：
+  把 App 里仍无网页入口的功能逐条列出，区分「站点开关关闭（switchArticle=0）」「支付渠道不在网页端」
+  与「真缺口」，只对第三类动手；先从 `StarAPP源码/ViceTable/pages/` 与 `pages.json` 的路由表做差集。
