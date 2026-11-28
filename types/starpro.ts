@@ -189,6 +189,8 @@ export interface StarAppSwitch {
   tippingUserDisplayMode?: number
   shareEnabled?: number
   currencyName?: string
+  /** 资产名（App `pages/user/task.vue:294` 的 `assetsname`，缺省回退 currencyName） */
+  assetsname?: string
   uploadCapabilities?: unknown
   /** 文章模块开关 → App 的 wzof（0 关 / 1 内容 / 2 论坛共用），见 utils/multiAppInfo.js:79 */
   switchArticle?: number
@@ -233,10 +235,12 @@ export interface StarMeData {
   followListVisible: number
 }
 
-/** 一条奖励（签到 / 任务都用这个形状） */
+/** 一条奖励（签到 / 任务都用这个形状）；`num`/`value` 是旧字段，App `rewardAmount` 会依次兜底 */
 export interface StarRewardItem {
   type: 'assets' | 'experience' | string
   amount: number
+  num?: number
+  value?: number
 }
 
 /** GET task/signin/config（App pages/user/signin.vue:279 loadConfig） */
@@ -258,6 +262,39 @@ export interface StarSigninResult {
   continuousDays?: number
   rewards?: StarRewardItem[]
   bonusRewards?: StarRewardItem[]
+}
+
+/** 任务的跳转配置：type 为 none/url/其它（其它即 App 内部路径） */
+export interface StarTaskJump {
+  type?: string
+  value?: string
+}
+
+/** GET task/list 的一条任务（字段照 App pages/user/task.vue） */
+export interface StarTask {
+  taskKey: string
+  title: string
+  description?: string
+  /** blocked / claimable / claimed / finished / locked，App 一律 lowercase 后比较 */
+  status?: string | number
+  /** 后端这几个计数字段可能给字符串，App 一律 Number() 后再算 */
+  progress?: number | string
+  max?: number | string
+  maxPerPeriod?: number | string
+  claimedCount?: number | string
+  claimableCount?: number | string
+  /** manual 手动领取 / auto 自动到账 */
+  claimMode?: string
+  sort?: number | string
+  rewards?: StarRewardItem[]
+  jump?: StarTaskJump
+}
+
+/** GET task/list 的分组 */
+export interface StarTaskGroup {
+  group: string
+  title?: string
+  tasks?: StarTask[]
 }
 
 /**

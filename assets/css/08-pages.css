@@ -23,15 +23,6 @@
   max-width:46ch;
 }
 
-.page-head__meta {
-  color:var(--color-muted);
-  display:flex;
-  flex-wrap:wrap;
-  font-size:var(--text-xs);
-  gap:var(--space-md);
-  margin-top:var(--space-md);
-}
-
 .search {
   display:flex;
   gap:var(--space-sm);

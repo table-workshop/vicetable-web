@@ -1191,3 +1191,42 @@ gate 50 报的「长词」是**模板源码**里的 `forwardList.length`（17 �
 
 - typecheck 0（先 `nuxi prepare`）；build 0；本地 3011：`/search`、`/search?q=GTA`、`/search?q=zzzzqqq` 均 200，SSR 输出含三枚 `search-tabs__btn`。
 - sloplint（源码目录）0 FAIL / 1 REFLEX / 42 WARN across 90 files（新增 1 条为页签行中文标签无 nowrap）。
+
+## 三十七、审计第二十六轮：任务中心（可领置顶 / 六种按钮态 / 奖励 chips / 进度条）（2026-11-28）
+
+### App 事实（`pages/user/task.vue`，934 行）
+
+- 标题 **任务中心**；导航栏右侧两个文字入口 **签到**（`/pages/user/signin`）与 **钱包**（`/pages/user/assets`）。
+- 顶部摘要两项：**经验**（`getUserInfo{key:uid}` 的 `experience`）与 **Lv.N**（`calcLevelProgress(experience).level`）。
+- 空态 **暂无开启的任务**。
+- 分组标题兜底 `groupTitle`：`daily`→每日任务、`once`/`growth`→成长任务、其它→任务；接口 title 优先。
+- **可领置顶**：`rebuildDisplayGroups()` 把所有 `canManualClaim` 的任务摘出来放进虚拟组 **待领取**（`__claimable__`），其余按原组保留；组内排序 `isTaskPinned` 优先 → `_homeOrder` → `sort` → `taskKey`。
+- 进度文案三种：邀请人数不限（`max/maxPerPeriod >= 999`）→ `已邀请 N · 不限`；`invite_code_fill` 且 `max>0` → `已邀请 N/MAX`；其余 `max>0` → `已完成 N/MAX`，manual 且可领次数 > 0 追加 `，可领 N 次`，auto 且 progress>0 追加 ` · 已到账`。
+- 进度条只在 `max > 1` 且非「人数不限」时出现。
+- 奖励 chips：`formatRewardItem` → `+N 资产名`（`amount/num/value` 依次兜底，资产名 = `assetsname`，缺省「资产」；`experience`→经验、`points`→积分）。
+- 按钮 `btnText` 六态：`领取`（manual 可领）/ `去完成`（有 jump）/ `已完成`（finished|claimed 且有 jump）/ `已领取`（finished|claimed、manual、无 jump）/ `进行中`（无 jump 且有 claimedCount 或 progress）/ `未完成`（无 jump 且零进度）；另有 `未解锁`（locked）、`自动发放`（auto）。
+- 邀请任务单独一套：manual 可领→领取；auto 满且终态→已完成；未填码且零进度→**去填写**；manual 满且已领→已领取；其余→去完成（跳 `/pages/user/invite`）。
+- 邀请开关：`invite/myCode` 的 `enabled` 为假时**整条邀请任务不渲染**；`filled` 参与「已填码」判断。
+- 领取：`POST task/claim`（`withClaimSign` 本地 MD5 签名），成功后只把返回的 `progress/max/maxPerPeriod/claimedCount/claimableCount/status` 写回该任务并重排，**不整表刷新**；返回「不可领取/已领取」才整表重取。
+- jump：`type=none` 或无 value 不可点；`type=url` 走外部链接；其余 `navigateTo(value)`，值是 `/pages/...`。
+
+### 改动
+
+- `types/starpro.ts`：新增 `StarTask` / `StarTaskGroup` / `StarTaskJump`（计数字段声明成 `number | string`，与后端实际返回一致）；`StarRewardItem` 补 `num?/value?`；`StarAppSwitch` 补 `assetsname?`。
+- 新增 `utils/taskJump.ts`：App `/pages/...` → 网页路由的显式映射（`/pages/user/invite`→`/me/invite`、`/pages/user/assets`→`/me/wallet`、`/pages/user/userpost`→`/me/posts`、`/pages/forum/home?section=`→`/section/{id}`、`/pages/forum/info?id=` 与 `/pages/contents/info?cid=`→`/post/{id}`、`/pages/contents/userinfo?uid=`→`/user/{uid}`、`/pages/contents/search?searchKey=`→`/search?q=` 等）；没有对应页面的返回 null，调用方置灰并给 `title` 说明「网页端还没有这一页」，不假装能跳。
+- `composables/useDailyTasks.ts` 重写：导出 `taskStatusOf/isInviteTask/isManualClaim/isAutoClaim/claimableCountOf/canManualClaim/isInviteUnlimited/isInviteProgressFull/isInviteFillDone/progressPercent/progressText/rewardChips/taskButton/taskGroupTitle`；`useDailyTasks()` 并发取 `invite/myCode` + `task/list`，按 `enabled` 过滤邀请任务，`rebuild()` 生成「待领取」置顶分组；`claim()` 成功后回写服务端字段 + `auth.refresh()` + 重排，失败文案命中「不可领取/已领取」才 `load()`。
+- `pages/me/task.vue` 重写：标题「任务中心」、导航「签到 / 钱包」、经验/Lv 摘要、待领取分组、chips、进度文案、`max>1` 进度条、按钮六态；`act()` 按 `claim`/`jump`（外链 `window.open`，内部 `navigateTo`）分派。
+- `assets/css/18-me-lists.css`：`.tk-task` 改纵向卡片（`.tk-task__main` 行 + `.tk-bar`），新增 `.tk-nav/.tk-summary/.tk-summary__item/.tk-summary__num/.tk-summary__label/.tk-task--claimable/.tk-task__chips/.tk-chip/.tk-task__btn/.tk-bar/.tk-bar__inner`。
+- 删死样式：`assets/css/08-pages.css` 的 `.page-head__meta`（全项目零引用）。其余 10 个扫描命中项都是模板字符串拼接（`pc--${mode}`、`ct-pay--${payState}`、`sib-row__tag--${kind}`、`us-space__pics--${n}`），保留。
+
+### 验证
+
+- `npx nuxi prepare` → `npx vue-tsc --noEmit -p .nuxt/tsconfig.json` 0；`npm run build` 0（3.25 MB / 790 kB gzip）。
+- 本地 3011：`/` 200、`/me` 200、`/section/1` 200、`/me/task` 302（未登录走 auth 中间件）；`任务中心` 已进客户端 chunk `_nuxt/BSw0Xf_h.js`。
+- sloplint 源码目录 0 FAIL / 1 REFLEX / 42 WARN across 90 files。
+
+### 未偿
+
+- 领取后的「暂顶 → 回落」动画（App `deferUnpinKey/settleKey/restoreKey` 三个定时器）未做，网页直接重排。
+- 首页抽屉「每日任务」可领角标（App `uni.$emit('refreshTaskClaimable')`）网页无对应抽屉。
+- `jump` 目标里网页还没有的页面（草稿箱、相册、设备管理、返佣、购买 VIP 等）按钮保持置灰。
