@@ -358,3 +358,23 @@ redis-cli ttl typecho_myChat_2_lastTime_1_30 # 7000+
 
 以下接口在本次对接中反复验证正常，列出来便于作者判断「哪些不用查」：
 `SProUsers/userInfo`、`SProUsers/userData`、`SProUsers/userEdit`（能写，见第 10 条）、`SProUsers/isFollow`、`SProUsers/follow`、`SProUsers/userPurview?uid=`（带 uid 正常）、`SProUsers/inbox`（GET/POST 均可）、`SProUsers/setRead`、`SProUsers/unreadNum`（新鲜时正确）、`SProChat/myChat`（首次查询正确）、`SProForum/postList`、`SProForum/postInfo`、`SProForum/postCommentList`、`SProForum/postComments`、`SProForum/sectionList`、`SProForum/sectionInfo`、`SProForum/featuredRankList`、`SProShop/shopList`、`SProShop/shopInfo`、`SProShop/isBuyShop`、`SProShop/buyShop`、`SProAds/adsList`、`SProMultiApp/info`、`task/signin/config`、`task/signin`、`task/list`、`identify/identifyStatus`、`upload/full`（token 单处时）。
+
+## ⚠️ 21. `pay/payLogList` 行里没有 `isAdd`
+
+App `pages/user/assets.vue` 用 `item.isAdd` 决定金额前面的 `+/-`，但接口实际返回的字段只有
+`{created, outTradeNo, packageId, paytype, pid, status, subject, totalAmount, uid}`（签到收入也是纯正数 `"16"`）。
+结果是 App 把每一笔收入都显示成 `-16`。网页端按「`totalAmount` 以 `-` 开头即支出」推断正负号，
+只是绕开，建议服务端补上 `isAdd`（或在 `payLogList` 文档里说明符号规则）。
+
+复现：
+
+```bash
+curl -s "http://gtaapi.tbwork.cn/pay/payLogList?limit=5&page=1&token=<TOKEN>"
+# {"code":1,...,"data":[{"subject":"每日签到","totalAmount":"16","status":1,...}]}
+```
+
+## ⚠️ 22. `SProUsers/setRead` 不认收件箱类型 `mention`
+
+互动消息的三种来源里，`postComment`、`comment`、`at_mention` 都能 `setRead` 成功，
+但传 `mention` 会回 `{"msg":"参数错误","code":0}`。App 端写的是 `at_mention`，网页端照抄即可；
+如果后台准备改类型名，需要同时兼容已存在的 `at_mention` 行。
