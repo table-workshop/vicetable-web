@@ -3,7 +3,7 @@
  * 服务端容器是 UTC，直接用 `getFullYear/getMonth/getDate` 会在凌晨差一天，
  * 而且 SSR 与浏览器算出来的日期不同会触发 hydration mismatch。
  *
- * 全站只在这里建 `Intl.DateTimeFormat`：日期分隔、消息时间、系统通知时间都从这份拆分拼，
+ * 全站只在这里建 `Intl.DateTimeFormat`（日期与星期各一个实例）：日期分隔、消息时间、系统通知时间都从这份拆分拼，
  * 避免三处各写一遍格式化逻辑（时区/h23 细节各写一遍最容易出现「同一秒两个结果」）。
  */
 const ZONE = 'Asia/Shanghai'
@@ -21,6 +21,9 @@ const DATE_TIME = new Intl.DateTimeFormat('en-CA', {
   minute: '2-digit',
   hourCycle: 'h23'
 })
+
+/** 星期短名单独建一个实例（消息时间「周三 14:20」用），同样只建一次 */
+const WEEKDAY = new Intl.DateTimeFormat('zh-CN', { timeZone: ZONE, weekday: 'short' })
 
 interface ShanghaiParts {
   year: string
@@ -44,7 +47,7 @@ export function shanghaiYear(): string {
 
 /** 站点时区的星期（中文短名），消息时间「周三 14:20」用 */
 export function shanghaiWeekday(ts: number): string {
-  return new Intl.DateTimeFormat('zh-CN', { timeZone: ZONE, weekday: 'short' }).format(new Date(ts * 1000))
+  return WEEKDAY.format(new Date(ts * 1000))
 }
 
 /** 站点时区的绝对日期 `YYYY-MM-DD` */

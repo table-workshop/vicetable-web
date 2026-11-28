@@ -37,6 +37,7 @@
 </template>
 
 <script setup lang="ts">
+import { firstGlyph } from '~/utils/text'
 const props = defineProps<{
   name: string
   avatar: string
@@ -67,6 +68,6 @@ const face = computed(() => {
 })
 const initial = computed(() => {
   if (!props.logged) return '·'
-  return (Array.from(props.name || '·')[0] || '·').toUpperCase()
+  return firstGlyph(props.name).toUpperCase()
 })
 </script>

@@ -15,13 +15,13 @@ export const MENTION_RE = /@\[(\d+)\]/g
 /** 昵称缓存：App 的 `mentionAtNameCache` 在网页端用同一个键名，换端登录也能复用 */
 const CACHE_KEY = 'vt-mention-names'
 
-export function formatMention(uid: number): string {
+function formatMention(uid: number): string {
   const id = Number(uid)
   return id ? '@[' + id + ']' : ''
 }
 
 /** 从一段文本抽取被 @ 的 uid（按出现顺序去重，丢掉 0） */
-export function extractMentionUids(text: string | undefined): number[] {
+function extractMentionUids(text: string | undefined): number[] {
   const out: number[] = []
   const seen = new Set<number>()
   String(text || '').replace(MENTION_RE, (_, raw: string) => {

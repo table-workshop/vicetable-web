@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { cutText, richToText } from '~/utils/richText'
+import { firstGlyph } from '~/utils/text'
 import { SECTION_ORDERS } from '~/composables/useSectionDetail'
 
 /** 取数与动作都在 useSectionDetail 里，这里只排版 */
@@ -51,7 +52,7 @@ useHead(() => ({
         <div class="sch__row">
           <span class="sch__face">
             <img v-if="info?.pic" :src="info.pic" :alt="info.name" />
-            <template v-else>{{ (Array.from(info?.name || '圈')[0] || '圈') }}</template>
+            <template v-else>{{ firstGlyph(info?.name, '圈') }}</template>
           </span>
           <div class="sch__intro">
             <h1>{{ info?.name || '圈子' }}</h1>

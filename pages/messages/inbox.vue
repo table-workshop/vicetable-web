@@ -7,6 +7,7 @@
 import { useInboxFeed } from '~/composables/useInboxFeed'
 import { renderComment } from '~/utils/richText'
 import { splitPics } from '~/utils/postMedia'
+import { firstGlyph } from '~/utils/text'
 import { inboxTarget, systemTimeParts } from '~/utils/systemInbox'
 import type { StarInboxItem } from '~/types/starpro'
 
@@ -85,7 +86,7 @@ async function onMarkRead() {
             </div>
 
             <div class="sib-row__rail" aria-hidden="true">
-              <span class="sib-row__bell">{{ (Array.from(row.name)[0] || '·') }}</span>
+              <span class="sib-row__bell">{{ firstGlyph(row.name) }}</span>
             </div>
 
             <div class="sib-row__body">

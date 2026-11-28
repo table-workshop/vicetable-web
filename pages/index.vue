@@ -18,8 +18,7 @@
          不单独占一段）。
          数据源：`SProMultiApp/info` 的 `noticeContent` —— 后台字段表里它是
          `{"key":"noticeContent","labelCn":"公告内容","description":"首页滚动公告显示内容，支持简单 HTML/CSS"}`
-         （`typecho_multi_app.publicFieldMeta`，categoryId=home），也就是新版后台「公告内容」这一项；
-         后台首页设置里那栏「滚动公告 / Noticeswitch」是 2.5 及以下旧版才生效的，已废弃不用。
+         （`typecho_multi_app.publicFieldMeta`，categoryId=home），也就是新版后台「公告内容」这一项。
          v2 配置里没有公告开关键，所以以内容非空为准，不去猜开关。 -->
     <section v-if="swiper.length || swiperAd.length || notice" class="band" aria-label="轮播与公告">
       <div class="container">
@@ -87,7 +86,7 @@
         <div class="sects">
           <NuxtLink v-for="s in sections" :key="'s' + s.id" class="sect" :to="`/section/${s.id}`">
             <span class="sect__face" :style="s.pic ? { backgroundImage: `url(${s.pic})` } : {}">
-              <template v-if="!s.pic">{{ (Array.from(s.name || '·')[0] || '·') }}</template>
+              <template v-if="!s.pic">{{ firstGlyph(s.name) }}</template>
             </span>
             <span class="sect__name">{{ s.name }}</span>
             <span class="sect__num">{{ s.followNum || 0 }} 人加入</span>
@@ -165,6 +164,7 @@
 
 <script setup lang="ts">
 import { cutText } from '~/utils/richText'
+import { firstGlyph } from '~/utils/text'
 import { postImages } from '~/utils/postMedia'
 import type { StarPost } from '~/types/starpro'
 

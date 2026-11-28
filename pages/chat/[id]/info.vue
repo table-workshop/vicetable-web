@@ -46,6 +46,7 @@
  * 取数走 `SProChat/groupInfo{id}`（私聊群聊同一条接口，type 区分）。
  */
 import type { StarUser } from '~/types/starpro'
+import { firstGlyph } from '~/utils/text'
 
 definePageMeta({ middleware: 'auth', key: route => route.path })
 
@@ -108,7 +109,7 @@ const name = computed(() => {
 const avatar = computed(() =>
   type.value === 1 ? String(data.value?.pic || '') : String(peer.value?.avatar || '')
 )
-const initial = computed(() => Array.from(name.value)[0])
+const initial = computed(() => firstGlyph(name.value))
 const backQuery = computed(() =>
   type.value === 0 && peerUid.value ? `?uid=${peerUid.value}&name=${encodeURIComponent(name.value)}` : ''
 )

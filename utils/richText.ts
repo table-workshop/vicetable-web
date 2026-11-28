@@ -10,6 +10,7 @@
 import { owoAll } from '~/utils/owo'
 import { renderMarkdown } from '~/utils/markdown'
 import { clipText } from '~/utils/text'
+import { MENTION_RE } from '~/utils/mention'
 
 export type RichCtx = {
   /** 我是否已经评论过（解锁 [hide]） */
@@ -178,7 +179,7 @@ function linkify(html: string): string {
 /** @[uid] → 深蓝 @昵称（App renderMentionsInHtml，色值 #1565c0） */
 function mentions(html: string, names: Record<string, string> = {}): string {
   return mapTextNodes(html, (text) =>
-    text.replace(/@\[(\d+)\]/g, (_, id: string) => {
+    text.replace(MENTION_RE, (_, id: string) => {
       const label = names[id] || `用户${id}`
       return `<a class="rt-mention" href="/user/${id}">@${escapeHtml(label)}</a>`
     })

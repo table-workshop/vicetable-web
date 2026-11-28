@@ -13,6 +13,7 @@
 <script setup lang="ts">
 import type { StarRewardLog } from '~/types/starpro'
 import { formatNumber } from '~/utils/formatApp'
+import { firstGlyph } from '~/utils/text'
 
 const props = defineProps<{ rewards: StarRewardLog[]; total: number }>()
 
@@ -21,6 +22,6 @@ const shown = computed(() => props.rewards.slice(0, 8))
 
 /** 首字母占位：大写放在数据里（样式表不再用 text-transform） */
 function initialOf(name?: string): string {
-  return (Array.from(name || '·')[0] || '·').toUpperCase()
+  return firstGlyph(name).toUpperCase()
 }
 </script>

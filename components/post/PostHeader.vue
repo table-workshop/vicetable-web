@@ -39,6 +39,7 @@
 <script setup lang="ts">
 import type { StarPost } from '~/types/starpro'
 import { formatDate, levelOf, localOf } from '~/utils/formatApp'
+import { firstGlyph } from '~/utils/text'
 
 const props = defineProps<{
   post: StarPost
@@ -51,7 +52,6 @@ const props = defineProps<{
 const emit = defineEmits<{ follow: [] }>()
 
 const authorHref = computed(() => `/user/${props.post.userJson?.uid || props.post.authorId || 0}`)
-/** 无头像时的首字兜底，按码点取（emoji 昵称不会被截半） */
 /** 首字母占位：大写放在数据里（样式表不再用 text-transform，标题级字号下会被当成标签大写） */
-const initial = computed(() => (Array.from(props.post.userJson?.name || '·')[0] || '·').toUpperCase())
+const initial = computed(() => firstGlyph(props.post.userJson?.name).toUpperCase())
 </script>

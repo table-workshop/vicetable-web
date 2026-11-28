@@ -18,7 +18,7 @@ import { useAppInfo } from '~/composables/useAppInfo'
  *  - `withSpSet()`     → `SProMultiApp/info`（currencyName / switchArticle / switchForum / switchShop）
  *  - 签到               → `task/signin/config` 读状态，`/api/sign`（服务端签名）执行（同 App pages/user/signin.vue:374）
  *
- * 页面本体在 `pages/me.vue`；`introduce` 只有 `SProUsers/userInfo` 有（userData 不返回）。
+ * 页面本体在 `pages/me/index.vue`；`introduce` 只有 `SProUsers/userInfo` 有（userData 不返回）。
  */
 
 export interface MeEntry {

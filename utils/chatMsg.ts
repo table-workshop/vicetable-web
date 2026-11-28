@@ -1,5 +1,5 @@
 /**
- * 私聊消息的展示规则：时间戳、日期分隔、正文 HTML、语音可播判定、转账正文解析。
+ * 会话消息的展示规则（私聊 + 群聊）：时间戳、日期分隔、正文 HTML、语音可播判定、转账正文解析、会话预览。
  * 专属页（`pages/chat/[id]/index.vue`）、气泡（`components/chat/ChatBubble.vue`）、
  * 面板内嵌会话（`components/message/MessageChat.vue`）共用这一份，避免各写一套。
  */
@@ -55,7 +55,7 @@ export function chatHtml(raw: string | undefined, isVip: boolean, names: Record<
   return renderRich(String(raw || ''), { isComment: false, isVip, isAuthor: false, purview: 0, names })
 }
 
-/** 语音消息只渲染不录制：能播的只认这几种后缀，其余按「暂不支持」展示 */
+/** 录音端产出 webm，历史消息有 mp3/m4a/amr 等：只认这几种后缀，其余按「暂不支持」展示 */
 export function isPlayableAudio(url?: string): boolean {
   const clean = String(url || '').split('?')[0].toLowerCase()
   return /\.(mp3|m4a|aac|wav|amr|ogg|webm)$/.test(clean)
@@ -134,7 +134,7 @@ export function transferClaimable(payload: TransferPayload, myUid: number): bool
 }
 
 /** 会话最后一条消息的预览形状：`myChat` 的 `lastMsg` 和 `allChat` 的都算，字段全可选 */
-export interface PreviewMsg {
+interface PreviewMsg {
   type?: number
   uid?: number
   text?: string
