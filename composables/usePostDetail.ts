@@ -1,6 +1,6 @@
+import { useAppInfo } from '~/composables/useAppInfo'
 import type {
   StarAd,
-  StarAppSwitch,
   StarComment,
   StarList,
   StarPost,
@@ -16,7 +16,6 @@ interface PostDetailData {
   rewards: StarRewardLog[]
   rewardTotal: number
   tipRate: number
-  app: StarAppSwitch | null
   section: StarSectionDetail | null
   shop: StarShopItem[]
   ads: StarAd[]
@@ -32,7 +31,8 @@ export async function usePostDetail(id: number) {
   const bff = useBff()
   const auth = useAuth()
   const myUid = computed(() => Number(auth.user?.uid || 0))
-  const appKey = String(useRuntimeConfig().public.multiAppKey)
+  // 站点开关是公开接口，单独取（useAsyncData 的 loader 里拿不到 Nuxt 上下文）
+  const { app } = useAppInfo()
 
   // SSR 要等它落地：否则页面在 setup 阶段读到的是 default(null)，会误判「帖子不存在」
   const { data, error, refresh } = await useAsyncData<PostDetailData>(
@@ -40,7 +40,7 @@ export async function usePostDetail(id: number) {
     async () => {
       // App pages/forum/info.vue:1736-1770：评论主列表只传 forumid；只有「只看楼主」才加 uid
       // （后端把 uid 当作者过滤，误传 0 会清空列表）。
-      const [post, comments, reward, tip, app] = await Promise.all([
+      const [post, comments, reward, tip] = await Promise.all([
         bff.get<{ code: number; data?: StarPost }>('/SProForum/postInfo', { id }),
         bff.get<StarList<StarComment>>('/SProForum/postCommentList', {
           searchParams: JSON.stringify({ forumid: id }),
@@ -48,10 +48,7 @@ export async function usePostDetail(id: number) {
           page: 1
         }),
         bff.get<StarList<StarRewardLog>>('/SProForum/postRewardList', { id, limit: 15, page: 1 }),
-        bff.get<{ code: number; data?: { tipPlatformRate?: number } }>('/task/tipConfig', {}),
-        // App pages/forum/info.vue:1187-1197 getopset + utils/multiAppInfo.js 的字段映射：
-        // tippingEnabled→dsof、shareEnabled→shareof、currencyName
-        bff.get<{ code: number; data?: StarAppSwitch }>('/SProMultiApp/info', { key: appKey })
+        bff.get<{ code: number; data?: { tipPlatformRate?: number } }>('/task/tipConfig', {})
       ])
       // bff 在传输失败时返回 null；这不是「帖子不存在」，抛出去让页面按 502 处理
       if (!post) throw createError({ statusCode: 502, statusMessage: '帖子没取回来' })
@@ -106,7 +103,6 @@ export async function usePostDetail(id: number) {
           0
         ),
         tipRate: Number(tip?.data?.tipPlatformRate ?? 0),
-        app: app?.data ?? null,
         section: section?.code === 1 ? section.data ?? null : null,
         shop: shop?.code === 1 ? shop.data ?? [] : [],
         ads: ads?.code === 1 ? ads.data ?? [] : [],
@@ -123,7 +119,6 @@ export async function usePostDetail(id: number) {
   const rewards = computed<StarRewardLog[]>(() => data.value?.rewards ?? [])
   const rewardTotal = computed(() => data.value?.rewardTotal ?? 0)
   const tipRate = computed(() => data.value?.tipRate ?? 0)
-  const app = computed<StarAppSwitch | null>(() => data.value?.app ?? null)
   const section = computed<StarSectionDetail | null>(() => data.value?.section ?? null)
   const shopList = computed<StarShopItem[]>(() => data.value?.shop ?? [])
   const adList = computed<StarAd[]>(() => data.value?.ads ?? [])
