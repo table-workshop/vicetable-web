@@ -10,7 +10,7 @@ export function usePagedList<T>(opts: {
   /** 取数身份：登录态、uid、筛选条件变化时自动重取；变化中在途的结果会被丢弃 */
   key: MaybeRefOrGetter<string | number>
   /** 第 page 页（从 1 开始）的取数；返回 null 表示失败（提示由 fetch 自己给） */
-  fetch: (page: number) => Promise<{ rows: T[]; total?: number; msg?: string } | null>
+  fetch: (page: number) => Promise<{ rows: T[]; msg?: string } | null>
   pageSize: number
   /** 首次加载是否要等登录；未登录时保持空列表 */
   enabled?: MaybeRefOrGetter<boolean>

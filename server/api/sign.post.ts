@@ -44,5 +44,5 @@ export default defineEventHandler(async (event) => {
     }
     return apiPost('/task/sectionSignin', { token, sectionId, ...sign })
   }
-  return apiPost('/task/taskClaim', { token, taskKey: actionKey, ...sign })
+  return apiPost('/task/claim', { token, taskKey: actionKey, ...sign })
 })

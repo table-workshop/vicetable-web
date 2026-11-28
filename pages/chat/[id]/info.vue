@@ -51,6 +51,9 @@ definePageMeta({ middleware: 'auth', key: route => route.path })
 
 const route = useRoute()
 const chatid = Number(route.params.id)
+if (!Number.isFinite(chatid) || chatid <= 0) {
+  throw createError({ statusCode: 404, statusMessage: '这个会话不存在' })
+}
 const auth = useAuth()
 const bff = useBff()
 const feedback = useFeedback()
@@ -81,7 +84,8 @@ const { data, refresh } = await useAsyncData(`chat-info-${chatid}`, async () => 
 if (!data.value) throw createError({ statusCode: 404, statusMessage: '这个会话不存在' })
 
 const type = computed(() => Number(data.value?.type || 0))
-const peerUid = computed(() => Number(data.value?.uid || 0))
+/** myChat 行里的 `uid` 是「我自己」，私聊对端在 userJson.uid（同 MessageRow / MessageChat 口径） */
+const peerUid = computed(() => Number(data.value?.userJson?.uid || data.value?.uid || 0))
 const creatorUid = computed(() => Number(data.value?.userJson?.uid || 0))
 const isSelf = computed(() => peerUid.value === Number(auth.user?.uid || 0))
 const isCreator = computed(() => creatorUid.value === Number(auth.user?.uid || 0))

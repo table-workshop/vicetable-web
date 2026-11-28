@@ -3,7 +3,7 @@
     <h2 class="me-h">常用入口</h2>
     <ul class="me-grid">
       <li v-for="(entry, i) in entries" :key="entry.key" class="me-grid__cell">
-        <NuxtLink v-if="entry.to" class="me-grid__link" :to="entry.to">
+        <NuxtLink class="me-grid__link" :to="entry.to">
           <span class="me-grid__idx">{{ idx(i) }}</span>
           <span class="me-grid__label">{{ entry.label }}</span>
         </NuxtLink>

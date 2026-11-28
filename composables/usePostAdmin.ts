@@ -22,20 +22,11 @@ export function usePostAdmin(opts: {
     buildPostActionFlags({
       isAuthor: opts.isAuthor.value,
       purview: opts.purview.value,
-      group: opts.group.value,
-      status: opts.post.value?.status,
-      isrecommend: opts.post.value?.isrecommend,
-      isTop: opts.post.value?.isTop,
-      isswiper: opts.post.value?.isswiper
+      group: opts.group.value
     })
   )
-  /** 与 PostAdminPanel 实际渲染的按钮一一对应（编辑/审核入口网页端没有，不计数） */
-  const adminCount = computed(() => {
-    const f = flags.value
-    return [f.showRecommend, f.showSectionTop, f.showGlobalTop, f.showSwiper, f.showLock, f.showDelete].filter(
-      Boolean
-    ).length
-  })
+  /** flags 的键与 PostAdminPanel 渲染的按钮一一对应，直接数就是按钮数 */
+  const adminCount = computed(() => Object.values(flags.value).filter(Boolean).length)
 
   const callback = computed(() => ({
     recommend: Number(opts.post.value?.isrecommend || 0) === 1 ? 0 : 1,

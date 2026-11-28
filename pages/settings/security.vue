@@ -48,7 +48,7 @@
               <span v-if="Number(d.isCurrent) === 1" class="dev__tag">当前设备</span>
             </p>
             <p class="mlist__intro">
-              {{ d.loginType || '密码登录' }} · {{ d.ipLocation || '未知位置' }} ·
+              {{ d.loginType || '密码登录' }} / {{ d.ipLocation || '未知位置' }} /
               {{ Number(d.isOnline) === 1 ? '在线' : '离线' }}
             </p>
             <p class="mlist__intro">登录于 {{ stamp(d.createTime) }}</p>

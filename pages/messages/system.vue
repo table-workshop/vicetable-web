@@ -110,7 +110,7 @@ onMounted(() => {
         <ol v-if="rows.length" class="sib-list">
           <li
             v-for="row in rows"
-            :key="row.item.id"
+            :key="`${row.item.type}:${row.item.id}`"
             class="sib-row"
             :class="{ 'is-audit': row.kind === 'audit' }"
           >

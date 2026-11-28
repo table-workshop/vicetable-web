@@ -61,10 +61,9 @@ function pickSystemPostId(item: StarInboxItem | null | undefined): string {
   if (!item || item.type !== 'system') return ''
   if (item.postJson?.id != null) return String(item.postJson.id)
   if (!isPostRelatedSystemText(item.text)) return ''
-  const value = item.value
-  if (value == null || value === 0) return ''
-  const text = String(value).trim()
-  return /^\d+$/.test(text) ? text : ''
+  // value 可能是 0（通知本身没挂帖子），只能是正整数字面量才当 id，否则会拼出 /post/0 的死链
+  const value = String(item.value ?? '').trim()
+  return /^[1-9]\d*$/.test(value) ? value : ''
 }
 
 /** 一行系统通知最终归类：审核提醒 / 帖子 / 纯通知 */
@@ -81,19 +80,21 @@ export function systemNoticePostId(item: StarInboxItem | null | undefined): stri
   return pickSystemPostId(item)
 }
 
+/** mention 的各种 type 拼写（后端历史数据里都出现过）；群聊 value 是 chatId，不能当帖子 */
+const AT_TYPES = ['mention', 'at_mention', 'at', 'atRemind']
+const POSITIVE_ID = /^[1-9]\d*$/
+
 /**
  * 互动/资产消息要跳的帖子 id，对齐 App `utils/inboxActionRoute.js:pickInboxPostId`：
- * 优先 postJson.id；postComment 用 value；mention 只认纯数字 value（群聊 value 是 chatId，不能当帖子）。
+ * 优先 postJson.id；postComment 用 value；mention 只认纯数字 value。
  */
-export function inboxPostId(item: StarInboxItem | null | undefined): string {
+function inboxPostId(item: StarInboxItem | null | undefined): string {
   if (!item) return ''
-  if (item.postJson?.id != null && item.postJson.id !== 0) return String(item.postJson.id)
-  if (item.type === 'postComment' && item.value != null && item.value !== 0) return String(item.value)
-  if ((item.type === 'mention' || item.type === 'at_mention' || item.type === 'at' || item.type === 'atRemind') && item.value != null) {
-    const value = String(item.value).trim()
-    return /^\d+$/.test(value) ? value : ''
-  }
-  return ''
+  const post = String(item.postJson?.id ?? '').trim()
+  if (POSITIVE_ID.test(post)) return post
+  if (item.type !== 'postComment' && !AT_TYPES.includes(item.type)) return ''
+  const value = String(item.value ?? '').trim()
+  return POSITIVE_ID.test(value) ? value : ''
 }
 
 /**

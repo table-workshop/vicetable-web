@@ -48,13 +48,12 @@ export default defineEventHandler(async (event) => {
   headers.set('host', API_HOST)
   headers.set('accept', 'application/json, text/plain, */*')
 
-  let search = ''
-  let body: BodyInit | undefined
-
   const q = new URLSearchParams(url.searchParams)
   q.delete('token')
   if (method === 'GET' && token) q.set('token', token)
-  search = q.toString() ? `?${q.toString()}` : ''
+  const qs = q.toString()
+  const search = qs ? `?${qs}` : ''
+  let body: BodyInit | undefined
 
   if (method === 'POST') {
     const incomingType = (getHeader(event, 'content-type') || '').toLowerCase()

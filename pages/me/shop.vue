@@ -16,8 +16,8 @@
           <p class="shop__title">{{ row.title || '无标题商品' }}</p>
           <p class="shop__meta">
             <span class="shop__price">{{ vipPrice(row) }} {{ currencyName }}</span>
-            <span v-if="row.status === 0" class="shop__tag is-wait">待审核</span>
-            <span v-else-if="row.status === 2" class="shop__tag is-off">已禁用</span>
+            <span v-if="Number(row.status) === 0" class="shop__tag is-wait">待审核</span>
+            <span v-else-if="Number(row.status) === 2" class="shop__tag is-off">已禁用</span>
             <span v-if="row.num !== undefined && row.num !== -1" class="shop__tag">库存 {{ row.num }}</span>
             <span v-if="row.sellNum" class="shop__tag">销量 {{ row.sellNum }}</span>
           </p>
@@ -26,9 +26,15 @@
       </li>
     </ul>
 
-    <div v-if="items.length && !done" class="mlist__more">
-      <button class="mlist__morebtn" type="button" :disabled="loading" @click="more">加载更多</button>
-    </div>
+    <button
+      v-if="items.length && !done"
+      class="mlist__more"
+      type="button"
+      :disabled="loading"
+      @click="more"
+    >
+      加载更多
+    </button>
   </main>
 </template>
 

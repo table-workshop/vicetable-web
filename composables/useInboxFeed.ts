@@ -69,9 +69,16 @@ export function useInboxFeed(kind: InboxKind) {
       }
       const merged = replace ? rows : items.value.concat(rows)
       merged.sort((a, b) => Number(b.created || 0) - Number(a.created || 0))
-      items.value = merged
+      // 三路各翻一页时，中途来了新消息会让第 2 页与已有的第 1 页重叠：按 type+id 去重
+      const seen = new Set<string>()
+      items.value = merged.filter((item) => {
+        const key = `${item.type}:${item.id}`
+        if (seen.has(key)) return false
+        seen.add(key)
+        return true
+      })
       page.value = nextPage
-      total.value = merged.length
+      total.value = items.value.length
       // App 从不读 total 决定分页：这一页满了就还有下一页
       hasMore.value = full
       loaded.value = true

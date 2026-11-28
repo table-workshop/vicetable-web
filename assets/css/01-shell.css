@@ -111,6 +111,24 @@
   color:var(--color-accent-ink);
 }
 
+/* 不可点的胶囊按钮：全站原本没有这条，禁用态和可点态长得一样（发送键空输入时也在发橙光） */
+.pill:disabled,
+.pill:disabled:hover,
+.pill:disabled:active {
+  background:transparent;
+  border-color:var(--color-rule);
+  color:var(--color-muted);
+  cursor:not-allowed;
+}
+
+.pill--fill:disabled,
+.pill--fill:disabled:hover,
+.pill--fill:disabled:active {
+  background:var(--color-paper-3);
+  border-color:var(--color-rule);
+  color:var(--color-muted);
+}
+
 .vice-search {
   align-items:center;
   display:flex;

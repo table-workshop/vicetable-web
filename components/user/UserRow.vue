@@ -1,6 +1,7 @@
 <template>
   <NuxtLink class="mlist__user mlist__user--link" :to="`/user/${uid}`">
-    <img class="mlist__avatar" :src="user.avatar || undefined" alt="" loading="lazy" decoding="async" />
+    <img v-if="user.avatar" class="mlist__avatar" :src="user.avatar" alt="" loading="lazy" decoding="async" />
+    <span v-else class="mlist__avatar mlist__avatar--text">{{ initial }}</span>
     <div class="mlist__body">
       <p class="mlist__name">{{ user.name || '这位用户' }}</p>
       <p v-if="user.introduce" class="mlist__intro">{{ user.introduce }}</p>
@@ -15,4 +16,6 @@ import type { StarUser } from '~/types/starpro'
 const props = defineProps<{ user: StarUser }>()
 
 const uid = computed(() => Number(props.user?.uid || 0))
+/** 首字按码点取，emoji 昵称不会被截成半个字符 */
+const initial = computed(() => Array.from(props.user?.name || '·')[0] || '·')
 </script>

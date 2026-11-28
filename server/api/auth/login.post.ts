@@ -36,7 +36,7 @@ export default defineEventHandler(async (event) => {
     return { code: 0, msg: '账号和密码都要填' }
   }
 
-  const deviceId = deviceIdOf(event, true)
+  const deviceId = deviceIdOf(event)
   const params: Record<string, string | number> = {
     name,
     password,

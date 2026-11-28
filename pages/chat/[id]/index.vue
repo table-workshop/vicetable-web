@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * 会话详情（私聊收发）。对齐 App `pages/chat/chat.vue` 的语义：
- * 分页取最新一页、往上翻更早、3 秒轮询、进页与离开各调一次 `msgSetRead`。
- * 不做（都属「需要新增页面/协议」）：群聊、@ 提及选人、语音录制、转账发起、聊天记录页、
+ * 分页取最新一页、往上翻更早、3 秒轮询、进页与离开各调一次 `msgSetRead`、转账收发与领取。
+ * 不做（都属「需要新增页面/协议」）：群聊、@ 提及选人、聊天记录页、
  * 拉黑/举报/删除聊天室（App 在 `pages/chat/info.vue`，网页端顶栏只保留「对方主页」）。
  */
 import { dayLabel } from '~/utils/chatMsg'
@@ -12,6 +12,7 @@ definePageMeta({ middleware: 'auth', key: route => route.path })
 
 const route = useRoute()
 const auth = useAuth()
+const { currencyName, transfer } = useAppInfo()
 
 const chatid = Number(route.params.id || 0)
 const peerHint = Number(route.query.uid || 0)
@@ -27,7 +28,7 @@ const fallbackName = String(route.query.name || '')
 const draftText = String(route.query.text || '')
 const name = computed(() => String(peer.value?.screenName || peer.value?.name || fallbackName || '对方'))
 const avatar = computed(() => String(peer.value?.avatar || ''))
-const initial = computed(() => (name.value[0] || '·').toUpperCase())
+const initial = computed(() => (Array.from(name.value)[0] || '·').toUpperCase())
 const banned = computed(() => Number(peer.value?.bantime || 0) > 0)
 const myUid = computed(() => Number(auth.user?.uid || 0))
 
@@ -74,7 +75,7 @@ async function onVoice(file: File, duration: number) {
   return ok
 }
 
-async function onTransfer(amount: number, remark: string) {
+async function onTransfer(amount: string, remark: string) {
   const ok = await chat.sendTransfer(amount, remark)
   if (ok) await chat.load(false)
   return ok
@@ -127,6 +128,8 @@ useHead({ title: () => name.value + ' · 私信 | ViceTable' })
             :peer-uid="peerUid"
             :peer-avatar="avatar"
             :peer-initial="initial"
+            :currency-name="currencyName"
+            @tap-transfer="chat.tapTransfer"
           />
         </template>
       </ol>
@@ -146,6 +149,10 @@ useHead({ title: () => name.value + ' · 私信 | ViceTable' })
       :on-image="onImage"
       :on-voice="onVoice"
       :on-transfer="onTransfer"
+      :transfer-min="transfer.min"
+      :transfer-max="transfer.max"
+      :transfer-enabled="transfer.enabled"
+      :currency-name="currencyName"
       :initial-text="draftText"
     />
   </main>

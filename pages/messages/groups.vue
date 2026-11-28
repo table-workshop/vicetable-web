@@ -21,7 +21,7 @@
       <li v-for="row in shown" :key="row.id">
         <NuxtLink class="mlist__user" :to="{ path: `/chat/${row.id}`, query: { name: row.name || '群聊' } }">
           <img v-if="row.avatar" class="mlist__avatar" :src="row.avatar" alt="" />
-          <span v-else class="mlist__avatar mlist__avatar--text">{{ (row.name || '群')[0] }}</span>
+          <span v-else class="mlist__avatar mlist__avatar--text">{{ (Array.from(row.name || '群')[0] || '群') }}</span>
           <div class="mlist__body">
             <p class="mlist__name">{{ row.name || '群聊' }}</p>
             <p class="mlist__intro">{{ previewOf(row) }}</p>
@@ -31,9 +31,15 @@
       </li>
     </ul>
 
-    <div v-if="shown.length && !done" class="mlist__more">
-      <button class="mlist__morebtn" type="button" :disabled="loading" @click="more">加载更多</button>
-    </div>
+    <button
+      v-if="shown.length && !done"
+      class="mlist__more"
+      type="button"
+      :disabled="loading"
+      @click="more"
+    >
+      加载更多
+    </button>
   </main>
 </template>
 
@@ -59,10 +65,11 @@ useHead({ title: '群聊助手 · ViceTable' })
 function previewOf(row: GroupChat) {
   const last = row.lastMsg
   if (!last) return '还没有消息'
-  if (last.type === 0) return String(last.text || '').slice(0, 40)
-  if (last.type === 1) return '[图片]'
-  if (last.type === 2) return '[语音]'
-  if (last.type === 4) return String(last.text || '[系统提示]')
+  const type = Number(last.type || 0)
+  if (type === 0) return String(last.text || '').slice(0, 40)
+  if (type === 1) return '[图片]'
+  if (type === 2) return '[语音]'
+  if (type === 4) return String(last.text || '[系统提示]')
   return '[消息]'
 }
 </script>

@@ -4,13 +4,23 @@
  * 收发、翻旧消息、3 秒轮询都跟专属页一致（面板不能阉割）；「全屏」才去 `/chat/{id}`。
  */
 import type { StarChat, StarChatMsg } from '~/types/starpro'
-import { MSG_MAX_LENGTH, msgStamp, transferOf, dayLabel } from '~/utils/chatMsg'
+import {
+  MSG_MAX_LENGTH,
+  msgStamp,
+  dayLabel,
+  isPlayableAudio,
+  transferClaimable,
+  transferOf,
+  transferRemainText,
+  transferStatusText
+} from '~/utils/chatMsg'
 
 const props = defineProps<{ chat: StarChat }>()
 const emit = defineEmits<{ (e: 'back'): void }>()
 
 const inbox = useMessages()
 const auth = useAuth()
+const { currencyName } = useAppInfo()
 
 const chatid = computed(() => Number(props.chat.id || 0))
 // 服务端 myChat 的 `uid` 是「我自己」，对方在 userJson.uid；缺失时留 0 让消息里认人
@@ -35,8 +45,21 @@ const { listEl, rows, olderLabel, onScroll, toBottom, startPolling, stopPolling 
 const draft = ref('')
 const sendLabel = computed(() => (sending.value ? '发送中' : '发送'))
 const isMine = (uid: number) => Number(uid) === Number(auth.user?.uid || 0)
+/** 后端 type 可能是 "0" 字符串，统一 Number 再比 */
+const kind = (msg: StarChatMsg) => Number(msg.type || 0)
 const shot = (msg: StarChatMsg) => String(msg.url || '')
 const transfer = (msg: StarChatMsg) => transferOf(msg.text)
+/** 转账卡片：与专属页同一套状态口径（待领取 / 已存入余额 / 已超时退回） */
+const payState = (msg: StarChatMsg) => {
+  const s = Number(transfer(msg).status || 0)
+  return s === 1 ? 'done' : s === 2 ? 'back' : 'pending'
+}
+const myUid = computed(() => Number(auth.user?.uid || 0))
+const payStatus = (msg: StarChatMsg) =>
+  transferStatusText(Number(transfer(msg).status || 0), Number(transfer(msg).toUid || 0) === myUid.value)
+const payExpire = (msg: StarChatMsg) =>
+  Number(transfer(msg).status || 0) === 0 ? transferRemainText(transfer(msg).expireAt) : ''
+const payClaimable = (msg: StarChatMsg) => transferClaimable(transfer(msg), myUid.value)
 /** 对方被封禁时服务端会拒收，先按页面同一口径灰掉输入 */
 const banned = computed(() => Number(thread.peer.value?.bantime || 0) > 0)
 
@@ -86,10 +109,10 @@ onBeforeUnmount(stopPolling)
       <template v-for="row in rows" :key="row.key">
         <p v-if="row.showDay" class="mc-day">{{ dayLabel(row.day) }}</p>
         <div class="mc-row" :class="{ 'mc-row--mine': isMine(row.msg.uid) }">
-          <p v-if="row.msg.type === 4" class="mc-tip">{{ row.msg.text || '系统提示' }}</p>
+          <p v-if="kind(row.msg) === 4" class="mc-tip">{{ row.msg.text || '系统提示' }}</p>
           <template v-else>
             <a
-              v-if="row.msg.type === 1 && shot(row.msg)"
+              v-if="kind(row.msg) === 1 && shot(row.msg)"
               class="mc-shot"
               :href="shot(row.msg)"
               target="_blank"
@@ -97,12 +120,31 @@ onBeforeUnmount(stopPolling)
             >
               <img :src="shot(row.msg)" alt="聊天图片" />
             </a>
-            <p v-else-if="row.msg.type === 5" class="mc-bubble mc-bubble--pay">
-              转账 {{ transfer(row.msg).amount }} 金币<template v-if="transfer(row.msg).remark">
-                · {{ transfer(row.msg).remark }}</template>
+            <button
+              v-else-if="kind(row.msg) === 5"
+              type="button"
+              class="mc-pay"
+              :class="'mc-pay--' + payState(row.msg)"
+              :disabled="!transfer(row.msg).transferId"
+              @click="thread.tapTransfer(transfer(row.msg))"
+            >
+              <span class="mc-pay__head">
+                转账 <b>{{ transfer(row.msg).amount || '—' }} {{ currencyName || '金币' }}</b>
+              </span>
+              <span v-if="transfer(row.msg).remark" class="mc-pay__note">{{ transfer(row.msg).remark }}</span>
+              <span class="mc-pay__foot">
+                <span class="mc-pay__status" :class="{ 'is-claim': payClaimable(row.msg) }">{{ payStatus(row.msg) }}</span>
+                <span v-if="payExpire(row.msg)" class="mc-pay__expire">{{ payExpire(row.msg) }}</span>
+              </span>
+            </button>
+            <p v-else-if="kind(row.msg) === 2" class="mc-bubble mc-bubble--soft">
+              <template v-if="isPlayableAudio(row.msg.url)">
+                <span class="mc-voice__dur">{{ Number(row.msg.duration || 0) }}″</span>
+                <audio :src="row.msg.url" controls preload="none" />
+              </template>
+              <template v-else>这条语音暂时听不了</template>
             </p>
-            <p v-else-if="row.msg.type === 2" class="mc-bubble mc-bubble--soft">语音消息（网页端暂不支持播放）</p>
-            <p v-else-if="row.msg.type === 0" class="mc-bubble">{{ row.msg.text }}</p>
+            <p v-else-if="kind(row.msg) === 0" class="mc-bubble">{{ row.msg.text }}</p>
             <p v-else class="mc-bubble mc-bubble--soft">暂不支持的消息</p>
           </template>
           <span class="mc-time">{{ msgStamp(Number(row.msg.created || 0)) }}</span>

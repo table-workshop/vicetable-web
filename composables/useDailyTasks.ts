@@ -1,4 +1,4 @@
-/** 每日任务：`task/taskList` 取分组，领取走 `/api/sign`（签名在服务端算）。 */
+/** 每日任务：`task/list` 取分组，领取走 `/api/sign`（签名在服务端算）。 */
 
 interface TaskItem {
   taskKey: string
@@ -41,7 +41,7 @@ export function useDailyTasks() {
     if (!auth.logged) return
     loading.value = true
     try {
-      const res = await bff.get<{ code: number; msg?: string; data?: { groups?: TaskGroup[] } }>('/task/taskList', {})
+      const res = await bff.get<{ code: number; msg?: string; data?: { groups?: TaskGroup[] } }>('/task/list', {})
       if (res?.code !== 1) {
         note.value = res?.msg || '任务没取回来，待会儿再试'
         return

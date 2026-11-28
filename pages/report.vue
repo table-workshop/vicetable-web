@@ -45,10 +45,10 @@ interface AdminRow {
 const route = useRoute()
 const bff = useBff()
 
-/** 从谁那里点进来就回谁那；直接打开则回首页 */
+/** 从谁那里点进来就回谁那；直接打开则回首页（`//host` 这类协议相对地址不放行） */
 const backTo = computed(() => {
   const from = String(route.query.from || '')
-  return from.startsWith('/') ? from : '/'
+  return from.startsWith('/') && !from.startsWith('//') ? from : '/'
 })
 
 const rows = ref<AdminRow[]>([])

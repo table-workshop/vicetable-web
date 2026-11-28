@@ -231,18 +231,19 @@ export function renderRich(raw: string, ctx: RichCtx): string {
   // 4-7 alt="…|type=video|url|audio|file" 的媒体占位图
   html = html.replace(/<img\b[^>]*alt="([^"]*)"[^>]*>/gi, (whole: string, alt: string) => {
     if (!/type\s*=/i.test(alt)) return whole
-    const type = (pickValue(alt.replace(/\|/g, '\n'), ['type']) || '').toLowerCase()
+    const lines = alt.replace(/\|/g, '\n')
+    const type = (pickValue(lines, ['type']) || '').toLowerCase()
     if (type === 'video') {
-      const src = safeUrl(pickValue(alt.replace(/\|/g, '\n'), ['src']))
-      const poster = safeUrl(pickValue(alt.replace(/\|/g, '\n'), ['poster']))
+      const src = safeUrl(pickValue(lines, ['src']))
+      const poster = safeUrl(pickValue(lines, ['poster']))
       if (!src) return ''
       return `<video class="rt-video" controls preload="none" playsinline src="${escapeHtml(src)}"${
         poster ? ` poster="${escapeHtml(poster)}"` : ''
       }></video>`
     }
     if (type === 'url') {
-      const href = safeUrl(pickValue(alt.replace(/\|/g, '\n'), ['src']) || firstUrl(alt))
-      const text = pickValue(alt.replace(/\|/g, '\n'), ['text']) || href
+      const href = safeUrl(pickValue(lines, ['src']) || firstUrl(alt))
+      const text = pickValue(lines, ['text']) || href
       if (!href) return ''
       return `<a class="rt-link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer nofollow">${escapeHtml(
         text
@@ -250,17 +251,17 @@ export function renderRich(raw: string, ctx: RichCtx): string {
     }
     if (type === 'audio') {
       return audioBlock(
-        pickValue(alt.replace(/\|/g, '\n'), ['src']) || firstUrl(alt),
-        pickValue(alt.replace(/\|/g, '\n'), ['poster']),
-        pickValue(alt.replace(/\|/g, '\n'), ['name']),
-        pickValue(alt.replace(/\|/g, '\n'), ['author'])
+        pickValue(lines, ['src']) || firstUrl(alt),
+        pickValue(lines, ['poster']),
+        pickValue(lines, ['name']),
+        pickValue(lines, ['author'])
       )
     }
     if (type === 'file') {
       return fileCard(
-        pickValue(alt.replace(/\|/g, '\n'), ['name']),
-        pickValue(alt.replace(/\|/g, '\n'), ['src']) || firstUrl(alt),
-        pickValue(alt.replace(/\|/g, '\n'), ['pw'])
+        pickValue(lines, ['name']),
+        pickValue(lines, ['src']) || firstUrl(alt),
+        pickValue(lines, ['pw'])
       )
     }
     return whole

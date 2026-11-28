@@ -21,7 +21,7 @@
         </div>
         <div v-if="row.shopInfo" class="order__acts">
           <NuxtLink
-            v-if="row.shopInfo.type === 4 && row.shopInfo.cid"
+            v-if="Number(row.shopInfo.type) === 4 && row.shopInfo.cid"
             class="mlist__actbtn"
             :to="`/post/${row.shopInfo.cid}`"
           >查看购后内容</NuxtLink>

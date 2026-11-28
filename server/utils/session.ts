@@ -26,8 +26,10 @@ const CK_DID = 'vt_did'
 const DAY = 60 * 60 * 24
 
 function isSecureRequest(event: H3Event): boolean {
+  // 反代给的 https 视为安全；但客户端伪造 `X-Forwarded-Proto: http` 不能把
+  // 真 https 请求降级成「不带 Secure」的 cookie（那会让会话在明文 HTTP 上也能被发出去）。
   const forwarded = getHeader(event, 'x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase()
-  if (forwarded) return forwarded === 'https'
+  if (forwarded === 'https') return true
   return getRequestURL(event).protocol === 'https:'
 }
 
@@ -124,12 +126,11 @@ export function readRememberInfo(event: H3Event): RememberInfo | null {
   return info
 }
 
-export function deviceIdOf(event: H3Event, set: boolean): string {
-  let did = getCookie(event, CK_DID) || ''
-  if (!did) {
-    did = 'web-' + Math.random().toString(36).slice(2, 10)
-  }
-  if (set) setCookie(event, CK_DID, did, { ...baseCookie(event), maxAge: 365 * DAY })
+/** 设备号只在登录/免密登录这两个「要写会话」的时刻落地，所以直接写 cookie。 */
+export function deviceIdOf(event: H3Event): string {
+  const existing = getCookie(event, CK_DID) || ''
+  const did = existing || 'web-' + Math.random().toString(36).slice(2, 10)
+  setCookie(event, CK_DID, did, { ...baseCookie(event), maxAge: 365 * DAY })
   return did
 }
 

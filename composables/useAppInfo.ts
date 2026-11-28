@@ -16,5 +16,18 @@ export function useAppInfo() {
   const app = computed(() => data.value ?? null)
   const currencyName = computed(() => String(app.value?.currencyName || '').trim() || '金币')
 
-  return { app, currencyName }
+  /** 对齐 App `utils/chatTransferSpark.js` pickFromSource：整数化并夹最小值，缺配置按 1～999999 */
+  const transfer = computed(() => {
+    const min = Math.max(1, toInt(app.value?.chatTransferMin, 1))
+    const max = Math.max(min, toInt(app.value?.chatTransferMax, 999999))
+    return { enabled: toInt(app.value?.chatTransferEnabled, 1) === 1, min, max }
+  })
+
+  return { app, currencyName, transfer }
+}
+
+/** `parseInt` 语义：拿不到数字就回退（后端这两个字段可能给字符串） */
+function toInt(value: unknown, fallback: number): number {
+  const n = Number.parseInt(String(value ?? ''), 10)
+  return Number.isNaN(n) ? fallback : n
 }

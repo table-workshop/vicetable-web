@@ -1,7 +1,3 @@
-import { computed } from 'vue'
-import { useBff } from '~/composables/useBff'
-import { useAuth } from '~/composables/useAuth'
-
 /** App `pages/user/order.vue`：一次拉全量订单，不分页（接口不接 page） */
 interface OrderShop {
   id?: number

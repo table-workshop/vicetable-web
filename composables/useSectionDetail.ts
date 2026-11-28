@@ -21,7 +21,8 @@ export async function useSectionDetail(sectionId: number) {
   const route = useRoute()
 
   const id = sectionId
-  const token = computed(() => (auth.logged ? 'session' : ''))
+  // 只判登录态（真 token 在 httpOnly cookie 里，前端读不到也传不了）
+  const canAct = computed(() => Boolean(auth.logged))
   const uid = computed(() => (auth.user?.uid ? String(auth.user.uid) : ''))
 
   const tab = ref(1)
@@ -190,7 +191,7 @@ export async function useSectionDetail(sectionId: number) {
   }
 
   async function toggleFollow() {
-    if (!token.value) {
+    if (!canAct.value) {
       await navigateTo('/login?from=' + encodeURIComponent(route.fullPath))
       return
     }
@@ -207,7 +208,7 @@ export async function useSectionDetail(sectionId: number) {
   }
 
   async function doSignin() {
-    if (!token.value) {
+    if (!canAct.value) {
       await navigateTo('/login?from=' + encodeURIComponent(route.fullPath))
       return
     }

@@ -577,3 +577,123 @@ lint 与实现坑：
 - `composables/useChatThread.ts` 新增 `sendTransfer(amount, remark)`：金额必须为正数，POST `SProChat/transferSend{chatid,amount,remark}`（字段照 App `pages/chat/chat.vue:3455`），成功后重拉会话；失败把上游 `msg` 写进提示。
 - `components/chat/ChatComposer.vue` 加「转账」按钮（`window.prompt` 收金额与备注），`pages/chat/[id]/index.vue` 绑 `:on-transfer`。真实转账未在线上执行，只验证按钮渲染与类型/构建。
 - 校验：`vue-tsc … --noUnusedLocals --noUnusedParameters` 0；`nuxt build` 通过；已部署，线上 `/chat/1` 同时渲染「录音」「转账」。
+
+## 二十二、审计第十一轮：全项目逐文件通读（2026-11-28）
+
+### 扫描口径
+
+按层读完当前源码，不含 `node_modules`、`.nuxt`、`.output`、`public` 资源：
+
+| 层 | 文件数 | 说明 |
+| --- | --- | --- |
+| `components/` | 34 | 含 chat/message/post/me/user 五组 |
+| `composables/` | 41 | 最大 `useChatThread.ts` 370 行 |
+| `pages/` | 30 | 3042 行 |
+| `utils/` | 13 | 1005 行 |
+| `server/` | 13 | 827 行 |
+| `middleware/` `plugins/` `layouts/` | 3 | api-guard、app-info、default |
+| 根文件与类型 | 3 | `app.vue`、`nuxt.config.ts`、`types/starpro.ts` |
+
+判据只有两条：**当前代码会不会出错**；**同一件事是否写了两遍**。不按 App 的旧实现回填，也不为「以后可能需要」留分支。
+
+### 改掉的真实问题
+
+1. **服务端 cookie 可被降级**（`server/utils/session.ts` `isSecureRequest`）：原写法 `if (forwarded) return forwarded === 'https'`，客户端只要带 `X-Forwarded-Proto: http` 就能让 HTTPS 请求签发不带 `Secure` 的会话 cookie。改为 `forwarded === 'https'` 直接为真，其余回落到 `getRequestURL(event).protocol`。
+2. **CSRF 兜底只认 Origin**（`server/middleware/api-guard.ts`）：老浏览器发顶层 GET 写操作时既无 `Sec-Fetch-Site` 也无 `Origin`，原逻辑取不到源就放行。现在 `source = origin || referer 的前三段`，与 `https://host`、`http://host`、`${forwarded}://host` 比对；无任何来源信息仍放行（同源导航），`Sec-Fetch-Site` 非 `same-origin`/`none` 照旧 403。
+3. **免密登录被自己写坏**（`server/api/auth/remember.post.ts`）：`autoLogin` 上游不回新 `rememberToken` 时，原代码把 `undefined` 交给 `writeAuthSession`，`vt_rt` 不重写，下一次「记住我」直接失效。改为 `res.data.rememberToken || rememberToken`。
+4. **「退出并忘掉我」没真登出**（`composables/useAuth.ts` `forget()`）：原来只清本地状态，服务端会话仍有效，刷新就「登回来」。改为先 `await logout()` 再 POST `/api/auth/remember {action:'forget'}`。
+5. **聊天会话对端认成自己**（`pages/chat/[id]/info.vue`）：`myChat` 行的 `uid` 是「我」，原代码优先读它，导致 `isSelf` 恒真、头像与主页链全错。改为 `Number(data.userJson?.uid || data.uid || 0)`。
+6. **`?type=` 切换不重取数据**（`pages/messages/inbox.vue`）：同路径 query 变化复用组件，标题变了列表没变。加 `definePageMeta({ middleware:'auth', key: route => route.fullPath })`。
+7. **列表 key 撞车**（`messages/inbox.vue`、`messages/system.vue`）：互动三路合并后 id 可能重复，`v-for` key 改为 `` `${row.item.type}:${row.item.id}` ``。
+8. **字符串 type 被当数字比**（`utils/chatMsg.ts`、`chat/ChatBubble.vue`、`message/MessageChat.vue`）：线上 `type` 是字符串时，原 `msg.type === 1` 全部落到「[消息]」/文本分支。统一 `Number(... || 0)` 后再分支。
+9. **非法路由参数带进请求**（`pages/post/[id].vue`、`user/[uid].vue`、`space/[id].vue`、`shop/[id].vue`、`section/[id].vue`、`chat/[id]/info.vue`）：NaN/0 直接 `createError(404)`，不再把 `NaN` 拼进接口路径。
+10. **无头像渲染破图**（`user/UserRow.vue`、`post/PostHeader.vue`、`post/PostCommentItem.vue`、`post/PostTipRow.vue`）：`src="… || undefined"` 会得到空 src 破图。改为有图才 `<img>`，无图给首字块（`Array.from(name)[0]`，emoji 不截半），补 `.mlist__avatar--text`、`.pd__ava-t`、`.pd-cm__ava-t`、`.pd__tip-t` 四处样式与 28px 响应式。
+11. **首字截断 emoji**（`pages/index.vue`、`pages/chat/[id]/index.vue`、`pages/messages/groups.vue`、`pages/messages/inbox.vue`、`pages/section/[id].vue`）：`charAt(0)` 全部换 `Array.from(...)[0]`。
+12. **离页后录音不停**（`chat/ChatComposer.vue`）：`onBeforeUnmount` 清 tick、`recorder.stop()`、停 `MediaStream` 轨道；`onstop` 首行 `dead` 守卫，不再发半截语音。
+13. **语音消息不可播也硬塞 `<audio>`**（`message/MessageChat.vue`）：改走 `isPlayableAudio(url)`，可播才渲染播放器 + 时长，否则「这条语音暂时听不了」。
+14. **状态码数字/字符串混比**（`pages/shop/[id].vue`、`me/orders.vue`、`me/shop.vue`、`pages/messages/groups.vue`）：统一 `Number(...)` 比较。
+15. **复制提示跨页残留**（`pages/me/wallet.vue`）：`onMounted` 清 `copied`。
+16. **`backTo` 可跳协议相对地址**（`pages/report.vue`）：只接受 `/` 开头且非 `//`。
+17. **换会话不重置头像失败态**（`chat/ChatHeader.vue`、`ChatBubble.vue`）：`watch` 对端/头像变化时把 `broken` 置回 false。
+
+### 通读后确认无问题的部分
+
+- `server/api/[...path].ts`：仅 GET/POST、`safePath` 逐段编码并拒 `.`/`..`、token 只补一处、`redirect:'error'`、POST 双查 1MiB、`no-store`+`nosniff`、上游异常 502。
+- `server/utils/upstream.ts`：`Host` 钉死、GET 跳过空值、POST 走 form-urlencoded、9s 超时、5xx/非 JSON 记 `transportError` 且不据此清 cookie。
+- 登录/登出/会话：token 不落浏览器、先验 `fetchMe` 再写 cookie、快照 5 分钟、明确失效才清 cookie、登出后保留 `vt_rt`。
+- `utils/richText.ts`：先白名单清洗再展开 `[hide]`/`[vip]` 等十二条规则，`safeUrl` 只放行 http(s) 与站内路径；`renderComment` 先解实体再剥标签，最后统一转义。
+- `utils/time.ts` 是全站唯一时区入口；`formatApp`/`postView`/`comment`/`postMedia`/`markdown`/`clipboard`/`owo` 无重复实现。
+- `composables` 41 个各司一职，`useChatThread` 的乐观消息 key、去重合并、`loadOlder` 滚动锚定均已在前几轮修过；本轮只做上面的类型归一化。
+
+### 只报告、未改
+
+- `server/api/auth/login.post.ts` 没有显式 body 上限：凭证校验在上游，超大 body 会在解析阶段耗内存；要补需先确认代理层是否已限流。
+- `server/api/[...path].ts` 无每用户速率限制：BFF 全量透传，限流应放边缘或按接口分级，单点加会误伤轮询（消息 3s 一次）。
+- `pages/post/[id].vue` 的 `pageGate` 只对 `slug` 为 `vip`/`lv4` 的圈子生效——与 App 行为一致（本站两个圈子 slug 为空），不是本端回退。
+- 上传 10MiB、昵称/评论长度等阈值沿用 App 协议，未调整。
+
+### 本轮验证
+
+- `npx vue-tsc --noEmit -p .nuxt/tsconfig.json` → `TSC_EXIT=0`（含 `set -o pipefail` 复核）。
+- `npx nuxt build` → exit 0，`.output/server/chunks/routes/api/*` 全部生成，3.17 MB / 772 kB gzip，`✨ Build complete!`。
+- 未部署本轮改动，未做线上回归；改动集中在渲染兜底与参数校验，建议部署后重点看帖子详情、评论头像、聊天语音与「退出并忘掉我」。
+
+## 二十三、审计第十二轮：转账卡片/面板对齐 + sloplint 全量清零 + 上线（2026-11-28）
+
+### 聊天转账补齐（网页端与 App 五号消息对齐）
+
+- 接口：`SProChat/transferSend{chatid,amount,remark}`、`transferClaim{transferId}`、`transferDetail{transferId}`，全走 BFF。
+- 卡片三态：`pending`（待对方领取）/ `done`（已存入余额，status 1）/ `back`（已超时退回，status 2）。
+  左缘 3px accent 竖条是「还在等」的信号，结束态转灰底灰字；卡片本身是 `<button>`：
+  收款方点=领取，其他人点=`transferDetail` 回源刷新状态（App `onTransferCardTap`）。
+- 面板：金额 `^\d+$` 且 1–10000、备注 ≤50 字、余额不足，全在客户端先判——
+  上游失败只有一句笼统 `msg`，分不清「不是整数」还是「超区间」。配置来自 `useAppInfo().transfer`（min/max/enabled/currencyName）。
+- 一处渲染源：`components/chat/ChatBubble.vue` 同时服务聊天页与抽屉；正文 JSON 解析在
+  `utils/chatMsg.ts`（`transferOf` / `transferClaimable` / `transferPreview`），不再各写一份。
+- 未做登录取证（无测试账号）。三态截图是临时页假数据渲染后删除，线上未产生测试转账。
+
+### 本轮又抓到两个自己造成的 bug
+
+1. **聊天输入行换行**：`.ct-form__row` 是 4 列 grid，实际 5–6 个子元素（表情/图片/textarea/录音/转账/发送）→ 第 5 个起换行。
+   改 flex（`flex-wrap` + `align-items:flex-end`）+ `.ct-form__row .ct-input{flex:1 1 12rem;min-width:0}`；
+   40rem 断点里 `textarea` 与发送按钮各占满一行。
+2. **全仓没有 `.pill:disabled`**：发送（空输入）、「加载更多」（加载中）、「确认转账」（金额为空）全都长得像可点。
+   在 `01-shell.css` 补 `.pill:disabled`（描边+灰字+`not-allowed`）与 `.pill--fill:disabled`（`paper-3` 底），
+   放在 `:hover`/`:active` 之后，等权重时不被悬停态盖掉。
+
+### sloplint 28 个 FAIL 的根因（全部已修）
+
+| 模式 | 处数 | 修法 |
+| --- | --- | --- |
+| `#fff` 裸色值 | 2 | 新 token：`--color-ok`(150°) / `--color-wait`(75°) / `--color-info`(245°)，旧 hex 写进注释 |
+| 24a 裸 px 间距 | 9 | 全换 `--space-*`（含 2px→`--space-3xs`、4px→`--space-2xs`）|
+| 39a 只靠 opacity 的禁用态 | 5 | 改「填充 + 文字色 + 光标」三条通道 |
+| 67 标签文字全大写 | 3 | 删 `text-transform`，首字大写移到 JS（`PostHeader` / `PostCommentItem` / `PostTipRow.initialOf`）|
+| 50 标题长词 | 1 | 标题文案改 computed（`replyTitle` / `forwardTitle`），模板只留短标识符 |
+| 63 一行多个中点 | 2 | 设备行改 `' / '`；商品库存去掉前导 `'· '`（flex gap 已分隔）|
+| 死 token 兜底 | 1 | `.more-row__note` 的 `var(--color-danger,#c0392b)` → `var(--color-error)` |
+
+顺手扫到的：`--color-ink-3` 从未定义（`09-cards.css` 空白封面的「文」），→ `var(--color-muted)`。
+复查脚本：全仓 `var(--x, fallback)` 里 fallback 对应 token 不存在的 **0 处**；`var(--x)` 用到未定义 token 的 **0 处**。
+
+### sloplint 的真实局限（记下来，别再往回追）
+
+它按「每个位置参数一个 context」跑：`sloplint assets/css pages layouts components` 会同时得到
+「只有 CSS、没有文档」和「只有文档、没有 CSS」两组 context。Vue 页面没有 `<link rel=stylesheet>`，
+所以页面侧 context 的 `rules` 恒为 0 → 覆盖型 gate（49/50）永远看不见样式表。
+gate 50 报的「长词」是**模板源码**里的 `forwardList.length`（17 个词字符），不是渲染文本。
+=> SPA 里这类 FAIL 只能在模板层消（缩短标识符 / 改 computed），改 CSS 无效。
+
+### 验证
+
+- `npx vue-tsc --noEmit -p .nuxt/tsconfig.json` → 0。
+- `npx nuxt build` → 0（3.19 MB / 775 kB gzip）。
+- 本地产物（`node .output/server/index.mjs`，3011）与线上 https://web.tbwork.cn 各跑 **32 条匿名路由**：
+  0 × 500、0 错误壳；守卫页 302→`/login?from=`，空记录页（/space/1 /shop/1）404，其余 200。
+- sloplint（86 文件 + 3 URL，`--render`）在**本地 dev / 本地产物 / 线上**各跑一次：
+  三次都是 **0 FAIL / 0 REFLEX / 33 WARN**。
+  残留 WARN 全部是主题级既有项：WARN 3 转账卡左竖条 ×3（有意保留，对齐 App 卡片）、
+  28a `UserRow` 首图懒加载 ×1、41 深色卡未显式写字色 ×2、49 长按钮文案无 nowrap ×20、
+  77 帖子页两段式 ×1、F7 容器/圆角配方重复 ×4、F15 容器宽度与列间距 ×2。
+- 部署：`tar czf .output` → scp → `/www/wwwroot/web.tbwork.cn` 换 `.output` →
+  `docker compose up -d --build --force-recreate`（容器 `vicetable-web` 重建），线上代表路由 200。

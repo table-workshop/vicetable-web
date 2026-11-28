@@ -83,7 +83,7 @@ export function useSecurity() {
   }
 
   async function changePassword(oldPassword: string, password: string, repeat: string) {
-    if (!oldPassword || !password) {
+    if (!oldPassword || !password || !repeat) {
       note.value = '三个输入框都要填'
       return false
     }
@@ -103,8 +103,7 @@ export function useSecurity() {
         return false
       }
       // App 改完清本地登录态再回首页；网页端同样把服务端会话一起退掉
-      await $fetch('/api/auth/logout', { method: 'POST' }).catch(() => null)
-      await auth.refresh()
+      await auth.logout()
       await navigateTo('/login?changed=1')
       return true
     } finally {

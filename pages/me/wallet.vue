@@ -51,6 +51,8 @@ await load()
 
 const copied = useState<string>('wallet-copied', () => '')
 const note = computed(() => copied.value || loadNote.value)
+/** 上次复制留下的提示不要跨次进页面还挂着 */
+onMounted(() => { copied.value = '' })
 
 const isAdd = (row: PayLog) => Boolean(row.isAdd)
 

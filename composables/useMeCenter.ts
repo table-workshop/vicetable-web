@@ -24,8 +24,8 @@ import { useAppInfo } from '~/composables/useAppInfo'
 export interface MeEntry {
   key: string
   label: string
-  /** 站内已经存在的页面才给 to，其余先占位（用户要求：需要新增页面的暂时不做） */
-  to?: string
+  /** 站内页面路径：每个入口都必须落到真实页面 */
+  to: string
 }
 
 interface MeCenterData {

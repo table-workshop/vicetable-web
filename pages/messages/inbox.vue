@@ -10,7 +10,7 @@ import { splitPics } from '~/utils/postMedia'
 import { inboxTarget, systemTimeParts } from '~/utils/systemInbox'
 import type { StarInboxItem } from '~/types/starpro'
 
-definePageMeta({ middleware: 'auth' })
+definePageMeta({ middleware: 'auth', key: route => route.fullPath })
 
 const route = useRoute()
 const kind = computed(() => (String(route.query.type || '') === 'finance' ? 'finance' : 'interaction'))
@@ -78,14 +78,14 @@ async function onMarkRead() {
         <p v-if="note" class="sib-note" role="status">{{ note }}</p>
 
         <ol v-if="rows.length" class="sib-list">
-          <li v-for="row in rows" :key="row.item.id" class="sib-row">
+          <li v-for="row in rows" :key="`${row.item.type}:${row.item.id}`" class="sib-row">
             <div class="sib-row__date">
               <span class="sib-row__day num">{{ row.time.month }}-{{ row.time.day }}</span>
               <span class="sib-row__clock num">{{ row.time.timeLabel }}</span>
             </div>
 
             <div class="sib-row__rail" aria-hidden="true">
-              <span class="sib-row__bell">{{ row.name.slice(0, 1) }}</span>
+              <span class="sib-row__bell">{{ (Array.from(row.name)[0] || '·') }}</span>
             </div>
 
             <div class="sib-row__body">

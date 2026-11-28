@@ -17,16 +17,13 @@ import { clearAuthCookies, readAuthSession } from '../../utils/session'
 export default defineEventHandler(async (event) => {
   const { token } = readAuthSession(event)
 
-  let upstream: { code?: number; msg?: string } = { code: 0, msg: '' }
-  if (token) {
-    upstream = await apiGet('/SProUsers/signOut', { token })
-  }
+  const upstream = token ? await apiGet<{ code?: number; msg?: string }>('/SProUsers/signOut', { token }) : null
 
   clearAuthCookies(event)
   // 「记住登录」不清：用户主动退出多半只是换号，下次进来还能一键登回来。
   // 真正要清的是「退出并忘记」，交给 /api/auth/remember 的 forget 动作。
   return {
     code: 1,
-    msg: Number(upstream.code) === 1 ? upstream.msg || '已经退出' : '本地已退出，服务端未确认'
+    msg: upstream?.code === 1 ? upstream.msg || '已经退出' : '本地已退出，服务端未确认'
   }
 })

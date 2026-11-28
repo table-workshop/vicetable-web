@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * 私聊输入区：文本（≤300）、OwO 表情、图片、语音（MediaRecorder）。
- * App 还有转账、@ 提及、群聊分享面板；网页端只做这四样，别的入口不摆出来。
+ * 私聊输入区：文本（≤300）、OwO 表情、图片、语音（MediaRecorder）、转账。
+ * App 还有 @ 提及、群聊分享面板；网页端不做群聊，@ 只在评论区出现。
  */
 import { OWO_GROUPS, owoItems, type OwoItem } from '~/utils/owo'
 import { MSG_MAX_LENGTH } from '~/utils/chatMsg'
@@ -14,17 +14,37 @@ const props = defineProps<{
   onSend: (text: string) => Promise<boolean>
   onImage: (file: File) => Promise<boolean>
   onVoice: (file: File, duration: number) => Promise<boolean>
-  onTransfer: (amount: number, remark: string) => Promise<boolean>
+  /** 金额按字符串传：上游要的是 `/^\d+$/` 正整数，转成 number 会先把「1.5」悄悄变成 1 */
+  onTransfer: (amount: string, remark: string) => Promise<boolean>
+  /** 金额区间与货币名，来自 SProMultiApp/info（缺失时按 1～999999 / 金币） */
+  transferMin?: number
+  transferMax?: number
+  transferEnabled?: boolean
+  currencyName?: string
   /** 从举报/帮助页跳进来时的预填内容（照 App chat.vue 的 text 参数） */
   initialText?: string
 }>()
 
 const draft = ref(String(props.initialText || '').slice(0, MSG_MAX_LENGTH))
-const panel = ref<'none' | 'emoji'>('none')
+const panel = ref<'none' | 'emoji' | 'transfer'>('none')
 const group = ref<string>(OWO_GROUPS[0]?.key || 'paopao')
 const items = computed<OwoItem[]>(() => owoItems(group.value))
 const canSend = computed(() => !props.disabled && !props.sending && !!draft.value.trim())
 const sendLabel = computed(() => (props.uploading ? '传图中' : props.sending ? '发送中' : '发送'))
+
+/* 转账：金额只收数字，区间与备注长度交给 useChatThread.sendTransfer 统一校验 */
+const payAmount = ref('')
+const payRemark = ref('')
+const payBusy = ref(false)
+const payRange = computed(() => `${props.transferMin ?? 1}～${props.transferMax ?? 999999}`)
+const payReady = computed(() => /^\d+$/.test(payAmount.value) && !payBusy.value)
+
+function typeAmount(ev: Event) {
+  const input = ev.target as HTMLInputElement
+  const digits = input.value.replace(/\D/g, '').slice(0, 7)
+  payAmount.value = digits
+  input.value = digits
+}
 
 /* 语音：浏览器只保证 webm/ogg，上游按 App 的 type=2 收 url+duration；格式不合会在发送时回错 */
 const recording = ref(false)
@@ -34,6 +54,18 @@ let recorder: MediaRecorder | null = null
 let chunks: BlobPart[] = []
 let startedAt = 0
 let tick: ReturnType<typeof setInterval> | null = null
+/** 录音中的麦克风流：离开页面必须关掉，否则浏览器一直亮录音指示 */
+let mic: MediaStream | null = null
+let dead = false
+
+onBeforeUnmount(() => {
+  dead = true
+  if (tick) clearInterval(tick)
+  tick = null
+  if (recorder && recorder.state !== 'inactive') recorder.stop()
+  mic?.getTracks().forEach(t => t.stop())
+  mic = null
+})
 
 async function toggleRecord() {
   if (recording.value) {
@@ -41,21 +73,22 @@ async function toggleRecord() {
     return
   }
   if (!canRecord.value || typeof MediaRecorder === 'undefined') return
-  let stream: MediaStream
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    mic = await navigator.mediaDevices.getUserMedia({ audio: true })
   } catch {
     return
   }
   chunks = []
   startedAt = Date.now()
   seconds.value = 0
-  recorder = new MediaRecorder(stream)
+  recorder = new MediaRecorder(mic)
   recorder.ondataavailable = (e) => {
     if (e.data.size) chunks.push(e.data)
   }
   recorder.onstop = async () => {
-    stream.getTracks().forEach(t => t.stop())
+    if (dead) return
+    mic?.getTracks().forEach(t => t.stop())
+    mic = null
     if (tick) clearInterval(tick)
     tick = null
     recording.value = false
@@ -73,14 +106,23 @@ async function toggleRecord() {
   }, 500)
 }
 
-async function transfer() {
-  if (props.disabled || props.sending) return
-  const raw = window.prompt('转账金额')
-  if (raw === null) return
-  const amount = Number(raw)
-  if (!Number.isFinite(amount) || amount <= 0) return
-  const remark = window.prompt('备注（可留空）') || ''
-  await props.onTransfer(amount, remark)
+function toggleTransfer() {
+  panel.value = panel.value === 'transfer' ? 'none' : 'transfer'
+}
+
+async function confirmTransfer() {
+  if (!payReady.value) return
+  payBusy.value = true
+  try {
+    const ok = await props.onTransfer(payAmount.value, payRemark.value)
+    if (ok) {
+      payAmount.value = ''
+      payRemark.value = ''
+      panel.value = 'none'
+    }
+  } finally {
+    payBusy.value = false
+  }
 }
 
 function toggleEmoji() {
@@ -128,6 +170,32 @@ async function pick(ev: Event) {
         </li>
       </ul>
     </div>
+    <div v-if="panel === 'transfer'" class="ct-form__panel ct-form__panel--pay" role="group" aria-label="转账">
+      <p class="ct-pay__hint">金额为整数，{{ payRange }} {{ currencyName || '金币' }}；备注可留空，最多 50 字。</p>
+      <div class="ct-pay__fields">
+        <label class="ct-pay__field">
+          <span class="ct-pay__label">金额</span>
+          <input
+            class="ct-input"
+            :value="payAmount"
+            inputmode="numeric"
+            autocomplete="off"
+            placeholder="整数"
+            @input="typeAmount"
+          />
+        </label>
+        <label class="ct-pay__field">
+          <span class="ct-pay__label">备注</span>
+          <input v-model="payRemark" class="ct-input" maxlength="50" autocomplete="off" placeholder="选填" />
+        </label>
+      </div>
+      <div class="ct-form__row">
+        <button type="button" class="pill pill--fill nowrap" :disabled="!payReady" @click="confirmTransfer">
+          {{ payBusy ? '转账中' : '确认转账' }}
+        </button>
+        <button type="button" class="pill pill--quiet nowrap" @click="panel = 'none'">取消</button>
+      </div>
+    </div>
     <div class="ct-form__row">
       <button
         type="button"
@@ -161,7 +229,17 @@ async function pick(ev: Event) {
       >
         {{ recording ? `停止 ${seconds}s` : '录音' }}
       </button>
-      <button type="button" class="ct-key nowrap" :disabled="disabled || sending" @click="transfer">转账</button>
+      <button
+        v-if="transferEnabled !== false"
+        type="button"
+        class="ct-key nowrap"
+        :class="{ 'is-armed': panel === 'transfer' }"
+        :aria-expanded="panel === 'transfer'"
+        :disabled="disabled || sending"
+        @click="toggleTransfer"
+      >
+        转账
+      </button>
       <button type="button" class="pill pill--fill ct-send nowrap" :disabled="!canSend" @click="submit">
         {{ sendLabel }}
       </button>

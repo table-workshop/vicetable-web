@@ -4,6 +4,9 @@ definePageMeta({ key: route => route.path })
 
 const route = useRoute()
 const uid = Number(route.params.uid)
+if (!Number.isFinite(uid) || uid <= 0) {
+  throw createError({ statusCode: 404, statusMessage: '这个用户不存在' })
+}
 
 const space = await useUserSpace(uid)
 

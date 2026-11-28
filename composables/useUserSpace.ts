@@ -140,10 +140,7 @@ export async function useUserSpace(uid: number) {
   }
 
   async function pickTab(key: UserTab) {
-    if (tab.value === key) {
-      if (key === 'space' && !spacesLoaded.value) await loadSpaces()
-      return
-    }
+    // 切到同一个页签时这次赋值是空操作，动态还是只取一次
     tab.value = key
     if (key === 'space' && !spacesLoaded.value) await loadSpaces()
   }

@@ -64,7 +64,7 @@ const facts = computed(() => [props.groupLabel, props.gender, props.local].filte
         <span v-for="f in facts" :key="f" class="us-meta__tag">{{ f }}</span>
       </p>
 
-      <p class="us-intro">{{ intro }}</p>
+      <p v-if="intro" class="us-intro">{{ intro }}</p>
 
       <p class="us-chips">
         <span v-if="vipOn" class="us-chip us-chip--vip">VIP 会员</span>

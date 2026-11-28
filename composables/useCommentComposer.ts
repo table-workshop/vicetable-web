@@ -31,11 +31,10 @@ export function useCommentComposer(opts: {
   const addingComment = ref(false)
   const pics = ref<string[]>([])
   const uploading = ref(false)
-  const panel = ref<'none' | 'emoji' | 'pic'>('none')
+  const panel = ref<'none' | 'emoji'>('none')
 
   const emojiGroup = ref<string>(OWO_GROUPS[0]?.key || 'paopao')
   const emojiList = computed<OwoItem[]>(() => owoItems(emojiGroup.value))
-  const sendLabel = computed(() => (addingComment.value ? '发' : '发送'))
 
   function open(target?: StarComment) {
     if (!opts.logged.value) {
@@ -99,7 +98,6 @@ export function useCommentComposer(opts: {
 
   /** 剥掉末尾触发用的 @，再补一个空格（App `appendMentionProtocol` 同款） */
   function insertMention(u: MentionUser) {
-    // 剥掉末尾触发用的 @，补成 `@[uid] `（App utils/mentionAt.js:69-77 appendMentionProtocol）
     draft.value = draft.value.replace(/@+$/, '') + `@[${u.uid}] `
     mentionOpen.value = false
     mentionKey.value = ''
@@ -189,7 +187,6 @@ export function useCommentComposer(opts: {
     mentionKey,
     mentionList,
     mentionLoading,
-    sendLabel,
     open,
     close,
     addEmoji,

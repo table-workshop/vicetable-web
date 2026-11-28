@@ -53,7 +53,7 @@ export default defineEventHandler(async (event) => {
     return { code: 0, msg: '记住登录已过期，请重新登录' }
   }
 
-  const deviceId = deviceIdOf(event, true)
+  const deviceId = deviceIdOf(event)
   const res = await apiPost<AutoLoginData>('/SProUsers/autoLogin', {
     rememberToken,
     params: JSON.stringify({ deviceId, deviceName: DEVICE_NAME, deviceType: DEVICE_TYPE })
@@ -78,7 +78,8 @@ export default defineEventHandler(async (event) => {
   }
 
   writeAuthSession(event, token, me.user, {
-    rememberToken: res.data.rememberToken,
+    // 上游有时不回新的 rememberToken：那就沿用手里这张，别让 cookie 断供（否则下次免密直接失效）
+    rememberToken: res.data.rememberToken || rememberToken,
     rememberInfo: { name: me.user.screenName || me.user.name, avatar: me.user.avatar, issuedAt: info.issuedAt }
   })
 

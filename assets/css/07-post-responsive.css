@@ -22,7 +22,7 @@
   .pd__follow{margin-left:0}
   .pd__views{margin-left:0}
   .pd-cm{grid-template-columns:28px minmax(0,1fr)}
-  .pd-cm__ava img{height:28px;width:28px}
+  .pd-cm__ava img,.pd-cm__ava-t{height:28px;width:28px}
   .pd-c__write{margin-left:0}
   .pd__share{grid-auto-flow:row}
 }

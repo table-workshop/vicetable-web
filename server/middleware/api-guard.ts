@@ -14,11 +14,15 @@ export default defineEventHandler((event) => {
   }
 
   const origin = getHeader(event, 'origin')
-  if (!origin) return
+  // 老浏览器可能既没有 Sec-Fetch-Site 也没有 Origin：退一步看 Referer，
+  // 跨站导航过来的写操作同样要挡住（Lax cookie 只挡 POST，挡不住顶层 GET 链接）。
+  const referer = getHeader(event, 'referer')
+  const source = origin || (referer ? referer.split('/').slice(0, 3).join('/') : '')
+  if (!source) return
   const host = getHeader(event, 'host')
   if (!host) throw createError({ statusCode: 403, statusMessage: 'Origin rejected' })
   const forwarded = getHeader(event, 'x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase()
   const allowed = new Set([`https://${host}`, `http://${host}`])
   if (forwarded) allowed.add(`${forwarded}://${host}`)
-  if (!allowed.has(origin)) throw createError({ statusCode: 403, statusMessage: 'Origin rejected' })
+  if (!allowed.has(source)) throw createError({ statusCode: 403, statusMessage: 'Origin rejected' })
 })

@@ -108,12 +108,7 @@ export async function useRankBoard() {
   )
 
   const ready = computed(() => meta.value?.updated !== false)
-  const metaLine = computed(() => {
-    const m = meta.value
-    if (!m) return ''
-    if (m.periodLabel && m.updated) return m.periodLabel
-    return m.periodLabel || ''
-  })
+  const metaLine = computed(() => meta.value?.periodLabel || '')
   const waitLine = computed(() => {
     const m = meta.value
     if (!m || m.updated !== false) return ''

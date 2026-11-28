@@ -50,6 +50,18 @@
   width:32px;
 }
 
+.pd__ava-t {
+  align-items:center;
+  background:var(--color-paper-2);
+  border-radius:50%;
+  color:var(--color-muted);
+  display:flex;
+  font-size:var(--text-xs);
+  height:32px;
+  justify-content:center;
+  width:32px;
+}
+
 .pd__who {
   color:var(--color-ink);
   font-weight:500;
@@ -387,6 +399,20 @@
   margin-left:calc(var(--space-2xs) * -1);
   -o-object-fit:cover;
   object-fit:cover;
+  width:28px;
+}
+
+.pd__tip-t {
+  align-items:center;
+  background:var(--color-paper-2);
+  border:2px solid var(--color-paper);
+  border-radius:50%;
+  color:var(--color-muted);
+  display:flex;
+  font-size:var(--text-xs);
+  height:28px;
+  justify-content:center;
+  margin-left:calc(var(--space-2xs) * -1);
   width:28px;
 }
 

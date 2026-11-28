@@ -4,7 +4,8 @@
 
     <div class="pd__byline">
       <NuxtLink class="pd__ava" :to="authorHref">
-        <img :src="post.userJson?.avatar || undefined" :alt="post.userJson?.name || '作者'" />
+        <img v-if="post.userJson?.avatar" :src="post.userJson.avatar" :alt="post.userJson?.name || '作者'" />
+        <span v-else class="pd__ava-t" aria-hidden="true">{{ initial }}</span>
       </NuxtLink>
       <NuxtLink
         class="pd__who"
@@ -50,4 +51,7 @@ const props = defineProps<{
 const emit = defineEmits<{ follow: [] }>()
 
 const authorHref = computed(() => `/user/${props.post.userJson?.uid || props.post.authorId || 0}`)
+/** 无头像时的首字兜底，按码点取（emoji 昵称不会被截半） */
+/** 首字母占位：大写放在数据里（样式表不再用 text-transform，标题级字号下会被当成标签大写） */
+const initial = computed(() => (Array.from(props.post.userJson?.name || '·')[0] || '·').toUpperCase())
 </script>

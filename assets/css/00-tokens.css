@@ -10,6 +10,8 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --dur-micro: 120ms; --dur-short: 220ms;
   --color-error: oklch(72% 0.15 27);
+  /* 状态色（实名/店铺/订单的 ok/wait/info 三种标记），此前各处散落 #1f8f4e/#b7791f/#2b6cb0 */
+  --color-ok: oklch(74% 0.13 150); --color-wait: oklch(78% 0.12 75); --color-info: oklch(76% 0.09 245);
   --container: 1440px; --gutter: 64px; --side-panel: 22.5rem; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
   --z-base: 1; --z-dropdown: 100; --z-sticky-nav: 300; --z-modal: 400;
   --color-paper: oklch(15% 0.012 60); --color-paper-2: oklch(19% 0.014 58); --color-paper-3: oklch(24% 0.02 50);

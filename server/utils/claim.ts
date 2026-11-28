@@ -11,12 +11,15 @@ export type ClaimKind = 'signin' | 'sectionSignin' | 'taskClaim'
 
 export const CLAIM_KINDS: readonly ClaimKind[] = ['signin', 'sectionSignin', 'taskClaim']
 
-/** 与后台 `taskSystemJson.system.claimSecret` 相同；App 端写死的也是这个值。 */
-const FALLBACK_SECRET = '55wkHXpW8QsG6AVXN5T4'
+/** 密钥唯一定义在 nuxt.config `runtimeConfig.claimSecret`；缺了就不签，不拿第二个默认值顶上。 */
+function secret(): string {
+  const value = String(useRuntimeConfig().claimSecret || '')
+  if (!value) throw new Error('NUXT_CLAIM_SECRET 未配置')
+  return value
+}
 
 export function claimSign(uid: number, actionKey: string) {
-  const secret = String(useRuntimeConfig().claimSecret || FALLBACK_SECRET)
   const claimTs = Math.floor(Date.now() / 1000)
-  const digest = createHash('md5').update(`${secret}|${uid}|${actionKey}|${claimTs}`, 'utf8').digest('hex')
+  const digest = createHash('md5').update(`${secret()}|${uid}|${actionKey}|${claimTs}`, 'utf8').digest('hex')
   return { claimTs, claimSign: digest }
 }

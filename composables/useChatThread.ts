@@ -10,7 +10,7 @@
  */
 import { useImageUpload } from '~/composables/useImageUpload'
 import type { StarChat, StarChatMsg, StarUser } from '~/types/starpro'
-import { MSG_MAX_LENGTH } from '~/utils/chatMsg'
+import { MSG_MAX_LENGTH, transferClaimable, transferOf, type TransferPayload } from '~/utils/chatMsg'
 
 const MSG_PAGE_SIZE = 20
 
@@ -36,6 +36,7 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
   const auth = useAuth()
   const feedback = useFeedback()
   const uploader = useImageUpload()
+  const appInfo = useAppInfo()
 
   // key 只带 chatid：带上 uid 会因为在服务端/客户端解析登录态的时刻不同而算出不同 key，
   // 首屏 hydration 拿不到同一份数据 → Vue 报 mismatch 并整棵重渲染。
@@ -90,6 +91,8 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
   const uploading = ref(false)
   const followed = ref<boolean | null>(null)
   const page = ref(1)
+  /** 正在领取的那笔转账的单号：挡住连点 */
+  const claimingId = ref('')
 
   function sortMessages() {
     messages.value.sort((a, b) => {
@@ -127,7 +130,7 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
   watch(data, apply, { immediate: true })
 
   const peer = computed<StarUser | null>(() => data.value?.peer ?? null)
-  
+
   const notFollowed = computed(() => followed.value === false)
   const empty = computed(() => !messages.value.length)
 
@@ -225,15 +228,37 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
     }
   }
 
-  /** App pages/chat/chat.vue:3455：转账 {chatid,amount,remark}；成功即一条 transfer 消息 */
-  async function sendTransfer(amount: number, remark: string) {
+  /**
+   * 转账：金额与备注先按 App 口径校验再发，校验不过就停在本地——
+   * 上游只会回一句笼统的失败，用户看不出是「不是整数」还是「超出区间」。
+   *  · 金额：`/^\d+$/` 的正整数，且落在 `chatTransferMin`～`chatTransferMax`（App utils/chatTransferSpark.js:validateTransferAmount）
+   *  · 备注：最多 50 字（同上 validateTransferRemark）
+   *  · 余额：`myAssets > 0 && amount > myAssets` 时报「余额不足」（App pages/chat/chat.vue:3441）
+   */
+  async function sendTransfer(rawAmount: string, remark: string) {
     if (!auth.logged) {
       await navigateTo('/login?from=' + encodeURIComponent('/chat/' + chatid))
       return false
     }
-    const value = Number(amount)
-    if (!Number.isFinite(value) || value <= 0) {
-      feedback.note.value = '转账金额不对'
+    const text = String(rawAmount ?? '').trim()
+    if (!/^\d+$/.test(text)) {
+      feedback.note.value = '金额须为正整数'
+      return false
+    }
+    const value = Number.parseInt(text, 10)
+    const { min, max } = appInfo.transfer.value
+    if (value < min || value > max) {
+      feedback.note.value = `金额须在 ${min}～${max} 之间`
+      return false
+    }
+    const remarkText = String(remark ?? '')
+    if ([...remarkText].length > 50) {
+      feedback.note.value = '备注最多 50 字'
+      return false
+    }
+    const assets = Number(auth.user?.assets || 0)
+    if (assets > 0 && value > assets) {
+      feedback.note.value = '余额不足'
       return false
     }
     if (sending.value) return false
@@ -243,7 +268,7 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
       const res = await bff.post<SendResult>('/SProChat/transferSend', {
         chatid,
         amount: value,
-        remark: String(remark || '').slice(0, 40)
+        remark: remarkText
       })
       if (Number(res?.code) !== 1) {
         feedback.note.value = res?.msg || '转账没成功'
@@ -254,6 +279,61 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
     } finally {
       sending.value = false
     }
+  }
+
+  /** 把某笔转账的状态写回本地那条消息（App patchTransferStatus 的等价物） */
+  function patchTransferStatus(transferId: string, status: number) {
+    if (!transferId) return
+    for (const msg of messages.value) {
+      if (Number(msg.type) !== 5) continue
+      const payload = transferOf(msg.text)
+      if (payload.transferId !== transferId) continue
+      msg.text = JSON.stringify({ ...payload, status })
+    }
+  }
+
+  /** 收款方点「领取」：`SProChat/transferClaim{transferId}`（App pages/chat/chat.vue:3513） */
+  async function claimTransfer(transferId: string) {
+    if (!auth.logged) {
+      await navigateTo('/login?from=' + encodeURIComponent('/chat/' + chatid))
+      return false
+    }
+    if (!transferId || claimingId.value) return false
+    claimingId.value = transferId
+    feedback.note.value = ''
+    try {
+      const res = await bff.post<{ code?: number; msg?: string }>('/SProChat/transferClaim', { transferId })
+      if (Number(res?.code) !== 1) {
+        feedback.note.value = res?.msg || '领取没成功'
+        return false
+      }
+      patchTransferStatus(transferId, 1)
+      feedback.note.value = '领取成功'
+      // 领完余额变了，右上角的「我的」数字得跟着换
+      await auth.refresh()
+      return true
+    } finally {
+      claimingId.value = ''
+    }
+  }
+
+  /** 非收款方或已结束的转账：点一下回源拿最新状态（App refreshTransferDetail 3570） */
+  async function syncTransfer(transferId: string) {
+    if (!transferId || !auth.logged) return
+    const res = await bff.get<{ code?: number; data?: { status?: number } }>('/SProChat/transferDetail', {
+      transferId
+    })
+    if (Number(res?.code) !== 1 || !res?.data) return
+    const status = Number(res.data.status)
+    if (Number.isNaN(status)) return
+    patchTransferStatus(transferId, status)
+  }
+
+  /** 点转账卡片：能领就领，否则只是同步状态（App onTransferCardTap 3503） */
+  async function tapTransfer(payload: TransferPayload) {
+    if (transferClaimable(payload, Number(auth.user?.uid || 0))) return claimTransfer(payload.transferId)
+    await syncTransfer(payload.transferId)
+    return false
   }
 
   async function sendVoice(file: File, duration: number) {
@@ -353,6 +433,10 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
     sendImage,
     sendVoice,
     sendTransfer,
+    claimTransfer,
+    syncTransfer,
+    tapTransfer,
+    claimingId,
     toggleFollow,
     /** 数据落地后手动同步一次：SSR 里 watch 不会在 render 前 flush，不调用会渲染成空会话 */
     sync: apply,

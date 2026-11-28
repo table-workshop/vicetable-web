@@ -9,7 +9,6 @@
       <img class="vice__img" src="/vice/hero.jpg" alt="罪恶城天际线" fetchpriority="high" decoding="async" />
       <div class="vice__scrim" />
       <div class="container vice__body">
-        
         <h1 class="vice__word"><span class="vice__kicker">TABLE WORKSHOP · GTA VI</span>罪恶城</h1>
         <p class="vice__sub">VICE TABLE<span>服务器好不好，插件说了算</span><span class="vice__avail">LEONIDA · NOW AVAILABLE</span></p>
       </div>
@@ -88,7 +87,7 @@
         <div class="sects">
           <NuxtLink v-for="s in sections" :key="'s' + s.id" class="sect" :to="`/section/${s.id}`">
             <span class="sect__face" :style="s.pic ? { backgroundImage: `url(${s.pic})` } : {}">
-              <template v-if="!s.pic">{{ s.name.charAt(0) }}</template>
+              <template v-if="!s.pic">{{ (Array.from(s.name || '·')[0] || '·') }}</template>
             </span>
             <span class="sect__name">{{ s.name }}</span>
             <span class="sect__num">{{ s.followNum || 0 }} 人加入</span>

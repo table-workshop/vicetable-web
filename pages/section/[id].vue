@@ -7,7 +7,11 @@ import { SECTION_ORDERS } from '~/composables/useSectionDetail'
 definePageMeta({ key: route => route.path })
 
 const route = useRoute()
-const section = await useSectionDetail(Number(route.params.id))
+const secId = Number(route.params.id)
+if (!Number.isFinite(secId) || secId <= 0) {
+  throw createError({ statusCode: 404, statusMessage: '这个圈子不存在' })
+}
+const section = await useSectionDetail(secId)
 const {
   id,
   tab,
@@ -47,7 +51,7 @@ useHead(() => ({
         <div class="sch__row">
           <span class="sch__face">
             <img v-if="info?.pic" :src="info.pic" :alt="info.name" />
-            <template v-else>{{ (info?.name || '圈').slice(0, 1) }}</template>
+            <template v-else>{{ (Array.from(info?.name || '圈')[0] || '圈') }}</template>
           </span>
           <div class="sch__intro">
             <h1>{{ info?.name || '圈子' }}</h1>
@@ -64,7 +68,13 @@ useHead(() => ({
         <div class="sch__foot">
           <NuxtLink v-if="moderators.length" class="sch__mods" :to="`/user/${moderators[0]?.uid}`">
             <span class="sch__avatars">
-              <img v-for="m in moderators.slice(0, 4)" :key="'m' + m.uid" :src="m.userJson?.avatar || undefined" :alt="m.userJson?.name || '圈主'" />
+              <img
+                v-for="m in moderators.slice(0, 4)"
+                :key="'m' + m.uid"
+                v-show="m.userJson?.avatar"
+                :src="m.userJson?.avatar"
+                :alt="m.userJson?.name || '圈主'"
+              />
             </span>
             <span>{{ moderators.length }} 位圈主</span>
           </NuxtLink>

@@ -201,6 +201,10 @@ export interface StarAppSwitch {
   vipPrivilegeDescription?: string
   checkInPageDescription?: string
   taskPageDescription?: string
+  /** 私信转账（App utils/chatTransferSpark.js DEFAULTS）：开关与金额区间，后端可能给字符串 */
+  chatTransferEnabled?: number | string
+  chatTransferMin?: number | string
+  chatTransferMax?: number | string
 }
 
 /** 「我的」页数字摘要（GET SProUsers/userData，App pages/tabPage/user.vue:988 getUserData） */

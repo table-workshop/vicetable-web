@@ -16,7 +16,7 @@
       </div>
       <div class="me-hero__text">
         <h1 class="me-hero__name" :class="{ 'is-vip': isVip }">{{ name }}</h1>
-        <p class="me-hero__intro">{{ intro }}</p>
+        <p v-if="intro" class="me-hero__intro">{{ intro }}</p>
         <p v-if="logged" class="me-hero__lv">Lv.{{ level }}<span v-if="isVip"> · 会员</span></p>
       </div>
       <div class="me-hero__signbox">
@@ -67,6 +67,6 @@ const face = computed(() => {
 })
 const initial = computed(() => {
   if (!props.logged) return '·'
-  return (props.name || '·').slice(0, 1).toUpperCase()
+  return (Array.from(props.name || '·')[0] || '·').toUpperCase()
 })
 </script>

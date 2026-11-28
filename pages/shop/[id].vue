@@ -6,6 +6,9 @@ const route = useRoute()
 const opener = useOpenChat()
 const id = Number(route.params.id)
 definePageMeta({ key: route => route.path })
+if (!Number.isFinite(id) || id <= 0) {
+  throw createError({ statusCode: 404, statusMessage: '商品不存在' })
+}
 
 const { currencyName } = useAppInfo()
 const { shop, seller, html, vipPrice, pending } = await useShopDetail(id)
@@ -45,10 +48,10 @@ useHead({ title: computed(() => (shop.value?.title ? shop.value.title + ' · Vic
         </p>
         <p class="sd__meta">
           已售 {{ shop.sellNum || 0 }}
-          <span v-if="Number(shop.num) === -1">· 库存不限</span>
-          <span v-else>· 剩余 {{ shop.num ?? 0 }}</span>
-          <span v-if="shop.status === 0" class="sd__tag">待审核</span>
-          <span v-else-if="shop.status === 2" class="sd__tag sd__tag--off">已禁用</span>
+          <span v-if="Number(shop.num) === -1">库存不限</span>
+          <span v-else>剩余 {{ shop.num ?? 0 }}</span>
+          <span v-if="Number(shop.status) === 0" class="sd__tag">待审核</span>
+          <span v-else-if="Number(shop.status) === 2" class="sd__tag sd__tag--off">已禁用</span>
         </p>
       </section>
 
@@ -56,7 +59,7 @@ useHead({ title: computed(() => (shop.value?.title ? shop.value.title + ' · Vic
 
       <section class="sd__seller">
         <NuxtLink v-if="shop.uid" class="sd__sellerlink" :to="`/user/${shop.uid}`">
-          <img class="sd__avatar" :src="seller?.avatar || undefined" :alt="seller?.name || '卖家头像'">
+          <img v-if="seller?.avatar" class="sd__avatar" :src="seller.avatar" :alt="seller?.name || '卖家头像'">
           <span>{{ seller?.name || '卖家' }}</span>
         </NuxtLink>
         <p class="sd__note">网页端不接支付渠道，购买请先联系卖家。</p>

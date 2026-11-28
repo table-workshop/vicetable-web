@@ -11,8 +11,10 @@ export function useMessageReadMap() {
   const auth = useAuth()
   const readMap = useState<Record<string, number>>('msg-read-map', () => ({}))
 
-  /** 接口的会话列表有 2–3 小时缓存，`setRead` 不会失效它，光看 `myUnRead` 会一直显示未读， */
-  /** 所以在本地按会话记一份「读到的时间点」，只有更新的消息（lastTime 更大）才重新亮。 */
+  /**
+   * 接口的会话列表有 2–3 小时缓存，`setRead` 不会失效它，光看 `myUnRead` 会一直显示未读，
+   * 所以在本地按会话记一份「读到的时间点」，只有更新的消息（lastTime 更大）才重新亮。
+   */
   function readKey() {
     return READ_KEY + (auth.user?.uid ? '-' + auth.user.uid : '')
   }

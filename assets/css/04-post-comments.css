@@ -79,6 +79,18 @@
   width:32px;
 }
 
+.pd-cm__ava-t {
+  align-items:center;
+  background:var(--color-paper-2);
+  border-radius:50%;
+  color:var(--color-muted);
+  display:flex;
+  font-size:var(--text-xs);
+  height:32px;
+  justify-content:center;
+  width:32px;
+}
+
 .pd-cm__body {
   min-width:0;
 }

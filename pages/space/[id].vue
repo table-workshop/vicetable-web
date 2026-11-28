@@ -7,6 +7,9 @@ import { shanghaiMinute } from '~/utils/time'
 const route = useRoute()
 const id = Number(route.params.id)
 definePageMeta({ key: route => route.path })
+if (!Number.isFinite(id) || id <= 0) {
+  throw createError({ statusCode: 404, statusMessage: '动态不存在' })
+}
 
 const { space, replies, forwards, like, liking, reply, sending } = await useSpaceDetail(id)
 const {
@@ -17,6 +20,10 @@ const {
   more: replyMore
 } = replies
 const { items: forwardList } = forwards
+
+/** 小标题文案在脚本里拼好：模板里只留短标识符，长串统计字段不进标题 */
+const replyTitle = computed(() => `回复 ${replyList.value.length}`)
+const forwardTitle = computed(() => `转发 ${forwardList.value.length}`)
 
 const html = computed(() =>
   space.value ? renderRich(space.value.text || '', { isComment: false, isVip: false, isAuthor: false, purview: 0 }) : ''
@@ -30,6 +37,7 @@ async function submit() {
 
 await replies.reload()
 await forwards.reload()
+if (!space.value) throw createError({ statusCode: 404, statusMessage: '动态不存在' })
 useHead({ title: '动态 · ViceTable' })
 </script>
 
@@ -43,7 +51,7 @@ useHead({ title: '动态 · ViceTable' })
     <template v-if="space">
       <article class="sp__main">
         <NuxtLink v-if="space.userJson?.uid || space.uid" class="sp__who" :to="`/user/${space.userJson?.uid || space.uid}`">
-          <img class="sp__avatar" :src="space.userJson?.avatar || undefined" :alt="space.userJson?.name || '头像'">
+          <img v-if="space.userJson?.avatar" class="sp__avatar" :src="space.userJson.avatar" :alt="space.userJson?.name || '头像'">
           <span>{{ space.userJson?.name || '匿名' }}</span>
           <time class="sp__when">{{ shanghaiMinute(space.created) }}</time>
         </NuxtLink>
@@ -70,11 +78,11 @@ useHead({ title: '动态 · ViceTable' })
         <button class="mlist__actbtn" type="submit" :disabled="sending || !draft.trim()">回复</button>
       </form>
 
-      <h2 class="mlist__subtitle">回复 {{ replyList.length }}</h2>
+      <h2 class="mlist__subtitle">{{ replyTitle }}</h2>
       <ul v-if="replyList.length" class="sp__replies">
         <li v-for="r in replyList" :key="r.id" class="sp__reply">
           <NuxtLink class="sp__who" :to="`/user/${r.userJson?.uid || r.uid}`">
-            <img class="sp__avatar sp__avatar--sm" :src="r.userJson?.avatar || undefined" :alt="r.userJson?.name || '头像'">
+            <img v-if="r.userJson?.avatar" class="sp__avatar sp__avatar--sm" :src="r.userJson.avatar" :alt="r.userJson?.name || '头像'">
             <span>{{ r.userJson?.name || '匿名' }}</span>
           </NuxtLink>
           <p class="sp__replytext">{{ r.text }}</p>
@@ -87,7 +95,7 @@ useHead({ title: '动态 · ViceTable' })
       </button>
 
       <template v-if="forwardList.length">
-        <h2 class="mlist__subtitle">转发 {{ forwardList.length }}</h2>
+        <h2 class="mlist__subtitle">{{ forwardTitle }}</h2>
         <ul class="sp__replies">
           <li v-for="f in forwardList" :key="f.id" class="sp__reply">
             <NuxtLink class="sp__who" :to="`/user/${f.userJson?.uid || f.uid}`">

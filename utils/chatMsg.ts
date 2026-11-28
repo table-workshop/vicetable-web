@@ -3,7 +3,7 @@
  * 专属页（`pages/chat/[id].vue`）、气泡（`components/chat/ChatBubble.vue`）、
  * 面板内嵌会话（`components/message/MessageChat.vue`）共用这一份，避免各写一套。
  */
-import { shanghaiDateTime, shanghaiWeekday, shanghaiYear } from '~/utils/time'
+import { shanghaiDateTime, shanghaiDay, shanghaiWeekday, shanghaiYear } from '~/utils/time'
 import type { StarChat } from '~/types/starpro'
 
 /** 一条消息的长度上限，对齐 App chat.vue 输入框的 300 */
@@ -14,8 +14,7 @@ export const MSG_POLL_MS = 3000
 
 /** Asia/Shanghai 的日期键，用来判断「要不要插日期分隔」 */
 export function dayKey(ts: number): string {
-  const { year, month, day } = shanghaiDateTime(ts)
-  return `${year}-${month}-${day}`
+  return shanghaiDay(ts)
 }
 
 /** Asia/Shanghai 的时分，消息气泡与会话行共用 */
@@ -53,28 +52,87 @@ export function isPlayableAudio(url?: string): boolean {
   return /\.(mp3|m4a|aac|wav|amr|ogg|webm)$/.test(clean)
 }
 
-/** 转账消息的正文是 JSON（金额/备注）；不是 JSON 就整段当备注 */
-export function transferOf(text?: string): { amount: number; remark: string } {
+/**
+ * 转账消息的载荷（App `utils/chatTransferSpark.js` buildLocalTransferMsg 的 JSON 形状）。
+ * `status`：0 待领取 / 1 已存入余额 / 2 已超时退回；`expireAt` 是秒。
+ */
+export interface TransferPayload {
+  amount: number
+  remark: string
+  transferId: string
+  fromUid: number
+  toUid: number
+  status: number
+  expireAt: number
+}
+
+/** 转账消息的正文是 JSON（金额/备注/单号/状态）；不是 JSON 就整段当备注 */
+export function transferOf(text?: string): TransferPayload {
   const raw = String(text || '')
+  const empty: TransferPayload = {
+    amount: 0,
+    remark: '',
+    transferId: '',
+    fromUid: 0,
+    toUid: 0,
+    status: 0,
+    expireAt: 0
+  }
   try {
-    const parsed = JSON.parse(raw) as { amount?: number; remark?: string }
+    const parsed = JSON.parse(raw) as Partial<TransferPayload> | null
     if (parsed && typeof parsed === 'object') {
-      return { amount: Number(parsed.amount || 0), remark: String(parsed.remark || '') }
+      return {
+        amount: Number(parsed.amount || 0),
+        remark: String(parsed.remark ?? ''),
+        transferId: String(parsed.transferId ?? ''),
+        fromUid: Number(parsed.fromUid || 0),
+        toUid: Number(parsed.toUid || 0),
+        status: Number(parsed.status || 0),
+        expireAt: Number(parsed.expireAt || 0)
+      }
     }
   } catch {
     /* 不是 JSON，走原文 */
   }
-  return { amount: 0, remark: raw }
+  return { ...empty, remark: raw }
+}
+
+/** 对齐 App `transferStatusLabel(status, isReceiver)` */
+export function transferStatusText(status: number, isReceiver: boolean): string {
+  const s = Number(status) || 0
+  if (s === 1) return '已存入余额'
+  if (s === 2) return '已超时退回'
+  return isReceiver ? '领取' : '待对方领取'
+}
+
+/** 对齐 App `remainExpireText(expireAt)`：还在待领取时给倒计时文案 */
+export function transferRemainText(expireAt: number): string {
+  const end = Number(expireAt || 0) * 1000
+  if (!end) return ''
+  const ms = end - Date.now()
+  if (ms <= 0) return '即将退回'
+  const h = Math.floor(ms / 3600000)
+  const m = Math.floor((ms % 3600000) / 60000)
+  if (h > 0) return `剩余 ${h} 小时${m > 0 ? `${m} 分` : ''}`
+  return `剩余 ${Math.max(1, m)} 分`
+}
+
+/** 只有「待领取 + 收款是我」才让卡片可点（App chat-transfer-card.vue:59 canClaim） */
+export function transferClaimable(payload: TransferPayload, myUid: number): boolean {
+  if (Number(payload.status) !== 0) return false
+  const to = Number(payload.toUid || 0)
+  return Boolean(myUid) && to === Number(myUid)
 }
 
 /** 会话最后一条消息的预览文案（对齐 App msg.vue 模板分支：0 文本 / 1 图 / 2 语音 / 4 系统 / 5 转账） */
 export function chatPreview(chat: StarChat): string {
   const msg = chat.lastMsg
   if (!msg) return '暂无消息'
-  if (msg.type === 1) return '[图片]'
-  if (msg.type === 2) return '[语音]'
-  if (msg.type === 5) return '[转账]'
-  if (msg.type !== 0) return '[消息]'
+  const type = Number(msg.type || 0)
+  if (type === 1) return '[图片]'
+  if (type === 2) return '[语音]'
+  if (type === 5) return '[转账]'
+  if (type !== 0) return '[消息]'
   return (msg.text || '').replace(/<[^>]*>/g, '').trim() || '暂无消息'
 }
 

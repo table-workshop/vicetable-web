@@ -16,6 +16,7 @@ const props = defineProps<{
 
 const broken = ref(false)
 const face = computed(() => (broken.value ? '' : props.avatar))
+watch(() => props.avatar, () => { broken.value = false })
 const status = computed(() => (props.banned ? '暂时无法发送消息' : props.online ? '在线' : '离线'))
 </script>
 

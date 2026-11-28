@@ -7,7 +7,7 @@
 
 ## 总览
 
-共 **18 项**：🔴 严重 4 项 / 🟠 中 7 项 / 🟡 轻微 4 项 / ℹ️ 约定与说明 3 项。
+共 **24 项**（1–18 为 2026-11-27 首采，19–24 为后续补录）：🔴 严重 4 项 / 🟠 中 7 项 / 🟡 轻微 4 项 / ℹ️ 约定与说明 3 项，其余为补录的 ⚠️ 项。
 
 | 编号 | 严重度 | 接口 | 一句话 |
 |---|---|---|---|
@@ -357,7 +357,7 @@ redis-cli ttl typecho_myChat_2_lastTime_1_30 # 7000+
 ## 附：本清单未涉及、但实测可用的接口
 
 以下接口在本次对接中反复验证正常，列出来便于作者判断「哪些不用查」：
-`SProUsers/userInfo`、`SProUsers/userData`、`SProUsers/userEdit`（能写，见第 10 条）、`SProUsers/isFollow`、`SProUsers/follow`、`SProUsers/userPurview?uid=`（带 uid 正常）、`SProUsers/inbox`（GET/POST 均可）、`SProUsers/setRead`、`SProUsers/unreadNum`（新鲜时正确）、`SProChat/myChat`（首次查询正确）、`SProForum/postList`、`SProForum/postInfo`、`SProForum/postCommentList`、`SProForum/postComments`、`SProForum/sectionList`、`SProForum/sectionInfo`、`SProForum/featuredRankList`、`SProShop/shopList`、`SProShop/shopInfo`、`SProShop/isBuyShop`、`SProShop/buyShop`、`SProAds/adsList`、`SProMultiApp/info`、`task/signin/config`、`task/signin`、`task/list`、`identify/identifyStatus`、`upload/full`（token 单处时）。
+`SProUsers/userInfo`、`SProUsers/userData`、`SProUsers/userEdit`（能写，见第 10 条）、`SProUsers/isFollow`、`SProUsers/follow`、`SProUsers/userPurview?uid=`（带 uid 正常）、`SProUsers/inbox`（GET/POST 均可）、`SProUsers/setRead`、`SProUsers/unreadNum`（新鲜时正确）、`SProChat/myChat`（首次查询正确）、`SProForum/postList`（筛选见第 24 条）、`SProForum/postInfo`、`SProForum/postCommentList`、`SProForum/postComments`、`SProForum/sectionList`、`SProForum/sectionInfo`、`SProForum/featuredRankList`、`SProShop/shopList`、`SProShop/shopInfo`、`SProShop/isBuyShop`、`SProShop/buyShop`、`SProAds/adsList`、`SProMultiApp/info`、`task/signin/config`、`task/signin`、`task/list`、`identify/identifyStatus`、`upload/full`（token 单处时）。
 
 ## ⚠️ 21. `pay/payLogList` 行里没有 `isAdd`
 
@@ -387,3 +387,27 @@ curl -s "http://gtaapi.tbwork.cn/pay/payLogList?limit=5&page=1&token=<TOKEN>"
 
 网页端已改为服务端签名（`server/api/sign.post.ts`，密钥可经 `NUXT_CLAIM_SECRET` 注入），
 前端不再携带密钥。建议后台轮换 `taskSystemJson.system.claimSecret`，并在 App 端也改成服务端签名。
+
+## ⚠️ 24. `SProForum/postList` 忽略 `searchParams.status`
+
+**接口**：`GET SProForum/postList?limit=&page=&order=&searchParams={"status":"0","authorId":N}`
+
+**实测（2026-11-28，匿名，同一个 `authorId=2` 的站点数据）**
+
+```bash
+# status=0（待审核）
+curl -s 'https://gtaapi.tbwork.cn/SProForum/postList?limit=6&page=1&order=created&searchParams=%7B%22status%22%3A%220%22%7D'
+# → code:1  data 的 status 全是 1，id 9 8 7 6 5 4
+# status=2（已锁定）同样返回 id 9 8 7 6 5 4，status 全是 1
+# status=1（已发布）→ 正常，全部 status=1
+# authorId=999999（不存在的作者）→ 返回 data:[]，说明 authorId 是生效的
+```
+
+**结论**：`searchParams.status` 被服务端忽略，`searchParams.authorId` 生效。
+
+**影响**：「我的帖子 → 待审核 / 已锁定」两个页签若只信服务端筛选，会把已发布帖子列成待审核。
+App 端 `pages/forum/myPost.vue:159-171` 已经在前端用 `matchPostStatus` 二次过滤（注释原文
+「接口偶发忽略筛选时前端兜底」），网页端 `composables/useMyPosts.ts:16` 按同一口径实现，
+两边表现一致。
+
+**建议**：`postList` 按 `searchParams.status` 过滤，`status` 同时兼容数字与字符串。

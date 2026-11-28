@@ -1,5 +1,6 @@
 import type { AuthUser, StarComment, StarPost, StarSectionDetail } from '~/types/starpro'
 import { renderRich, type RichCtx } from '~/utils/richText'
+import { effectivePurview } from '~/utils/postPermissions'
 
 /** 正文首图当首屏视觉；同一张图不再在正文里重复渲染 */
 export function leadImageOf(post: StarPost | null): string {
@@ -62,8 +63,12 @@ export function mentionNamesOf(
   return map
 }
 
-/** 圈子权限：取该帖子所属圈子的那条任命 */
-export function purviewOf(purviews: { sectionId: number; purview: number }[], sectionId: unknown): number {
+/** 圈子权限：取该帖子所属圈子的那条任命，站点管理员按 App 的 effectiveSectionPurview 拿 5 */
+export function purviewOf(
+  purviews: { sectionId: number; purview: number }[],
+  sectionId: unknown,
+  group?: string | null
+): number {
   const hit = purviews.find((p) => Number(p.sectionId) === Number(sectionId))
-  return Number(hit?.purview || 0)
+  return effectivePurview({ purview: hit?.purview, group })
 }

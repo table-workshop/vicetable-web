@@ -11,7 +11,8 @@
       rows="4"
       maxlength="5000"
       placeholder="善语结善缘，恶言伤人心"
-      @input="emit('update:draft', ($event.target as HTMLTextAreaElement).value)"    />
+      @input="emit('update:draft', ($event.target as HTMLTextAreaElement).value)"
+      />
 
     <div v-if="pics.length" class="pd-form__pics">
       <span v-for="(p, i) in pics" :key="'u' + i" class="pd-form__pic">
@@ -111,7 +112,7 @@ const props = defineProps<{
   pics: string[]
   uploading: boolean
   busy: boolean
-  panel: 'none' | 'emoji' | 'pic'
+  panel: 'none' | 'emoji'
   group: string
   list: OwoItem[]
   atOpen: boolean
@@ -125,7 +126,7 @@ const emit = defineEmits<{
   send: []
   close: []
   drop: [i: number]
-  panel: [v: 'none' | 'emoji' | 'pic']
+  panel: [v: 'none' | 'emoji']
   emoji: [e: OwoItem]
   group: [key: string]
   at: [v: boolean]

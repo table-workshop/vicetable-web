@@ -249,9 +249,54 @@
   color: var(--color-muted);
 }
 
+/* 转账卡片：整块可点（待领取=领取，其余=回源同步状态），左侧竖条区分状态 */
 .ct-pay {
   display: grid;
   gap: var(--space-3xs);
+  max-width: 20rem;
+  padding: var(--space-sm) var(--space-md);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-left: 3px solid var(--color-accent);
+  border-radius: 10px;
+  background: var(--color-paper-2);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 120ms ease;
+}
+
+.ct-pay:hover:not(:disabled) {
+  border-color: var(--color-accent);
+}
+
+.ct-pay:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.ct-pay:disabled {
+  border-color: var(--color-rule);
+  border-left-color: var(--color-rule);
+  background: transparent;
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+
+.ct-pay--done,
+.ct-pay--back {
+  border-left-color: var(--color-rule);
+}
+
+.ct-pay--done .ct-pay__v,
+.ct-pay--back .ct-pay__v {
+  color: var(--color-ink-2);
+}
+
+.ct-pay__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-sm);
 }
 
 .ct-pay__k {
@@ -268,6 +313,19 @@
 .ct-pay__note {
   font-size: var(--text-sm);
   color: var(--color-ink-2);
+}
+
+.ct-pay__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
+
+.ct-pay__status.is-claim {
+  font-weight: 600;
+  color: var(--color-accent-2);
 }
 
 .ct-empty {
@@ -311,6 +369,43 @@
   border-radius: 10px;
   background: var(--color-paper-2);
   color: var(--color-ink);
+}
+
+/* 转账面板：两格输入 + 两个按钮，不需要滚动，限宽收窄 */
+.ct-form__panel--pay {
+  max-width: 24rem;
+  max-height: none;
+  overflow: visible;
+}
+
+.ct-form__panel--pay .ct-input {
+  min-height: 2.75rem;
+}
+
+.ct-form__panel--pay .ct-form__row {
+  justify-content: flex-start;
+}
+
+.ct-pay__hint {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.ct-pay__fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: var(--space-sm);
+}
+
+.ct-pay__field {
+  display: grid;
+  gap: var(--space-2xs);
+}
+
+.ct-pay__label {
+  font-size: var(--text-xs);
+  color: var(--color-ink-2);
 }
 
 .ct-form__tabs {
@@ -360,11 +455,17 @@
   background: var(--color-paper-3);
 }
 
+/* 输入行：两种工具键 + 自适应输入框 + 录音/转账/发送，窄屏时自动折行而不是挤出横排 */
 .ct-form__row {
-  display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-sm);
-  align-items: end;
+  align-items: flex-end;
+}
+
+.ct-form__row .ct-input {
+  flex: 1 1 12rem;
+  min-width: 0;
 }
 
 .ct-key {
@@ -394,6 +495,11 @@
 .ct-key.is-on {
   border-color: var(--color-error);
   color: var(--color-error);
+}
+
+.ct-key.is-armed {
+  border-color: var(--color-accent);
+  color: var(--color-accent-2);
 }
 
 .ct-input {
@@ -432,12 +538,12 @@
     padding-right: 0;
   }
 
-  .ct-form__row {
-    grid-template-columns: auto auto minmax(0, 1fr);
+  .ct-form__row .ct-input {
+    flex: 1 1 100%;
   }
 
   .ct-send {
-    grid-column: 1 / -1;
+    flex: 1 1 100%;
   }
 
   .ct-shot img {

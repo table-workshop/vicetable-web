@@ -61,11 +61,14 @@ export async function usePostDetail(id: number) {
           ? bff.get<{ code: number; data?: StarSectionDetail }>('/SProForum/sectionInfo', { id: sectionId })
           : Promise.resolve(null),
         // App pages/forum/info.vue:2714-2778 getShopList：按 sid 查，limit:1、page:1
-        bff.get<StarList<StarShopItem>>('/SProShop/shopList', {
-          searchParams: JSON.stringify({ id: one?.sid || 0 }),
-          limit: 1,
-          page: 1
-        }),
+        // 没有 sid 的帖子不查 —— id=0 会让后端回落到第一条店铺，挂上与帖子无关的商品
+        one?.sid
+          ? bff.get<StarList<StarShopItem>>('/SProShop/shopList', {
+              searchParams: JSON.stringify({ id: one.sid }),
+              limit: 1,
+              page: 1
+            })
+          : Promise.resolve(null),
         // App pages/tabPage/home.vue:1071-1090 getAdsList：type=1 是横幅位
         bff.get<StarList<StarAd>>('/SProAds/adsList', {
           searchParams: JSON.stringify({ type: 1 }),
@@ -91,16 +94,14 @@ export async function usePostDetail(id: number) {
 
       const commentList = comments?.code === 1 ? comments.data ?? [] : []
       const mineCount = mine?.code === 1 ? mine.total ?? mine.data?.length ?? 0 : 0
+      const rewardList = reward?.code === 1 ? reward.data ?? [] : []
 
       return {
         post: one,
         comments: commentList,
         total: comments?.total ?? commentList.length,
-        rewards: reward?.code === 1 ? reward.data ?? [] : [],
-        rewardTotal: (reward?.code === 1 ? reward.data ?? [] : []).reduce(
-          (n, r) => n + Number(r.num || 0),
-          0
-        ),
+        rewards: rewardList,
+        rewardTotal: rewardList.reduce((n, r) => n + Number(r.num || 0), 0),
         tipRate: Number(tip?.data?.tipPlatformRate ?? 0),
         section: section?.code === 1 ? section.data ?? null : null,
         shop: shop?.code === 1 ? shop.data ?? [] : [],

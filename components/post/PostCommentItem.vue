@@ -2,10 +2,12 @@
   <li :id="`pc-${comment.id}`" class="pd-cm">
     <NuxtLink class="pd-cm__ava" :to="`/user/${uid}`">
       <img
-        :src="comment.userJson?.avatar || undefined"
+        v-if="comment.userJson?.avatar"
+        :src="comment.userJson.avatar"
         :alt="comment.userJson?.name || '评论者'"
         fetchpriority="high"
       />
+      <span v-else class="pd-cm__ava-t" aria-hidden="true">{{ initial }}</span>
     </NuxtLink>
     <div class="pd-cm__body">
       <p class="pd-cm__head">
@@ -115,6 +117,9 @@ const textOver = ref(false)
 const quoteOver = ref(false)
 
 const uid = computed(() => commentUid(props.comment))
+/** 无头像时的首字兜底，按码点取（emoji 昵称不会被截半） */
+/** 首字母占位：大写放在数据里（样式表不再用 text-transform） */
+const initial = computed(() => (Array.from(props.comment.userJson?.name || '·')[0] || '·').toUpperCase())
 const html = computed(() => commentHtml(props.comment, props.names))
 const pics = computed(() => commentPics(props.comment))
 const quote = computed(() => hasParent(props.comment))

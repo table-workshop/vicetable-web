@@ -253,7 +253,7 @@
 }
 
 .more-row__note {
-  color:var(--color-danger, #c0392b);
+  color:var(--color-error);
   margin-left:var(--space-sm);
 }
 

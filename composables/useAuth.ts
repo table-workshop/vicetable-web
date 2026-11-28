@@ -114,7 +114,9 @@ export function useAuth() {
     await logout()
     await navigateTo(to)
   }
+  /** 退出并忘掉这台设备：先真的登出（否则服务端会话还在，刷新又「登回来」） */
   async function forget() {
+    await logout()
     try {
       await $fetch('/api/auth/remember', { method: 'POST', body: { action: 'forget' } })
     } catch {

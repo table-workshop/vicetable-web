@@ -15,6 +15,9 @@ definePageMeta({ key: route => route.path })
 
 const route = useRoute()
 const id = Number(route.params.id)
+if (!Number.isFinite(id) || id <= 0) {
+  throw createError({ statusCode: 404, statusMessage: '帖子不存在' })
+}
 const auth = useAuth()
 const feedback = useFeedback()
 
@@ -34,8 +37,9 @@ const me = computed(() => auth.user)
 const isAuthor = computed(() => !!post.value && myUid.value > 0 && myUid.value === Number(post.value.userJson?.uid || post.value.authorId || 0))
 const isVip = computed(() => Number(me.value?.isvip || 0) > 0)
 const section = computed<StarSectionDetail | null>(() => detail.section.value)
-const purview = computed(() => purviewOf(purviews.value, post.value?.section))
 const group = computed(() => String(me.value?.groupKey || ''))
+/** 站点管理员在 effectivePurview 里直接算 5，所以 purview 要带上 group */
+const purview = computed(() => purviewOf(purviews.value, post.value?.section, group.value))
 
 const names = computed(() => mentionNamesOf(comments.value, post.value, me.value))
 const lead = computed(() => leadImageOf(post.value))
