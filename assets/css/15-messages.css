@@ -28,10 +28,10 @@
   padding: var(--space-lg);
   border-left: var(--rule-hair) solid var(--color-rule);
   background: var(--color-paper-2);
+  animation: msg-slide var(--dur-short) var(--ease-out) both;
 }
-.msg__head { flex: none; }
 .msg__body { display: grid; flex: 1 1 auto; align-content: start; gap: var(--space-md); min-height: 0; overflow-y: auto; }
-.msg__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); }
+.msg__head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); }
 .msg__title { font-family: var(--font-display); font-size: var(--text-2xl); font-weight: var(--display-weight); letter-spacing: var(--tracking-display); }
 .msg__acts { display: flex; align-items: center; gap: var(--space-xs); }
 .msg__mark { min-height: 36px; }
@@ -102,7 +102,6 @@
 .msg__note--live { color: var(--color-accent-2); }
 .msg__tail { color: var(--color-muted); font-size: var(--text-xs); line-height: 1.6; }
 
-.msg { animation: msg-slide var(--dur-short) var(--ease-out) both; }
 @keyframes msg-slide { from { transform: translateX(28px) } to { transform: none } }
 
 /* 窄屏没地方让位，退化成整屏面板（此时才锁后面页面的滚动，见组件里的 syncScrollLock） */

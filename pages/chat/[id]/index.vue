@@ -80,6 +80,7 @@ useHead({ title: () => name.value + ' · 私信 | ViceTable' })
 <template>
   <main class="ct">
     <ChatHeader
+      :chatid="chatid"
       :peer-uid="peerUid"
       :name="name"
       :avatar="avatar"
