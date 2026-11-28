@@ -87,6 +87,11 @@ function sanitizeRich(html: string): string {
   })
 }
 
+/** App 把正文换行编码成 `||rn||`（edit/addPost.vue:1468 发送前），读取侧统一还原成真换行 */
+function decodeNewlines(raw: string): string {
+  return String(raw || '').replace(/\|\|rn\|\|/g, '\n')
+}
+
 /** <p>a</p><p>b</p> / <br> → 纯文本多行（App decodeBlockText） */
 function decodeBlockText(raw: string): string {
   return String(raw || '')
@@ -194,7 +199,8 @@ export function renderRich(raw: string, ctx: RichCtx): string {
   const canSeeHidden = ctx.isComment || ctx.isAuthor || ctx.purview >= 1
   const canSeeVip = ctx.isVip || ctx.isAuthor || ctx.purview >= 1
 
-  let html = sanitizeRich(ctx.markdown ? renderMarkdown(raw) : raw)
+  const source = decodeNewlines(raw)
+  let html = sanitizeRich(ctx.markdown ? renderMarkdown(source) : source)
 
   // 1 [link]文本|链接[/link]
   html = html.replace(/\[link\]([\s\S]*?)\[\/link\]/gi, (_, body: string) => {
@@ -291,7 +297,9 @@ export function renderRich(raw: string, ctx: RichCtx): string {
 
 /** 正文纯文本（用于 SEO / 摘要） */
 export function richToText(raw: string): string {
-  return decodeBlockText(String(raw || '').replace(/\[(hide|vip)\]/gi, '').replace(/\[\/(hide|vip)\]/gi, ''))
+  return decodeBlockText(
+    decodeNewlines(String(raw || '').replace(/\[(hide|vip)\]/gi, '').replace(/\[\/(hide|vip)\]/gi, ''))
+  )
 }
 
 /** 富文本转纯文本后按字数截断，列表卡片的标题都用它（截断本身在 `utils/text`） */
@@ -305,8 +313,7 @@ export function cutText(raw: string | undefined, max: number): string {
  * 不做 sanitizeRich：评论在 App 里也是「纯文本 + 表情图」，没有富文本结构。
  */
 export function renderComment(raw: string, names: Record<string, string> = {}): string {
-  let text = String(raw || '')
-  text = text.replace(/\|\|rn\|\|/g, '\n').replace(/\r\n/g, '\n')
+  let text = decodeNewlines(String(raw || '')).replace(/\r\n/g, '\n')
   text = text
     .replace(/&quot;/g, '"')
     .replace(/&amp;/g, '&')

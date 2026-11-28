@@ -27,6 +27,7 @@ const STATIC_ROUTES: Record<string, string> = {
   '/pages/user/followList': '/me/follows',
   '/pages/space/mySpace': '/me/moments',
   '/pages/edit/addPost': '/compose',
+  '/pages/forum/draftList': '/me/drafts',
   '/pages/tabPage/user': '/me',
   '/pages/tabPage/index': '/',
   '/pages/home/index': '/'

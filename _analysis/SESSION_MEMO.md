@@ -1230,3 +1230,35 @@ gate 50 报的「长词」是**模板源码**里的 `forwardList.length`（17 �
 - 领取后的「暂顶 → 回落」动画（App `deferUnpinKey/settleKey/restoreKey` 三个定时器）未做，网页直接重排。
 - 首页抽屉「每日任务」可领角标（App `uni.$emit('refreshTaskClaimable')`）网页无对应抽屉。
 - `jump` 目标里网页还没有的页面（草稿箱、相册、设备管理、返佣、购买 VIP 等）按钮保持置灰。
+
+## 三十八、审计第二十七轮：帖子草稿箱 + 换行协议根因修复（2026-11-29）
+
+### App 事实（`pages/forum/draftList.vue` / `pages/edit/addPost.vue`）
+
+- 草稿箱：标题 **帖子草稿箱**，`GET SProForum/draftList{limit:10,page}` 取自己的草稿，行内 **编辑 / 删除**；删除 `GET SProForum/draftDelete{id}`。
+- 编辑走 `getForumDraftEditUrl`：帖子草稿 → addPost（`?id=`），视频草稿 → addVideoPost。
+- 发帖/存草稿：`POST SProForum/post{title,text,isMd:0,isDraft:0|1,section}`；正文换行先编码成 `||rn||`；草稿成功留在原页提示 **已保存到草稿箱**，正式发布成功返回。
+- 编辑：`POST SProForum/edit{id,title,text,isMd:0}`，不带 section（圈子不可改），标题必填；`postInfoForum{id}` 回填 title/text/section。
+- 关键坑：App 自己解码 `||rn||`（`pages/forum/info.vue:1498`、`pages/space/post.vue:501`、`pages/shop/shoptext.vue:317`），说明后端原样返回该编码。
+
+### 改动
+
+- 新增 `composables/useDrafts.ts`（`usePagedList` 分页 + `draftDelete` 后原地删行）。
+- 新增 `pages/me/drafts.vue`（草稿箱：标题/摘要/时间 + 编辑/删除，auth 中间件）。
+- 重写 `pages/compose.vue`：支持 `?id=` 编辑草稿（`postInfo` 回填；编辑态隐藏圈子选择，显示原圈子名并注明不可改）；新增 **存草稿** 与 **草稿箱** 入口；编辑成功按 `isDraft` 回草稿箱或帖子页。
+- **根因修复** `utils/richText.ts`：新增 `decodeNewlines()`（`||rn||` → 换行），接入 `renderRich` / `richToText` / `renderComment`。此前网页发帖把换行编码后，渲染侧从不解码 → 网页自己发的帖子会显示字面量 `||rn||`。
+- `types/starpro.ts` 补 `StarPost.isDraft?`；`utils/taskJump.ts` 补 `/pages/forum/draftList → /me/drafts`。
+- `assets/css/18-me-lists.css` 新增 `.df*`；`assets/css/08-pages.css` 新增 `.compose__left/.compose__draftlink`。
+
+### 验证
+
+- `npx nuxi prepare` → `vue-tsc --noEmit -p .nuxt/tsconfig.json` 0；`npm run build` 0（3.28 MB / 797 kB gzip）。
+- sloplint 源码目录 0 FAIL / 1 REFLEX / 46 WARN across 91 files。
+- 本地 3011 共 27 条路由：`/` `/login` `/me` `/rank` `/search` `/compose` `/compose?id=999999` `/post/1` `/section/1` `/user/2` `/me/follows` 200；`/me/drafts` `/me/posts` `/me/wallet` `/messages/inbox` `/chat/1` `/settings/profile` `/me/identify` `/me/task` `/me/moments` `/me/fans` 302（→ `/login?from=`）；`/post/999999` `/section/999999` `/space/1` `/space/999999` `/shop/1` `/task` 404，无 500。
+- BFF 直探：`/api/SProForum/draftList` 匿名回 `{"code":0,"msg":"用户未登录或Token验证失败"}`（路由通）；`/api/SProForum/postInfo?id=1` 回 `code:1` 且带 `data.section/userJson`。
+- 客户端 chunk 含 `存草稿`、`还没有草稿`。
+
+### 未偿
+
+- 无登录态实测（库中只剩 uid=2 且密码未知），草稿箱的增删改链路只做了类型/构建/接口连通与匿名回归；下轮有探针号时补浏览器实测。
+- App 草稿行还渲染作者头像/等级/图片网格；网页行收敛为标题 + 摘要 + 时间。

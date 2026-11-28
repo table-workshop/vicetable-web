@@ -82,6 +82,8 @@ export interface StarPost {
   modified: number
   isImageTextPost: number
   isMd: number
+  /** 1=草稿（SProForum/draftList 返回的也是 StarPost） */
+  isDraft?: number
   videoPost: number
   videoUrl: string
   videoimg: string

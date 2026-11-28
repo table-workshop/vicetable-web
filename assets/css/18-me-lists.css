@@ -1016,3 +1016,10 @@ a.order__title:focus-visible { text-decoration: underline; text-decoration-color
 .sp__reply { display: flex; flex-direction: column; gap: var(--space-2xs); padding-bottom: var(--space-sm); border-bottom: var(--rule-hair) solid var(--color-rule); }
 .sp__replytext { margin: 0; white-space: pre-wrap; }
 .us-space__link { display: block; color: inherit; }
+
+/* 草稿箱（App pages/forum/draftList.vue） */
+.df { display: flex; flex-direction: column; }
+.df__main { display: flex; flex-direction: column; gap: var(--space-2xs); padding: var(--space-md); }
+.df__title { margin: 0; font-size: 16px; color: var(--color-ink); overflow-wrap: break-word; }
+.df__text { margin: 0; color: var(--color-muted); font-size: 13px; line-height: 1.6; overflow-wrap: break-word; }
+.df__meta { margin: 0; color: var(--color-muted); font-size: 12px; letter-spacing: .02em; }
