@@ -272,8 +272,6 @@ export function useInvite() {
     loaded,
     count,
     note: computed(() => note.value || feedback.note.value),
-    filled,
-    assetsName,
     statsText,
     inviteLimitTip,
     fillMode,
