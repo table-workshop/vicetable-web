@@ -185,7 +185,7 @@
   gap: 1px;
   justify-items: center;
   min-height: 38px;
-  padding: 2px;
+  padding: var(--space-3xs);
 }
 .si-cal__cell.is-muted {
   color: var(--color-muted);

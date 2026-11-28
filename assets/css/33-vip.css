@@ -153,9 +153,7 @@
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition:
-    background-color var(--dur-micro) var(--ease-out),
-    opacity var(--dur-micro) var(--ease-out);
+  transition: background-color var(--dur-micro) var(--ease-out);
 }
 
 .vip-buy:hover:not(:disabled) {
@@ -164,12 +162,13 @@
 
 .vip-buy:active:not(:disabled) {
   background: var(--color-accent-2);
-  opacity: 0.85;
 }
 
 .vip-buy:disabled {
-  opacity: 0.6;
-  cursor: progress;
+  border-color: var(--color-rule);
+  background: var(--color-paper-3);
+  color: var(--color-muted);
+  cursor: not-allowed;
 }
 
 .vip-buy--static {

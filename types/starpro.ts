@@ -186,7 +186,6 @@ export interface StarRewardLog {
   userJson?: StarUser
 }
 
-/** /SProForum/postInfo 的提交回执（App 读 msg + visible） */
 /** 付费阅读商品（App pages/forum/info.vue:2736-2778 getShopList 只取 type==4） */
 export interface StarShopItem {
   id: number
@@ -196,6 +195,25 @@ export interface StarShopItem {
   name?: string
   intro?: string
   pic?: string
+}
+
+/** 商品列表行（App `pages/components/shopItem.vue`，`SProShop/shopList` 的 data） */
+export interface StarShopRow {
+  id: number
+  title?: string
+  imgurl?: string
+  price?: number | string
+  vipDiscount?: number | string
+  status?: number
+  sellNum?: number
+  num?: number
+}
+
+/** 商品分类（`SProShop/shopTypeList`；`parent==0` 是一级大类） */
+export interface StarShopCategory {
+  id: number
+  name: string
+  parent: number
 }
 
 /** VIP 套餐（App `pages/user/buyvip.vue` getVipTypeList → vipTypeListStar 的 `data.vip`） */

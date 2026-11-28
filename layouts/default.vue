@@ -5,6 +5,7 @@
         <NuxtLink class="slab__mark" to="/">ViceTable<span>Table Workshop</span></NuxtLink>
         <nav class="slab__links" aria-label="主导航">
           <NuxtLink to="/sections">圈子</NuxtLink>
+          <NuxtLink v-if="shopOn" to="/shop">商城</NuxtLink>
           <NuxtLink to="/search">搜索</NuxtLink>
           <NuxtLink v-if="auth.logged" to="/compose">发帖</NuxtLink>
           <button
@@ -40,6 +41,7 @@
             <h3>社区</h3>
             <ul>
               <li><NuxtLink to="/sections">圈子</NuxtLink></li>
+              <li v-if="shopOn"><NuxtLink to="/shop">商城</NuxtLink></li>
               <li><NuxtLink to="/search">搜索</NuxtLink></li>
             </ul>
           </div>
@@ -72,6 +74,8 @@
  * 浏览器读不到，客户端导航后会误判成未登录 —— 之前就是这个坑。
  */
 const auth = useAuth()
+const { app } = useAppInfo()
+const shopOn = computed(() => Number(app.value?.switchShop || 0) > 0)
 const msg = useMessages()
 /** 解构出短名字：模板里的点按文案按源码长度算，长表达式会被 sloplint 判成「长按钮」 */
 const { open, hasBadge, badgeText } = msg

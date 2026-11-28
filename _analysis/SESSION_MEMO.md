@@ -1439,3 +1439,35 @@ gate 50 报的「长词」是**模板源码**里的 `forwardList.length`（17 �
 - 线上 `https://web.tbwork.cn`：`/ /login /rank /search /compose /post/1 /section/1 /sections /user/2 /me` 200；`/me/orders /me/wallet /messages/inbox /settings/profile /chat/1 /shop/1/order /shop/1/text` 302（`/shop/1/order → /login?from=/shop/1/order`）；`/space/999999 /shop/1` 404；`BT9ZTYov.js` 命中「确认购买」。
 - 已清服务器 `.output.prev`、`/tmp/vt-web.tgz`、`/tmp/vt-deploy.log` 与本地 `.deploy.tgz`。
 - 提交 `e4b7a8f`（feat: 商品详情与确认订单页对齐 App，修正 shopInfo 摊平响应解析）；首次 push 被 GitHub 重置，后台重试成功 `946a656..e4b7a8f`。
+
+## 44. 审计第三十三轮：商城列表页（搜索 / 分类 / 分页）（2026-11-29）
+
+### App 口径
+
+- `pages/shop/shop.vue`：`shopTypeList{limit:50,page:1}` 取分类，`parent==0` 为一级；`shopList` 传 `searchParams=JSON{status:"1",isView:"1",sort?,subtype?}` + `searchKey` + `limit:6` + `page`，不传 `type`；`sort` 是大类 id、`subtype` 是子类 id，为 0 时键不出现。
+- 商品卡 `pages/components/shopItem.vue`：封面 340rpx、两列、标题两行、`isvip==1 ? parseInt(price*vipDiscount) : price`、右侧「销量 sellNum」；币种走 `currencyName`。
+- 币种再核：`utils/multiAppInfo.js:6-7` 的 `OPSET_LEGACY_MAP` 映射 `currencyName → assetsname`，`pickCurrencyName` 取 `assetsname||currencyName`；`SProMultiApp/info` 只有 `currencyName:"金币"`，网页 `useAppInfo().currencyName` 即同一语义，无需另取配置。
+- 线上数据现状：`shopTypeList` 返回 `{code:1,data:[]}`，`shopList` 返回 `{total:0,data:[]}`，本轮只能用空态与结构验证。
+
+### 实现
+
+- 新增 `composables/useShopList.ts`：分类、防抖搜索（250ms，App 是逐字符立即回源）、`sort/subtype`、`usePagedList` 每页 6；分类并行取，失败落 `categoriesNote`。
+- 新增 `components/ShopCard.vue`：封面懒加载（首卡 eager/high）、无图占位「商品」、标题缺省「无标题商品」、VIP 价 `Math.floor`（非会员保留上游原始 `price` 字符串）、销量与币种。
+- 新增 `pages/shop/index.vue`：搜索框、常显「全部大类」、有子类时显示子类条、空态「暂时没有商品」、加载更多 / 没有更多数据了。
+- 新增 `assets/css/35-shop-list.css`（Hallmark stamp）并登记；4/3/2/1 列响应式、`minmax(0,1fr)`、两行标题、focus-visible、reduced-motion。
+- `types/starpro.ts` 增 `StarShopRow` / `StarShopCategory`，删一条错位遗留注释；`useMyShops.ts` 改用共享 `StarShopRow`；`layouts/default.vue` 在 `switchShop>0` 时主导航与页脚显示「商城」。
+- 顺手清既有 sloplint FAIL：`19-signin.css` 的 `padding:2px`→token、`26-shop.css` 重复注释、`33-vip.css` 的 opacity 禁用改三通道。
+
+### 验证
+
+- `vue-tsc -p .nuxt/tsconfig.json --noEmit --noUnusedLocals --noUnusedParameters` 0；`pnpm build` Σ 3.36 MB / 818 kB gzip；产物含 `{name:"shop",path:"/shop"}`。
+- sloplint（页面 + 卡片 + 全部 CSS）：0 FAIL / 16 WARN，均为既有主题级；新文件无 FAIL/WARN。
+- 本机 3011 匿名为：`/ /login /sections /rank /search /shop /compose /me /me/follows /section/1` 200；`/me/wallet /me/orders /messages/inbox /messages/system /me/shop /me/signin /me/task /me/drafts /me/fans /me/marks /me/moments /me/posts /me/invite /me/identify /me/buyvip /settings/profile /settings/security` 302 到登录；`/post/999999 /user/1 /space/1 /shop/999999` 404。
+- `/shop` SSR 命中「商城 / 搜索商品 / 全部大类 / 暂时没有商品」，首页导航与页脚各一个 `/shop` 链接。
+
+### 部署与提交
+
+- 打包 2,483,302 B（sha256 `05fa9204…d3ddb6da`）上传 `/tmp/vt-web.tgz`，服务器 `.output` 备份为 `.output.prev` 后换新，`docker compose up -d --build --force-recreate web`，`vicetable-web` Up（`127.0.0.1:3000->3000/tcp`）。
+- 线上 `https://web.tbwork.cn`：`/ /login /sections /rank /search /shop /compose /me /me/follows /section/1` 200；受保护 17 条 302；`/post/999999 /user/1 /space/1 /shop/999999` 404。`/shop` 200（134,682 B）命中「商城 / 搜索商品 / 全部大类 / 暂时没有商品」；首页导航与页脚各 1 个 `/shop`。
+- 线上 BFF 同口径：`shopTypeList` / `shopList` 均 `code:1`、空数组（后台无分类无商品）。
+- 提交 `feat(shop): 商城列表页对齐 App` 后推送；清理服务器 `.output.prev`、`/tmp/vt-web.tgz` 与本地 `.deploy.tgz`。

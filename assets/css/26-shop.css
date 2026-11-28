@@ -2,7 +2,6 @@
    pre-emit critique (P_H_E_S_R_V_): P profile · H hierarchy · E emphasis · S spacing · R rhythm · V voice · _ weakest: 中文显示字体靠宋体栈补强
 */
 /* 我的店铺 */
-/* 我的店铺 */
 .shop {
   display: grid;
   gap: var(--space-md);

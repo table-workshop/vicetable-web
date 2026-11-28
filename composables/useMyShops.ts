@@ -1,19 +1,10 @@
+import type { StarShopRow } from '~/types/starpro'
+
 /**
  * 我的店铺，对齐 App `pages/user/myshop.vue`：
  * `SProShop/shopList{searchParams:JSON{uid,type:1},limit:6,page}`，每页 6 条；
  * 删除 `SProShop/deleteShop{id}`（GET）。
  */
-interface ShopRow {
-  id: number
-  title?: string
-  imgurl?: string
-  price?: number | string
-  vipDiscount?: number | string
-  status?: number
-  sellNum?: number
-  num?: number
-}
-
 const SHOP_PAGE_SIZE = 6
 
 export function useMyShops() {
@@ -22,14 +13,14 @@ export function useMyShops() {
 
   const busyId = ref(0)
 
-  const list = usePagedList<ShopRow>({
+  const list = usePagedList<StarShopRow>({
     key: () => Number(auth.user?.uid || 0),
     enabled: () => Boolean(auth.logged),
     pageSize: SHOP_PAGE_SIZE,
     fetch: async (page) => {
       const uid = Number(auth.user?.uid || 0)
       if (!uid) return { rows: [], msg: '先登录再看店铺' }
-      const res = await bff.get<{ code: number; msg?: string; data?: ShopRow[] }>('/SProShop/shopList', {
+      const res = await bff.get<{ code: number; msg?: string; data?: StarShopRow[] }>('/SProShop/shopList', {
         searchParams: JSON.stringify({ uid, type: 1 }),
         limit: SHOP_PAGE_SIZE,
         page
@@ -39,7 +30,7 @@ export function useMyShops() {
     }
   })
 
-  async function remove(row: ShopRow) {
+  async function remove(row: StarShopRow) {
     if (busyId.value) return
     if (!window.confirm('确定要删除该商品吗？')) return
     busyId.value = Number(row.id)
