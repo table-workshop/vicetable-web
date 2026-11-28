@@ -1,4 +1,4 @@
-type UploadScene = 'chat' | 'comment' | 'profile'
+type UploadScene = 'chat' | 'comment' | 'profile' | 'post'
 
 type UploadOutcome = { url: string; error: string }
 
@@ -6,12 +6,13 @@ type UploadOutcome = { url: string; error: string }
 const FAIL_TEXT: Record<UploadScene, string> = {
   chat: '图片没传上去，换一张小一点的试试',
   comment: '图片没传上去，换一张小一点的试试',
-  profile: '头像没传上去，换一张小一点的试试'
+  profile: '头像没传上去，换一张小一点的试试',
+  post: '这张图没传上去，换一张小一点的试试'
 }
 
 /**
  * 上传一张图，返回上游给的 url。
- * 对齐 App `utils/upload.js`：form 里带 `file` 与 `scene`（chat/comment/profile 三处共用同一个接口）。
+ * 对齐 App `utils/upload.js`：form 里带 `file` 与 `scene`（chat/comment/profile/post 四处共用同一个接口）。
  * 上传路由对超大/格式不对/未登录会直接回 413/415/401（$fetch 抛异常），这里统一转成一句提示。
  */
 export function useImageUpload() {

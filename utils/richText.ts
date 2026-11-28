@@ -199,7 +199,15 @@ export function renderRich(raw: string, ctx: RichCtx): string {
   const canSeeHidden = ctx.isComment || ctx.isAuthor || ctx.purview >= 1
   const canSeeVip = ctx.isVip || ctx.isAuthor || ctx.purview >= 1
 
-  const source = decodeNewlines(raw)
+  const decoded = decodeNewlines(raw)
+  /**
+   * 网页表单发的是纯文本 + `||rn||`，一个标签都没有；HTML 会把 `\n` 折叠成空格，
+   * 而 `.pd__body`（assets/css/03-post.css:120）没有 `white-space: pre-wrap`。
+   * 所以「整段没有任何标签」时按纯文本处理，换行转 `<br />`。
+   * 有标签的 App 富文本帖不动：它自己带 `<p>`，且转 br 会破坏 `<pre>` / `<code>` 里的空白。
+   */
+  const source =
+    !ctx.markdown && !/<[a-z!/]/i.test(decoded) ? decoded.replace(/\r?\n/g, '<br />') : decoded
   let html = sanitizeRich(ctx.markdown ? renderMarkdown(source) : source)
 
   // 1 [link]文本|链接[/link]
