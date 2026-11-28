@@ -19,21 +19,23 @@ interface ShopDetail {
  * 商品详情（App `pages/shop/shopinfo.vue`），接口是 `SProShop/shopInfo{key:sid}`。
  * 卖家资料单独取 `SProUsers/userInfo{key:uid}`，两件事互不依赖，所以分开拉。
  */
-export function useShopDetail(id: number) {
+export async function useShopDetail(id: number) {
   const auth = useAuth()
   const bff = useBff()
 
-  const { data, pending } = useAsyncData('shop-' + id, async () => {
+  const { data, pending, error } = await useAsyncData('shop-' + id, async () => {
     const res = await bff.get<{ code: number; msg?: string; data?: ShopDetail }>('/SProShop/shopInfo', { key: id })
-    if (!res || res.code !== 1 || !res.data) {
-      throw createError({ statusCode: 502, statusMessage: res?.msg || '商品没取回来' })
-    }
+    if (!res) throw createError({ statusCode: 502, statusMessage: '商品没取回来' })
+    if (res.code !== 1 || !res.data) return { shop: null, seller: null }
     const shop = res.data
     const owner = shop.uid
       ? await bff.get<{ code: number; data?: { name?: string; avatar?: string } }>('/SProUsers/userInfo', { key: shop.uid })
       : null
     return { shop, seller: owner?.data ?? null }
   }, { watch: [() => Number(auth.user?.uid || 0)] })
+
+  // 上游明确说不存在 → 404；传输失败 → 502（useAsyncData 把 loader 的异常收进 error）
+  if (error.value) throw createError({ statusCode: 502, statusMessage: '商品没取回来' })
 
   const shop = computed(() => data.value?.shop ?? null)
   const seller = computed(() => data.value?.seller ?? null)

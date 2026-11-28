@@ -40,10 +40,9 @@ export async function useUserSpace(uid: number) {
         }),
         askFollow ? bff.get<{ code?: number }>('/SProUsers/isFollow', { touid: uid }) : Promise.resolve(null)
       ])
-      // bff 传输失败返回 null：这不是「用户不存在」，抛 502 让页面别报 404
-      if (!profile) throw createError({ statusCode: 502, statusMessage: '用户资料没取回来' })
+      // bff 传输失败返回 null：页面按 profile 为空分 404/502
       return {
-        profile: profile.code === 1 ? profile.data : null,
+        profile: profile?.code === 1 ? profile.data ?? null : null,
         posts: posts?.code === 1 ? posts.data || [] : [],
         postTotal: Number(posts?.total || 0),
         followed: follow ? Number(follow.code) === 1 : false

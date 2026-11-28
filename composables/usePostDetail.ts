@@ -50,9 +50,8 @@ export async function usePostDetail(id: number) {
         bff.get<StarList<StarRewardLog>>('/SProForum/postRewardList', { id, limit: 15, page: 1 }),
         bff.get<{ code: number; data?: { tipPlatformRate?: number } }>('/task/tipConfig', {})
       ])
-      // bff 在传输失败时返回 null；这不是「帖子不存在」，抛出去让页面按 502 处理
-      if (!post) throw createError({ statusCode: 502, statusMessage: '帖子没取回来' })
-      const one = post.code === 1 ? post.data ?? null : null
+      // bff 在传输失败时返回 null；页面按 post 为空分 404/502，这里不再抛
+      const one = post?.code === 1 ? post.data ?? null : null
       const sectionId = one?.section
 
       // 这五路只依赖 `one`（或不依赖），彼此没有先后：串着 await 会把首屏拖成五段 RTT。

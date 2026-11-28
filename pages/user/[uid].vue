@@ -96,7 +96,9 @@ useHead(() => ({ title: displayName.value + ' · ViceTable' }))
         <PostCard v-for="p in posts" :key="'p' + p.id" :post="p" />
       </div>
       <div v-else-if="tab === 'space' && spaces.length" class="us-spaces">
-        <SpaceItem v-for="s in spaces" :key="'s' + s.id" :item="s" />
+        <NuxtLink v-for="s in spaces" :key="'s' + s.id" class="us-space__link" :to="`/space/${s.id}`">
+          <SpaceItem :item="s" />
+        </NuxtLink>
       </div>
       <p v-else class="empty">{{ emptyText }}</p>
 

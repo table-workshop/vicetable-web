@@ -24,7 +24,9 @@
 
     <ul v-if="items.length" class="mlist__rows">
       <li v-for="space in items" :key="space.id" class="mlist__row">
-        <SpaceItem :item="space" />
+        <NuxtLink class="us-space__link" :to="`/space/${space.id}`">
+          <SpaceItem :item="space" />
+        </NuxtLink>
         <div class="mlist__acts">
           <button class="pill pill--quiet" type="button" :disabled="busyId === space.id" @click="remove(space)">
             {{ busyId === space.id ? '删除中' : '删除' }}

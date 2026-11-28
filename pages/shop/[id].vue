@@ -9,6 +9,9 @@ definePageMeta({ key: route => route.path })
 
 const { currencyName } = useAppInfo()
 const { shop, seller, html, vipPrice, pending } = await useShopDetail(id)
+if (!shop.value) {
+  throw createError({ statusCode: 404, statusMessage: '商品不存在' })
+}
 const price = computed(() => Number(shop.value?.price || 0))
 
 function contact() {
