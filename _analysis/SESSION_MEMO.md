@@ -874,3 +874,41 @@ gate 50 报的「长词」是**模板源码**里的 `forwardList.length`（17 �
 - 群成员列表：`groupInfo` 没有成员字段，需要新接口。
 - 面板只列私聊（`myChat` 不含群），群会话目前只能从群聊助手页进。
 - 本轮同样**没有登录态实测**（`typecho_users` 只剩 uid=2），选人面板的点击链路靠类型/构建 + 协议断言把关；下轮重建探针号后应补一次「群聊 → @ → 搜索 → 多选 → 确定 → 草稿变 `@[uid] `」与「管理员 → 删除 → 行消失」的浏览器回归。
+## 二十八、审计第十七轮：去重与拆分（首字/时间/提及收口，转账拆出独立 composable，行尾归一）（2026-11-28）
+
+### 结构改动
+
+| 文件 | 改法 |
+| --- | --- |
+| `utils/time.ts` | `shanghaiWeekday` 每次调用都 `new Intl.DateTimeFormat`，与文件头「全站只在这里建实例」的注释自相矛盾 → 提升为模块级 `const WEEKDAY`（`{ timeZone: ZONE, weekday: 'short' }`），函数只做 `WEEKDAY.format(...)` |
+| `utils/mention.ts` | `MENTION_RE` 保持导出（`utils/richText.ts` 复用）；`formatMention`、`extractMentionUids` 去掉 `export`（只本文件用） |
+| `utils/richText.ts` | 正文里另写一份 `@\[(\d+)\]` 字面正则改为复用 `MENTION_RE`（`String.replace` 对 `/g` 正则自动归零 `lastIndex`，共享安全） |
+| `utils/chatMsg.ts` | 头注释「私聊消息」→「会话消息（私聊 + 群聊）…会话预览」；`isPlayableAudio` 的「语音只渲染不录制」已过期（第九轮加了录音）→ 写明录音端产出 webm、历史消息有 mp3/m4a/amr；`PreviewMsg` 去掉 `export`（只在本文件签名里用） |
+| `composables/useChatTransfer.ts`（新增 145 行） | 从 `useChatThread` 拆出转账：`useChatTransfer({ chatid, messages, sending, reload })` → `claimingId / sendTransfer / claimTransfer / syncTransfer / tapTransfer`，`reload` 由调用方传 `load(false)`；金额校验（正整数、`appInfo.transfer` 的 min/max、备注 50 字、余额不足）与 `patchTransferStatus`（只改 type===5 且 id 匹配那条）一并搬走 |
+| `composables/useChatThread.ts` | 511 → 401 行；删掉转账五个动作与 `claimingId` 约 122 行，改为 `const transfer = useChatTransfer({...})` 并在返回对象里 `...transfer`（页面、面板调用点零改动） |
+| `components/me/MeIdentity.vue`、`components/post/{PostCommentItem,PostHeader,PostTipRow}.vue`、`components/user/UserRow.vue`、`pages/chat/[id]/info.vue`、`pages/index.vue`、`pages/messages/inbox.vue`、`pages/section/[id].vue` | 各自手写的「取首字 + 大写」全部改调 `utils/text.ts` 的 `firstGlyph`；PostCommentItem/PostHeader 里叠着的两行「无头像时兜底」注释删掉一行 |
+| `pages/index.vue` | 删掉后台 2.5 及以下「滚动公告 / Noticeswitch」的废弃说明注释，只留数据源与 v2 口径 |
+| `composables/useMeCenter.ts` | 头注释 `pages/me.vue` → `pages/me/index.vue` |
+| 全仓 40 个文本文件 | 行尾 CRLF → LF。`.gitattributes` 是 `* text=auto eol=lf`，HEAD blob 本来就是 LF，但工作区被历次工具写成 CRLF（`git status` 因此长期挂着 20 多个假 M） |
+
+### 关于 CSS「死类」的核查（不改）
+
+- `05-post-panels.css` 里的 `.content-shop` / `.no-data` 只出现在注释（标注 App 原类名），不是规则。
+- `.pc--list/--grid/--plain/--thumb` 由 `PostCard.vue` 的 `` :class="[`pc--${mode}`, `pc--${density}`]" `` 生成（mode=gallery|thumb|plain、density=list|grid），`.us-space__pics--N`、`.ct-pay--{payState}` 同理；`.rt-*` 由 `utils/richText.ts` 生成 HTML，均非死类。
+- `assets/css/index.css` 依序 `@import` 19 个分表，无孤儿样式表；`server/` 13 个文件全部有调用方。
+
+### 验证
+
+- `npx vue-tsc --noEmit -p .nuxt/tsconfig.json` → 0。
+- `npx nuxt build` → 0（3.21 MB / 781 kB gzip）。
+- `sloplint assets/css layouts pages components` → **0 FAIL / 34 WARN across 88 files**（WARN 全是既有主题项，与第十六轮一致，无新增）。
+- 行尾：`grep -rlU $'\r'` 只剩 `public/` 下的 jpg/png 二进制；`git ls-files --eol` 全部 `i/lf w/lf`。
+- 本地产物 `127.0.0.1:3011` 14 条路由：`/ /login /me /rank /search /compose /post/1 /section/1 /user/2` 200、`/me/wallet /messages/inbox /chat/1 /settings/profile` 302、`/space/999999` 404。
+- 提交 `cbc7c99 refactor: 转账逻辑拆出 useChatTransfer，首字/星期格式收口，行尾归一 LF`，已 push `main`。
+- 部署：`tar czf .output` → `cat | ssh`（`-i` 必须写 `C:/Users/ASUS/.ssh/vt_id3_fixed`）→ 服务器 `.output` 备份 `.output.prev` 后解包 → `docker compose up -d --build --force-recreate web`，`vicetable-web` Up。
+- 线上 `https://web.tbwork.cn`：`/ /login /post/1 /user/2` 200、`/chat/1 /messages/groups` 302、`/space/999999` 404。
+
+### 备注
+
+- 首次 `git push` 失败是 DNS 被污染（`github.com` 解析到 `20.6.7.17`），`ipconfig /flushdns` 后解析回 `20.205.243.166` 即成功；与代码无关，记在此备查。
+- 本轮仍**没有登录态实测**（`typecho_users` 只剩 uid=2），转账拆分的调用链靠类型检查 + 构建 + 线上匿名回归把关。
