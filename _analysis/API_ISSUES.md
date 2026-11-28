@@ -464,3 +464,30 @@ done
 
 **建议**：要么把这套插件的路由挂回 Java 服务（并统一成 `{code,msg,data}`），要么在 App 里删掉入口；
 后台把 `appSubject` / `appBeianNo` 填上，否则关于页永远是「只有名字和版权」。
+
+## ⚠️ 27. `SProForum/postList` 的 `text` 只有 202 字摘要，且正文形状随来源不同
+
+列表接口把 `text` 截到 202 个字符，长帖一律是半句（还可能断在 HTML 标签中间）：
+
+```bash
+curl -s "https://gtaapi.tbwork.cn/SProForum/postList?limit=9&page=1" \
+  | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8'));for(const p of d.data)console.log(p.id,p.text.length)"
+# 9 31 / 8 15 / 7 18 / 6 202 / 5 202 / 4 202 / 3 202 / 2 202 / 1 202
+curl -s "https://gtaapi.tbwork.cn/SProForum/postInfo?id=1" \
+  | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8'));console.log(d.data.text.length)"
+# 1181 —— 同一帖，全文只在 postInfo
+```
+
+同一条帖的正文形状也不统一：
+
+- App（`pages/edit/addPost.vue`）发的是 HTML：`<p>…</p>` 分段、`<img style="width:100%;height:auto">` 图片，
+  富文本块（`[hide]`/`[vip]`/`[file]`/`[music]`/`[link]`、视频/音频占位 `<img alt="…|type=…">`）也都在这一串里；
+- 网页表单发的是纯文本 + `||rn||` 换行编码（App 的 `edit/addPost.vue:1468` 同款协议），没有任何标签。
+
+**影响**：读取侧必须两种都吃——有标签按 HTML 处理；无标签时先还原 `||rn||` 再把 `\n` 转 `<br />`
+（网页 `.pd__body`、`assets/css/03-post.css:120` 没有 `white-space: pre-wrap`，不转就挤成一段）。
+编辑时更不能把 HTML 一股脑 `decodeBlockText` 成纯文本再写回：`<p>`、`<img>`、隐藏区块会被永久抹掉。
+网页端现在的做法是「只允许 `<p>/<br>/普通 <img>` 的帖子进编辑表单」，其余引导回 App。
+
+**建议**：给 `postList` 加一个显式的 `summary` 字段（或 `text` 改回全文、另给 `excerpt`），
+并在文档里把「正文是 HTML」写成契约；`post`/`edit` 两个接口可以顺手校验一下 `isMd=0` 时是否含未闭合标签。

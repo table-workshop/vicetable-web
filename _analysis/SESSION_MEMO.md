@@ -1555,3 +1555,55 @@ gate 50 报的「长词」是**模板源码**里的 `forwardList.length`（17 �
 - 真登录态下开关是否落库（`typecho_users` 仍只有 uid=2、密码未知）：有探针号时补「切通知项 → 刷新仍在」
   与「关关注列表 → 匿名访问 /user/2 看不到」。
 - 关于页目前公开；若要做「登录后才进设置集群」的一致性，可在 `settings/about.vue` 加 `middleware: 'auth'`。
+
+## 47. 审计第三十六轮：发帖页 /compose（正文换行 / 编辑保护 / 图片上传）（2026-11-29）
+
+### 根因
+- `utils/richText.ts:decodeNewlines` 把 `||rn||` 还原成 `\n`，但 `renderRich` 不转 `<br>`，而 `.pd__body`
+  （`assets/css/03-post.css:120`）没有 `white-space: pre-wrap` → 网页发的多行帖在详情页挤成一段。
+- 编辑页 `text.value = richToText(draft.text)` 把 App 富文本帖压成纯文本：`<p>` 排版、`<img>` 图片、
+  `[hide]/[vip]` 区块全部丢失，保存后不可恢复（`/compose?id=1` 是真数据丢失路径）。
+- 正文原先不转义就发上游：用户写 `<` 会被 sanitize 当成标签吃掉。
+- 发帖没有图片入口，App `utils/upload.js` 的 `scene=post` 网页没接。
+
+### 落地
+- `utils/richText.ts:202-211`：`decoded` 整段无标签（`/<[a-z!/]/i` 不命中）且非 Markdown 时 `\n`→`<br />`；
+  带标签的 App HTML 不动（保护 `<pre>`/`<code>` 空白）。
+- `composables/useImageUpload.ts`：`UploadScene` 加 `post`，`FAIL_TEXT.post = '这张图没传上去，换一张小一点的试试'`。
+- `pages/compose.vue`：
+  - `MAX_PICS = 9`、`pics/uploading`、`onPick`（逐张上传、超量/非图片提示）、`removePic`；
+  - `canEditInWeb(raw)` 门槛：只允许 `<p>/<br>/<img>`；`alt` 含 `type=` 的媒体占位、`[hide]/[vip]/[file]/[music]/[link]`、
+    图片超过 9 张、抽掉图后无文字 → 不渲染表单，提示「这帖带视频、链接或隐藏内容，网页端改会把它们抹掉，请到 App 里改。」；
+  - `takeImages(raw)`：`<img src>` 抽回 `pics`，余下走 `richToText`；
+  - `bodyHtml()`：`& < >` 转义 → `\n`→`<br />` → 每张图 `<p><img src="…" alt="" /></p>`；
+  - 提交按钮文案改 `submitLabel` computed（消除 sloplint WARN 49 的长插值标签）。
+- `assets/css/08-pages.css`：新增 `.compose__pics/.compose__pic/.compose__picdel/.compose__add/.compose__hint`；
+  补 `.compose__field:focus-visible`（2px `--color-focus`）与 `.compose__field:disabled`。
+
+### 验证
+- dev 3070 + 本地上游 stub（临时改 `server/utils/upstream.ts` 的 `API_ORIGIN`，验完已还原）：
+  `renderRich('一||rn||二||rn||三')` → `一<br />二<br />三`；`<p>一</p><p>二</p>` 原样；`一<br />二` 原样。
+- 同 stub 下伪造 `vt_sess`（uid=2 + `iat`，否则 `/api/auth/session` 会回源刷新并清 cookie）SSR：
+  `?id=1`（含 `<video>`）→ 拦截提示；`?id=8`（只有图无字）→ 拦截；`?id=7`（`||rn||` 纯文本）→ 正常表单；
+  `?id=9`（文字 + 1 图）→ 表单 + 1 张缩略图 `img.example/c.jpg`。
+- `vue-tsc -p .nuxt/tsconfig.json --noEmit --noUnusedLocals --noUnusedParameters` → 0。
+- sloplint（`pages/compose.vue` + `assets/css/08-pages.css`）→ `0 FAIL, 0 REFLEX, 0 WARN`。
+- `nuxt build` → Σ 3.41 MB / 832 kB gzip；3055 起产物跑 45 条路由 0 个 500（200/302/404 分布与上一轮一致）；
+  伪造会话 SSR `/compose /compose?id=1 /settings /settings/notify` 全 200，`/compose` 含 `compose__add`。
+
+### 部署
+- `tar czf .deploy.tgz .output` = 2,518,858 B（sha256 前 16 位 `05391dbfd2f3adfb`）；
+  `cat .deploy.tgz | ssh -i C:/Users/ASUS/.ssh/vt_id3_fixed -p 2006 root@64.90.17.210 'cat > /tmp/vt-web.tgz'`。
+- 服务器 `/www/wwwroot/web.tbwork.cn`：解包 `.output.new` → `test -f .output.new/server/index.mjs` →
+  `.output` → `.output.prev` → `.output.new` → `.output` → `docker compose up -d --build --force-recreate web`，
+  `vicetable-web Up 127.0.0.1:3000->3000/tcp`。
+- 线上 `https://web.tbwork.cn` 25 条路由 0 个 500：200 `/ /compose /login /me /me/follows /post/1 /rank /search
+  /section/1 /sections /settings/about /shop /user/2`；302 `/chat/1 /messages/inbox /report /settings
+  /settings/{input,notify,privacy,profile,security}`；404 `/shop/1 /shop/999999 /space/999999`。
+- `/compose` 内联 CSS 各命中 1 次：`compose__picdel / compose__add / compose__hint / compose__field:focus-visible`；
+  JS `_nuxt/BdsejK7g.js`（6,895 B）含「加图片」。清理：服务器删 `.output.prev` 与 `/tmp/vt-web.tgz`，本地删 `.deploy.tgz`。
+- commit `5b9fcb7`（代码）。
+
+### 未偿
+- 没有可用真 token，没法端到端发一条带图帖；上传 + `SProForum/post` 的组合只做了代码级核对（stub 验证的是读取与表单逻辑）。
+- App 富文本独有的块（视频/音频/文件/隐藏区）网页仍不可编辑，明确引导回 App；若以后要支持，需要按块解析再重组，不能再用纯文本框。
