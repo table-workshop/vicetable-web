@@ -1,15 +1,10 @@
 import { useImageUpload } from '~/composables/useImageUpload'
 import type { StarComment } from '~/types/starpro'
 import { OWO_GROUPS, owoItems, type OwoGroupKey, type OwoItem } from '~/utils/owo'
+import { appendMentions, cacheMentionNames, type MentionUser } from '~/utils/mention'
 
 /** 纯文字评论的最少字数（App `pages/forum/info.vue:1075-1085` 同款） */
 const MIN_TEXT_LENGTH = 4
-
-export interface MentionUser {
-  uid: number
-  name: string
-  avatar: string
-}
 
 /**
  * 评论输入框：草稿、回复目标、表情、配图上传、@ 提及、提交。
@@ -21,6 +16,8 @@ export function useCommentComposer(opts: {
   logged: ComputedRef<boolean>
   feedback: ReturnType<typeof useFeedback>
   onSent: () => Promise<void>
+  /** 自己的 uid：拼 @ 时跳过自己（App `buildMentionsText` 同款） */
+  meUid: number
 }) {
   const bff = useBff()
   const route = useRoute()
@@ -55,53 +52,18 @@ export function useCommentComposer(opts: {
     draft.value += e.code
   }
 
-  /* —— @ 提及：App 的选人面板取「最近聊天 + 搜索」，网页端没有聊天入口，只做搜索 —— */
+  /* —— @ 提及：选人（最近聊天 + 搜索）由 MentionPicker 自己做，这里只收结果并拼进草稿 —— */
   const mentionOpen = ref(false)
-  const mentionKey = ref('')
-  const mentionList = ref<MentionUser[]>([])
-  const mentionLoading = ref(false)
 
-  /** 连续敲关键词会并发回包：用代次只认最后一次，避免旧结果盖掉新结果 */
-  let mentionSeq = 0
-
-  async function searchMentions() {
-    const key = mentionKey.value.trim()
-    const mine = ++mentionSeq
-    if (!key) {
-      mentionList.value = []
-      mentionLoading.value = false
-      return
-    }
-    mentionLoading.value = true
-    try {
-      // App utils/mentionPick 走 GET（`getUserList` 的 method 是 get），参数同名字段
-      const res = await bff.get<{
-        code: number
-        data?: { uid: number; name?: string; avatar?: string }[]
-      }>('/SProUsers/userList', {
-        searchParams: '',
-        limit: 20,
-        page: 1,
-        searchKey: key,
-        order: 'created'
-      })
-      if (mine !== mentionSeq) return
-      mentionList.value = (res?.code === 1 ? res.data ?? [] : []).map((u) => ({
-        uid: Number(u.uid || 0),
-        name: u.name || `用户${u.uid}`,
-        avatar: u.avatar || ''
-      }))
-    } finally {
-      if (mine === mentionSeq) mentionLoading.value = false
-    }
+  /** 剥掉末尾触发用的 @，去重、跳过自己、补空格（App `buildMentionsText` + `appendMentionProtocol`） */
+  function insertMentions(users: MentionUser[]) {
+    draft.value = appendMentions(draft.value, users, opts.meUid)
+    cacheMentionNames(users)
+    mentionOpen.value = false
   }
 
-  /** 剥掉末尾触发用的 @，再补一个空格（App `appendMentionProtocol` 同款） */
-  function insertMention(u: MentionUser) {
-    draft.value = draft.value.replace(/@+$/, '') + `@[${u.uid}] `
-    mentionOpen.value = false
-    mentionKey.value = ''
-    mentionList.value = []
+  function toggleMention() {
+    mentionOpen.value = !mentionOpen.value
   }
 
   async function pickFiles(evt: Event) {
@@ -184,14 +146,11 @@ export function useCommentComposer(opts: {
     emojiGroup,
     emojiList,
     mentionOpen,
-    mentionKey,
-    mentionList,
-    mentionLoading,
     open,
     close,
     addEmoji,
-    searchMentions,
-    insertMention,
+    toggleMention,
+    insertMentions,
     pickFiles,
     dropPic,
     send

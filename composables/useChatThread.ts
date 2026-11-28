@@ -450,6 +450,24 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
     }
   }
 
+  /**
+   * 管理员删除单条消息（对齐 App chat.vue 的 toDeleteMsg → GET `SProChat/deleteMsg{msgid}`）。
+   * 只给 administrator/editor 用；服务端才是权限边界，这里挡一下省得普通用户点了报错。
+   */
+  async function removeMessage(msg: StarChatMsg) {
+    const msgid = Number(msg?.id || 0)
+    if (!auth.isAdmin || !msgid) return
+    feedback.note.value = ''
+    const res = await bff.get<{ code?: number; msg?: string }>('/SProChat/deleteMsg', { msgid })
+    if (Number(res?.code) !== 1) {
+      feedback.note.value = res?.msg || '删除没成功'
+      return
+    }
+    messages.value = messages.value.filter((item) => Number(item.id) !== msgid)
+    feedback.note.value = res?.msg || '已删除'
+    await load(false)
+  }
+
   return {
     peerUid: resolvedPeerUid,
     peer,
@@ -476,6 +494,7 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
     tapTransfer,
     claimingId,
     toggleFollow,
+    removeMessage,
     /** 数据落地后手动同步一次：SSR 里 watch 不会在 render 前 flush，不调用会渲染成空会话 */
     sync: apply,
     ready: pending,

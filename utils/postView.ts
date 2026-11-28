@@ -1,6 +1,7 @@
 import type { AuthUser, StarComment, StarPost, StarSectionDetail } from '~/types/starpro'
 import { renderRich, type RichCtx } from '~/utils/richText'
 import { effectivePurview } from '~/utils/postPermissions'
+import { cachedMentionNames } from '~/utils/mention'
 
 /** 正文首图当首屏视觉；同一张图不再在正文里重复渲染 */
 export function leadImageOf(post: StarPost | null): string {
@@ -48,7 +49,7 @@ export function pageGate(input: {
   return Number(input.me?.experience || 0) >= 200 ? 'none' : 'level'
 }
 
-/** @[uid] 的昵称表：已加载评论的作者 + 楼主 + 自己 */
+/** @[uid] 的昵称表：已加载评论的作者 + 楼主 + 自己，再补选人时缓存过的人 */
 export function mentionNamesOf(
   comments: StarComment[],
   post: StarPost | null,
@@ -60,6 +61,10 @@ export function mentionNamesOf(
   }
   if (post?.userJson?.uid) map[String(post.userJson.uid)] = post.userJson.name
   if (me?.uid) map[String(me.uid)] = me.name
+  // 刚 @ 的人在评论作者里未必出现（对方还没回），缓存能立刻给出昵称，省一次 userInfo
+  for (const [uid, name] of Object.entries(cachedMentionNames())) {
+    if (!map[uid]) map[uid] = name
+  }
   return map
 }
 

@@ -70,33 +70,8 @@
       </div>
     </div>
 
-    <!-- @ 提及：App 用 components/mention-at-picker 底部弹层，这里塞进工具区，只保留搜索 -->
-    <div v-if="atOpen" class="pd-at">
-      <div class="pd-at__row">
-        <label class="visually-hidden" for="pd-at-key">搜索用户</label>
-        <input
-          id="pd-at-key"
-          :value="atKey"
-          class="pd-at__input"
-          type="text"
-          placeholder="搜索用户"
-          @input="emit('at-key', ($event.target as HTMLInputElement).value)"
-          @keyup.enter="emit('search')"
-        />
-        <button class="pd-form__tool nowrap" type="button" :disabled="searching" @click="emit('search')">
-          {{ searchLabel }}
-        </button>
-      </div>
-      <ul v-if="atList.length" class="pd-at__list">
-        <li v-for="u in atList" :key="'m' + u.uid">
-          <button class="pd-at__item" type="button" @click="emit('mention', u)">
-            <img :src="u.avatar" :alt="u.name" loading="lazy" />
-            <span>{{ u.name }}</span>
-          </button>
-        </li>
-      </ul>
-      <p v-else class="pd-at__empty">{{ atEmpty }}</p>
-    </div>
+    <!-- @ 提及：与会话输入区共用 App 同款选人（最近聊天 + 搜索 + 多选） -->
+    <MentionPicker v-if="atOpen" @confirm="onMentions" @close="emit('at', false)" />
 
     <p class="pd-form__hint">纯文字至少 4 个字；带图的评论不卡字数。评论会按站点审核规则处理。</p>
   </form>
@@ -104,7 +79,7 @@
 
 <script setup lang="ts">
 import { OWO_GROUPS, type OwoGroupKey, type OwoItem } from '~/utils/owo'
-import type { MentionUser } from '~/composables/useCommentComposer'
+import type { MentionUser } from '~/utils/mention'
 
 const props = defineProps<{
   draft: string
@@ -116,9 +91,6 @@ const props = defineProps<{
   group: OwoGroupKey
   list: OwoItem[]
   atOpen: boolean
-  atKey: string
-  atList: MentionUser[]
-  searching: boolean
 }>()
 
 const emit = defineEmits<{
@@ -130,16 +102,17 @@ const emit = defineEmits<{
   emoji: [e: OwoItem]
   group: [key: OwoGroupKey]
   at: [v: boolean]
-  'at-key': [v: string]
-  search: []
-  mention: [u: MentionUser]
+  mentions: [users: MentionUser[]]
   files: [evt: Event]
 }>()
 
 const toText = computed(() => (props.replyName ? `回复：@${props.replyName}` : '写评论'))
 const sendLabel = computed(() => (props.busy ? '发' : '发送'))
-const searchLabel = computed(() => (props.searching ? '搜' : '搜索'))
-const atEmpty = computed(() => (props.atKey ? '未找到用户' : '输入昵称搜索，选中后插入 @[uid]'))
+
+function onMentions(users: MentionUser[]) {
+  emit('mentions', users)
+  emit('at', false)
+}
 
 function onFiles(evt: Event) {
   emit('files', evt)

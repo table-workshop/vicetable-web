@@ -25,9 +25,13 @@ const props = defineProps<{
   currencyName: string
   /** 群聊里 `ban` 是「管理员开启全体禁言」，私聊里是「屏蔽」，文案不同 */
   group?: boolean
+  /** @[uid] 的 uid→昵称；缺键时 `renderRich` 回落「用户123」 */
+  names?: Record<string, string>
+  /** 管理员（administrator/editor）才出「删除」，对齐 App chat.vue:130 */
+  moderate?: boolean
 }>()
 
-const emit = defineEmits<{ 'tap-transfer': [TransferPayload] }>()
+const emit = defineEmits<{ 'tap-transfer': [TransferPayload]; remove: [] }>()
 
 const auth = useAuth()
 
@@ -40,7 +44,9 @@ const tip = computed(() =>
   chatSystemTip(props.msg, { group: props.group, myUid: Number(auth.user?.uid || 0) })
 )
 /** 只有文本消息才走富文本渲染：图片/语音/转账的正文不该被当成帖子正文解析一遍 */
-const html = computed(() => (kind.value === 0 ? chatHtml(props.msg.text, Boolean(auth.isVip)) : ''))
+const html = computed(() =>
+  kind.value === 0 ? chatHtml(props.msg.text, Boolean(auth.isVip), props.names || {}) : ''
+)
 
 const playable = computed(() => isPlayableAudio(props.msg.url))
 
@@ -107,6 +113,15 @@ function onTransferTap() {
           <span class="ct-unsupported">暂不支持的消息</span>
         </template>
         <span class="ct-time">{{ stamp }}</span>
+        <button
+          v-if="moderate && msg.id"
+          type="button"
+          class="ct-mod"
+          :aria-label="`删除这条消息（编号 ${msg.id}）`"
+          @click="emit('remove')"
+        >
+          删除
+        </button>
       </div>
     </template>
   </li>

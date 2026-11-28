@@ -44,9 +44,6 @@
       :group="composer.emojiGroup.value"
       :list="composer.emojiList.value"
       :at-open="composer.mentionOpen.value"
-      :at-key="composer.mentionKey.value"
-      :at-list="composer.mentionList.value"
-      :searching="composer.mentionLoading.value"
       @update:draft="composer.draft.value = $event"
       @send="composer.send()"
       @close="composer.close()"
@@ -55,9 +52,7 @@
       @emoji="composer.addEmoji"
       @group="(k) => (composer.emojiGroup.value = k)"
       @at="(v) => (composer.mentionOpen.value = v)"
-      @at-key="(v) => (composer.mentionKey.value = v)"
-      @search="composer.searchMentions()"
-      @mention="composer.insertMention"
+      @mentions="composer.insertMentions"
       @files="composer.pickFiles"
     />
     <p v-else-if="!logged" class="pd-form__gate">想评论得先<NuxtLink to="/login">登录</NuxtLink>。账号还是 App 那个。</p>
@@ -101,6 +96,7 @@ const composer = useCommentComposer({
   id: props.id,
   logged: computed(() => props.logged),
   feedback: props.feedback,
+  meUid: props.myUid,
   onSent: async () => {
     await thread.reload()
     emit('changed')

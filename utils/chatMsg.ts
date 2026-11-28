@@ -49,9 +49,10 @@ export function msgStamp(ts: number): string {
 /**
  * 文本消息的正文 HTML：走与帖子同一套 `renderRich`（白名单清洗 + 表情 + 链接 + @提及）。
  * 专属页气泡和抽屉里的会话都用这一份，免得面板把 `::(开心)` 原样显示成字符。
+ * `names` 是 uid→昵称，缺键时 renderRich 回落「用户123」；会话侧由 `useChatMentions` 补齐。
  */
-export function chatHtml(raw: string | undefined, isVip: boolean): string {
-  return renderRich(String(raw || ''), { isComment: false, isVip, isAuthor: false, purview: 0 })
+export function chatHtml(raw: string | undefined, isVip: boolean, names: Record<string, string> = {}): string {
+  return renderRich(String(raw || ''), { isComment: false, isVip, isAuthor: false, purview: 0, names })
 }
 
 /** 语音消息只渲染不录制：能播的只认这几种后缀，其余按「暂不支持」展示 */

@@ -19,6 +19,8 @@ const chatid = computed(() => Number(props.chat.id || 0))
 const peerUid = computed(() => Number(props.chat.userJson?.uid || 0))
 const thread = useChatThreadCore(chatid.value, peerUid.value)
 const { messages, empty, sending, uploading, hasMore, loadingOlder, note } = thread
+/** 面板只列私聊，但 @[uid] 仍可能出现在正文里（App 私聊也允许提及） */
+const { names } = useChatMentions(messages)
 
 const peerName = computed(() => thread.peer.value?.name || props.chat.userJson?.name || '对方')
 const fullLink = computed(
@@ -82,7 +84,10 @@ onBeforeUnmount(stopPolling)
           :msg="row.msg"
           :mine="isMine(row.msg.uid)"
           :currency-name="currencyName"
+          :names="names"
+          :moderate="auth.isAdmin"
           @tap-transfer="thread.tapTransfer"
+          @remove="thread.removeMessage(row.msg)"
         />
       </template>
     </ol>

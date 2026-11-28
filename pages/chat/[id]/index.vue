@@ -2,8 +2,9 @@
 /**
  * 会话详情（私聊与群聊收发共用这一页，靠 `groupInfo` 分辨）。对齐 App `pages/chat/chat.vue`：
  * 分页取最新一页、往上翻更早、3 秒轮询、进页与离开各调一次 `msgSetRead`、转账收发与领取。
- * 群聊差异：顶栏不显示在线状态、只透出全体禁言；头像按每条消息的发言人出；没有转账入口（App 同）。
- * 不做（都属「需要新增协议/权限」）：@ 提及选人、聊天记录页、管理员删/禁言单条消息、分享面板。
+ * 群聊差异：顶栏不显示在线状态、只透出全体禁言；头像按每条消息的发言人出；@ 提及选人（同 App 仅群聊）；
+ * 转账入口只在私聊（App 同）。管理员看得到每条消息的「删除」（禁言仍走 App 的独立管理页，网页端未做）。
+ * 不做（都属「需要新增协议/权限」）：聊天记录页、分享面板。
  */
 import { dayLabel } from '~/utils/chatMsg'
 import { firstGlyph } from '~/utils/text'
@@ -39,6 +40,8 @@ const {
   note
 } = chat
 const messagesBox = useMessages()
+/** @[uid] 的昵称：消息作者 + 我 + 选人缓存，缺的按 userInfo 补（见 useChatMentions） */
+const { names } = useChatMentions(messages)
 
 const fallbackName = String(route.query.name || '')
 /** 举报/帮助页可以带一句预填内容（App chat.vue 的 text 参数） */
@@ -145,7 +148,10 @@ useHead({ title: () => name.value + (isGroup.value ? ' · 群聊' : ' · 私信'
             :mine="Number(row.msg.uid) === myUid"
             :currency-name="currencyName"
             :group="isGroup"
+            :names="names"
+            :moderate="auth.isAdmin"
             @tap-transfer="chat.tapTransfer"
+            @remove="chat.removeMessage(row.msg)"
           >
             <template #face>
               <NuxtLink v-if="faceHref(row.msg)" :to="faceHref(row.msg)" class="ct-face-link">
@@ -174,6 +180,7 @@ useHead({ title: () => name.value + (isGroup.value ? ' · 群聊' : ' · 私信'
       :transfer-enabled="transfer.enabled && !isGroup"
       :currency-name="currencyName"
       :initial-text="draftText"
+      :is-group="isGroup"
     />
   </main>
 </template>

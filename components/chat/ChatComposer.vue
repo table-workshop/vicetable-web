@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /**
- * 会话输入区（私聊与群聊共用同一条 `sendMsg` 通道）：文本（≤300）、OwO 表情、图片、语音（MediaRecorder）、转账。
- * App 还有 @ 提及与分享面板，网页端未做（见 SESSION_MEMO「仍未对标」）。
+ * 会话输入区（私聊与群聊共用同一条 `sendMsg` 通道）：文本（≤300）、OwO 表情、@ 提及（仅群聊）、图片、
+ * 语音（MediaRecorder）、转账（仅私聊）。App 的分享面板网页端未做（见 SESSION_MEMO「仍未对标」）。
  */
 import { OWO_GROUPS, owoItems, type OwoGroupKey, type OwoItem } from '~/utils/owo'
 import { MSG_MAX_LENGTH } from '~/utils/chatMsg'
+import { appendMentions, type MentionUser } from '~/utils/mention'
 import { clipUnits } from '~/utils/text'
 
 const props = defineProps<{
@@ -24,10 +25,14 @@ const props = defineProps<{
   currencyName: string
   /** 从举报/帮助页跳进来时的预填内容（照 App chat.vue 的 text 参数） */
   initialText?: string
+  /** 群聊才给 @ 提及入口：App 的输入栏 @ 按钮只在 type==1 时渲染。
+   *  不叫 `group`：脚本里 `group` 已经是表情分组，模板会先解析到本地绑定，props 同名会被遮住。 */
+  isGroup?: boolean
 }>()
 
+const auth = useAuth()
 const draft = ref(clipUnits(props.initialText, MSG_MAX_LENGTH))
-const panel = ref<'none' | 'emoji' | 'transfer'>('none')
+const panel = ref<'none' | 'emoji' | 'mention' | 'transfer'>('none')
 const group = ref<OwoGroupKey>(OWO_GROUPS[0].key)
 const items = computed<OwoItem[]>(() => owoItems(group.value))
 const canSend = computed(() => !props.disabled && !props.sending && !!draft.value.trim())
@@ -134,6 +139,20 @@ function addEmoji(item: OwoItem) {
   draft.value = clipUnits(draft.value + item.code, MSG_MAX_LENGTH)
 }
 
+function toggleMention() {
+  panel.value = panel.value === 'mention' ? 'none' : 'mention'
+}
+
+/**
+ * 插入 @[uid]：协议字符也算长度，拼完超过 300 就不动草稿——
+ * 截断会把 `@[123]` 切成半截，发出去既不成提及也找不回原 ID。
+ */
+function addMentions(users: MentionUser[]) {
+  const next = appendMentions(draft.value, users, Number(auth.user?.uid || 0))
+  if (next.length <= MSG_MAX_LENGTH) draft.value = next
+  panel.value = 'none'
+}
+
 async function submit() {
   if (!canSend.value) return
   const text = draft.value
@@ -204,6 +223,11 @@ async function pick(ev: Event) {
         <button type="button" class="pill pill--quiet nowrap" @click="panel = 'none'">取消</button>
       </div>
     </div>
+    <MentionPicker
+      v-if="panel === 'mention'"
+      @confirm="addMentions"
+      @close="panel = 'none'"
+    />
     <div class="ct-form__row">
       <button
         type="button"
@@ -213,6 +237,17 @@ async function pick(ev: Event) {
         @click="toggleEmoji"
       >
         表情
+      </button>
+      <button
+        v-if="isGroup"
+        type="button"
+        class="ct-key nowrap"
+        :class="{ 'is-armed': panel === 'mention' }"
+        :aria-expanded="panel === 'mention'"
+        :disabled="disabled"
+        @click="toggleMention"
+      >
+        @
       </button>
       <label class="ct-key ct-key--file nowrap">
         图片
