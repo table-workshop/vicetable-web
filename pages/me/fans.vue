@@ -23,8 +23,19 @@
 </template>
 
 <script setup lang="ts">
-/** 粉丝列表。对齐 App `pages/user/fanList.vue`（SProUsers/fanList，读登录态）。 */
-definePageMeta({ middleware: 'auth' })
+/**
+ * 粉丝列表。对齐 App `pages/user/fanList.vue`（SProUsers/fanList，带 token 但不强求）：
+ * 看别人的粉丝匿名也能取（App 传空 token 照样请求），只有看自己的粉丝要登录。
+ */
+definePageMeta({
+  middleware: [
+    (to) => {
+      if (to.query.uid) return
+      if (useAuth().logged) return
+      return navigateTo('/login?from=' + encodeURIComponent(to.fullPath))
+    }
+  ]
+})
 
 const route = useRoute()
 /** 从主页点粉丝数字进来会带 uid；不带就是看自己的 */

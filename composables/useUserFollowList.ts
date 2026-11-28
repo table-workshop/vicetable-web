@@ -10,7 +10,8 @@ interface FollowRow {
 /**
  * 关注 / 粉丝列表，对齐 App `pages/user/{followList,fanList}.vue`：
  * 两页都收 `uid`（看谁的），只读展示点行进对方主页，列表里没有关注按钮。
- * App 的粉丝列表读登录态（带 token），关注列表不读；这里粉丝页要求登录。
+ * App 的粉丝列表会带 token（`userInfo.token`，未登录传空串照样请求）；关注列表完全不带。
+ * 这里粉丝页只在「看自己的」时才要求登录。
  */
 export function useUserFollowList(kind: 'follow' | 'fan', targetUid = 0) {
   const auth = useAuth()
@@ -18,7 +19,7 @@ export function useUserFollowList(kind: 'follow' | 'fan', targetUid = 0) {
 
   const list = usePagedList<FollowRow>({
     key: () => `${kind}|${targetUid || Number(auth.user?.uid || 0)}`,
-    enabled: () => (kind === 'fan' ? Boolean(auth.logged) : true),
+    enabled: () => (kind === 'fan' ? Boolean(targetUid) || Boolean(auth.logged) : true),
     pageSize: FOLLOW_PAGE_SIZE,
     fetch: async (page) => {
       const uid = targetUid || Number(auth.user?.uid || 0)

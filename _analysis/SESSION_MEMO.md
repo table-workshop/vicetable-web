@@ -1839,3 +1839,22 @@ gate 50 报的「长词」是**模板源码**里的 `forwardList.length`（17 �
 验证：`vue-tsc --noUnusedLocals --noUnusedParameters` exit 0；`npm run build` Σ 3.45 MB / 842 kB gzip；sloplint（`assets/css --url http://127.0.0.1:3075/rank --render`）0 FAIL / 16 WARN（首次跑出 1 FAIL 是预览没起、ERR_CONNECTION_REFUSED，非样式问题）；生产 45 条真实路由 0 个 5xx；`/rank` 与 `?period=month`、`?mode=circle` 都 200 且「圈子榜」出现 2 次（页签 + 区块 aria），`?section=1` 只有 1 次（页签已隐藏）。
 
 部署：tar 2,546,853 B、sha256 前 16 位 `e6baa8dd0adebeba` → `cat | ssh -i C:/Users/ASUS/.ssh/vt_id3_fixed -p 2006 root@64.90.17.210` → `/www/wwwroot/web.tbwork.cn` 换 `.output` → `docker compose up -d --build --force-recreate web`。commit `e847611` 已推送（`main...origin/main` 同步；上一轮 `5c59a9c` 同批补推成功）。
+
+## 五十二、第四十一轮：关注 / 粉丝列表（/me/follows、/me/fans）（2026-11-29）
+
+范围：`pages/me/follows.vue`（38 行）、`pages/me/fans.vue`（41 行）、`composables/useUserFollowList.ts`（`FOLLOW_PAGE_SIZE=10`、`usePagedList` 骨架）、`components/user/UserRow.vue`、`assets/css/18-me-lists.css` 的 `.mlist__*`。对照 `StarAPP源码/ViceTable/pages/user/followList.vue`、`pages/user/fanList.vue`。
+
+接口实测（匿名，2026-11-29）：
+- `GET /api/SProUsers/followList?uid=2&limit=3&page=1` → `{"code":1}`，行形如 `{"uid":2,"touid":19,"created":..,"userJson":{"uid":19,...},"users":{...}}`——`userJson` 是**被关注的人**，行本身属于 `uid`。
+- `GET /api/SProUsers/fanList?touid=19&limit=3&page=1` → `{"code":1}`，行 `userJson` 是**粉丝本人**（这里 uid=2 的 `isvip:1`）。
+- 两者匿名都能取到（App fanList 的 token 允许为空串），参数名与代码一致：关注 `uid`、粉丝 `touid`。
+
+真差异（已改）：
+1. 粉丝页原先 `definePageMeta({ middleware: 'auth' })`——连**看别人的粉丝**都被赶去登录，而 App 与接口都不要求。改为内联中间件：`to.query.uid` 存在就放行，只有看自己（无 uid）才走 `/login?from=`；`useUserFollowList` 的 `enabled` 同步改为 `kind==='fan' ? Boolean(targetUid) || Boolean(auth.logged) : true`。
+2. `UserRow` 缺 VIP 标：App 行内昵称后挂 `isVIP` 标签（`userList` 模板）。补 `vip = Number(user.isvip||0) > 0` → `<span class="mlist__vip">会员</span>`，样式照 `04-post-comments.css` 的 `.pd-cm__vip` 配方（1px accent 边、6px 圆角、accent-2 字色、`--space-3xs` 内边距）。该组件同时用于搜索/邀请列表，三处一起有了会员标。
+
+有意偏差：App 行右侧有「主页」按钮、行本身不可点；网页端整行是 `NuxtLink`（更容易点，且信息不减）。App `subText(introduce,100)` 截 100 字；网页 `.mlist__intro` 单行 `text-overflow: ellipsis`，视觉效果一致。App 下拉刷新网页无手势，保留「加载更多」。
+
+验证：`vue-tsc --noUnusedLocals --noUnusedParameters` exit 0；`npm run build` 通过；sloplint 0 FAIL / 16 WARN；本地预览（`PORT=3075`）`/me/fans` 匿名 302、`/me/fans?uid=2` 200、`/me/follows?uid=2` 200 且出现 `3898930545`、`/me/fans?uid=19` 200 且「会员」出现 1 次；线上同四条路由结果一致；生产 45 条真实路由 0 个 5xx。
+
+部署：tar 2,547,771 B、sha256 前 16 位 `255563eec049b064` → 同上前置流程（`/www/wwwroot/web.tbwork.cn`，`docker compose up -d --build --force-recreate web`）。
