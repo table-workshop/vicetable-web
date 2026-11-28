@@ -25,11 +25,13 @@
             class="mlist__actbtn"
             :to="`/post/${row.shopInfo.cid}`"
           >查看购后内容</NuxtLink>
-          <NuxtLink
+          <button
             v-if="row.shopInfo.uid"
             class="mlist__actbtn"
-            :to="`/chat/${row.shopInfo.uid}`"
-          >联系卖家</NuxtLink>
+            type="button"
+            :disabled="opener.busy.value"
+            @click="opener.open(row.shopInfo.uid, '')"
+          >联系卖家</button>
         </div>
       </li>
     </ul>
@@ -42,6 +44,7 @@ import { useOrders } from '~/composables/useOrders'
 definePageMeta({ middleware: 'auth' })
 
 const { rows, loading, loaded, note, empty, load, typeName } = useOrders()
+const opener = useOpenChat()
 const center = await useMeCenter()
 const currencyName = computed(() => center.currency.value || '积分')
 

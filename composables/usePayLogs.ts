@@ -1,6 +1,6 @@
 /** 收支明细：App `pages/user/assets.vue` 的 `pay/payLogList`（一次取全量）。 */
 
-interface PayLog {
+export interface PayLog {
   outTradeNo?: string
   subject?: string
   totalAmount?: string | number

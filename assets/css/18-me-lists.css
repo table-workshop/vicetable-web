@@ -119,6 +119,14 @@
   font-size: 13px;
 }
 
+.mlist__subtitle {
+  margin: var(--space-lg) var(--space-md) var(--space-xs);
+  color: var(--color-muted);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
 /* 关注 / 粉丝行 */
 .mlist__user {
   display: flex;
@@ -247,6 +255,17 @@
 .pay-row__body {
   min-width: 0;
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
 .pay-row__subject {

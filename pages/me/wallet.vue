@@ -2,7 +2,7 @@
   <main class="mlist">
     <header class="mlist__head">
       <NuxtLink class="mlist__back" to="/me">← 我的</NuxtLink>
-      <h1 class="mlist__title">收支明细</h1>
+      <h1 class="mlist__title">我的钱包</h1>
     </header>
 
     <section class="pay-balance">
@@ -10,39 +10,55 @@
       <p class="pay-balance__unit">{{ currencyName }}</p>
     </section>
 
+    <h2 class="mlist__subtitle">收支明细</h2>
+    <p v-if="note" class="mlist__note" role="status">{{ note }}</p>
+
     <p v-if="loading && !loaded" class="mlist__state">正在取…</p>
-    <p v-else-if="!rows.length && note" class="mlist__state">{{ note }}</p>
     <p v-else-if="loaded && !rows.length" class="mlist__state">暂时没有数据</p>
 
     <ul v-if="rows.length" class="pay-rows">
       <li v-for="(row, i) in rows" :key="row.outTradeNo || i" class="pay-row">
-        <div class="pay-row__body">
-          <p class="pay-row__subject">
+        <button class="pay-row__body" type="button" @click="copyTrade(row)">
+          <span class="pay-row__subject">
             {{ row.subject || '收支' }}
             <span v-if="Number(row.status) === 0" class="pay-row__unpaid">未支付</span>
-          </p>
-          <p class="pay-row__time">{{ stampDate(row.created) }}</p>
-        </div>
+          </span>
+          <span class="pay-row__time">{{ stampDate(row.created) }}</span>
+        </button>
         <p class="pay-row__amount" :class="{ 'is-add': isAdd(row) }">
           {{ isAdd(row) ? '+' : '-' }}{{ row.totalAmount }}
         </p>
       </li>
     </ul>
+
+    <p v-if="rows.length" class="mlist__note">点一行可以复制交易号；只显示最近 30 条。</p>
   </main>
 </template>
 
 <script setup lang="ts">
-/** 收支明细。对齐 App `pages/user/assets.vue` 的账单区（余额取自登录态）。 */
+/** 我的钱包。对齐 App `pages/user/assets.vue`：余额 + 收支明细（± 号、未支付标记、交易号可复制）。 */
+import { copyText } from '~/utils/clipboard'
+import type { PayLog } from '~/composables/usePayLogs'
+
 definePageMeta({ middleware: 'auth' })
 
 const auth = useAuth()
 const center = await useMeCenter()
 const currencyName = computed(() => center.currency.value || '积分')
 
-const { rows, loading, loaded, note, load } = usePayLogs()
+const { rows, loading, loaded, note: loadNote, load } = usePayLogs()
 await load()
 
-const isAdd = (row: { isAdd?: boolean | number }) => Boolean(row.isAdd)
+const copied = useState<string>('wallet-copied', () => '')
+const note = computed(() => copied.value || loadNote.value)
 
-useHead({ title: '收支明细 · ViceTable' })
+const isAdd = (row: PayLog) => Boolean(row.isAdd)
+
+async function copyTrade(row: PayLog) {
+  const id = String(row.outTradeNo || '')
+  if (!id) return
+  copied.value = (await copyText(id)) ? '交易号已复制：' + id : '交易号没复制成功，手动记一下：' + id
+}
+
+useHead({ title: '我的钱包 · ViceTable' })
 </script>
