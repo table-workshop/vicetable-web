@@ -141,7 +141,6 @@ export function useMessages() {
     const chat = chats.value.find((c) => Number(c.id) === Number(id))
     if (!chat) return
     read.stampChat(chat)
-    read.persistRead()
     chats.value = chats.value.map((c) => (Number(c.id) === Number(id) ? { ...c, myUnRead: 0 } : c))
   }
 

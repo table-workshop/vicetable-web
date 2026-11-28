@@ -1,8 +1,8 @@
 /**
  * 隐私开关：关注列表 / 粉丝列表是否对外展示。
  *
- * 对齐 App `pages/user/socialPrivacy.vue` 与上游 `TypechoUsersController`：
- *  - 读 `SProUsers/userStatus`：`fanListVisible` / `followListVisible`，非 0 为展示；
+ * 对齐 App `pages/user/socialPrivacy.vue:99-100` 与上游 `TypechoUsersController`：
+ *  - 读 `SProUsers/userStatus`：`followListVisible` 管关注列表、`fanListVisible` 管粉丝列表，非 0 为展示；
  *  - 写 `SProUsers/setSocialVisible?fanVisible=0|1&followVisible=0|1`（GET，参数走 query），
  *    服务端两个参数只认 0/1，成功后 App 会重新拉一次 userStatus —— 网页端同样以回源结果为准，
  *    不把本地乐观值当最终态。
@@ -27,8 +27,8 @@ export function useSocialPrivacy() {
   const bff = useBff()
   const auth = useAuth()
 
-  const fan = ref(true)
-  const follow = ref(true)
+  const fanVisible = ref(true)
+  const followVisible = ref(true)
   const loading = ref(false)
   const loaded = ref(false)
   const note = ref('')
@@ -38,8 +38,8 @@ export function useSocialPrivacy() {
   async function read() {
     const res = await bff.get<StatusReply>('/SProUsers/userStatus', {})
     if (res?.code !== 1) return false
-    fan.value = Number(res.data?.fanListVisible ?? 0) !== 0
-    follow.value = Number(res.data?.followListVisible ?? 0) !== 0
+    fanVisible.value = Number(res.data?.fanListVisible ?? 0) !== 0
+    followVisible.value = Number(res.data?.followListVisible ?? 0) !== 0
     return true
   }
 
@@ -69,8 +69,8 @@ export function useSocialPrivacy() {
     noteBad.value = false
     try {
       const res = await bff.get<WriteReply>('/SProUsers/setSocialVisible', {
-        fanVisible: fan.value ? 1 : 0,
-        followVisible: follow.value ? 1 : 0
+        fanVisible: fanVisible.value ? 1 : 0,
+        followVisible: followVisible.value ? 1 : 0
       })
       if (res?.code !== 1) {
         note.value = res?.msg || '没保存上，再试一次'
@@ -87,15 +87,15 @@ export function useSocialPrivacy() {
 
   function toggleFan() {
     if (saving.value) return
-    fan.value = !fan.value
+    fanVisible.value = !fanVisible.value
     void flush('fan')
   }
 
   function toggleFollow() {
     if (saving.value) return
-    follow.value = !follow.value
+    followVisible.value = !followVisible.value
     void flush('follow')
   }
 
-  return { fan, follow, loading, loaded, note, noteBad, saving, load, toggleFan, toggleFollow }
+  return { fanVisible, followVisible, loading, loaded, note, noteBad, saving, load, toggleFan, toggleFollow }
 }

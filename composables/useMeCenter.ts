@@ -1,6 +1,7 @@
 import type { StarMeData, StarSigninConfig, StarUser } from '~/types/starpro'
 import { cutText } from '~/utils/richText'
 import { levelOf } from '~/utils/formatApp'
+import { isSigninEnabled } from '~/utils/appSwitch'
 import { useAppInfo } from '~/composables/useAppInfo'
 
 /**
@@ -81,7 +82,7 @@ export async function useMeCenter() {
   /** 站标，未登录时替头像（App 未登录用占位头像，网页端用站点 logo 更像一页封面） */
   const logo = computed(() => String(app.value?.logo || ''))
 
-  const signinOn = computed(() => cfg.value?.enabled !== false && Number(cfg.value?.enabled ?? 0) !== 0)
+  const signinOn = computed(() => isSigninEnabled(cfg.value?.enabled))
   const signedToday = computed(() => Boolean(cfg.value?.signedToday))
   const signDays = computed(() => Number(cfg.value?.continuousDays || 0))
   const signLabel = computed(() =>

@@ -10,3 +10,12 @@ const ONLINE_SWITCH = 1
 export function showUserOnline(): boolean {
   return ONLINE_SWITCH === 1
 }
+
+/**
+ * 签到开关（`task/signin/config` 的 `enabled`）。
+ * 对齐 App `pages/user/signin.vue:296` 的 `d.enabled !== false && d.enabled !== 0`：
+ * 只有明确的 0 / false 算关闭；接口偶尔把数字写成字符串，`'0'` 同样算关闭。
+ */
+export function isSigninEnabled(value: unknown): boolean {
+  return value !== false && value !== 0 && value !== '0'
+}

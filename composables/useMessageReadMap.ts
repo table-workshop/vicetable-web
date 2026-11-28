@@ -35,16 +35,22 @@ export function useMessageReadMap() {
     }
   }
 
-  /** 把一个会话记成「读到最后这一条」 */
-  function stampChat(chat: StarChat) {
+  function stamp(chat: StarChat) {
     const id = String(chat.id || 0)
     const last = Number(chat.lastTime || 0)
     if (!id || !last) return
     readMap.value = { ...readMap.value, [id]: Math.max(last, Number(readMap.value[id] || 0)) }
   }
 
+  /** 把一个会话记成「读到最后这一条」并落盘 */
+  function stampChat(chat: StarChat) {
+    stamp(chat)
+    persistRead()
+  }
+
+  /** 全部标记已读：整批记账后只落盘一次 */
   function stampAllRead(chats: StarChat[]) {
-    chats.forEach(stampChat)
+    chats.forEach(stamp)
     persistRead()
   }
 
@@ -62,5 +68,5 @@ export function useMessageReadMap() {
     readMap.value = {}
   }
 
-  return { readMap, hydrateRead, persistRead, stampChat, stampAllRead, rowUnread, clear }
+  return { hydrateRead, stampChat, stampAllRead, rowUnread, clear }
 }

@@ -7,6 +7,11 @@
 
     <p v-if="loading && !loaded" class="mlist__state">正在取隐私设置…</p>
 
+    <p v-else-if="!loaded" class="st-note is-bad">
+      {{ note || '隐私设置没取回来。' }}
+      <button class="mlist__actbtn" type="button" @click="load">重试</button>
+    </p>
+
     <template v-else>
       <p v-if="note" class="st-note" :class="{ 'is-bad': noteBad }">{{ note }}</p>
 
@@ -18,13 +23,13 @@
           </span>
           <button
             class="st-sw"
-            :class="{ 'is-on': fan }"
+            :class="{ 'is-on': followVisible }"
             type="button"
             role="switch"
             aria-label="展示我的关注列表"
-            :aria-checked="fan"
+            :aria-checked="followVisible"
             :disabled="saving !== ''"
-            @click="toggleFan"
+            @click="toggleFollow"
           >
             <span class="st-sw__knob" />
           </button>
@@ -36,13 +41,13 @@
           </span>
           <button
             class="st-sw"
-            :class="{ 'is-on': follow }"
+            :class="{ 'is-on': fanVisible }"
             type="button"
             role="switch"
             aria-label="展示我的粉丝列表"
-            :aria-checked="follow"
+            :aria-checked="fanVisible"
             :disabled="saving !== ''"
-            @click="toggleFollow"
+            @click="toggleFan"
           >
             <span class="st-sw__knob" />
           </button>
@@ -59,7 +64,7 @@ import { useSocialPrivacy } from '~/composables/useSocialPrivacy'
 
 definePageMeta({ middleware: 'auth' })
 
-const { fan, follow, loading, loaded, note, noteBad, saving, load, toggleFan, toggleFollow } =
+const { fanVisible, followVisible, loading, loaded, note, noteBad, saving, load, toggleFan, toggleFollow } =
   useSocialPrivacy()
 
 await load()

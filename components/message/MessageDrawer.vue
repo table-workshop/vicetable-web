@@ -13,7 +13,7 @@
           >
             {{ markLabel }}
           </button>
-          <button class="msg__x" type="button" :aria-label="closeLabel" @click="msg.close()">×</button>
+          <button class="msg__x" type="button" aria-label="收起消息" @click="msg.close()">×</button>
         </div>
       </header>
 
@@ -72,7 +72,6 @@ const msg = useMessages()
 
 const logged = computed(() => auth.logged)
 const markLabel = computed(() => (msg.marking.value ? '标记中' : '全部已读'))
-const closeLabel = computed(() => (msg.open.value ? '收起消息' : '打开消息'))
 const systemPreview = computed(() => msg.systemPreview.value)
 const systemUnread = computed(() => Number(msg.unread.value.system || 0))
 const systemStamp = computed(() => (msg.system.value?.created ? chatStamp(msg.system.value.created) : ''))

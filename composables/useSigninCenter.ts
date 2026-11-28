@@ -2,6 +2,7 @@ import type { StarRewardItem, StarSigninCalendar, StarSigninConfig, StarUser } f
 import { levelProgress } from '~/utils/formatApp'
 import { formatRewardItem, hasPositiveRewards, pickDailyRewards, rewardAmount } from '~/utils/taskReward'
 import { shanghaiDateTime, shanghaiDay } from '~/utils/time'
+import { isSigninEnabled } from '~/utils/appSwitch'
 
 /**
  * 签到中心（`pages/me/signin.vue`），逐行对齐 App `pages/user/signin.vue`：
@@ -70,10 +71,7 @@ export async function useSigninCenter() {
   const level = computed(() => levelProgress(experience.value))
   const assetsName = computed(() => String(app.value?.assetsname || '').trim() || currencyName.value)
 
-  const signinEnabled = computed(() => {
-    const value = cfg.value?.enabled
-    return value !== false && Number(value ?? 0) !== 0
-  })
+  const signinEnabled = computed(() => isSigninEnabled(cfg.value?.enabled))
   const signedToday = computed(() => Boolean(cfg.value?.signedToday))
   const continuousDays = computed(() => Number(cfg.value?.continuousDays || 0))
   const totalDays = computed(() => Number(cfg.value?.totalDays || 0))

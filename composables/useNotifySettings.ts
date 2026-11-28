@@ -2,8 +2,7 @@
  * 消息通知设置。接口契约按上游控制器 `TypechoUsersController.notifySettings` /
  * `notifySettingsUpdate` 与 `UserNotifySettingServiceImpl.listSettings` 逐字核对：
  *  - 读：POST `SProUsers/notifySettings`（token 由 BFF 补）→ `data.groups[{key,name,items[]}]`，
- *    item 是 `{key,name,group,groupName,enabled}`，服务端已按「当前用户可用」过滤过；
- *    同时回一份扁平 `data.settings`，分组才是页面要的结构。
+ *    item 是 `{key,name,group,groupName,enabled}`，服务端已按「当前用户可用」过滤过。
  *  - 写：POST `SProUsers/notifySettingsUpdate{key,enabled}`；服务端成功时把整份设置再回一遍，
  *    直接用返回值覆盖本地，避免「本地已切、后台没落库」的漂移。
  *  - `enabled` 只认 0/1，传别的值会被服务端拒；`updateSettingsCount<1`（没有任何有效修改）也回 code 0。
@@ -11,8 +10,6 @@
 interface NotifyItem {
   key: string
   name: string
-  group?: string
-  groupName?: string
   enabled: number
 }
 
@@ -23,7 +20,6 @@ interface NotifyGroup {
 }
 
 interface NotifyData {
-  settings?: NotifyItem[]
   groups?: NotifyGroup[]
 }
 
@@ -46,15 +42,9 @@ export function useNotifySettings() {
 
   const total = computed(() => groups.value.reduce((n, g) => n + g.items.length, 0))
 
-  /** 服务端归一：缺分组时退回扁平列表，只留真正能切的项 */
+  /** 只留真正能切的项：分组是服务端给的结构，页面照它渲染 */
   function apply(data?: NotifyData | null) {
-    const source: NotifyGroup[] =
-      data?.groups?.length
-        ? data.groups
-        : data?.settings?.length
-          ? [{ key: 'all', name: '', items: data.settings }]
-          : []
-    groups.value = source
+    groups.value = (data?.groups ?? [])
       .map((g) => ({
         key: String(g.key ?? ''),
         name: String(g.name ?? ''),
