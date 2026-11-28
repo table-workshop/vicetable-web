@@ -2,8 +2,8 @@
 /** 我的动态的一行：对齐 App `pages/space/mySpace.vue` 的 type 0–5 分支与底部「删除」。 */
 import type { StarSpace } from '~/types/starpro'
 import { formatDate } from '~/utils/formatApp'
-import { splitPics } from '~/utils/postMedia'
 import { cutText, renderRich } from '~/utils/richText'
+import { spaceForwardMedia, spaceImagePics, spaceVideo } from '~/utils/spaceMedia'
 
 const props = defineProps<{ item: StarSpace; busy?: boolean }>()
 const emit = defineEmits<{ remove: [] }>()
@@ -15,25 +15,34 @@ const html = computed(() =>
   renderRich(props.item.text || '', { isComment: false, isVip: false, isAuthor: false, purview: 0 })
 )
 const pics = computed(() => {
-  const list = props.item.picList?.length ? props.item.picList : splitPics(props.item.pic)
+  if (kind.value !== 0) return []
+  const list = props.item.picList?.length ? props.item.picList : spaceImagePics(kind.value, props.item.pic)
   return list.slice(0, 9)
 })
 const when = computed(() => formatDate(props.item.created))
+const video = computed(() => (kind.value === 4 ? spaceVideo(props.item) : { url: '', poster: '' }))
 
 const forward = computed(() => {
   if (kind.value !== 2) return null
   const f = props.item.forwardJson
-  if (!f || !Number(f.id)) return { gone: true, name: '', text: '', pics: [] as string[] }
-  return { gone: false, name: f.username || 'TA', text: cutText(f.text, 120), pics: splitPics(f.pic).slice(0, 9) }
+  if (!f || !Number(f.id)) return { gone: true, name: '', text: '', pics: [] as string[], video: '', poster: '' }
+  const media = spaceForwardMedia(f)
+  return {
+    gone: false,
+    name: f.username || 'TA',
+    text: cutText(f.text, 120),
+    pics: media.pics.slice(0, 9),
+    video: media.video,
+    poster: media.poster
+  }
 })
 
 const article = computed(() => {
   if (kind.value !== 1) return null
   const c = props.item.contentJson
-  if (!c || !Number(c.cid)) return { gone: true, cid: 0, title: '', text: '', cover: '' }
+  if (!c || !Number(c.cid)) return { gone: true, title: '', text: '', cover: '' }
   return {
     gone: false,
-    cid: Number(c.cid),
     title: c.title || '',
     text: cutText(c.text, 80),
     cover: c.images?.[0] || ''
@@ -76,13 +85,13 @@ const shop = computed(() => {
       <div v-if="kind === 0 && pics.length" class="mrow__pics">
         <img v-for="(src, i) in pics" :key="src + i" :src="src" alt="动态配图" loading="lazy" decoding="async" />
       </div>
-
-      <p v-else-if="kind === 4 && item.pic" class="mrow__video">
-        <video :src="item.pic" controls preload="metadata" playsinline />
-      </p>
     </NuxtLink>
 
-    <NuxtLink v-if="article" class="mrow__card" :to="article.gone ? `/space/${item.id}` : `/post/${article.cid}`">
+    <div v-if="video.url" class="mrow__video">
+      <video :src="video.url" :poster="video.poster || undefined" controls preload="metadata" playsinline />
+    </div>
+
+    <div v-if="article" class="mrow__card">
       <template v-if="article.gone">
         <p class="mrow__card-title">文章不存在</p>
         <p class="mrow__card-note">该文章已被删除或数据缺失！</p>
@@ -91,21 +100,33 @@ const shop = computed(() => {
         <img v-if="article.cover" class="mrow__card-pic" :src="article.cover" alt="" loading="lazy" decoding="async" />
         <p class="mrow__card-title">{{ article.title }}</p>
         <p class="mrow__card-note">{{ article.text }}</p>
+        <p class="mrow__card-note">文章详情暂只在 App 内查看</p>
       </template>
-    </NuxtLink>
+    </div>
 
-    <NuxtLink v-if="forward" class="mrow__fwd" :to="forward.gone ? `/space/${item.id}` : `/space/${item.forwardJson?.id}`">
+    <div v-if="forward" class="mrow__fwd">
       <template v-if="forward.gone">
         <p class="mrow__card-note">该动态已被删除或数据缺失！</p>
       </template>
       <template v-else>
-        <p class="mrow__fwd-who">@{{ forward.name }}：</p>
-        <p class="mrow__fwd-text">{{ forward.text }}</p>
-        <div v-if="forward.pics.length" class="mrow__pics">
-          <img v-for="(src, i) in forward.pics" :key="src + i" :src="src" alt="" loading="lazy" decoding="async" />
-        </div>
+        <NuxtLink class="mrow__fwd-link" :to="`/space/${item.forwardJson?.id}`">
+          <p class="mrow__fwd-who">@{{ forward.name }}：</p>
+          <p class="mrow__fwd-text">{{ forward.text }}</p>
+          <div v-if="forward.pics.length" class="mrow__pics">
+            <img v-for="(src, i) in forward.pics" :key="src + i" :src="src" alt="" loading="lazy" decoding="async" />
+          </div>
+        </NuxtLink>
+        <video
+          v-if="forward.video"
+          class="mrow__fwd-video"
+          :src="forward.video"
+          :poster="forward.poster || undefined"
+          controls
+          preload="metadata"
+          playsinline
+        />
       </template>
-    </NuxtLink>
+    </div>
 
     <NuxtLink v-if="shop" class="mrow__card" :to="shop.gone ? `/space/${item.id}` : `/shop/${shop.id}`">
       <template v-if="shop.gone">

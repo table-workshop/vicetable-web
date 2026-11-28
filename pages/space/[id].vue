@@ -2,8 +2,8 @@
 import { useSpaceDetail } from '~/composables/useSpaceDetail'
 import { formatNumber, localOf } from '~/utils/formatApp'
 import { renderRich } from '~/utils/richText'
-import { splitPics } from '~/utils/postMedia'
 import { shanghaiMinute } from '~/utils/time'
+import { spaceForwardMedia, spaceImagePics, spaceVideo } from '~/utils/spaceMedia'
 
 const route = useRoute()
 const id = Number(route.params.id)
@@ -36,8 +36,21 @@ const forwardTitle = computed(() => `转发 ${formatNumber(space.value?.forward)
 const html = computed(() =>
   space.value ? renderRich(space.value.text || '', { isComment: false, isVip: false, isAuthor: false, purview: 0 }) : ''
 )
-const pics = computed(() => splitPics(space.value?.pic))
+const pics = computed(() => spaceImagePics(space.value?.type, space.value?.pic))
 const shownPics = computed(() => pics.value.slice(0, 9))
+const video = computed(() => spaceVideo(space.value))
+const fwd = computed(() => {
+  const f = space.value?.forwardJson
+  if (!f) return null
+  const media = spaceForwardMedia(f)
+  return { id: Number(f.id || 0), name: f.username || 'TA', text: f.text || '', ...media }
+})
+const article = computed(() => {
+  if (Number(space.value?.type) !== 1) return null
+  const c = space.value?.contentJson
+  if (!c || !Number(c.cid)) return { gone: true, title: '', text: '', cover: '' }
+  return { gone: false, title: c.title || '', text: c.text || '', cover: c.images?.[0] || '' }
+})
 /** App `pages/components/spaceItem.vue:27` 缺省「用户已注销」 */
 const authorName = computed(() => space.value?.userJson?.name || '用户已注销')
 const authorUid = computed(() => Number(space.value?.userJson?.uid || space.value?.uid || 0))
@@ -82,15 +95,51 @@ useHead({ title: '动态 · ViceTable' })
 
         <div class="sp__text" v-html="html" />
 
+        <div v-if="video.url" class="sp__video">
+          <video :src="video.url" :poster="video.poster || undefined" controls preload="metadata" playsinline />
+        </div>
+
         <div v-if="shownPics.length" class="us-space__pics" :class="`us-space__pics--${Math.min(shownPics.length, 9)}`">
           <div v-for="(src, i) in shownPics" :key="src + i" class="us-space__pic">
             <img :src="src" alt="动态配图" :loading="i === 0 ? undefined : 'lazy'" decoding="async">
           </div>
         </div>
 
-        <div v-if="space.forwardJson" class="sp__fwd">
-          <p class="sp__fwdwho">@{{ space.forwardJson.username || '原文' }}：</p>
-          <p class="sp__fwdtext">{{ space.forwardJson.text }}</p>
+        <div v-if="article" class="sp__card">
+          <template v-if="article.gone">
+            <p class="sp__card-title">文章不存在</p>
+            <p class="sp__card-note">该文章已被删除或数据缺失！</p>
+          </template>
+          <template v-else>
+            <img v-if="article.cover" class="sp__card-pic" :src="article.cover" alt="" loading="lazy" decoding="async">
+            <p class="sp__card-title">{{ article.title }}</p>
+            <p class="sp__card-note">{{ article.text }}</p>
+            <p class="sp__card-note">文章详情暂只在 App 内查看</p>
+          </template>
+        </div>
+
+        <div v-if="fwd" class="sp__fwd">
+          <template v-if="!fwd.id">
+            <p class="sp__fwdtext">该动态已被删除！</p>
+          </template>
+          <template v-else>
+            <NuxtLink class="sp__fwd-link" :to="`/space/${fwd.id}`">
+              <p class="sp__fwdwho">@{{ fwd.name }}：</p>
+              <p class="sp__fwdtext">{{ fwd.text }}</p>
+              <div v-if="fwd.pics.length" class="sp__fwd-pics">
+                <img v-for="(src, i) in fwd.pics.slice(0, 9)" :key="src + i" :src="src" alt="转发配图" loading="lazy" decoding="async">
+              </div>
+            </NuxtLink>
+            <video
+              v-if="fwd.video"
+              class="sp__fwd-video"
+              :src="fwd.video"
+              :poster="fwd.poster || undefined"
+              controls
+              preload="metadata"
+              playsinline
+            />
+          </template>
         </div>
 
         <div class="sp__acts">

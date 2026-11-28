@@ -42,6 +42,9 @@ export function useMyPosts() {
       applied.value = v.trim()
     }, 350)
   })
+  onScopeDispose(() => {
+    if (searchTimer) clearTimeout(searchTimer)
+  })
 
   const list = usePagedList<StarPost>({
     key: () => `${auth.user?.uid || 0}|${status.value}|${applied.value}`,
@@ -81,5 +84,5 @@ export function useMyPosts() {
     }
   }
 
-  return { status, search, applied, tabs: MY_POST_TABS, list, busyId, remove, note: feedback.note }
+  return { status, search, tabs: MY_POST_TABS, list, busyId, remove, note: feedback.note }
 }

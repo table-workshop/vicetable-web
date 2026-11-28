@@ -104,6 +104,20 @@
   border-color: var(--color-accent);
 }
 
+.mrow__fwd-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.mrow__fwd-video {
+  display: block;
+  width: 100%;
+  margin-top: var(--space-sm);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-3);
+}
+
 .mrow__card-pic {
   display: block;
   width: 100%;

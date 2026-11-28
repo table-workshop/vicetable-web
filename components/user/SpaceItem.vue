@@ -1,23 +1,38 @@
 <script setup lang="ts">
 import type { StarSpace } from '~/types/starpro'
 import { formatDate, formatNumber, localOf } from '~/utils/formatApp'
-import { splitPics } from '~/utils/postMedia'
 import { cutText, renderRich } from '~/utils/richText'
+import { spaceForwardMedia, spaceImagePics, spaceVideo } from '~/utils/spaceMedia'
 
 const props = defineProps<{ item: StarSpace }>()
 
+const kind = computed(() => Number(props.item.type || 0))
+const href = computed(() => `/space/${props.item.id}`)
 const html = computed(() =>
   renderRich(props.item.text || '', { isComment: false, isVip: false, isAuthor: false, purview: 0 })
 )
-const pics = computed(() => splitPics(props.item.pic))
+/** type=4 的 pic 是 `视频___封面`，不能当图片切 */
+const pics = computed(() => (kind.value === 0 ? spaceImagePics(kind.value, props.item.pic) : []))
 const shown = computed(() => pics.value.slice(0, 9))
 const restNum = computed(() => Math.max(0, pics.value.length - 9))
+const video = computed(() => (kind.value === 4 ? spaceVideo(props.item) : { url: '', poster: '' }))
 const when = computed(() => formatDate(props.item.created))
 const fwd = computed(() => {
-  if (Number(props.item.type || 0) !== 2) return null
+  if (kind.value !== 2) return null
   const f = props.item.forwardJson
-  if (!f || !f.id) return { gone: true, name: '', text: '该动态已被删除！' }
-  return { gone: false, name: f.username || 'TA', text: cutText(f.text, 120) }
+  if (!f || !Number(f.id)) {
+    return { gone: true, id: 0, name: '', text: '', pics: [] as string[], video: '', poster: '' }
+  }
+  const media = spaceForwardMedia(f)
+  return {
+    gone: false,
+    id: Number(f.id),
+    name: f.username || 'TA',
+    text: cutText(f.text, 120),
+    pics: media.pics.slice(0, 9),
+    video: media.video,
+    poster: media.poster
+  }
 })
 const counts = computed(() => [
   { key: 'fwd', label: '转发', value: formatNumber(props.item.forward) },
@@ -31,17 +46,45 @@ const land = computed(() => localOf(props.item.userJson?.local))
 <template>
   <article class="us-space">
     <p v-if="onlyMe" class="us-space__private">[私密]</p>
-    <p class="us-space__text" v-html="html" />
-    <div v-if="shown.length" class="us-space__pics" :class="`us-space__pics--${Math.min(shown.length, 9)}`">
-      <div v-for="(src, i) in shown" :key="src + i" class="us-space__pic">
-        <img :src="src" alt="动态配图" :loading="i === 0 ? undefined : 'lazy'" :fetchpriority="i === 0 ? 'high' : undefined" decoding="async" />
-        <span v-if="i === 8 && restNum > 0" class="us-space__more">+{{ restNum }}</span>
+
+    <NuxtLink class="us-space__body" :to="href">
+      <p class="us-space__text" v-html="html" />
+      <div v-if="shown.length" class="us-space__pics" :class="`us-space__pics--${Math.min(shown.length, 9)}`">
+        <div v-for="(src, i) in shown" :key="src + i" class="us-space__pic">
+          <img :src="src" alt="动态配图" :loading="i === 0 ? undefined : 'lazy'" :fetchpriority="i === 0 ? 'high' : undefined" decoding="async" />
+          <span v-if="i === 8 && restNum > 0" class="us-space__more">+{{ restNum }}</span>
+        </div>
       </div>
+    </NuxtLink>
+
+    <div v-if="video.url" class="us-space__video">
+      <video :src="video.url" :poster="video.poster || undefined" controls preload="metadata" playsinline />
     </div>
-    <blockquote v-if="fwd" class="us-space__fwd">
-      <p class="us-space__fwd-who">@{{ fwd.name }}：</p>
-      <p class="us-space__fwd-text">{{ fwd.text }}</p>
-    </blockquote>
+
+    <div v-if="fwd" class="us-space__fwd">
+      <template v-if="fwd.gone">
+        <p class="us-space__fwd-text">该动态已被删除！</p>
+      </template>
+      <template v-else>
+        <NuxtLink class="us-space__fwd-link" :to="`/space/${fwd.id}`">
+          <p class="us-space__fwd-who">@{{ fwd.name }}：</p>
+          <p class="us-space__fwd-text">{{ fwd.text }}</p>
+          <div v-if="fwd.pics.length" class="us-space__fwd-pics">
+            <img v-for="(src, i) in fwd.pics" :key="src + i" :src="src" alt="转发配图" loading="lazy" decoding="async" />
+          </div>
+        </NuxtLink>
+        <video
+          v-if="fwd.video"
+          class="us-space__fwd-video"
+          :src="fwd.video"
+          :poster="fwd.poster || undefined"
+          controls
+          preload="metadata"
+          playsinline
+        />
+      </template>
+    </div>
+
     <p class="us-space__foot">
       <span>{{ when }}</span>
       <span v-if="land">{{ land }}</span>
