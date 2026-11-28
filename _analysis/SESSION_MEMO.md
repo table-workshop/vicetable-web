@@ -1683,3 +1683,61 @@ gate 50 报的「长词」是**模板源码**里的 `forwardList.length`（17 �
 - **群头像编辑**：App `pages/chat/info.vue` 对管理员有 `canEditAvatar`（`addGroup` 改头像），网页端没有这条路径。
 - **群成员列表**：`groupInfo` 没有成员字段，需要新接口（`_analysis/API_ISSUES.md` 已记）。
 - 没有可用真 token：录音、转账、群主删除群聊都只做了代码级核对，没跑端到端。
+
+## 四十九、第三十八轮：邀请 / 举报 / 钱包 / 登录（2026-11-29）
+
+### 审计范围
+
+`pages/me/invite.vue`、`composables/useInvite.ts`、`pages/report.vue`、`pages/me/wallet.vue`、
+`pages/login.vue`、`composables/useAuth.ts`、`composables/usePayLogs.ts`、`composables/useOpenChat.ts`、
+`components/user/UserRow.vue`；对照 App `pages/user/invite.vue`、`pages/user/help.vue`、`pages/user/assets.vue`。
+
+### 根因与修复
+
+1. **举报页建会话必失败**：`pages/report.vue` 向 `/SProChat/getPrivateChat` 传 `uid`，App（`help.vue`）与
+   `useOpenChat` 都传 `touid`。删掉页面里复制的整段请求，统一走 `useOpenChat().open(uid, name, text)`；
+   `open` 增加第三参 `text`（拼 `chat.vue?text=` 预填）与「不能给自己发私信」判断。
+2. **邀请记录时间取错字段**：原 `stampDate(toSeconds(user.created ?? user.bindTime ?? user.time))` 用 `??`，
+   会把 0 当成有效值；App 是 `created || bindTime || time`。改 `inviteAt()`：`||` 链、数字/数字字符串、
+   `>1e12` 转秒、无效返回空。列表行头像同时回落到 `userAvatar`（App `invite.vue:482`），`types/starpro.ts`
+   增 `userAvatar?` 与 `created/bindTime/time: number | string`。
+3. **权益来源优先级反了**：原 `mine.benefits || stats.benefits`，App `loadStats` 用 stats 覆盖，改
+   `stats?.data?.benefits || mine.data?.benefits`。
+4. **钱包余额是登录时的旧快照**：`await auth.refresh()` 回源 userStatus；余额改
+   `String(auth.user?.assets ?? 0)`，不再用 `formatNumber` 压成 `9k`，钱包要精确值。
+5. **收支明细口径**：App `assets.vue:234` 只对字符串金额看前导 `-`，非字符串保留接口 `isAdd`；
+   `usePayLogs` 照此改，不再把数字金额强转字符串推断。
+6. **邀请不可用时吞错**：`pages/me/invite.vue` 的 `v-else-if="!enabled"` 原固定「邀请功能未开启。」，
+   myCode 失败时真实 `msg` 被吃掉；改 `{{ note || '邀请功能未开启。' }}`。
+7. **`UserRow` 的 meta 语义**：原 `meta || user.introduce`，邀请记录没有时间时会误显示签名；
+   改 `meta !== undefined ? meta : introduce`，只有调用方不传 meta 才回落到签名。
+8. **登录页残留错误**：从「上次登录」卡片切表单时清空上一轮快捷登录的 `error`（`openForm()`）。
+9. **长标签门禁**：钱包主题与邀请「加载更多」加 `nowrap`；`.pay-row__subject` 补
+   `display:block/max-width/overflow/text-overflow`，`.mlist__more` 补 `white-space:nowrap`。
+
+### 验证
+
+- `npx vue-tsc -p .nuxt/tsconfig.json --noEmit --noUnusedLocals --noUnusedParameters` → 0。
+- `node …/sloplint.mjs assets/css --url http://127.0.0.1:3071/ --render` → **0 FAIL, 16 WARN**（39 文件 + 1 URL，
+  WARN 全是既有设计系统提示）。单文件 lint 的 26a/26b 是假阳性：全局 `assets/css/00-base.css:9` 已有 `:focus-visible`。
+- `npm run build` → Σ 3.42 MB / 833 kB gzip。
+- 本地 `.output` 预览 3071：43 条路由 0 个 5xx（12×200 / 28×302 / 3×404）。
+- 线上 `https://web.tbwork.cn` 43 条路由同样 12×200 / 28×302 / 3×404、0 个 5xx；首页内联 CSS 已是新的
+  `.pay-row__subject{…text-overflow:ellipsis…}` 与 `.mlist__more{…white-space:nowrap}`；
+  `_nuxt/BGzc8Em0.js` 200 且含「不能给自己发私信」，确认线上跑的是本次构建。
+
+### 部署与提交
+
+- `tar czf .deploy.tgz .output` = 2,525,207 B（sha256 前 16 位 `606f097195b3ef67`），
+  `cat | ssh -i C:/Users/ASUS/.ssh/vt_id3_fixed -p 2006 root@64.90.17.210` → `/tmp/vt-web.tgz`。
+- 服务器 `.output.new` 校验 `server/index.mjs` → `.output` 备份 `.output.prev` → 换新 →
+  `docker compose up -d --build --force-recreate web`，`vicetable-web Up 127.0.0.1:3000->3000/tcp`。
+- 验证后清理远端 `.output.prev`、`/tmp/vt-web.tgz`、`/tmp/vt-web-build.log` 与本地 `.deploy.tgz`。
+- commit `9227ce4`。
+
+### 未偿
+
+- 钱包「充值 / 提现」仍是 App 支付渠道页（`userrecharge` / `userwithdraw`），网页端不做（第十七节已记）。
+- 举报页把「原因」做成列表前常驻 textarea，App 是先弹窗填原因再选管理员；流程等价、形态不同，未改。
+- 邀请页填码区仍是「说明 / chips / 领取」三块，App 包在 `inv-fill-extra` 一张卡里；未改。
+- 在线状态开关 / 群头像编辑 / 群成员列表三项仍挂在上轮未偿，未动。
