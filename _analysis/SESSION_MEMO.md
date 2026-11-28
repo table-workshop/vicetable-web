@@ -507,3 +507,27 @@ lint 与实现坑：
 - 实名认证 `pages/user/identify.vue` + `pages/identify/consumer`（含证件上传表单）；蓝V申请 `identifyblue.vue`；账号安全 `setup.vue`；我的订单 `order.vue`；我的店铺 `myshop.vue`；钱包充值 `pay.vue`。
 - 举报（App 落到「私聊管理员」help 页）、群聊列表、语音消息、转账、@ 提及：需要新协议或新页面。
 - 管理端 `pages/manage/*`（约 35 页）按早先用户明确要求不做。
+
+## 十七、审计第六轮：收件箱通用化、钱包/聊天信息、去占位（2026-11-28）
+
+- `useSystemInbox` → `composables/useInboxFeed.ts`：`useInboxFeed('system' | 'interaction' | 'finance')`。
+  interaction 合并 `postComment / comment / at_mention` 三路（`mention` 类型服务端不认，见 `API_ISSUES.md` 第 22 条），
+  分页按「任一页满 8 条继续」；`markRead` 逐 type 调 `SProUsers/setRead`，成功后整组 `isread=1` 并刷新抽屉角标。
+  新增 `pages/messages/inbox.vue`（互动/资产），消息抽屉三格数字全部接真页面。
+- 钱包页对齐 App `pages/user/assets.vue`：标题「我的钱包」、收支明细 ± 号（接口没有 `isAdd`，按金额前导 `-` 推断，见第 21 条）、
+  未支付标记、点行复制交易号、底部「只显示最近 30 条」。充值/提现需要 App 的支付渠道页，网页端未做。
+- 订单页「联系卖家」原来直接把 uid 当 chatid 拼 `/chat/{uid}`（错的），改为 `useOpenChat().open(uid)` 先 `SProChat/getPrivateChat` 拿 chatid。
+- 新增 `pages/chat/[id]/info.vue`：`pages/chat/[id].vue` 移到 `pages/chat/[id]/index.vue` 让出子路由；
+  私聊 = 查看主页 / 屏蔽或解除 / 举报；群聊 = 创建人 / 全体禁言（管理员）/ 举报 / 删除群聊（群主）。
+  `SProChat/groupInfo{id}` 只认群聊，私聊回「群聊不存在」，故私聊回落到 `SProChat/myChat` 找同一行取 `ban` 与对端 uid。
+- 去掉「待开放」占位：我的页 `soonNote`、`MeGrid/MeRows` 的占位分支、系统通知行内「审核提醒 · 待开放」及对应 CSS。
+- 合并 `assets/css/15-messages.css` 里重复的 `.msg` / `.msg__head` 规则。
+- 构建 3.13 MB（762 kB gzip）；线上 `web.tbwork.cn` 回归：`/me/wallet`、`/me/orders`、`/messages/system`、`/messages/inbox?type=finance`、
+  `/chat/16`、`/chat/16/info`、`/chat/1/info` 全 200；匿名 `/me/*` 与 `/chat/*` 仍 302。
+
+### 仍未对标的部分（需要新增协议/页面，非本次可完成）
+
+1. 文章模块：`switchArticle=0`（本站关闭），App `pages/contents/*` + `manage/contents` 未实现。
+2. 支付：充值/提现/商品下单（App `pages/user/recharge|withdraw`、`pages/shop/orderpay`）依赖 App 支付渠道，网页端只有付费内容购买。
+3. 聊天发送：语音录制、转账、@ 提及、分享面板（App `chat.vue` 的 plus 面板）；接收侧的语音播放与转账卡片已支持。
+4. 管理端：App `pages/manage/*` 约 35 页（用户明确要求不做）。
