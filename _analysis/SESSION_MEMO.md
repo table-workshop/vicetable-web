@@ -1821,3 +1821,21 @@ gate 50 报的「长词」是**模板源码**里的 `forwardList.length`（17 �
 - 群成员列表：App 全仓库 grep「群成员」零命中，本身就没有这个界面，不是对标缺口，网页端不做；
   后台若加 `memberList` 接口再评估（已写进 API_ISSUES 第 28 条的建议段）。
 - 钱包充值/提现、举报原因形态、邀请填码形态三项沿用上轮「不做 / 不改」结论。
+## 五十一、第四十轮：精选排行榜 /rank（2026-11-29）
+
+范围：`pages/rank.vue`（192 行）、`composables/useRankBoard.ts`（239 行）、`assets/css/10-pages-detail.css` 里的 `.rr/.rank-*`。对照 `StarAPP源码/ViceTable/pages/user/featuredRank.vue` 全文（含 `getRankNo / isOfficialAuthor / effectiveLimit / canLoadMore / toggleFilterOfficial / changePeriod`）。
+
+对齐成立的部分：周/月/年三档 + 圈子榜 + 过滤官方（`filterLimit=100`，逐页 100 条再前端滤 `groupKey!=='administrator'`，与 App `isOfficialAuthor` 同判据）；`rankMeta.updated===false` 时不出列表只给等待文案；`seq` 递增防连点旧响应覆盖；`more = list.length >= limit`；`?mode=circle` 首页入口默认落第一个圈子。
+
+真差异（已改）：
+1. 名次：App `getRankNo()` 在「非过滤官方且非圈子榜」时优先用接口 `item.rankNo`（并列同名次），网页端原来一律 `i+1`。现在 `StarPost` 加 `rankNo?: number | string`，`useRankBoard.rankNoOf(p,index)` 同 App 判据，页面前三名样式也改按名次判定。
+2. 从圈子页带 `?section=x` 进来时，App `enteredFromSection` 下切周期**不清 section**（`changePeriod` 里 `if (!enteredFromSection) { sectionId=''; }`），且 `showCircleTab = !enteredFromSection` 隐藏「圈子榜」切换页签。网页端原来切周/月/年一律跳成全站榜、页签常显。现在 `lockedSection = fromSection > 0`；`pickPeriod` 在锁定态只换周期，`rank-bar__btn` 的「圈子榜」按 `v-if="!lockedSection"` 隐藏（底部「换一个圈子看榜」区块保留，比 App 只能开弹窗选圈子更顺）。
+3. `toggleOfficial` 加 `if (loading.value) return`，对齐 App `if (this.listLoading) return`。
+
+未改（有意）：App `onPullDownRefresh` 下拉刷新网页无对应手势，保留显式按钮重取；App 圈子选择用弹窗（`circlePickerVisible`），网页用常驻 chips 行，功能等价。
+
+口径限制：线上 `GET /api/SProForum/featuredRankList?period=week&limit=2&page=1` 当前返回 `data:[]` + `rankMeta{periodLabel:"2026年第47周",updated:true,nextUpdateAt:1795968000}`，没有真实条目，`rankNo` 字段无法实测；实现按 App 读字段的写法落地，接口不给时回落到序号。
+
+验证：`vue-tsc --noUnusedLocals --noUnusedParameters` exit 0；`npm run build` Σ 3.45 MB / 842 kB gzip；sloplint（`assets/css --url http://127.0.0.1:3075/rank --render`）0 FAIL / 16 WARN（首次跑出 1 FAIL 是预览没起、ERR_CONNECTION_REFUSED，非样式问题）；生产 45 条真实路由 0 个 5xx；`/rank` 与 `?period=month`、`?mode=circle` 都 200 且「圈子榜」出现 2 次（页签 + 区块 aria），`?section=1` 只有 1 次（页签已隐藏）。
+
+部署：tar 2,546,853 B、sha256 前 16 位 `e6baa8dd0adebeba` → `cat | ssh -i C:/Users/ASUS/.ssh/vt_id3_fixed -p 2006 root@64.90.17.210` → `/www/wwwroot/web.tbwork.cn` 换 `.output` → `docker compose up -d --build --force-recreate web`。commit `e847611` 已推送（`main...origin/main` 同步；上一轮 `5c59a9c` 同批补推成功）。
