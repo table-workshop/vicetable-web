@@ -5,7 +5,7 @@
  *  - `SProChat/msgList{chatid,limit,page,forceRefresh}`：page 1 = 最新一页，data 按 created 正序，末条最新；
  *    翻页把旧页拼到前面并按 id 去重。
  *  - `SProChat/sendMsg`：文本 `{chatid,msg,type:0}`、图片 `{chatid,url,type:1}`、语音 `{chatid,url,type:2,duration}`。
- *    服务端会校验语音格式，浏览器侧不自造（网页端语音发送标待开放）。
+ *    服务端会校验语音格式，浏览器侧不自造。
  *  - `SProChat/msgSetRead{chatid}` 回 `code:0` 但服务端确实标记已读（只报告不修）。
  */
 import { useImageUpload } from '~/composables/useImageUpload'

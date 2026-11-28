@@ -67,7 +67,7 @@ function pickSystemPostId(item: StarInboxItem | null | undefined): string {
   return /^\d+$/.test(text) ? text : ''
 }
 
-/** 一行系统通知最终归类：审核（待开放） / 帖子 / 纯通知 */
+/** 一行系统通知最终归类：审核提醒 / 帖子 / 纯通知 */
 export function systemNoticeKind(item: StarInboxItem | null | undefined): SystemNoticeKind {
   if (!item || item.type !== 'system') return 'plain'
   if (isModeratorAuditNotice(item)) return 'audit'

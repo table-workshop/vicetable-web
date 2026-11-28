@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 私聊输入区：文本（≤300）、OwO 表情、图片发送。
- * App 还有语音录制、转账、@ 提及、群聊分享面板——网页端这些都要新增协议或新增页面，一律标待开放。
+ * App 还有语音录制、转账、@ 提及、群聊分享面板；网页端只做文字、图片与表情，别的入口不摆出来。
  */
 import { OWO_GROUPS, owoItems, type OwoItem } from '~/utils/owo'
 import { MSG_MAX_LENGTH } from '~/utils/chatMsg'
@@ -98,7 +98,6 @@ async function pick(ev: Event) {
     </div>
     <p class="ct-form__foot">
       <span>{{ draft.length }}/{{ MSG_MAX_LENGTH }}</span>
-      <span class="ct-form__soon">语音、转账、@ 提及待开放</span>
     </p>
   </section>
 </template>
