@@ -391,6 +391,11 @@
   cursor: not-allowed;
 }
 
+.ct-key.is-on {
+  border-color: var(--color-error);
+  color: var(--color-error);
+}
+
 .ct-input {
   width: 100%;
   min-height: 4.5rem;

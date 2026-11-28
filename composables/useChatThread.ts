@@ -225,6 +225,39 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
     }
   }
 
+  async function sendVoice(file: File, duration: number) {
+    if (!auth.logged) {
+      await navigateTo('/login?from=' + encodeURIComponent('/chat/' + chatid))
+      return false
+    }
+    if (uploading.value) return false
+    uploading.value = true
+    feedback.note.value = ''
+    try {
+      const { url, error } = await uploader.upload(file, 'chat')
+      if (!url) {
+        feedback.note.value = error || '语音没传上去'
+        return false
+      }
+      // App pages/chat/chat.vue:4334-4375：语音消息 {chatid,url,type:2,duration,size}
+      const sent = await bff.post<SendResult>('/SProChat/sendMsg', {
+        chatid,
+        url,
+        type: 2,
+        duration: Math.max(1, Math.round(duration)),
+        size: file.size
+      })
+      if (Number(sent?.code) !== 1) {
+        feedback.note.value = sent?.msg || '语音没发出去'
+        return false
+      }
+      await load(false)
+      return true
+    } finally {
+      uploading.value = false
+    }
+  }
+
   async function sendImage(file: File) {
     if (!auth.logged) {
       await navigateTo('/login?from=' + encodeURIComponent('/chat/' + chatid))
@@ -287,6 +320,7 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
     setRead,
     sendText,
     sendImage,
+    sendVoice,
     toggleFollow,
     /** 数据落地后手动同步一次：SSR 里 watch 不会在 render 前 flush，不调用会渲染成空会话 */
     sync: apply,

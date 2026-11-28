@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * 私聊输入区：文本（≤300）、OwO 表情、图片发送。
- * App 还有语音录制、转账、@ 提及、群聊分享面板；网页端只做文字、图片与表情，别的入口不摆出来。
+ * 私聊输入区：文本（≤300）、OwO 表情、图片、语音（MediaRecorder）。
+ * App 还有转账、@ 提及、群聊分享面板；网页端只做这四样，别的入口不摆出来。
  */
 import { OWO_GROUPS, owoItems, type OwoItem } from '~/utils/owo'
 import { MSG_MAX_LENGTH } from '~/utils/chatMsg'
@@ -13,6 +13,7 @@ const props = defineProps<{
   /** 回调式 props：父级返回 false 表示没发出去，草稿要留着，不能让用户白打一遍 */
   onSend: (text: string) => Promise<boolean>
   onImage: (file: File) => Promise<boolean>
+  onVoice: (file: File, duration: number) => Promise<boolean>
   /** 从举报/帮助页跳进来时的预填内容（照 App chat.vue 的 text 参数） */
   initialText?: string
 }>()
@@ -23,6 +24,53 @@ const group = ref<string>(OWO_GROUPS[0]?.key || 'paopao')
 const items = computed<OwoItem[]>(() => owoItems(group.value))
 const canSend = computed(() => !props.disabled && !props.sending && !!draft.value.trim())
 const sendLabel = computed(() => (props.uploading ? '传图中' : props.sending ? '发送中' : '发送'))
+
+/* 语音：浏览器只保证 webm/ogg，上游按 App 的 type=2 收 url+duration；格式不合会在发送时回错 */
+const recording = ref(false)
+const seconds = ref(0)
+const canRecord = computed(() => !props.disabled && !props.uploading && !props.sending)
+let recorder: MediaRecorder | null = null
+let chunks: BlobPart[] = []
+let startedAt = 0
+let tick: ReturnType<typeof setInterval> | null = null
+
+async function toggleRecord() {
+  if (recording.value) {
+    recorder?.stop()
+    return
+  }
+  if (!canRecord.value || typeof MediaRecorder === 'undefined') return
+  let stream: MediaStream
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+  } catch {
+    return
+  }
+  chunks = []
+  startedAt = Date.now()
+  seconds.value = 0
+  recorder = new MediaRecorder(stream)
+  recorder.ondataavailable = (e) => {
+    if (e.data.size) chunks.push(e.data)
+  }
+  recorder.onstop = async () => {
+    stream.getTracks().forEach(t => t.stop())
+    if (tick) clearInterval(tick)
+    tick = null
+    recording.value = false
+    const duration = Math.max(1, Math.round((Date.now() - startedAt) / 1000))
+    if (!chunks.length) return
+    const type = recorder?.mimeType || 'audio/webm'
+    const blob = new Blob(chunks, { type })
+    const ext = type.includes('ogg') ? 'ogg' : 'webm'
+    await props.onVoice(new File([blob], 'voice.' + ext, { type }), duration)
+  }
+  recorder.start()
+  recording.value = true
+  tick = setInterval(() => {
+    seconds.value = Math.round((Date.now() - startedAt) / 1000)
+  }, 500)
+}
 
 function toggleEmoji() {
   panel.value = panel.value === 'emoji' ? 'none' : 'emoji'
@@ -92,6 +140,16 @@ async function pick(ev: Event) {
         placeholder="发消息…"
         @keydown.enter.exact.prevent="submit"
       />
+      <button
+        v-if="canRecord"
+        type="button"
+        class="ct-key nowrap"
+        :class="{ 'is-on': recording }"
+        :aria-pressed="recording"
+        @click="toggleRecord"
+      >
+        {{ recording ? `停止 ${seconds}s` : '录音' }}
+      </button>
       <button type="button" class="pill pill--fill ct-send nowrap" :disabled="!canSend" @click="submit">
         {{ sendLabel }}
       </button>

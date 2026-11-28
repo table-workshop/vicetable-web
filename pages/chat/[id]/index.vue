@@ -68,6 +68,12 @@ async function onSend(text: string) {
   return ok
 }
 
+async function onVoice(file: File, duration: number) {
+  const ok = await chat.sendVoice(file, duration)
+  if (ok) await chat.load(false)
+  return ok
+}
+
 async function onImage(file: File) {
   const ok = await chat.sendImage(file)
   if (ok) toBottom(true)
@@ -132,6 +138,7 @@ useHead({ title: () => name.value + ' · 私信 | ViceTable' })
       :uploading="uploading"
       :on-send="onSend"
       :on-image="onImage"
+      :on-voice="onVoice"
       :initial-text="draftText"
     />
   </main>
