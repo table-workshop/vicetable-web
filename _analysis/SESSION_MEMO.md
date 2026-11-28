@@ -531,3 +531,26 @@ lint 与实现坑：
 2. 支付：充值/提现/商品下单（App `pages/user/recharge|withdraw`、`pages/shop/orderpay`）依赖 App 支付渠道，网页端只有付费内容购买。
 3. 聊天发送：语音录制、转账、@ 提及、分享面板（App `chat.vue` 的 plus 面板）；接收侧的语音播放与转账卡片已支持。
 4. 管理端：App `pages/manage/*` 约 35 页（用户明确要求不做）。
+
+## 十八、审计第七轮：签名上移、配置单点、商品详情
+
+- **领奖签名上移服务端**：新增 `server/utils/claim.ts`（`md5(secret|uid|actionKey|claimTs)`，密钥走 `NUXT_CLAIM_SECRET`）
+  与 `server/api/sign.post.ts`（`{kind:'signin'|'sectionSignin'|'taskClaim'}`，401/400 守卫）。
+  `useMeCenter` / `useDailyTasks` / `useSectionDetail` 改调 `/api/sign`，删除 `utils/claimSign.ts`，
+  浏览器不再携带 `CLAIM_SECRET`。API_ISSUES 第 23 条记录 App 端仍把密钥打在包里，建议后台轮换。
+- **多图拆分统一**：`utils/postMedia.ts` 新增 `splitPics()`，评论、收件箱、动态卡全部改用它。
+- **站点配置单点**：新增 `composables/useAppInfo.ts`（`SProMultiApp/info`），`useMeCenter`、`usePostDetail`、
+  `/me/orders`、`/me/shop`、`/me/wallet` 不再各拉一遍。
+- **商品详情页**：`composables/useShopDetail.ts` + `pages/shop/[id].vue`（封面/标题/价格/会员价/库存/销量/正文/
+  卖家主页/联系卖家/举报），订单页补「查看商品」。支付渠道缺失处在页面里写明「购买请先联系卖家」。
+- **自身 bug（重要）**：把 `useAppInfo()` 写成 `await useAppInfo()` 后，`useMeCenter` 内后续的 `useAsyncData`
+  在 await 之后执行，SSR 抛 `[nuxt] instance unavailable`，`/me` 直接 500。根因是破坏 Nuxt 上下文，
+  改为同步调用即可；教训：**同步 composable 不要 await**，尤其不要在其后继续调用需要上下文的组合式函数。
+- 清理：分页骨架里无人读的 `total` 状态、`.mlist__follow`、`.me-wallet__soon`、广告图代理里重复的
+  `imageUrl`/`linkUrl`（合并为 `httpUrl(raw, allowPath)`）、`useShopDetail` 的多余导出。
+- 回归：`vue-tsc --noEmit -p .nuxt/tsconfig.json --noUnusedLocals --noUnusedParameters` 0；`nuxt build` 通过；
+  本地 3071 全 29 条路由匿名/登录双跑（受保护页 302、其余 200，`/compose` 匿名 200 但页内有登录门）；
+  线上 `web.tbwork.cn` 部署后 `/`、`/post/1`、`/shop/1`、`/me` 200。
+- 仍未对标：动态详情/回复（App `pages/space/info.vue`，评论实为 type=3 的动态，需另建页）、
+  聊天发送侧（语音录制、转账、@ 提及、群分享面板）、支付（充值/提现/下单依赖 App 渠道）、
+  管理端 `pages/manage/*`（用户先明确不做）。
