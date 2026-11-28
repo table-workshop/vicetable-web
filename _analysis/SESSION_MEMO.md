@@ -1000,4 +1000,4 @@ gate 50 报的「长词」是**模板源码**里的 `forwardList.length`（17 �
 - `npx nuxt build` → 0（3.21 MB / 782 kB gzip）。
 - 本地产物 `127.0.0.1:3011`：`/ /login /me /rank /search /compose /post/1 /section/1 /user/2` 200、`/me/wallet /messages/{inbox,system,groups} /chat/1 /settings/profile /me/identify` 302、`/space/999999` 404，无 500。
 - `sloplint assets/css layouts pages components` → **0 FAIL / 34 WARN across 88 files**（与第十八轮基线一致）。
-- 产物核对：`vE7EK2fc.js` 同时含 `sib-row__tag--vip-gold`、`未知归属地`、`loginTypeText`。
+- 产物核对：客户端 `vE7EK2fc.js` 含 `未知归属地`/`loginTypeText`；样式进的是 `entry-styles.DAfn4_Dy.mjs` 与 `CE6JCd0F.js`（Nuxt 把 CSS 拆成异步 chunk），该处含 `sib-row__tag--custom`、`sib-row__av`，且 `sib-quote` 已为 0（确认死样式删干净）；服务端 `systemInbox-DfpVdLoR.mjs` 含 `READ_TYPES`。
