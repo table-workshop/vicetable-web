@@ -820,3 +820,57 @@ gate 50 报的「长词」是**模板源码**里的 `forwardList.length`（17 �
 - 群聊 `@` 提及选人（App `mention-at-picker`）、分享面板、管理员对单条消息「删除/禁言」、聊天记录页。
 - 群成员列表：`groupInfo` 没有成员字段，需要新接口。
 - 面板只列私聊（`myChat` 不含群），群会话目前只能从群聊助手页进。
+
+## 二十七、审计第十六轮：群聊 @ 提及选人 + 管理员删除单条消息（2026-11-28）
+
+本轮只动两块：`@[uid]` 的协议/选人/渲染，和管理员对单条消息的删除。两条都按 App 源码同构，不新造接口。
+
+### 新增
+
+| 文件 | 职责 |
+| --- | --- |
+| `utils/mention.ts` | 协议层：`MENTION_RE`、`formatMention`、`extractMentionUids`/`collectMentionUids`、`appendMentions`（剥末尾 `@+`、去重、跳自己、空格连接、补尾空格）、`userDisplayName`、`cachedMentionNames`/`cacheMentionNames`（`localStorage` 键 `vt-mention-names`） |
+| `composables/useMentionPicker.ts` | 选人数据：最近聊天（`myChat` 30 条，取 `userJson`、排除自己）+ `userList` 搜索（20/页、320ms 防抖、代次只认最后一次、翻页去重）+ 多选 `selected`/`toggle`/`take` |
+| `components/mention/MentionPicker.vue` | 选人面板：搜索框 + 「确定 N」/「关闭」+ 多选行 + 空态与「加载更多」；确认时顺手缓存昵称 |
+| `composables/useChatMentions.ts` | 会话昵称表：消息 `userJson` + 我 + 选人缓存；缺的按 `userInfo?key=` 一次最多补 20 个，失败进 `tried` 不再反复问 |
+
+### 改动
+
+| 文件 | 改法 |
+| --- | --- |
+| `components/chat/ChatComposer.vue` | 新增 `isGroup` prop（**不叫 `group`**：脚本里 `group` 已是表情分组，模板会先解析本地绑定）与 `panel='mention'`；群聊才出 `@` 按钮；确认后 `appendMentions` 写回草稿，拼完超 300 就整条不写（截断会切坏 `@[uid]`） |
+| `components/chat/ChatBubble.vue` | 新增 `names`（传给 `chatHtml`）与 `moderate`；`emit('remove')`，气泡时间下方出「删除」 |
+| `pages/chat/[id]/index.vue` | 接 `useChatMentions`；气泡传 `:names`、`:moderate="auth.isAdmin"`；输入区传 `:is-group`；顶部「不做」清单删掉这两项 |
+| `components/message/MessageChat.vue` | 面板内会话同样接昵称表与管理员删除 |
+| `composables/useChatThread.ts` | 新增 `removeMessage(msg)`：`auth.isAdmin` 拦截 → `GET SProChat/deleteMsg{msgid}` → 成功先本地剔除再 `load(false)`，失败写 `feedback.note` |
+| `composables/useCommentComposer.ts` | 删掉自写的 `mentionKey/List/Loading/seq/searchMentions/insertMention`，改 `insertMentions(users)`；`opts` 增 `meUid` |
+| `components/post/PostComposer.vue` | 删 `.pd-at` 搜索块与 `atKey/atList/searching`、`searchLabel/atEmpty`；`atOpen` 时直接渲染 `MentionPicker`，`emit('mentions', users)` |
+| `components/post/PostComments.vue` | 改接 `@mentions="composer.insertMentions"`，`useCommentComposer` 传 `meUid: props.myUid` |
+| `utils/richText` 侧 | `utils/chatMsg.ts` 的 `chatHtml(raw, isVip, names)` 把 `names` 传给 `renderRich`；`utils/postView.ts` 的 `mentionNamesOf` 末尾合并缓存，刚 @ 的人立刻有昵称 |
+| `assets/css/06-post-mention.css` | `.pd-at*` 整体改为 `.at-pick*`（面板自带边框/内边距，投稿页与聊天共用），保留 `.reply__gate` |
+| `assets/css/16-chat.css` | 新增 `.ct-mod`（时间同侧的纯文字删除键，44px 命中区） |
+
+### 对齐 App 的判定
+
+- App 的 `@` 按钮只在 `type==1`（群聊）渲染，网页端同：私聊输入区没有 `@`，但私聊正文里已有的 `@[uid]` 仍按昵称渲染（App `markHtml` 同样处理）。
+- App 选人 = 最近聊天 + 搜索 + 多选确认；网页端不再保留上一版「只能搜索、选中即插入」的简化交互。
+- App 管理员按钮是「删除 / 禁言」；禁言要跳独立管理页（`SProUsers/banUser` 的类型/时长表单），本轮只做删除，禁言继续挂债。
+- `deleteMsg` 只带 `msgid`（App 同）；权限在服务端，网页端用 `auth.isAdmin`（administrator/editor）挡一下入口。
+
+### 验证
+
+- `npx vue-tsc --noEmit -p .nuxt/tsconfig.json` → 0。
+- `npx nuxt build` → 0（3.21 MB / 781 kB gzip）。
+- `sloplint assets/css layouts pages components` → **0 FAIL / 34 WARN across 88 files**，WARN 全是既有主题项（WARN 49 长按钮、F7 pill 半径、F15 容器配方）。
+- 协议断言（Node 原生跑 `utils/mention.ts`）：剥尾部 `@` 补空格、去重、跳自己、已在文中不重复、`extract/collect` 顺序去重，5/5 通过。
+- 本地产物 `127.0.0.1:3011` 14 条路由：`/ /login /me /rank /search /compose /post/1 /section/1 /user/2` 200、`/me/wallet /messages/inbox /chat/1 /settings/profile` 302、`/space/999999` 404；`post/1` 内联样式里 `.at-pick` 12 处、`.at-pick__input` 2 处，`pd-at` 0 处，`搜索昵称` 命中 `D0vQH1DD.js`。
+- 提交 `4e33d7b feat: 群聊 @ 提及（最近聊天+搜索选人）与管理员删除单条消息`，已 push `main`。
+- 部署：`tar czf .output` → `cat | ssh`（Windows OpenSSH 读不了 `/c/...` 形式的 `-i`，要写 `C:/Users/ASUS/.ssh/vt_id3_fixed`）→ 服务器 `.output` 备份为 `.output.prev` 后解包 → `docker compose up -d --build --force-recreate web`；`vicetable-web` Up。
+- 线上：容器内 `127.0.0.1:3000` 14 条路由同上（`/` 200、`/chat/1 /messages/* /settings/profile` 302、`/space/999999` 404）；外网 `https://web.tbwork.cn` `/ /post/1 /user/2 /login` 200、`/chat/1 /messages/groups` 302，`post/1` 命中 `at-pick__input`。
+
+### 留下的债（下轮候选）
+
+- 禁言页（`/pages/manage/banuser` + `SProUsers/banUser` 类型/时长表单）、聊天记录页、分享面板。
+- 群成员列表：`groupInfo` 没有成员字段，需要新接口。
+- 面板只列私聊（`myChat` 不含群），群会话目前只能从群聊助手页进。
+- 本轮同样**没有登录态实测**（`typecho_users` 只剩 uid=2），选人面板的点击链路靠类型/构建 + 协议断言把关；下轮重建探针号后应补一次「群聊 → @ → 搜索 → 多选 → 确定 → 草稿变 `@[uid] `」与「管理员 → 删除 → 行消失」的浏览器回归。
