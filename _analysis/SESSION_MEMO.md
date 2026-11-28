@@ -563,3 +563,11 @@ lint 与实现坑：
 - 聊天输入区不再摆「语音、转账、@ 提及待开放」：`components/chat/ChatComposer.vue` 删掉 `.ct-form__soon` 文案，相关注释改成「只做文字、图片与表情」；`utils/systemInbox.ts`、`assets/css/17-system-inbox.css` 的注释同步去掉「待开放」字样。
 - 提交：`2a1ea89 feat: 动态详情页（回复/转发/点赞），详情页不存在时按 404 处理`、`006614f chore: 清掉聊天输入区的待开放文案与相关注释`；均已 push，已部署（`web.tbwork.cn`）。
 - 仍未对标（有意）：聊天发送侧的语音录制、转账、群分享面板（需要新增协议与支付/录音权限），管理端 `pages/manage/*`（用户早先明确不做），文章模块（本站 `switchArticle=0`）。
+
+## 二十、审计第九轮：聊天语音发送 + 收尾验证
+
+- 语音发送：`composables/useChatThread.ts` 新增 `sendVoice(file, duration)`——先 `/api/upload`（scene=chat）拿 url，再 `SProChat/sendMsg{chatid,url,type:2,duration,size}`（字段照 App `pages/chat/chat.vue:4334-4375`）；`components/chat/ChatComposer.vue` 加「录音 / 停止 n s」按钮，`MediaRecorder` 录 webm/ogg，停止后交给 `onVoice`；`pages/chat/[id]/index.vue` 绑 `:on-voice`。浏览器只保证 webm/ogg，上游格式校验不通过时会在 `note` 里回原始错误。
+- 清残留：`web/.tmp-audit`、`.tmp-vt-web.tgz` 已删，仓库无未跟踪文件；`node .tmp-audit/refs.mjs`（仓库外脚本）UNUSED EXPORTS/COMPONENTS/OWO 全空，CSS 死类只剩 `pc--*`/`us-space__pics--1` 动态拼接与注释噪声。
+- 验证：`vue-tsc --noEmit -p .nuxt/tsconfig.json --noUnusedLocals --noUnusedParameters` 0；`nuxt build` 通过；线上 `https://web.tbwork.cn`：匿名 `/ /login /rank /search /compose /me /post/1 /user/2 /section/1` 200，匿名 `/me/*`、`/messages/*`、`/settings/*`、`/report` 302，不存在资源 `/space/999999`、`/shop/999999` 404；登录后 19 个受保护路由全 200，`/chat/1` 已渲染「录音」按钮。
+- 提交：`cdbe0b0 feat: 聊天支持录音发送语音消息（MediaRecorder + sendMsg type=2）`，已 push、已部署。
+- 收尾结论：用户可见入口已全部有真页面；未对标的只剩「需要新增协议/支付渠道」的转账、@ 提及、群分享面板，以及用户早先明确说不做的 `pages/manage/*` 管理端与本机 `switchArticle=0` 的文章模块。真实 API 问题在 `_analysis/API_ISSUES.md`（只报告不修）。
