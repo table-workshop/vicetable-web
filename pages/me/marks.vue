@@ -3,18 +3,16 @@
     <header class="mlist__head">
       <NuxtLink class="mlist__back" to="/me">← 我的</NuxtLink>
       <h1 class="mlist__title">我的收藏</h1>
+      <NuxtLink class="mlist__act" to="/search" aria-label="搜索">搜索</NuxtLink>
     </header>
 
     <p v-if="loading && !loaded" class="mlist__state">正在取…</p>
     <p v-else-if="!items.length && note" class="mlist__state">{{ note }}</p>
-    <p v-else-if="loaded && !items.length" class="mlist__state">还没有收藏的帖子。</p>
+    <p v-else-if="loaded && !items.length" class="mlist__state">暂时没有数据</p>
 
     <ul v-if="items.length" class="mlist__rows">
       <li v-for="post in items" :key="post.id" class="mlist__row">
         <PostCard :post="post" />
-        <div class="mlist__acts">
-          <NuxtLink class="pill pill--quiet" :to="`/post/${post.id}`">查看</NuxtLink>
-        </div>
       </li>
     </ul>
 

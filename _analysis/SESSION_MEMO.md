@@ -1094,3 +1094,31 @@ gate 50 报的「长词」是**模板源码**里的 `forwardList.length`（17 �
 - `npx nuxt build` → 0（3.23 MB / 785 kB gzip），`mrow__` 与「待审核/已锁定」已在 `public/_nuxt/*.js`。
 - 本地 3011：`/ /user/2` 200、`/space/999999` 404、`/me/moments` 302（需登录）。
 - `sloplint .` → **0 FAIL / 1 REFLEX / 40 WARN across 91 files**。
+
+## 三十四、审计第二十三轮：我的收藏 / 我的帖子（2026-11-28）
+
+对照 App `pages/user/usermark.vue`（334 行）、`pages/forum/myPost.vue`。
+
+### 我的收藏
+
+- **App 是两个页签**「文章 / 帖子」：文章走 `SProContent/getMarkList`，帖子走 `SProForum/postMarkList`，都是 `{limit:8, page}`，`limit` 固定 8。网页端**整个文章模块都还没做**（`SProContent`、`pages/contents/*` 16 个页面全无），所以这半边不是漏字段而是缺模块 → 本轮只保留帖子列表，把 `usePostMarks` 的注释改成如实说明这个缺口（记入未偿）。
+- 头部 App 有个搜索图标 `toSearch()` → `/pages/contents/search`，网页没有这个入口 → 头部加「搜索」链接到 `/search`（网页已有的搜索页）。
+- 空态文案 App 是「暂时没有数据」，网页原来写「还没有收藏的帖子。」→ 改。
+- 网页原来每行右下角放了个「查看」pill 跳 `/post/{id}`，App `forumItem` 整卡可点、没有这个按钮，且 `PostCard` 标题本身就是链接 → 删掉，「我的帖子」同样删掉重复的「查看」。
+- App 在 `postMarkList` 回包里强制 `isAds=0`；网页 `StarPost` 没有这个字段、`PostCard` 也不渲染广告位（首页广告是 `useHomeFeed` 自己注入的），无需搬运。
+- App 删除帖子确认文案是「确定要删除该帖子吗」（不带标题），网页原来拼了 `确定要删除《${post.title}》吗?` → 对齐。
+- 我的帖子其余口径已正确：页签顺序 0 待审核 / 2 已锁定 / 1 已发布、`status` 传字符串、`limit:10`、`searchKey` 走搜索、`postList{searchParams,order:'created'}`、以及 App 那段「接口偶发忽略 status 时前端兜底」的 `matchPostStatus`。
+
+### CSS
+
+- `assets/css/18-me-lists.css` 新增 `.mlist__act`（头部右侧 44px 触达的次要动作链接，hover 变 accent），供收藏页搜索入口用；`.mlist__acts` 保留（我的帖子删除按钮仍在用）。
+
+### 未偿（App 有、网页没有）
+
+- **文章（contents）模块整体缺失**：App `pages/contents/` 16 个页面（首页/分类/标签/搜索/详情/评论/打赏记录/推荐/图文/黑屋/永久博客…）+ `SProContent` 一族接口；连带影响：我的收藏「文章」页签、用户主页「文章」页签、动态 type 1 帖子分享的目标页（网页只能跳自己的 `/post/{cid}` 或回动态详情）。
+
+### 验证
+
+- `npx vue-tsc --noEmit -p .nuxt/tsconfig.json` → 0；`npx nuxt build` → 0。
+- 本地 3011：`/ /user/2` 200；`/me/posts /me/marks /me/moments` 302（需登录）；`/space/999999` 404。
+- `sloplint .` → 0 FAIL / 1 REFLEX / 40 WARN across 91 files。

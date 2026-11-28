@@ -30,7 +30,6 @@
       <li v-for="post in items" :key="post.id" class="mlist__row">
         <PostCard :post="post" />
         <div class="mlist__acts">
-          <NuxtLink class="pill pill--quiet" :to="`/post/${post.id}`">查看</NuxtLink>
           <button class="pill pill--quiet" type="button" :disabled="busyId === post.id" @click="remove(post)">
             {{ busyId === post.id ? '删除中' : '删除' }}
           </button>

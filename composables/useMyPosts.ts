@@ -70,7 +70,7 @@ export function useMyPosts() {
   /** 删除一篇（App 同样先二次确认，成功后重取当前页） */
   async function remove(post: StarPost) {
     if (busyId.value) return
-    if (!import.meta.client || !window.confirm(`确定要删除《${post.title}》吗?`)) return
+    if (!import.meta.client || !window.confirm('确定要删除该帖子吗')) return
     busyId.value = Number(post.id)
     try {
       const res = await bff.get<{ code: number; msg?: string }>('/SProForum/postDelete', { id: post.id })

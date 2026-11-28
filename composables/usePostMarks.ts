@@ -4,7 +4,8 @@ import type { StarPost } from '~/types/starpro'
 const MARK_PAGE_SIZE = 8
 
 /**
- * 我的收藏（只做帖子，App 的「文章」版块网页端没有对应内容类型）。
+ * 我的收藏的帖子列表。App `pages/user/usermark.vue` 有「文章 / 帖子」两个页签，
+ * 文章那半边（`SProContent/getMarkList`）网页端还没有文章模块，这里只做帖子。
  * `SProForum/postMarkList{limit,page}`，行内就是帖子本身。
  */
 export function usePostMarks() {

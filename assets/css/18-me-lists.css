@@ -26,6 +26,20 @@
   font-weight: 600;
 }
 
+.mlist__act {
+  margin-left: auto;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--color-muted);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.mlist__act:hover {
+  color: var(--color-accent);
+}
+
 .mlist__tabs {
   display: flex;
   gap: var(--space-xs);
