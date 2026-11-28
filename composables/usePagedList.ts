@@ -17,7 +17,6 @@ export function usePagedList<T>(opts: {
 }) {
   const items = ref<T[]>([]) as Ref<T[]>
   const page = ref(0)
-  const total = ref(0)
   const loading = ref(false)
   const done = ref(false)
   const loaded = ref(false)
@@ -32,7 +31,6 @@ export function usePagedList<T>(opts: {
     const mine = ++seq
     items.value = []
     page.value = 0
-    total.value = 0
     done.value = false
     loaded.value = false
     note.value = ''
@@ -47,7 +45,6 @@ export function usePagedList<T>(opts: {
       const rows = res?.rows ?? []
       items.value = rows
       page.value = 1
-      total.value = Number(res?.total ?? 0)
       done.value = rows.length < opts.pageSize
       if (res?.msg) note.value = res.msg
       loaded.value = true
@@ -69,7 +66,6 @@ export function usePagedList<T>(opts: {
       page.value += 1
       done.value = rows.length < opts.pageSize
       if (res?.msg) note.value = res.msg
-      if (res?.total !== undefined) total.value = Number(res.total)
     } finally {
       if (mine === seq) loading.value = false
     }
@@ -78,7 +74,6 @@ export function usePagedList<T>(opts: {
   /** 删掉一行（不重取整页，保留当前位置） */
   function drop(predicate: (row: T) => boolean) {
     items.value = items.value.filter((row) => !predicate(row))
-    if (total.value > 0) total.value -= 1
   }
 
   if (opts.key !== undefined) {
@@ -88,5 +83,5 @@ export function usePagedList<T>(opts: {
     )
   }
 
-  return { items, page, total, loading, done, loaded, note, reload, more, drop }
+  return { items, page, loading, done, loaded, note, reload, more, drop }
 }

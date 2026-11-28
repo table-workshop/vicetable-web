@@ -11,21 +11,10 @@ type AdImageBody = Record<string, string | number | undefined>
 
 const AD_IMAGE_LIMIT = 6
 
-function imageUrl(raw: unknown): string {
+function httpUrl(raw: unknown, allowPath = false): string {
   const value = String(raw ?? '').trim()
   if (!value) return ''
-  if (value.startsWith('/') && !value.startsWith('//')) return value
-  try {
-    const url = new URL(value)
-    return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : ''
-  } catch {
-    return ''
-  }
-}
-
-function linkUrl(raw: unknown): string {
-  const value = String(raw ?? '').trim()
-  if (!value) return ''
+  if (allowPath && value.startsWith('/') && !value.startsWith('//')) return value
   try {
     const url = new URL(value)
     return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : ''
@@ -47,9 +36,9 @@ export default defineEventHandler(async (event) => {
     const total = Math.min(Math.max(Math.trunc(Number(body.adimage_sl || 0)), 0), AD_IMAGE_LIMIT)
     const list: { img: string; url: string }[] = []
     for (let i = 1; i <= total; i++) {
-      const img = imageUrl(body[`adimage${i}`])
+      const img = httpUrl(body[`adimage${i}`], true)
       if (!img) continue
-      list.push({ img, url: linkUrl(body[`link_url${i}`]) })
+      list.push({ img, url: httpUrl(body[`link_url${i}`]) })
     }
     return { code: 1, data: list }
   } catch {

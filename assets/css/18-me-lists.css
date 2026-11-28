@@ -167,9 +167,6 @@
   white-space: nowrap;
 }
 
-.mlist__follow {
-  flex: none;
-}
 /* 每日任务 */
 .tk-group {
   margin-bottom: var(--space-lg);

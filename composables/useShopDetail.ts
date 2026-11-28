@@ -1,4 +1,4 @@
-export interface ShopDetail {
+interface ShopDetail {
   id: number
   title?: string
   imgurl?: string
