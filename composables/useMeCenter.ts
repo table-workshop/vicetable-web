@@ -96,7 +96,7 @@ export async function useMeCenter() {
 
   /**
    * 功能宫格。开关语义照 App 模板：
-   * `tzof==1` 我的帖子、`wzof==1` 我的文章、`tzof==2||wzof==2` 我的关注、
+   * `tzof==1` 我的帖子 / 关注动态、`wzof==1` 我的文章、`tzof==2||wzof==2` 我的关注、
    * `shopof==1` 我的店铺、`shopof==2` 我的订单。
    */
   const grid = computed<MeEntry[]>(() => {
@@ -104,8 +104,10 @@ export async function useMeCenter() {
     const tzof = Number(app.value?.switchForum ?? 1)
     const shopof = Number(app.value?.switchShop ?? 0)
     const list: MeEntry[] = []
-    if (tzof === 1) list.push({ key: 'post', label: '我的帖子', to: '/me/posts' })
-    list.push({ key: 'feed', label: '关注动态', to: '/follow' })
+    if (tzof === 1) {
+      list.push({ key: 'post', label: '我的帖子', to: '/me/posts' })
+      list.push({ key: 'feed', label: '关注动态', to: '/follow' })
+    }
     if (tzof === 2 || wzof === 2) list.push({ key: 'follow', label: '我的关注', to: '/me/follows' })
     if (wzof === 1 || wzof === 2) list.push({ key: 'mark', label: '我的收藏', to: '/me/marks' })
     list.push({ key: 'moment', label: '我的动态', to: '/me/moments' })

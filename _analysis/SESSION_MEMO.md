@@ -1485,7 +1485,7 @@ gate 50 报的「长词」是**模板源码**里的 `forwardList.length`（17 �
 
 - 新增 `composables/useFollowFeed.ts`：`usePagedList`（key=uid、enabled=logged、pageSize=10），失败文案「关注动态没取回来，待会儿再试」；token 由 BFF 从 httpOnly cookie 补进 GET query。
 - 新增 `pages/follow.vue`（`middleware: 'auth'`，标题「关注动态 · ViceTable」）：复用 `.mlist` 骨架与 `PostCard`，正在取… / 暂时没有数据 / 加载更多，无新增 CSS、无新增 token。
-- 入口三处：`useMeCenter` 宫格「关注动态」→ `/follow`；首页「最新发布」`sec-head` 右侧链（登录后显示）；页脚「社区」栏链（登录后显示）。
+- 入口三处：`useMeCenter` 宫格「关注动态」→ `/follow`（跟随 `switchForum==1`）；首页「最新发布」`sec-head` 右侧链（登录后显示）；页脚「社区」栏链（登录后显示）。
 - 没有动主导航：`02-home.css` 的移动端规则按 `nth-child(3)` 隐藏「搜索」，插链接会错位隐藏别的入口；等主导航重构时再补。
 
 ### 验证
@@ -1501,6 +1501,7 @@ gate 50 报的「长词」是**模板源码**里的 `forwardList.length`（17 �
 - 线上 `https://web.tbwork.cn`：`/ /login /compose /rank /search /sections /post/1 /section/1 /user/2 /shop /me /me/follows` 12 条 200；`/settings/profile /messages/inbox /chat/1 /follow` 4 条 302（`/follow → /login?from=/follow`）；`/space/999999 /shop/999999` 404；0 个 500。线上 `/ _nuxt/iatuhN-D.js` 200（2,028 B）且三个串均在。
 - 提交 `ebdf36d`（feat: 关注动态页对齐 App（followPosts））后推送。
 - 已清服务器 `.output.prev`、`/tmp/vt-web.tgz` 与本地 `.deploy.tgz/.deploy.sh`。
+- 收口：宫格入口收进 `switchForum==1` 后二次构建（tgz 700f0220…）并按同流程重部署；线上 `/follow` 仍 302 到登录，产物 `_nuxt/B-AAMcoD.js` 200 且 `followPosts/关注动态/暂时没有数据` 均在。
 - 未测：登录态真实关注流（`typecho_users` 仍只有 uid=2、密码未知）；下轮有探针号时补「关注一人 → 其发帖出现在 /follow → 加载更多」。
 
 ### 下轮候选：App 设置集群（本轮回溯结论，避免重查）
