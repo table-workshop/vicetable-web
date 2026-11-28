@@ -105,6 +105,7 @@ export async function useMeCenter() {
     const shopof = Number(app.value?.switchShop ?? 0)
     const list: MeEntry[] = []
     if (tzof === 1) list.push({ key: 'post', label: '我的帖子', to: '/me/posts' })
+    list.push({ key: 'feed', label: '关注动态', to: '/follow' })
     if (tzof === 2 || wzof === 2) list.push({ key: 'follow', label: '我的关注', to: '/me/follows' })
     if (wzof === 1 || wzof === 2) list.push({ key: 'mark', label: '我的收藏', to: '/me/marks' })
     list.push({ key: 'moment', label: '我的动态', to: '/me/moments' })

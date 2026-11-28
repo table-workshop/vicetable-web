@@ -129,6 +129,7 @@
       <div class="container">
         <div class="sec-head">
           <h2>最新发布</h2>
+          <NuxtLink v-if="auth.logged" to="/follow">关注动态</NuxtLink>
         </div>
         <div class="pcs">
           <template v-for="r in rows" :key="r.key">
@@ -170,6 +171,7 @@ import type { StarPost } from '~/types/starpro'
 
 /** 首页的取数与翻页都在 useHomeFeed 里，这里只排版 */
 const feed = await useHomeFeed()
+const auth = useAuth()
 const { swiper, swiperAd, notice, top, grid, hot, recent, sections, rows, busy, note, hasMore, loadMore } = feed
 
 const img = (p: StarPost) => postImages(p)[0] || ''
