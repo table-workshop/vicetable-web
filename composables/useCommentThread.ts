@@ -78,10 +78,13 @@ export function useCommentThread(opts: {
   }
 
   function sheetActions(c: StarComment) {
+    const isOwn = commentUid(c) === opts.myUid.value && opts.myUid.value > 0
     return buildCommentSheetActions({
       group: opts.group.value,
       purview: opts.purview.value,
-      isOwnComment: commentUid(c) === opts.myUid.value && opts.myUid.value > 0,
+      // App `utils/commentReport.js:15 canReportCommentItem`：只挡自己的评论，不看登录态
+      canReport: !isOwn,
+      isOwnComment: isOwn,
       isLoggedIn: opts.logged.value,
       commentStatus: Number(c.status || 0),
       canCopy: !!commentToText(c.text || '')

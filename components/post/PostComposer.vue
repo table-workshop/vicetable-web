@@ -38,9 +38,7 @@
         <input class="visually-hidden" type="file" accept="image/*" multiple :disabled="uploading" @change="onFiles" />
       </label>
       <span v-if="uploading" class="pd-form__note">上传中…</span>
-      <button class="pill pill--fill nowrap pd-form__send" type="submit" :disabled="busy">
-        {{ sendLabel }}
-      </button>
+      <button class="pill pill--fill nowrap pd-form__send" type="submit" :disabled="busy">发送</button>
     </div>
 
     <div v-if="panel === 'emoji'" class="pd-emoji">
@@ -107,7 +105,6 @@ const emit = defineEmits<{
 }>()
 
 const toText = computed(() => (props.replyName ? `回复：@${props.replyName}` : '写评论'))
-const sendLabel = computed(() => (props.busy ? '发' : '发送'))
 
 function onMentions(users: MentionUser[]) {
   emit('mentions', users)

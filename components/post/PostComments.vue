@@ -66,6 +66,7 @@
 <script setup lang="ts">
 import type { StarComment } from '~/types/starpro'
 import type { SheetAction } from '~/utils/postPermissions'
+import { commentReportTo } from '~/utils/reportLink'
 
 const props = defineProps<{
   id: number
@@ -107,7 +108,8 @@ const { comments, total, onlyOwner, loadingMore, done, moreLabel, setOnlyOwner }
 const replyName = computed(() => composer.replyTo.value?.userJson?.name || '')
 
 function onAct(c: StarComment, key: SheetAction['key']) {
-  if (key === 'copy') thread.copy(c)
+  if (key === 'report') void navigateTo(commentReportTo(props.id, c))
+  else if (key === 'copy') thread.copy(c)
   else if (key === 'audit') thread.review(c)
   else if (key === 'delete') thread.remove(c)
 }

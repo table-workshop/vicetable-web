@@ -9,6 +9,7 @@ import type { StarSectionDetail } from '~/types/starpro'
 import { REWARD_TIERS } from '~/composables/usePostReward'
 import { richToText } from '~/utils/richText'
 import { bodyHtmlOf, leadImageOf, mentionNamesOf, pageGate, purviewOf } from '~/utils/postView'
+import { postReportTo } from '~/utils/reportLink'
 
 /* 帖子之间互跳时组件实例会被复用：按路径重建，否则 id 仍是上一帖 */
 definePageMeta({ key: route => route.path })
@@ -90,6 +91,10 @@ const admin = usePostAdmin({ id, post, isAuthor, purview, group, feedback, refre
 /** 广告位：App 取第一条带图横幅，没有就不占位 */
 const adBanner = computed(() => adList.value.find((a) => !!a.img) ?? null)
 
+/** 菜单里的两条跳转：编辑回发帖页（compose 认 ?id=），举报去私聊管理员页 */
+const editTo = computed(() => `/compose?id=${id}`)
+const reportTo = computed(() => postReportTo(id, post.value))
+
 // 付费阅读：登录且帖子挂了商品才查「买过没有」，买过再取正文
 watch(
   [shopApi.shop, logged],
@@ -151,18 +156,21 @@ useHead(() => ({
           :share-on="share.shareOn.value"
           :section-id="post.section"
           :views="Number(post.views || 0)"
+          :menu-count="admin.menuCount.value"
           :admin-count="admin.adminCount.value"
           :busy="feedback.busy.value"
           @like="like.toggleLike"
           @mark="like.toggleMark"
           @reward="reward.rewardOpen.value = !reward.rewardOpen.value"
           @share="share.shareOpen.value = !share.shareOpen.value"
-          @admin="admin.adminOpen.value = !admin.adminOpen.value"
+          @menu="admin.menuOpen.value = !admin.menuOpen.value"
         />
 
         <PostAdminPanel
-          v-if="admin.adminOpen.value"
+          v-if="admin.menuOpen.value"
           :flags="admin.flags.value"
+          :edit-to="editTo"
+          :report-to="reportTo"
           :isrecommend="Number(post.isrecommend || 0)"
           :is-top="Number(post.isTop || 0)"
           :isswiper="Number(post.isswiper || 0)"

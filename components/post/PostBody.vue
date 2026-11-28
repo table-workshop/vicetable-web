@@ -9,11 +9,15 @@
   </div>
   <div v-else-if="gate === 'vip'" class="pd-lock">
     <p class="pd-lock__text">该帖子仅 VIP 才能查看。</p>
-    <p class="pd-lock__note">开通入口在 App 里，网页版暂时只在 App 内开通。</p>
+    <p class="pd-lock__act">
+      <NuxtLink class="pill pill--fill" to="/me/buyvip">立即开通</NuxtLink>
+    </p>
   </div>
   <div v-else class="pd-lock">
     <p class="pd-lock__text">该帖子需达到 4 级才能查看。</p>
-    <p class="pd-lock__note">升级靠做任务，任务页在 App 里。</p>
+    <p class="pd-lock__act">
+      <NuxtLink class="pill pill--fill" to="/me/task">做任务升级</NuxtLink>
+    </p>
   </div>
 </template>
 

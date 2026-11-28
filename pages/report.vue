@@ -58,7 +58,8 @@ const rows = ref<AdminRow[]>([])
 const loading = ref(false)
 const loaded = ref(false)
 const loadNote = ref('')
-const reason = ref('')
+/** 帖子 / 评论菜单点进来时带预填原因（App utils/commentReport.js 的标题格式） */
+const reason = ref(String(route.query.reason || '').slice(0, 1000))
 const note = computed(() => loadNote.value || opener.note.value)
 
 async function load() {

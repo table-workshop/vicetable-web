@@ -1,10 +1,10 @@
 import type { StarPost } from '~/types/starpro'
-import { buildPostActionFlags } from '~/utils/postPermissions'
+import { buildPostActionFlags, countAdminFlags } from '~/utils/postPermissions'
 
 /**
- * 管理菜单。
- * App 的「编辑帖子」跳独立页 `pages/edit/addPost?type=edit`，网页端没有编辑页，
- * 这里就不渲染该入口（避免死链）；其余动作与 App 一致，均为 `SProForum/post*`。
+ * 帖子「更多」菜单：App `pages/forum/info.vue:20-132` 的 popup 同款。
+ * 举报 / 编辑给普通用户和管理者共用，编辑跳本站 `pages/compose.vue?id=`（App 是 `pages/edit/addPost?type=edit`）；
+ * 其余动作是 `SProForum/post*`。
  */
 export function usePostAdmin(opts: {
   id: number
@@ -16,7 +16,7 @@ export function usePostAdmin(opts: {
   refresh: () => Promise<unknown>
 }) {
   const bff = useBff()
-  const adminOpen = ref(false)
+  const menuOpen = ref(false)
 
   const flags = computed(() =>
     buildPostActionFlags({
@@ -25,8 +25,9 @@ export function usePostAdmin(opts: {
       group: opts.group.value
     })
   )
-  /** flags 的键与 PostAdminPanel 渲染的按钮一一对应，直接数就是按钮数 */
-  const adminCount = computed(() => Object.values(flags.value).filter(Boolean).length)
+  /** flags 的键与 PostAdminPanel 渲染的项一一对应，直接数就是菜单项数 */
+  const menuCount = computed(() => Object.values(flags.value).filter(Boolean).length)
+  const adminCount = computed(() => countAdminFlags(flags.value))
 
   const callback = computed(() => ({
     recommend: Number(opts.post.value?.isrecommend || 0) === 1 ? 0 : 1,
@@ -48,12 +49,12 @@ export function usePostAdmin(opts: {
         opts.feedback.note.value = res?.msg || '操作没成功'
         return
       }
-      adminOpen.value = false
+      menuOpen.value = false
       opts.feedback.note.value = res?.msg || '操作成功了'
       if (path === 'postDelete') await navigateTo('/')
       else await opts.refresh()
     }, confirmText)
   }
 
-  return { adminOpen, flags, adminCount, callback, moderate }
+  return { menuOpen, flags, menuCount, adminCount, callback, moderate }
 }

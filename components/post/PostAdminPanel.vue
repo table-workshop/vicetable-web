@@ -1,5 +1,7 @@
 <template>
   <div class="pd__panel">
+    <NuxtLink v-if="flags.showReport" class="pd__panel-btn" :to="reportTo">举报帖子</NuxtLink>
+    <NuxtLink v-if="flags.showEdit" class="pd__panel-btn" :to="editTo">编辑帖子</NuxtLink>
     <button
       v-if="flags.showRecommend"
       class="pd__panel-btn"
@@ -36,7 +38,7 @@
     >
       {{ swiperLabel }}
     </button>
-    <button v-if="flags.showLock" class="pd__panel-btn" type="button" :disabled="busy" @click="emit('lock')">
+    <button v-if="lockable" class="pd__panel-btn" type="button" :disabled="busy" @click="emit('lock')">
       {{ lockLabel }}
     </button>
     <button
@@ -56,6 +58,8 @@ import type { buildPostActionFlags } from '~/utils/postPermissions'
 
 const props = defineProps<{
   flags: ReturnType<typeof buildPostActionFlags>
+  editTo: string
+  reportTo: string
   isrecommend: number
   isTop: number
   isswiper: number
@@ -72,6 +76,8 @@ const emit = defineEmits<{
   remove: []
 }>()
 
+/** App `pages/forum/info.vue:107-121`：status 1 才能锁、2 才能解，别的状态不出现这一项 */
+const lockable = computed(() => props.flags.showLock && (props.status === 1 || props.status === 2))
 const recommendLabel = computed(() => (props.isrecommend === 1 ? '取消加精' : '帖子加精'))
 const sectionTopLabel = computed(() => (props.isTop === 1 ? '取消板块置顶' : '板块置顶'))
 const globalTopLabel = computed(() => (props.isTop === 2 ? '取消全局置顶' : '全局置顶'))
