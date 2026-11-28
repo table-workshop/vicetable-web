@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * 商品详情 —— App `pages/shop/shopinfo.vue` 的网页版。
+ * 价格口径同 App：只有会员看折扣价，非会员只显示原价；库存原样显示。
+ */
 import { useShopDetail } from '~/composables/useShopDetail'
 import { useAppInfo } from '~/composables/useAppInfo'
 
@@ -11,16 +15,15 @@ if (!Number.isFinite(id) || id <= 0) {
 }
 
 const { currencyName } = useAppInfo()
-const { shop, seller, html, vipPrice, pending } = await useShopDetail(id)
+const { shop, seller, sellerName, price, html, vipPrice, pending } = await useShopDetail(id)
 if (!shop.value) {
   throw createError({ statusCode: 404, statusMessage: '商品不存在' })
 }
-const price = computed(() => Number(shop.value?.price || 0))
 
 function contact() {
   const uid = Number(shop.value?.uid || 0)
   if (!uid) return
-  opener.open(uid, seller.value?.name || '')
+  opener.open(uid, sellerName.value)
 }
 
 useHead({ title: computed(() => (shop.value?.title ? shop.value.title + ' · ViceTable' : '商品详情 · ViceTable')) })
@@ -43,15 +46,15 @@ useHead({ title: computed(() => (shop.value?.title ? shop.value.title + ' · Vic
       <section class="sd__head">
         <h2 class="sd__title">{{ shop.title || '未命名商品' }}</h2>
         <p class="sd__price">
-          <strong>{{ price }}</strong> {{ currencyName }}
-          <span v-if="vipPrice" class="sd__vip">会员价 {{ vipPrice }} {{ currencyName }}</span>
+          <template v-if="vipPrice">
+            <s class="sd__old">{{ price }} {{ currencyName }}</s>
+            <span class="sd__vip">VIP特权</span>
+          </template>
+          <strong>{{ vipPrice || price }}</strong> {{ currencyName }}
         </p>
         <p class="sd__meta">
           已售 {{ shop.sellNum || 0 }}
-          <span v-if="Number(shop.num) === -1">库存不限</span>
-          <span v-else>剩余 {{ shop.num ?? 0 }}</span>
-          <span v-if="Number(shop.status) === 0" class="sd__tag">待审核</span>
-          <span v-else-if="Number(shop.status) === 2" class="sd__tag sd__tag--off">已禁用</span>
+          <span>库存 {{ shop.num ?? 0 }}</span>
         </p>
       </section>
 
@@ -59,8 +62,8 @@ useHead({ title: computed(() => (shop.value?.title ? shop.value.title + ' · Vic
 
       <section class="sd__seller">
         <NuxtLink v-if="shop.uid" class="sd__sellerlink" :to="`/user/${shop.uid}`">
-          <img v-if="seller?.avatar" class="sd__avatar" :src="seller.avatar" :alt="seller?.name || '卖家头像'">
-          <span>{{ seller?.name || '卖家' }}</span>
+          <img v-if="seller?.avatar" class="sd__avatar" :src="seller.avatar" :alt="sellerName">
+          <span>{{ sellerName }}</span>
         </NuxtLink>
         <p class="sd__note">网页端不接支付渠道，购买请先联系卖家。</p>
       </section>

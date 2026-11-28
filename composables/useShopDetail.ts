@@ -4,15 +4,18 @@ interface ShopDetail {
   imgurl?: string
   price?: number | string
   vipDiscount?: number | string
-  status?: number
-  sellNum?: number
   num?: number
+  sellNum?: number
   text?: string
   isMd?: number
   uid?: number
-  smrz?: number
-  lvrz?: number
-  integral?: number
+}
+
+/** 卖家资料（`SProUsers/userInfo`），App 优先显示 `screenName` */
+interface ShopSeller {
+  name?: string
+  screenName?: string
+  avatar?: string
 }
 
 /**
@@ -29,7 +32,7 @@ export async function useShopDetail(id: number) {
     if (res.code !== 1 || !res.data) return { shop: null, seller: null }
     const shop = res.data
     const owner = shop.uid
-      ? await bff.get<{ code: number; data?: { name?: string; avatar?: string } }>('/SProUsers/userInfo', { key: shop.uid })
+      ? await bff.get<{ code: number; data?: ShopSeller }>('/SProUsers/userInfo', { key: shop.uid })
       : null
     return { shop, seller: owner?.data ?? null }
   }, { watch: [() => Number(auth.user?.uid || 0)] })
@@ -39,6 +42,8 @@ export async function useShopDetail(id: number) {
 
   const shop = computed(() => data.value?.shop ?? null)
   const seller = computed(() => data.value?.seller ?? null)
+  const price = computed(() => Number(shop.value?.price || 0))
+
   const html = computed(() => {
     const s = shop.value
     if (!s?.text) return ''
@@ -51,13 +56,16 @@ export async function useShopDetail(id: number) {
     })
   })
 
+  /** App `shopinfo.vue` 只在 `isvip==1` 时按 `parseInt(price * vipDiscount)` 算折扣价 */
+  const isVip = computed(() => Number(auth.user?.isvip || 0) > 0)
   const vipPrice = computed(() => {
-    const s = shop.value
-    const price = Number(s?.price || 0)
-    const off = Number(s?.vipDiscount || 1)
-    if (!price || off >= 1) return 0
-    return Math.floor(price * off)
+    const off = Number(shop.value?.vipDiscount || 0)
+    if (!isVip.value || !price.value || off <= 0 || off >= 1) return 0
+    return Math.floor(price.value * off)
   })
 
-  return { shop, seller, html, vipPrice, pending }
+  /** 卖家显示名：App 用 `screenName || name` */
+  const sellerName = computed(() => seller.value?.screenName || seller.value?.name || '卖家')
+
+  return { shop, seller, sellerName, price, html, vipPrice, pending }
 }

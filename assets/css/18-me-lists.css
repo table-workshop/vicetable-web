@@ -496,6 +496,9 @@
 }
 
 .order__title { color: var(--color-ink); font-size: 15px; }
+a.order__title { text-decoration: none; }
+a.order__title:hover,
+a.order__title:focus-visible { text-decoration: underline; text-decoration-color: var(--color-accent); text-underline-offset: 3px; }
 .order__price { color: var(--color-error); font-size: 15px; }
 
 .order__acts {
@@ -562,10 +565,9 @@
 .sd__title { margin: 0; font-size: 1.15rem; }
 .sd__price { margin: 0; color: var(--color-error); }
 .sd__price strong { font-size: 1.35rem; }
-.sd__vip { margin-left: var(--space-sm); font-size: .85rem; color: var(--color-muted); }
+.sd__old { margin-right: var(--space-xs); color: var(--color-muted); font-size: .85rem; }
+.sd__vip { margin-right: var(--space-xs); font-size: .85rem; color: var(--color-muted); }
 .sd__meta { margin: 0; font-size: .85rem; color: var(--color-muted); }
-.sd__tag { margin-left: var(--space-sm); color: var(--color-error); }
-.sd__tag--off { color: var(--color-muted); }
 .sd__body { margin-top: var(--space-md); }
 .sd__seller { margin-top: var(--space-lg); display: flex; flex-direction: column; gap: var(--space-2xs); }
 .sd__sellerlink { display: inline-flex; align-items: center; gap: var(--space-sm); color: inherit; }

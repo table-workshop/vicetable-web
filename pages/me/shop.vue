@@ -15,7 +15,7 @@
         <div class="shop__body">
           <p class="shop__title">{{ row.title || '无标题商品' }}</p>
           <p class="shop__meta">
-            <span class="shop__price">{{ vipPrice(row) }} {{ currencyName }}</span>
+            <span class="shop__price">{{ shownPrice(row) }} {{ currencyName }}</span>
             <span v-if="Number(row.status) === 0" class="shop__tag is-wait">待审核</span>
             <span v-else-if="Number(row.status) === 2" class="shop__tag is-off">已禁用</span>
             <span v-if="row.num !== undefined && row.num !== -1" class="shop__tag">库存 {{ row.num }}</span>
@@ -44,6 +44,7 @@ import { useAppInfo } from '~/composables/useAppInfo'
 
 definePageMeta({ middleware: 'auth' })
 
+const auth = useAuth()
 const { currencyName } = useAppInfo()
 
 const { list, busyId, remove } = useMyShops()
@@ -52,10 +53,11 @@ const { items, loading, loaded, done, note, more } = list
 await list.reload()
 useHead({ title: '我的店铺 · ViceTable' })
 
-/** App `shopItem.vue`：VIP 价按 `parseInt(price * vipDiscount)` 显示 */
-const vipPrice = (row: { price?: number | string; vipDiscount?: number | string }) => {
+/** App `shopItem.vue`：只有 `isvip==1` 才按 `parseInt(price * vipDiscount)` 显示折扣价 */
+const isVip = computed(() => Number(auth.user?.isvip || 0) > 0)
+const shownPrice = (row: { price?: number | string; vipDiscount?: number | string }) => {
   const price = Number(row.price ?? 0)
-  const discount = Number(row.vipDiscount ?? 1)
-  return Math.floor(price * (discount > 0 ? discount : 1))
+  const discount = Number(row.vipDiscount ?? 0)
+  return isVip.value && discount > 0 && discount < 1 ? Math.floor(price * discount) : price
 }
 </script>

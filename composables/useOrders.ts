@@ -5,7 +5,6 @@ interface OrderShop {
   title?: string
   price?: number | string
   uid?: number
-  cid?: number
 }
 
 interface OrderRow {
@@ -48,9 +47,8 @@ export function useOrders() {
     }
   }
 
-  /** App `getType(i)`：1 商城商品 / 2 源码 / 3 软件工具 / 4 付费内容 */
-  const typeName = (type?: number) =>
-    type && GOODS_TYPE[type - 1] ? GOODS_TYPE[type - 1] : '订单'
+  /** App `getType(i)`：1 商城商品 / 2 源码 / 3 软件工具 / 4 付费内容，未知名返回空串由模板隐藏徽标 */
+  const typeName = (type?: number) => GOODS_TYPE[Number(type) - 1] || ''
 
   const empty = computed(() => loaded.value && rows.value.length === 0)
 

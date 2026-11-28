@@ -1001,3 +1001,40 @@ gate 50 报的「长词」是**模板源码**里的 `forwardList.length`（17 �
 - 本地产物 `127.0.0.1:3011`：`/ /login /me /rank /search /compose /post/1 /section/1 /user/2` 200、`/me/wallet /messages/{inbox,system,groups} /chat/1 /settings/profile /me/identify` 302、`/space/999999` 404，无 500。
 - `sloplint assets/css layouts pages components` → **0 FAIL / 34 WARN across 88 files**（与第十八轮基线一致）。
 - 产物核对：客户端 `vE7EK2fc.js` 含 `未知归属地`/`loginTypeText`；样式进的是 `entry-styles.DAfn4_Dy.mjs` 与 `CE6JCd0F.js`（Nuxt 把 CSS 拆成异步 chunk），该处含 `sib-row__tag--custom`、`sib-row__av`，且 `sib-quote` 已为 0（确认死样式删干净）；服务端 `systemInbox-DfpVdLoR.mjs` 含 `READ_TYPES`。
+
+## 三十一、审计第二十轮：商品详情/购后内容/我的店铺/我的订单（2026-11-28）
+
+### 审计范围
+
+`pages/shop/[id].vue`、`composables/useShopDetail.ts`、`pages/me/{shop,orders}.vue`、`composables/useMyShops.ts`、`composables/useOrders.ts`，逐行比对 App `pages/shop/shopinfo.vue`、`pages/shop/shoptext.vue`、`pages/user/myshop.vue`、`pages/components/shopItem.vue`、`pages/user/order.vue`。
+
+### 修掉的口径错（都是「非会员也享折扣价」这一类）
+
+| 位置 | App 事实 | 原网页 | 改法 |
+| --- | --- | --- | --- |
+| 商品详情价格 | `shopinfo.vue:80-93` 只在 `isvip==1` 时把原价划线、标「VIP特权」、显示 `parseInt(price*vipDiscount)`；非会员只显示原价 | `vipPrice` 不看身份，永远显示「会员价」，等于把会员价卖给了所有人 | `useShopDetail` 暴露 `vipPrice` 时用 `isVip && 0<off<1` 双重闸；页面按 App 顺序渲染「划线原价 → VIP特权 → 折后价 → 货币」 |
+| 我的店铺价格 | `shopItem.vue:28-31` 同样只在 `isvip==1` 用折扣 | `vipPrice(row)` 无条件 `Math.floor(price*discount)` | `me/shop.vue` 改 `shownPrice(row)`：`isVip && 0<discount<1` 才折 |
+| 库存/状态标签 | `shopinfo.vue:108` 库存直接 `{{num}}`；详情页**不显示** status 徽标（只有列表卡片 `shopItem.vue` 显示 `[待审核]`/`[已禁用]`） | 详情页自造「库存不限（-1）」「待审核」「已禁用」三处兜底/自造标签 | 详情页删掉这三处，库存原样显示；列表页保留 `num!=-1` 与 status 标签（那是 App 有的） |
+
+### 其他对齐
+
+- 卖家名：App 用 `screenName || name`（`shopinfo.vue:133-135`），网页只取 `name` → `useShopDetail` 增 `sellerName` 计算属性，联系卖家时也用它当会话标题。
+- 订单行（App `user/order.vue`）：
+  - `type===4` 的行标题 App 显示固定文案「付费内容」，不是商品标题；网页原来一律显示 `shopInfo.title` → 改。
+  - 「查看购后内容」App 对**所有**有 `shopInfo` 的订单都显示，跳 `/pages/shop/shoptext?sid=shopInfo.id`；网页原来只对 `type===4 && cid` 显示，还错误地跳到 `/post/{cid}`（`cid` 是从没被 App 用过的自造字段）。
+  - `!shopInfo` 的文案 App 是「[该商品已失效！]」→ 对齐。
+  - `getType()` 未知名 App 返回 `undefined`（徽标空白）→ `typeName` 未知名返回 `''`，模板 `v-if` 隐藏（原来的「订单」兜底是自造）。
+  - 时间：App `formatDate = new Date(parseInt(datetime*1000))` 证明 `created` 是**秒级**时间戳，网页 `shanghaiMinute(created)` 口径正确，保持不变。
+- 新增购后内容页：App `pages/shop/shoptext.vue` 用同一个 `SProShop/shopInfo{key:sid}` 取 `value`（买家才有），`isMd==1` 走 Markdown → 新增 `composables/useShopText.ts` + `pages/shop/[id]/text.vue`（路由 `/shop/:id/text`，`middleware:'auth'`），渲染复用 `renderRich`，空内容给「这一单没有购后内容。」。
+- `useShopDetail` 删掉 `status`/`integral`/`smrz`/`lvrz` 四个死字段（App 里 `integral` 的积分抵扣整段被注释掉，`smrz/lvrz` 只喂 App 的卖家星级，网页不做星级）。
+
+### 未偿（App 有、网页没有）
+
+- `shopinfo.vue:1081getShopList` 的同 `subtype` 商品列表（「好物推荐 · 最新商品」+ 分页加载）与底部 `tn-goods-nav`（收藏/分享，`shareof==1` 才显示分享）。都是新增区块/新交互，留待后续。
+
+### 验证
+
+- `npx vue-tsc --noEmit -p .nuxt/tsconfig.json` → 0。
+- `npx nuxt build` → 0（3.22 MB / 784 kB gzip）。
+- 路由产物确认 `shop-id-text` 作为 `shop-id` 的子路由（`path:"text"`）；本地 3011：`/ /login /post/1 /user/2` 200、`/shop/1/text /me/orders /me/shop` 302、`/space/999999` 404；`/shop/1` 404 是测试库没有 id=1 的商品（页面在 `shopInfo` 无数据时主动 throw 404，日志里对应 `statusMessage` h3 提示），不是路由缺失。
+- `sloplint assets/css layouts pages components` → **0 FAIL / 34 WARN across 89 files**（多出的 1 个文件是新增的 `pages/shop/[id]/text.vue`，无新增 WARN 类别）。
