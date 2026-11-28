@@ -1858,3 +1858,70 @@ gate 50 报的「长词」是**模板源码**里的 `forwardList.length`（17 �
 验证：`vue-tsc --noUnusedLocals --noUnusedParameters` exit 0；`npm run build` 通过；sloplint 0 FAIL / 16 WARN；本地预览（`PORT=3075`）`/me/fans` 匿名 302、`/me/fans?uid=2` 200、`/me/follows?uid=2` 200 且出现 `3898930545`、`/me/fans?uid=19` 200 且「会员」出现 1 次；线上同四条路由结果一致；生产 45 条真实路由 0 个 5xx。
 
 部署：tar 2,547,771 B、sha256 前 16 位 `255563eec049b064` → 同上前置流程（`/www/wwwroot/web.tbwork.cn`，`docker compose up -d --build --force-recreate web`）。
+
+## 五十三、第四十二轮：帖子详情整簇（/post/[id] + components/post/*）（2026-11-29）
+
+范围：`pages/post/[id].vue`（217 行）、`components/post/` 全 12 个组件（PostHeader / PostBody / PostActionBar /
+PostAdSlot / PostTipRow / PostShop / PostRewardPanel / PostSharePanel / PostAdminPanel / PostComments /
+PostCommentItem / PostComposer）、`composables/usePostDetail|usePostShop|usePostShare|usePostReward|
+usePostLikeMark|usePostFollow|usePostAdmin|useCommentThread`、`utils/postView|richText|postPermissions`。
+对照 `StarAPP源码/ViceTable/pages/forum/info.vue`（3245 行）、`utils/forumPostPermissions.js`、
+`utils/commentReport.js`、`pages/edit/addVideoPost.vue:340`。
+
+对齐成立、未改的部分（逐条核过）：五路并发取数（postInfo / postCommentList / postRewardList / tipConfig、
+再 sectionInfo、shopList、adsList(type:1,limit:100)、userPurview）、`richText.ts:199-200` 的
+`[hide]`(评论后可见)/`[vip]`(会员可见) 判据与 `info.vue:1423/1441` 同构、`pageGate` 四分支与
+`info.vue:171-205` 同构、付费阅读 `SHOP_TYPE_READ=4` 与 `vipPrice=floor(price*vipDiscount)`、
+评论分页 `COMMENT_PAGE_SIZE=10` + `seq` 防竞态 + `liking` 防连点、打赏档位 `[5,10,30,50,100,200]`、
+`onlyOwner` 才带 uid 的「我的评论」筛选、`postCommentDelete` 走 GET 其余 POST。
+
+真差异（已改）：
+1. **举报入口全缺**。App 帖子 popup 非作者有「举报帖子」→ `toJb`（`info.vue:1664-1668`，
+   标题格式 `举报帖子(ID:id)：标题`，跳 `/pages/user/help?type=text&title=`）；评论「更多」有 report
+   （`utils/forumPostPermissions.js` 的 `buildCommentSheetActions`，标题 `帖子评论(ID:id)：UID:uid，作者：正文前50字`，
+   见 `utils/commentReport.js`）。网页端一条都没有，而 `pages/report.vue` 上一轮就位（列出 `groupKey=administrator`
+   的管理员、`useOpenChat` 预填原因）。
+   现在新增 `utils/reportLink.ts`：`postReportTo(id, post)` 与 `commentReportTo(postId, comment)` 生成
+   `/report?from=/post/{id}&reason=…`（`clipText(commentToText(text), 50)`，`PREVIEW_MAX=50`）；
+   `pages/report.vue` 读 `route.query.reason` 预填并 `slice(0,1000)`。
+2. **`canLockPost` 阈值用错**：原来是 `EXECUTE(2)`，App `info.vue:107-121` 的门禁是 `myPurview > 0`（审核员起），
+   且锁定/解锁只在 `status===1`/`status===2` 时才出现。改为 `REVIEW(1)`，`PostAdminPanel` 用
+   `lockable = flags.showLock && (status===1 || status===2)`；文案照 App 的 `status===2 ? '解除锁定' : '锁定帖子'`。
+3. **「编辑帖子」入口不存在**：`usePostAdmin.ts` 顶部注释还写「网页端没有编辑页，不渲染该入口」，
+   实际 `pages/compose.vue` 早就支持 `?id=`（`editId = Number(route.query.id)`，提交走 `/SProForum/edit
+   {id,title,text,isMd}`，与 App `editForum:1622-1628` 同参），且页面标题/按钮都已切到编辑态。
+   现在 `buildPostActionFlags` 加 `showEdit`，链接 `/compose?id={id}`。阈值以 `utils/forumPostPermissions.js`
+   的 `canEditPost = isAuthor || >= OPERATE(3)` 为准（`pages/edit/addVideoPost.vue:340` 也 import 它）。
+4. **锁页文案过期**：`PostBody.vue` 的 vip 锁写「开通入口在 App 里，网页版暂时只在 App 内开通」、
+   lv4 锁写「任务页在 App 里」，而 `/me/buyvip`（第 31 轮）、`/me/task`（第 26 轮）都已存在。
+   改成站内链接「立即开通」「做任务升级」，与 App 的 `gobuyvip()` / `gorenwu()` 同位置。
+5. **发送按钮文案退化**：`PostComposer.vue` 的 `sendLabel`（`busy ? '发' : '发送'`）——提交瞬间按钮变「发」，
+   App 固定「发送」。删掉 computed，文案固定。
+
+顺带收敛：`usePostAdmin` 的 `adminOpen` → `menuOpen`（现在同时装举报/编辑），新增 `menuCount`（全部项）与
+`adminCount`（`countAdminFlags` 只数 5 个管理项，删除帖子属作者自己的动作不计入）；`PostActionBar` 的菜单按钮
+按 `adminCount > 0` 显示「管理 N」、否则「更多」；`SheetAction` 加 `{key:'report'}`，`buildCommentSheetActions`
+顺序对齐 App 的 report→copy→audit→delete，`useCommentThread` 里 `canReport: !isOwn`（App 拦自己、
+不拦未登录）；删掉 `assets/css/05-post-panels.css` 里已无引用的 `.pd-lock__note`。
+
+不做（有意）：
+- **封禁用户**：App popup 里 `myPurview === 5` 有「封禁用户」，网页端没有用户封禁页，生成入口就是死链，不生成。
+- **移动版块（showMove）/ 审核列表（showReview）**：网页端无对应页面，继续不生成。
+- **compose 前端权限门禁**：App `addPost.vue` 只有 `myPurview` 控制列表页入口、提交不做前端校验，
+  网页端保持同一形态（只在菜单里控制入口可见）。
+- **globalTop / swiper 阈值**：App 模板 `info.vue` 写 `myPurview >= 3`，但 `utils/forumPostPermissions.js`
+  的 `canSetGlobalTop` / `canSetPostSwiper` 要求 `GLOBAL(5)`，`canEditPost` 要求 `OPERATE(3)` 而模板写 `>= 1`。
+  App 自相矛盾，网页端一律跟 utils（编辑 3、板块置顶/加精 3、全局置顶/轮播 5、删除 2、审核 1）。
+  这是 App 侧的不一致，不是接口 bug，故只在本节记录、不写进 API_ISSUES。
+
+验证：`npx vue-tsc --noEmit -p .nuxt/tsconfig.json` exit 0（注意 web 根目录**没有** tsconfig.json，
+`-p tsconfig.json` 会 TS5058）；`npx nuxt build` Σ 3.46 MB（843 kB gzip）；sloplint（根目录 `--render`）
+0 FAIL / 6 REFLEX / 55 WARN（既有设计系统项）；本地 `PORT=3077 node .output/server/index.mjs` 后
+44 条真实路由 0 个 5xx（`/space/1` `/user/1` `/shop/1` 404 属数据不存在），`/post/1` SSR HTML 出现「更多」；
+`/report` 匿名 302、`/compose` 200。
+
+部署：tar 2,551,175 B → `cat | ssh -i C:/Users/ASUS/.ssh/vt_id3_fixed -p 2006 root@64.90.17.210` →
+`/www/wwwroot/web.tbwork.cn` 换 `.output`（先 `cp -a .output .output.prev`）→
+`docker compose up -d --build --force-recreate web`（`Container vicetable-web Started`）→ 清 `.output.prev` 与 tgz。
+线上 https://web.tbwork.cn `/ /post/1 /post/6 /section/1 /search /me /login /rank /compose /settings/about` 全 200、
+`/messages/inbox` 302；新 chunk 已带「举报帖子/编辑帖子」。commit `0542fd4` 已推送。
