@@ -18,6 +18,13 @@ function isImageUrl(raw: unknown): boolean {
   return IMAGE_EXT.test(String(raw ?? ''))
 }
 
+/** 写入动态时用的视频串：有封面就 `播放地址___封面地址`，否则只写播放地址 */
+export function spaceVideoPic(url: string, poster?: string): string {
+  const play = String(url || '')
+  const cover = String(poster || '')
+  return cover ? play + VIDEO_SEP + cover : play
+}
+
 function parseSpaceVideoPic(raw: unknown): { url: string; poster: string } {
   const s = String(raw ?? '')
   if (!s) return { url: '', poster: '' }

@@ -2740,3 +2740,39 @@ Open objectives: 对 `D:\Table Workshop GTA6 APP\web` 做新一轮全项目审�
 - App 音乐/附件原先走 `mp3.php` WebView 上传，网页改用 `/api/upload` 直传（上游实测可用），交互载体不同。
 - 当前环境 `sloplint` 命令缺失（PATH/常见目录均找不到），本轮未能执行；其余构建、类型、路由、线上检查已做。
 - App 关于页四个法务入口仍是静态内容待办；视频动态 `type=4`、群成员列表、联系我们 302/404、App 主题按既有判定不做或等上游。
+
+## 73. 网页发布动态页重构：对齐 App 视频动态与 @（2026-11-30）
+
+### 背景
+用户指出网页 `/space/compose` 只有正文、9 张图与「仅自己可见」，App 发布动态页的视频动态与 @ 均缺失；要求先完整理解 App `pages/space/post.vue`，再整体重构网页发布动态页。
+
+### App 协议对照
+- 普通动态 `type=0`，图片用 `||` 连接，最多 9 张；视频动态 `type=4`，`pic` 写 `视频URL___封面URL`，无封面只写 `视频URL`。
+- 正文必填，`maxlength=1000`；提交前 `\r\n`/`\n` 统一替换为 `||rn||`。
+- 发动态：GET `SProSpace/addSpace`，参数 `{type,text,toid:0,pic,verifyCode}`，仅自己可见追加 `onlyMe=1`；站点 kaptcha 不可用，`verifyLevel>1` 的验证码分支不做。
+- @：选择器确认后用 `buildMentionsText` + `appendMentionProtocol` 写 `@[uid] `，跳过自己、去重、末尾补空格；网页复用 `MentionPicker` 与 `appendMentions`。
+- 表情：保存 App 代号（如 `::(呵呵)`），详情由 `renderRich` 渲染为 `/owo` 图片；网页编辑器使用同一代号，不另造格式。
+- 视频上传：`/api/upload` 的 `scene=post_video`，响应含 `url/poster/fileId/status`；无 `url` 时轮询 `/upload/transcode/status`，`status=1 && url` 才完成。
+- 编辑动态 App 走 `editSpace`；本轮只做发布，编辑与 type=2 转发、kaptcha 分支未纳入。
+
+### 落盘
+- 新增 `web/composables/useSpaceComposer.ts`：`SpaceMode=0|4`，正文/图片/视频/封面/onlyMe 状态；图片逐张走 `useImageUpload`；视频走 `/api/upload` 并按 `fileId` 轮询转码；`submit()` 组装 `pic`、编码换行、GET `SProSpace/addSpace`，成功回 `/me/moments`。
+- 重写 `web/pages/space/compose.vue`：`?type=4` 直接进入视频动态；图文/视频 tabs；正文 1000；表情四组面板；`MentionPicker`；图片九宫格；视频空态/预览/换视频/删除；仅自己可见；错误与发布按钮。
+- `web/utils/spaceMedia.ts` 新增 `spaceVideoPic(url, poster)`：有封面写 `url___poster`，否则只写 `url`；与详情 `parseSpaceVideoPic` 共用同一协议。
+- 新增 `web/assets/css/41-space-compose.css` 并在 `assets/css/index.css` 末尾导入；全部使用既有 token。
+
+### 验证
+- `npx vue-tsc --noEmit -p .nuxt/tsconfig.json --noUnusedLocals --noUnusedParameters` → 0；`npx nuxt build` → Σ 3.63 MB / 884 kB gzip。
+- 本机匿名+登录态 42 条路由 **0 个 5xx**；登录态 `/space/compose?type=4` SSR 含 `spc-tabs`、`添加视频`、`提及用户`、`视频动态`、`仅自己可见`。
+- Playwright 实测：视频 tab、@ 搜 `Table` 选 `TableWork` 插入 `@[2] `、表情插入 `::(呵呵)`、视频上传后出现 `<video src=… poster=…>`，发布跳 `/me/moments`，console 0 error。
+- 落库 `typecho_space id=9002`：`type=4,status=1,pic='…mp4___…jpg',text='视频动态探针 @ @[2] ::(呵呵)'`；`/space/9002` SSR 命中 `sp__video`、`rt-mention`、`rt-emoji`。
+- 图文链路 `typecho_space id=9003`：`type=0,status=1,onlyMe=1,pic='…png'`，发布成功；移动端 390×844 截图正常。
+- 探针 uid 9011/9012、动态 9002/9003 已删；`typecho_users` 仅剩 uid 2/19；临时文件、视频/图片、Cookie、预览进程与远端备份全部清理。
+
+### 部署
+- tar 2,703,236 B，sha256 `1de9863d4ea9b3041866e80757ae4117401bce85ba6fa87753447acb8fd390ef`（前16 `1de9863d4ea9b304`）→ `/www/wwwroot/web.tbwork.cn`；远端 `.output→.output.prev`、`.output.new` 解包、`docker compose up -d --build --force-recreate web`，容器 `vicetable-web` 启动。
+- 线上 `/ /space/compose /space/compose?type=4 /post/6 /settings/about /compose /search` 均 200；线上 `probespace2` 登录后 `/space/compose?type=4` SSR 含 `spc-tabs`、`添加视频`、`提及用户`、`视频动态`、`仅自己可见`。
+
+### 未偿
+- App 动态编辑模式（`editSpace`/`?id=`）、`type=2` 转发页、`verifyLevel>1` 的 kaptcha 未做；本轮用户指出的视频与 @ 已完成。
+- 当前环境 `sloplint` 仍缺失（PATH/常见目录均找不到），本轮未执行；其余类型、构建、路由、线上检查已完成。
