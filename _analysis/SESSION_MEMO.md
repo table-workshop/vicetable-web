@@ -2170,3 +2170,80 @@ usePostLikeMark|usePostFollow|usePostAdmin|useCommentThread`、`utils/postView|r
 - 代码清理已到头（类名、导出、文件、静态资源、层叠五路全 0）。下一轮转向「行为对标清单」：
   把 App 里仍无网页入口的功能逐条列出，区分「站点开关关闭（switchArticle=0）」「支付渠道不在网页端」
   与「真缺口」，只对第三类动手；先从 `StarAPP源码/ViceTable/pages/` 与 `pages.json` 的路由表做差集。
+
+## 58. 审计第四十七轮：App↔网页行为对标第一遍（意见反馈入口 / 圈主列表）（2026-11-29）
+
+### 方法
+
+- 临时脚本 `_tmp/app_routes.mjs` 逐字符剥 `//`、`/* */` 与尾逗号后解析 App `pages.json`：175 条路由
+  （含 `uni_modules` 2 条、`pages/manage/*` 约 41 条），对照网页 49 条；再按 `pages.json` 的入口坐标回读
+  App 页面，分「站点开关关闭 / 支付与渠道不在网页 / 真缺口」三类。脚本与 `_tmp/` 已删。
+- 站点开关（`SProMultiApp/info?key=NrhhpE5P`）：`switchForum=1 switchShop=1 switchShopPublish=0 switchArticle=0
+  switchVip=1 switchPay=1 isshortvideo=0 isshowgroup=1 switchCompanyIdentify=1 switchConsumerIdentify=1`，
+  `wblogin/qqlogin/wxlogin=0`，`chatTransfer 1–10000`，`currencyName=金币`；
+  `appSubject / appBeianNo / registerPopupContent / forgotPasswordPopupContent` 均为空串。
+
+### 补的两处真缺口
+
+1. **设置页「意见反馈」**：App `pages/user/setup.vue` 有这一行，走 `pages/user/help.vue`（列 administrator →
+   带原因开私聊）。网页 `/report` 已完整实现同一流程（`SProUsers/userList` `groupKey=administrator` →
+   `useOpenChat` 带 `reason`），只是设置页没入口。`pages/settings/index.vue` 在「输入设置」与「关于我们」
+   之间补 `{ to: '/report?from=/settings', label: '意见反馈' }`，零新接口。注释同时列明 App 14 行、
+   网页保留 6 行与省略的五类理由（收货地址 #25、提现/切换账号 App 渠道、外观固定深色、清缓存无 Web 缓存、
+   联系我们 #26）。
+2. **圈子页独立圈主列表**：App `pages/forum/moderators.vue` 是整页列表（头像/昵称/简介/主页按钮），
+   网页圈子页只有 4 个头像叠压 + 「N 位圈主」，整块链到第一位圈主。把 `pages/section/[id].vue` 移成
+   `pages/section/[id]/index.vue`（同目录放子路由），块链接改 `/section/${id}/moderators`；新增
+   `pages/section/[id]/moderators.vue`：`useAsyncData('section-moderators-'+id)` 取 `SProForum/sectionInfo`，
+   `moderators.map(m => m.userJson).filter(Boolean)`，空态「这个圈子还没有圈主」，行复用 `UserRow`，
+   样式复用 `18-me-lists.css` 的 `mlist__*`，没有新增 CSS。
+
+### 判过、不做的
+
+- **收货地址**：App `shop/orderpay.vue:343` 会跳地址页，但 `buyShop` 从不校验收货地址、`userStatus/userInfo`
+  也没有 address 字段（#25），App 地址页每次都是空表单——上游死链，网页端不加。
+- **联系我们**：App `media.vue` 走 `$API.SPkefu/SPqqqun/SPshenhe`（gtaadmin 主机）。本轮实测三个 act 都是
+  `302` 且 `location: https://`（主机为空）；gtaapi 主机则是 404（#26）。两条链路都断，网页端不做是对的，
+  证据已补进 `API_ISSUES.md` #26。
+- **法务四页**（用户协议/隐私/免责/FAQ）：App 文本里 `{{appname}}/{{gongsi}}/{{email}}` 来自运行时变量，
+  隐私页列的是 App SDK（定位/OAuth/分享/腾讯 X5/快手广告联盟、IMEI、android ID），FAQ 讲手机号验证码登录、
+  切换账号、清缓存、视频动态、文章投稿；网页端无注册、`switchArticle=0`、`isshortvideo=0`，照抄等于发布
+  与事实不符的声明。记为「内容待办」，等运营方给网页版文本，不算代码缺口。
+- App 无入口死页（`usercomments`、`userlist`、`article/*`、`shortvideo/*`、`plugins/*`、`manage/*`）不做；
+  `pages/me/identify.vue` 已把个人认证与蓝V合并，字段与 App `identify/{consumer,company}.vue` 一致；
+  BFF `server/api/[...path].ts` 的路径/方法/体积/content-type 分层校验属必要，不删。
+
+### 清理与检索
+
+- 删除 `_tmp/`（含 `app_routes.mjs`），工作树无未跟踪残留。全仓再查 `TODO/FIXME/as any/@ts-ignore/
+  兼容/兜底/fallback/legacy`：无 TODO、无 `as any`、无 `@ts-ignore`；`localStorage` 仅 `utils/mention.ts`、
+  `useInputSettings`、`useMessageReadMap` 三处客户端偏好；无新增死代码。
+
+### 验证
+
+- `npx nuxi prepare` 正常；`vue-tsc --noEmit -p .nuxt/tsconfig.json --noUnusedLocals --noUnusedParameters` exit 0；
+  `npx nuxt build` Σ 3.49 MB（854 kB gzip）。
+- 本地 3077 新产物 49 条路由：14×200 / 32×302 / 3×404（`/shop/1 /space/1 /user/1` 实体不存在），0 个 5xx。
+  `/section/2` 出现 `href="/section/2/moderators" class="sch__mods"`，`/section/2/moderators` 渲染
+  `href="/user/2"`；`/section/1/moderators` 空态正确（section 1 的 `moderators` 本来就是 `[]`）。
+- 登录态冒烟（3079 实例，`NUXT_SESSION_SECRET=smoke-audit-29`，HMAC 手签 `vt_sess`）：
+  cookie 里必须带 `iat=now`，否则 `SNAPSHOT_TTL=300` 判 stale 回源，假 token 会被清 cookie 并 302；
+  带 `iat` 后 `/api/auth/session` → `logged:true`，`/settings` 200 且行序为
+  账号安全 / 隐私设置 / 消息通知 / 输入设置 / 意见反馈 / 关于我们 / 退出登录，
+  `/report?from=/settings` 200、返回链 `/settings`（`from` 白名单生效）。
+- sloplint：新页 2 FAIL 26a（「没有 :focus-visible」），未改动的 `pages/me/identify.vue` 同样 FAIL；
+  全站 `assets/css/00-base.css:9` 已有全局 `:focus-visible{outline:2px solid var(--color-focus)}`，
+  按「一文件一职责 + 不重复」不补页面级规则；2 条 WARN 49（长表达式标签）同属启发式。
+- 部署：tar 2,579,819 B（sha256 前 16 位 `62200ada94d39835`）→ 远端 `/tmp/vt-web-out` 先验
+  `.output/server/index.mjs` 层级 → `cp -a .output .output.prev` 换新 → `docker compose up -d --build
+  --force-recreate web`（`vicetable-web` Up，`127.0.0.1:3000->3000/tcp`）。线上 `/ /section/2
+  /section/2/moderators /sections /login` 200，`/settings /report` 302 登录，0 个 5xx；线上
+  `/_nuxt/ChibvnDQ.js` 200 且含「意见反馈」。验证后删远端 `.output.prev`、`/tmp/vt-web-out` 与本地 `.deploy.tgz`。
+- commit `ca0f03a feat(section): 圈子页独立圈主列表，设置页补意见反馈入口`；push 首次因 DNS 污染失败
+  （解析到 `20.247.166.64`），`ipconfig /flushdns` 后第二次成功 `7a1a6a5..ca0f03a`。
+
+### 下轮
+
+- 行为对标第二遍：帖子详情/评论、聊天、消息、空间、任务、邀请、钱包逐页对 App 的交互与字段（不只入口）。
+- `/rank` 没有 `useHead`，标题落回站点默认——先看 App 排行榜页标题策略，再决定是否算对标项。
+- 真实 API bug 只进 `_analysis/API_ISSUES.md`，不动代码。

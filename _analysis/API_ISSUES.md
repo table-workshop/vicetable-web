@@ -458,6 +458,18 @@ done
 三个都回 Spring 的默认 404（不是插件自己的 `{code:0}` 外壳），说明这个 PHP 插件根本没部署在
 `gtaapi.tbwork.cn` 上，而不是某个 `act` 的参数错了——换 `act` 结果一样。
 
+App `pages/user/media.vue` 实际点的又是另一台主机（`$API.SPkefu` / `SPqqqun` / `SPshenhe`）：
+
+```bash
+for a in kefu qqun shenhe; do
+  curl -s -o /dev/null -D - "https://gtaadmin.tbwork.cn/Plugins/sy_starpro/api.php?act=$a" | grep -i '^HTTP\|^location'
+done
+# HTTP/1.1 302 ×3，location: https://（主机为空）
+```
+
+2026-11-29 实测三个 act 都是 302 且跳转目标 `https://` 之后没有主机名，等于把用户送去一个不存在的地址；
+所以「联系我们」在 gtaapi（404）与 gtaadmin（302 空主机）两条链路上都断，不是网页端少做了一页。
+
 **影响**：App 的「联系我们」页无群号/审核群/客服可显示，只能报网络错误；网页端因此不做「联系我们」，
 只做关于页的品牌块（`/settings/about`）；`SProMultiApp/info` 的 `appSubject`、`appBeianNo`
 实测为空串，关于页的「主体 / 备案号」两行只能按空处理。
