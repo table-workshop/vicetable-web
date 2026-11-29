@@ -7,7 +7,7 @@
  * 不做：分享面板（App sharePick 走 uni.share 系统面板，网页端没有等价接口）。
  */
 import { dayLabel } from '~/utils/chatMsg'
-import { firstGlyph } from '~/utils/text'
+import { firstGlyph, initialUpper } from '~/utils/text'
 import type { StarChatMsg } from '~/types/starpro'
 
 /* /chat/1 → /chat/2 同组件复用，不按路径重建就会继续显示上一个会话 */
@@ -50,7 +50,7 @@ const name = computed(() =>
   isGroup.value ? groupName.value : String(peer.value?.screenName || peer.value?.name || fallbackName || '对方')
 )
 const avatar = computed(() => (isGroup.value ? groupAvatar.value : String(peer.value?.avatar || '')))
-const initial = computed(() => firstGlyph(name.value, '聊').toUpperCase())
+const initial = computed(() => initialUpper(name.value, '聊'))
 const banned = computed(() => Number(peer.value?.bantime || 0) > 0)
 const myUid = computed(() => Number(auth.user?.uid || 0))
 

@@ -2641,3 +2641,28 @@ App 对照：`pages/user/useredit.vue` 的 `type=setSafe` 分支（账号安全�
 - 视频动态 type=4、表情面板/评论 @ 选择器、群成员列表、联系我们接口（302/404）、App 主题继续按既有判定不做或等上游。
 
 Open objectives: 对 `D:\Table Workshop GTA6 APP\web` 做新一轮全项目审计：清除全部垃圾/冗余/兼容/兜底/旧逻辑与备份；一文件一职责、拆分混合职责文件；网页功能完全对标 App；真实 API bug 只报告；根源修复自身 bug；不派子智能体；完成后构建、全路由回归、线上部署、提交推送（goal `goal-d45fa4ea-cdaa-483b-a35a-745f105ea1a6`，round 1/40）。
+
+## 69. 第三轮全项目审计第二轮：首字占位收敛与模板/组合式复核（2026-11-30）
+
+### 范围
+继续按「一文件一职责、删重复、去兜底、全量对标 App」通读：`pages/me/shop.vue`、`pages/me/drafts.vue`、`pages/settings/profile.vue`、`composables/useMeCenter.ts`、`composables/useDevices.ts`、`composables/useAccountSecurity.ts`、`pages/settings/security.vue`、`pages/login.vue`、`composables/useChatThread.ts`、`composables/useChatSend.ts`、`pages/me/orders.vue`、`pages/me/sellorders.vue`、`pages/messages/groups.vue`、`utils/device.ts`、`utils/time.ts`、`utils/text.ts`；并核对 App `pages/user/help.vue`、`featuredRank.vue`、`socialPrivacy.vue`、`switchAccounts.vue`、`userlist.vue`、`usermark.vue`。
+
+### 落盘
+- **首字占位统一**：把散落的 `firstGlyph(...).toUpperCase()` 全部收敛到 `utils/text.ts` 的 `initialUpper(name, fallback?)`：
+  - `components/me/MeIdentity.vue`、`components/post/PostCommentItem.vue`、`components/post/PostHeader.vue`、`components/profile/ProfileFace.vue`、`components/space/SpaceReplyItem.vue`、`composables/useUserSpace.ts`；
+  - `pages/chat/[id]/edit.vue`、`pages/chat/[id]/history.vue`、`pages/chat/[id]/index.vue`（群列表处仍保留 `firstGlyph` 的原始首字逻辑，只有头像首字走 `initialUpper`）。
+- 复核确认 `pages/me/shop.vue`（店铺商品/库存/销量）、`pages/me/drafts.vue`（草稿箱）、`pages/settings/profile.vue`（资料编辑 setInfo 分支）、`composables/useMeCenter.ts`（`userData`/`userInfo`/任务签到并发）、拆分后的 `useDevices.ts`/`useAccountSecurity.ts`/`security.vue`、`pages/login.vue` 的 `v-else` 邻接、`useChatThread.ts`（会话域内聚）、`useChatSend.ts`（发送+滚底薄包装）、`orders.vue`/`sellorders.vue`、`groups.vue` 搜索清除按钮、`utils/device.ts`/`time.ts`/`text.ts` 均无重复或死代码。
+- 复核 App `pages/user/help.vue`（向管理员反馈/举报用户列表）、`featuredRank.vue`（精选榜）、`socialPrivacy.vue`（隐私设置）、`switchAccounts.vue`（多账号切换）、`userlist.vue`、`usermark.vue` 均为 App 侧能力或已有网页等价物，不新增页面。
+- `any` 全仓扫描 0 处；`window.` 使用点均为事件处理器/`onMounted`/`import.meta.client` 守卫；`utils/mention.ts` 的 `readCache`/`cacheMentionNames` 均有 `typeof window === 'undefined'` 保护。
+
+### 验证
+- `npx vue-tsc --noEmit -p .nuxt/tsconfig.json --noUnusedLocals --noUnusedParameters` → exit 0。
+- `npx nuxt build` → `Σ Total size: 3.59 MB (874 kB gzip)`，Build complete。
+- 本机 `PORT=3033`：匿名 55 条路由 + 登录态 47 条路由均 **0 个 5xx**（404 仅库内无数据的 `/post/99999`、`/space/1`、`/shop/1`、`/user/99999`、`/index`）。
+- sloplint（`assets/css` 整目录 + 本次改动页面/组件，`--render --url /chat/1`）→ **0 FAIL / 19 WARN**（全部既有设计系统项）。
+- 部署：tar 2,658,648 B（sha256 前 16 位 `603708e51854631c`）→ 远端 `.output→.output.prev`、`tar xzf -C .output.new --strip-components=1`、`docker compose up -d --build --force-recreate web`；线上 `/ /rank /rank/users /post/6 /sections /section/2 /login /shop /space/compose /search /settings/about` 全 200，登录态 `/settings/security /me/orders /me/sellorders /messages/groups /chat/1 /settings/profile` 全 200。
+- 探针 uid=9004 `probeaudit2` 已删（`typecho_users` 仅剩 uid 2 / 19）；远端 `.output.prev`、`/tmp/vt-web.tgz`、本地 tar/日志/预览进程均清理。
+
+### 未偿
+- App 关于页的四个法务入口（常见问题/用户协议/隐私政策/免责声明）仍是静态内容待办；隐私页含 App SDK 声明，需按网页事实改写，不照抄。
+- 视频动态 type=4、群成员列表、联系我们接口（302/404）、App 主题继续按既有判定不做或等上游。

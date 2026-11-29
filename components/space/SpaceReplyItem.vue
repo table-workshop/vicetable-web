@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { StarSpace } from '~/types/starpro'
 import type { SheetAction } from '~/utils/postPermissions'
-import { firstGlyph } from '~/utils/text'
+import { initialUpper } from '~/utils/text'
 import { localOf } from '~/utils/formatApp'
 import { shanghaiMinute } from '~/utils/time'
 import {
@@ -41,7 +41,7 @@ const quoteOver = ref(false)
 const names = computed(() => props.names || {})
 const uid = computed(() => commentUid(props.item))
 const name = computed(() => props.item.userJson?.name || '用户已注销')
-const initial = computed(() => firstGlyph(name.value).toUpperCase())
+const initial = computed(() => initialUpper(name.value))
 const isVip = computed(() => Number(props.item.userJson?.isvip || 0) > 0)
 const land = computed(() => localOf(props.item.userJson?.local))
 /** App `v-if="item.text!='[图片]'"`：纯图评论的正文是占位符，不渲染文字 */

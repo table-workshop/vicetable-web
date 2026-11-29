@@ -40,7 +40,7 @@
             <NuxtLink v-if="linkUid(msg)" class="ct-face-link" :to="`/user/${linkUid(msg)}`">
               <ChatFace
                 :avatar="String(msg.userJson?.avatar || '')"
-                :initial="firstGlyph(msg.userJson?.name, '聊').toUpperCase()"
+                :initial="initialUpper(msg.userJson?.name, '聊')"
                 :name="nameOf(msg)"
                 small
               />
@@ -48,7 +48,7 @@
             <ChatFace
               v-else
               :avatar="String(msg.userJson?.avatar || '')"
-              :initial="firstGlyph(msg.userJson?.name, '聊').toUpperCase()"
+              :initial="initialUpper(msg.userJson?.name, '聊')"
               :name="nameOf(msg)"
               small
             />
@@ -73,7 +73,7 @@
 import type { StarChatMsg } from '~/types/starpro'
 import { chatMsgKey } from '~/utils/chatMsg'
 import { userDisplayName } from '~/utils/mention'
-import { firstGlyph } from '~/utils/text'
+import { initialUpper } from '~/utils/text'
 import { shanghaiFull } from '~/utils/time'
 
 definePageMeta({ middleware: 'auth', key: route => route.path })

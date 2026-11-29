@@ -13,7 +13,7 @@
         <div class="idf__row">
           <span class="idf__k">群头像</span>
           <button class="cedit__face" type="button" :disabled="busy" aria-label="更换群头像" @click="pickFile">
-            <ChatFace :avatar="pic" :initial="firstGlyph(name, '群').toUpperCase()" :name="name || '群聊'" />
+            <ChatFace :avatar="pic" :initial="initialUpper(name, '群')" :name="name || '群聊'" />
             <span class="cedit__badge" aria-hidden="true">换</span>
           </button>
           <input ref="fileInput" class="pe-face__file" type="file" accept="image/*" @change="onFile" />
@@ -44,7 +44,7 @@
  * 群名与头像都必填，缺一项就提示「请完成表单填写」。
  * 入口只有群管理员的「修改群资料」，直接开链接也按同一条件拦。
  */
-import { firstGlyph } from '~/utils/text'
+import { initialUpper } from '~/utils/text'
 
 definePageMeta({ middleware: 'auth', key: route => route.path })
 

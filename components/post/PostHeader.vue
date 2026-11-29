@@ -39,7 +39,7 @@
 <script setup lang="ts">
 import type { StarPost } from '~/types/starpro'
 import { formatDate, levelOf, localOf } from '~/utils/formatApp'
-import { firstGlyph } from '~/utils/text'
+import { initialUpper } from '~/utils/text'
 
 const props = defineProps<{
   post: StarPost
@@ -53,5 +53,5 @@ const emit = defineEmits<{ follow: [] }>()
 
 const authorHref = computed(() => `/user/${props.post.userJson?.uid || props.post.authorId || 0}`)
 /** 首字母占位：大写放在数据里（样式表不再用 text-transform，标题级字号下会被当成标签大写） */
-const initial = computed(() => firstGlyph(props.post.userJson?.name).toUpperCase())
+const initial = computed(() => initialUpper(props.post.userJson?.name))
 </script>

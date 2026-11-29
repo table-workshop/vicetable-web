@@ -87,7 +87,7 @@
 import type { StarComment } from '~/types/starpro'
 import type { SheetAction } from '~/utils/postPermissions'
 import { formatDate } from '~/utils/formatApp'
-import { firstGlyph } from '~/utils/text'
+import { initialUpper } from '~/utils/text'
 import {
   commentHtml,
   commentPics,
@@ -119,7 +119,7 @@ const quoteOver = ref(false)
 
 const uid = computed(() => commentUid(props.comment))
 /** 首字母占位：大写放在数据里（样式表不再用 text-transform） */
-const initial = computed(() => firstGlyph(props.comment.userJson?.name).toUpperCase())
+const initial = computed(() => initialUpper(props.comment.userJson?.name))
 const html = computed(() => commentHtml(props.comment, props.names))
 const pics = computed(() => commentPics(props.comment))
 const quote = computed(() => hasParent(props.comment))
