@@ -5,7 +5,8 @@
  *  - 设备管理 `pages/user/deviceList.vue`：`SProUsers/deviceList`（POST）→ 数组；
  *    踢单个 `SProUsers/deviceRevoke{sessionId}`、全踢 `SProUsers/deviceRevokeAll`。
  *  - 账号信息与注销 `pages/user/useredit.vue`（type=setSafe）：`SProUsers/userStatus` 带 token
- *    取 `name/mail/phone/systemBan`；注销走 `SProUsers/selfDelete`（GET），成功后登录态失效。
+ *    取 `name/mail/phone`，`SProUsers/userData` 取 `systemBan`；注销走 `SProUsers/selfDelete`（GET），
+ *    成功后登录态失效。
  */
 interface DeviceRow {
   sessionId?: string
@@ -46,7 +47,7 @@ export function useSecurity() {
   const multi = ref({ isMultiDevice: 0, systemMultiDevice: 0, loaded: false })
   const account = ref<AccountInfo>({ name: '', mail: '', phone: '', systemBan: -1, loaded: false })
 
-  /** App `useredit.vue:userStatus`：账号安全页的用户名、邮箱、手机号与账号状态都来自这里 */
+  /** App `useredit.vue:setSafe`：用户名/邮箱/手机号取 `userStatus`，账号状态取 `userData.systemBan` */
   async function loadAccount() {
     if (!auth.logged) return
     const [meRes, dataRes] = await Promise.all([
