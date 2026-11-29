@@ -36,14 +36,17 @@ const busy = ref(false)
 
 /**
  * 设置总入口。App `pages/user/setup.vue` 有 14 行，网页端只保留有真页面的：
- * 账号安全 / 隐私 / 通知 / 输入 / 关于。收货地址是上游死代码（API_ISSUES 第 25 条），
- * 提现与切换账号是 App 渠道和多账号体系，外观固定深色，清缓存没有对应 Web 缓存。
+ * 账号安全 / 隐私 / 通知 / 输入 / 意见反馈 / 关于。收货地址是上游死代码（API_ISSUES 第 25 条），
+ * 提现与切换账号是 App 渠道和多账号体系，外观固定深色，清缓存没有对应 Web 缓存，
+ * 「联系我们」三个接口 404（第 26 条）。意见反馈与 App `pages/user/help.vue` 同一条链路：
+ * 列管理员 → 带原因开私聊，网页端就是 `/report`。
  */
 const rows = [
   { to: '/settings/security', label: '账号安全', desc: '改密码、看登录设备、下线其它设备。' },
   { to: '/settings/privacy', label: '隐私设置', desc: '关注列表和粉丝列表给不给别人看。' },
   { to: '/settings/notify', label: '消息通知', desc: '点赞、评论、@ 这些提醒收不收。' },
   { to: '/settings/input', label: '输入设置', desc: '回车发送、表情连续输入。' },
+  { to: '/report?from=/settings', label: '意见反馈', desc: '找管理员举报问题或提建议。' },
   { to: '/settings/about', label: '关于我们', desc: '站点名称、备案与版权。' }
 ]
 
