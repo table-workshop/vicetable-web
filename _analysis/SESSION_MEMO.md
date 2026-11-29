@@ -2687,3 +2687,19 @@ Open objectives: 对 `D:\Table Workshop GTA6 APP\web` 做新一轮全项目审�
 ### 未偿
 - App 关于页四个法务入口（常见问题/用户协议/隐私政策/免责声明）仍是静态内容待办；隐私页含 App SDK 声明，需按网页事实改写，不照抄。
 - 视频动态 type=4、群成员列表、联系我们接口（302/404）、App 主题继续按既有判定不做或等上游。
+
+## 71. 第三轮全项目审计第四轮：关注/粉丝列表统一 uid-or-auth 守卫（2026-11-30）
+
+### 落盘
+- 新增 `middleware/uid-or-auth.ts`：带 `uid` 是看别人，匿名放行；不带 `uid` 是看自己，未登录跳 `/login?from=...`。
+- `pages/me/follows.vue` 增加 `definePageMeta({ middleware: 'uid-or-auth' })`。原实现匿名访问 `/me/follows` 会以 `uid=0` 打 `followList`，只显示空列表，与 `/me/fans` 的登录行为不一致。
+- `pages/me/fans.vue` 原内联中间件收敛到同一文件，两个列表页共用一套规则。
+
+### 验证
+- `npx vue-tsc --noEmit -p .nuxt/tsconfig.json --noUnusedLocals --noUnusedParameters` → 0；`npx nuxt build` → Σ 3.59 MB / 875 kB gzip。
+- 本机匿名 50 条路由 0 个 5xx：`/me/follows` 302、`/me/follows?uid=19` 200、`/me/fans?uid=19` 200；登录态（uid=2 管理员）50 条路由 0 个 5xx。
+- sloplint（`assets/css` 整目录 + 两个列表页，`--render --url /me/follows?uid=19`）→ **0 FAIL / 1 REFLEX / 19 WARN**（既有设计系统项）。
+- 部署：tar 2,659,881 B（sha256 前 16 位 `b9c4b40e0362dbd7`）→ 远端 `.output→.output.prev`、`tar xzf -C .output.new --strip-components=1`、`docker compose up -d --build --force-recreate web`；线上 `/me/follows` 302、`/me/follows?uid=19` 200、`/me/fans?uid=19` 200，登录态 `/me/follows /me/fans /settings/security /me/buyvip` 均 200。
+
+### 未偿
+- 同 §70：App 关于页四个法务入口（常见问题/用户协议/隐私政策/免责声明）仍是静态内容待办；隐私页含 App SDK 声明，需按网页事实改写，不照抄。

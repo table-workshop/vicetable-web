@@ -23,7 +23,9 @@
 </template>
 
 <script setup lang="ts">
-/** 关注列表。对齐 App `pages/user/followList.vue`（SProUsers/followList，不读登录态）。 */
+/** 关注列表。对齐 App `pages/user/followList.vue`（SProUsers/followList）。 */
+definePageMeta({ middleware: 'uid-or-auth' })
+
 const route = useRoute()
 const target = Number(route.query.uid || 0)
 const backTo = target ? `/user/${target}` : '/me'
