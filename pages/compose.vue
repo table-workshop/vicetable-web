@@ -102,7 +102,7 @@
 
 <script setup lang="ts">
 import type { StarList, StarPost, StarSection } from '~/types/starpro'
-import { richToText } from '~/utils/richText'
+import { plainToHtml, richToText } from '~/utils/richText'
 
 const api = useBff()
 // vt_token 是 httpOnly，useCookie 读不到；登录态统一从 useAuth() 取
@@ -202,19 +202,12 @@ const canSubmit = computed(
 const submitLabel = computed(() => (busy.value ? '处理中' : editId ? '保存' : '发出去'))
 
 /**
- * 正文转成上游认识的 HTML。表单是纯文本，所以先转义 `& < >`；
- * 换行直接写 `<br />`（`renderRich` 只对「整段无标签」的旧帖做这个转换，带图后就不能指望它）。
+ * 正文转成上游认识的 HTML。表单是纯文本，转义与换行交给 `plainToHtml`；
  * 图片按 App 的样式跟在正文后面：`<p><img src="…" alt="" /></p>`。
  */
 function bodyHtml(): string {
-  const base = text.value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/\r\n/g, '\n')
-    .replace(/\n/g, '<br />')
   const imgs = pics.value.map((u) => `<p><img src="${u}" alt="" /></p>`).join('')
-  return (base + imgs).trim()
+  return (plainToHtml(text.value) + imgs).trim()
 }
 
 async function onPick(ev: Event) {

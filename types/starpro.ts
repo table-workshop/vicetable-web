@@ -213,6 +213,24 @@ export interface StarShopRow {
   num?: number
 }
 
+/** 售出订单行（`SProUserlog/orderSellList` 的 data；App `pages/user/sellorder.vue`） */
+export interface StarSellOrder {
+  id: number
+  /** 秒级时间戳 */
+  created?: number
+  /** 买家 uid */
+  uid?: number
+  userEmail?: string
+  /** 上游拼好的 `姓名|手机号|地址` */
+  address?: string
+  shopInfo?: {
+    id?: number
+    type?: number
+    title?: string
+    price?: number | string
+  } | null
+}
+
 /** 商品分类（`SProShop/shopTypeList`；`parent==0` 是一级大类） */
 export interface StarShopCategory {
   id: number

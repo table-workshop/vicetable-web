@@ -1,4 +1,4 @@
-import type { StarShopCategory, StarShopRow } from '~/types/starpro'
+import type { StarShopRow } from '~/types/starpro'
 
 /** App `pages/shop/shop.vue`：分类一次取 50 条、商品每页 6 条 */
 const SHOP_TYPE_LIMIT = 50
@@ -16,18 +16,15 @@ const SEARCH_DEBOUNCE_MS = 250
  */
 export function useShopList() {
   const bff = useBff()
+  const types = useShopTypes()
 
-  const categories = ref<StarShopCategory[]>([])
-  const categoriesNote = ref('')
   const keyword = ref('')
   const query = ref('')
   const sort = ref(0)
   const subtype = ref(0)
 
-  const parents = computed(() => categories.value.filter((row) => Number(row.parent) === 0))
-  const children = computed(() =>
-    categories.value.filter((row) => Number(row.parent) === Number(sort.value))
-  )
+  const parents = types.parents
+  const children = computed(() => types.childrenOf(sort.value))
 
   let timer: ReturnType<typeof setTimeout> | null = null
   watch(keyword, (next) => {
@@ -58,18 +55,6 @@ export function useShopList() {
     }
   })
 
-  async function loadCategories() {
-    const res = await bff.get<{ code: number; msg?: string; data?: StarShopCategory[] }>(
-      '/SProShop/shopTypeList',
-      { limit: SHOP_TYPE_LIMIT, page: 1 }
-    )
-    if (res?.code !== 1) {
-      categoriesNote.value = res?.msg || '分类没取回来，待会儿再试'
-      return
-    }
-    categories.value = Array.isArray(res.data) ? res.data : []
-  }
-
   /** 切换大类：子类归零；`id` 为 0 表示「全部大类」 */
   function pickSort(id: number) {
     sort.value = id
@@ -83,12 +68,12 @@ export function useShopList() {
 
   /** 首屏：分类与第一页并行取 */
   async function load() {
-    await Promise.all([loadCategories(), list.reload()])
+    await Promise.all([types.load(SHOP_TYPE_LIMIT), list.reload()])
   }
 
   return {
     keyword,
-    categoriesNote,
+    categoriesNote: types.note,
     parents,
     children,
     sort,

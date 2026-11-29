@@ -8,6 +8,7 @@ import { useAppInfo } from '~/composables/useAppInfo'
 
 const route = useRoute()
 const opener = useOpenChat()
+const auth = useAuth()
 const id = Number(route.params.id)
 definePageMeta({ key: route => route.path })
 if (!Number.isFinite(id) || id <= 0) {
@@ -25,6 +26,9 @@ function contact() {
   if (!uid) return
   opener.open(uid, sellerName.value)
 }
+
+/** 自己的商品：App `shopItem.vue` 在卡片上给「编辑」，详情页换成卖家自己的两组动作 */
+const mine = computed(() => Number(auth.user?.uid || 0) === Number(shop.value?.uid || 0))
 
 useHead({ title: computed(() => (shop.value?.title ? shop.value.title + ' · ViceTable' : '商品详情 · ViceTable')) })
 </script>
@@ -69,8 +73,14 @@ useHead({ title: computed(() => (shop.value?.title ? shop.value.title + ' · Vic
       </section>
 
       <div class="sd__acts">
-        <button class="mlist__actbtn" :disabled="opener.busy.value" @click="contact">咨询卖家</button>
-        <NuxtLink class="mlist__actbtn sd__buy" :to="`/shop/${id}/order`">立即购买</NuxtLink>
+        <template v-if="mine">
+          <NuxtLink class="mlist__actbtn" :to="`/shop/compose?id=${id}`">编辑商品</NuxtLink>
+          <NuxtLink class="mlist__actbtn" to="/me/sellorders">卖出订单</NuxtLink>
+        </template>
+        <template v-else>
+          <button class="mlist__actbtn" :disabled="opener.busy.value" @click="contact">咨询卖家</button>
+          <NuxtLink class="mlist__actbtn sd__buy" :to="`/shop/${id}/order`">立即购买</NuxtLink>
+        </template>
       </div>
       <p v-if="opener.note.value" class="mlist__note">{{ opener.note.value }}</p>
     </template>

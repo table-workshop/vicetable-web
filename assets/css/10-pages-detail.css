@@ -105,6 +105,9 @@
 .modal__title{font-size:var(--text-title);margin:0;}
 .modal__list{color:var(--color-ink-2);display:grid;font-size:var(--text-sm);gap:var(--space-xs);line-height:1.7;list-style:none;margin:0;padding:0;}
 .modal__card .pill{justify-self:start;}
+.modal__text{color:var(--color-ink-2);font-size:var(--text-sm);line-height:1.7;margin:0;}
+.modal__copy{all:unset;color:var(--color-accent-2);cursor:pointer;text-decoration:underline;text-underline-offset:3px;}
+.modal__warn{color:var(--color-error);font-size:var(--text-sm);margin:0;}
 
 @media (max-width:40rem){
   .rr{gap:var(--space-md);grid-template-columns:1.75rem minmax(0,1fr) auto;}

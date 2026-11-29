@@ -5,6 +5,11 @@
       <h1 class="mlist__title">我的店铺</h1>
     </header>
 
+    <div class="shop__acts">
+      <NuxtLink class="mlist__actbtn" to="/shop/compose">发布商品</NuxtLink>
+      <NuxtLink class="mlist__actbtn" to="/me/sellorders">卖出订单</NuxtLink>
+    </div>
+
     <p v-if="loading && !loaded" class="mlist__state">正在取店铺…</p>
     <p v-else-if="note" class="mlist__note">{{ note }}</p>
     <p v-else-if="loaded && !items.length" class="mlist__state">店铺里还没有商品。</p>
@@ -21,7 +26,10 @@
             <span v-if="row.num !== undefined && row.num !== -1" class="shop__tag">库存 {{ row.num }}</span>
             <span v-if="row.sellNum" class="shop__tag">销量 {{ row.sellNum }}</span>
           </p>
-          <button class="shop__del" type="button" :disabled="busyId === row.id" @click="remove(row)">删除</button>
+          <div class="shop__acts">
+            <NuxtLink class="mlist__actbtn" :to="`/shop/compose?id=${row.id}`">编辑</NuxtLink>
+            <button class="shop__del" type="button" :disabled="busyId === row.id" @click="remove(row)">删除</button>
+          </div>
         </div>
       </li>
     </ul>

@@ -80,9 +80,11 @@ export default defineEventHandler(async (event) => {
         return { code: 0, msg: 'Bad Request' }
       }
       form.set('params', filled)
-    } else if (token) {
-      form.set('token', token)
     }
+    // 两种姿势并存：多数接口从 params JSON 里读 token，商品/授权那批把 token 当独立的表单字段
+    // （App `pages/edit/addshop.vue:700` 与 `pages/manage/grantBlueV.vue:155` 都是这么发的），
+    // 所以带了 params 也照样补一个顶层 token，后端各自读各自那份。
+    if (token) form.set('token', token)
     body = form.toString()
     headers.set('content-type', 'application/x-www-form-urlencoded')
   }

@@ -310,6 +310,20 @@ export function richToText(raw: string): string {
   )
 }
 
+/**
+ * 表单纯文本 → 上游认的 HTML。App 的编辑器提交的是 `<p>…</p>`，
+ * 网页端只有 textarea，所以转义 `& < >`、换行写 `<br />`，与 App 的 `decodeBlockText` 逆运算。
+ * 只用于「用户刚敲进去的纯文本」，别再拿它处理已带标签的正文（那会被二次转义）。
+ */
+export function plainToHtml(text: string): string {
+  return String(text ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/\r\n/g, '\n')
+    .replace(/\n/g, '<br />')
+}
+
 /** 富文本转纯文本后按字数截断，列表卡片的标题都用它（截断本身在 `utils/text`） */
 export function cutText(raw: string | undefined, max: number): string {
   return clipText(richToText(raw || ''), max)

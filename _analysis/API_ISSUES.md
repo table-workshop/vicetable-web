@@ -502,3 +502,36 @@ curl -s "https://gtaapi.tbwork.cn/SProForum/postInfo?id=1" \
 
 **建议**：加 `SProChat/chatInfo{id}` 返回单个会话行，或让 `groupInfo` 对私聊也回同一行；
 再顺带给群聊补个成员列表接口（App 没有「群成员」界面，网页端当前也不做，属预留）。
+
+## ⚠️ 29. `SProShop/addShop` 建出来的商品是 `status=0`，等于「已下架」；分类表还是空的
+
+**现状**（生产库 `tb`，2026-11-29 实测）：
+
+```bash
+mysql -e "select count(*) from tb.typecho_shoptype; select count(*) from tb.typecho_shop"
+# 0 / 0
+```
+
+- `SProShop/shopTypeList{limit:100,page:1}` 回 `{"code":1,"data":[],"count":0}`，而 `SProShop/shopList` 也是空。
+- 新发布的商品写库后 `typecho_shop.status=0`；`SProShop/buyShop` 对 `status=0` 的响应是
+  `{"code":0,"msg":"该商品已下架"}` —— 也就是说 `addShop` 成功但商品不可买，要人工 `update … set status=1`。
+  App 端同样看不到上架状态，用户会以为「发布成功却买不了」。
+
+**影响**：网页端发布页在没有分类时只能显示提示（`pages/shop/compose.vue` 的 `typesNote`），发布按钮点了也建不出可买商品；
+商品详情页的「立即购买」对新建商品必然失败。这不是网页能兜的，属接口/后台语义。
+
+**建议**：`addShop` 落 `status=1`（或由后台审核流明确返回「待审核」而不是静默 0），并在 `shopInfo` 里回 `status` 让客户端能提示；
+后台先把 `typecho_shoptype` 的大类/子类配好——否则 `shopTypeList` 永远空，发布页的必选项无解。
+
+## ⚠️ 30. `SProShop/orderSellList` 的行是「相对看的人」重排过的：`toid` 是商家自己，`uid` 才是买家
+
+**现状**：卖家 uid=22 调 `SProShop/orderSellList{limit,page}`，行形如
+`{"toid":22,"uid":23,"type":"buy","cid":3,"num":1000,"created":1795910900,"userEmail":"…","id":30,"shopInfo":{…}}`
+——`toid` 是**看的人自己**（卖家），`uid` 是买家；和 `SProChat/myChat` 的 `toid=我自己`（见
+`web/types/starpro.ts:512`）是同一套「相对视图」习惯，但字段名 `uid`/`toid` 在别的接口（`SProSpace` 评论 `toid=目标动态`）
+里又是绝对含义。买家侧 `pages/user/order.vue:43` 干脆不碰 `toid`，只用 `item.shopInfo.uid` 联系卖家。
+
+**影响**：同一对字段名在三个接口里三种含义，客户端只能逐接口写映射；网页端 `useSellOrders.ts` 因此按
+`uid=买家 / toid=忽略` 处理，`useOrders.ts` 只读 `shopInfo`。
+
+**建议**：行里直接给 `sellerUid` / `buyerUid`（绝对值），把相对视图留给聊天那类接口；顺带在文档里标出哪些接口会重排。
