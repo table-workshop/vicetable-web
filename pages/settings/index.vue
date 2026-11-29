@@ -46,7 +46,7 @@ const rows = [
   { to: '/settings/privacy', label: '隐私设置', desc: '关注列表和粉丝列表给不给别人看。' },
   { to: '/settings/notify', label: '消息通知', desc: '点赞、评论、@ 这些提醒收不收。' },
   { to: '/settings/input', label: '输入设置', desc: '回车发送、表情连续输入。' },
-  { to: '/report?from=/settings', label: '意见反馈', desc: '找管理员举报问题或提建议。' },
+  { to: '/report?from=/settings&type=fk', label: '意见反馈', desc: '找管理员反馈问题或提建议。' },
   { to: '/settings/about', label: '关于我们', desc: '站点名称、备案与版权。' }
 ]
 

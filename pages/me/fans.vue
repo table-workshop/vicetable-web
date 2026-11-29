@@ -41,7 +41,7 @@ const route = useRoute()
 /** 从主页点粉丝数字进来会带 uid；不带就是看自己的 */
 const target = Number(route.query.uid || 0)
 const backTo = target ? `/user/${target}` : '/me'
-const backLabel = target ? '← 用户' : '← 我的'
+const backLabel = target ? '用户' : '我的'
 
 const { list } = useUserFollowList('fan', target)
 const { items, loading, done, loaded, note, more } = list

@@ -80,6 +80,7 @@
 import { useVipCenter } from '~/composables/useVipCenter'
 import { useAppInfo } from '~/composables/useAppInfo'
 import { useFeedback } from '~/composables/useFeedback'
+import { initialUpper } from '~/utils/text'
 import { shanghaiDateTime } from '~/utils/time'
 
 definePageMeta({ middleware: 'auth' })
@@ -96,7 +97,7 @@ const permanent = computed(() => Number(user.value?.vip ?? 0) === 1)
 const isVip = computed(() => Number(user.value?.isvip ?? 0) === 1)
 const name = computed(() => user.value?.screenName || user.value?.name || '')
 const avatar = computed(() => user.value?.avatar || '')
-const initial = computed(() => (name.value || '?').slice(0, 1).toUpperCase())
+const initial = computed(() => initialUpper(name.value, '?'))
 
 const stateText = computed(() => {
   if (!isVip.value) return '您还未开通会员'

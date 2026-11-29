@@ -2666,3 +2666,24 @@ Open objectives: 对 `D:\Table Workshop GTA6 APP\web` 做新一轮全项目审�
 ### 未偿
 - App 关于页的四个法务入口（常见问题/用户协议/隐私政策/免责声明）仍是静态内容待办；隐私页含 App SDK 声明，需按网页事实改写，不照抄。
 - 视频动态 type=4、群成员列表、联系我们接口（302/404）、App 主题继续按既有判定不做或等上游。
+
+## 70. 第三轮全项目审计第三轮：首字占位收尾与举报页细节（2026-11-30）
+
+### 落盘
+- `pages/me/buyvip.vue`：`initial` 改用 `initialUpper(name.value, '?')`，删除本地 `(name.value || '?').slice(0, 1).toUpperCase()`，并补 `utils/text` 导入。
+- `pages/me/follows.vue`、`pages/me/fans.vue`：`backLabel` 从 `'← 用户'/'← 我的'` 改为 `'用户'/'我的'`。模板本身已有 `←`，原写法实际渲染成 `← ← 用户`，本次修掉双箭头。
+- `pages/report.vue`：
+  - `AdminRow` 补 `introduce?: string`；列表副文案改为 `introOf(u)`：`clipText(admin.introduce || '', 100)`，无简介才回落到原提示，对齐 App `pages/user/help.vue` 的 `subText(item.introduce,100)`。
+  - 支持 App `type=fk` 反馈模式：标题「意见反馈」、反馈说明、字段「反馈内容」、按钮「反馈」；默认仍是「举报 / 帮助」。
+- `pages/settings/index.vue`：「意见反馈」入口改为 `/report?from=/settings&type=fk`。
+
+### 验证
+- `npx vue-tsc --noEmit -p .nuxt/tsconfig.json --noUnusedLocals --noUnusedParameters` → 0；`npx nuxt build` → Σ 3.59 MB / 874 kB gzip。
+- 本机匿名 55 条路由 + 登录态 47 条路由：0 个 5xx；`/report?from=/settings&type=fk` 渲染「意见反馈 / 反馈内容」，`/me/follows?uid=19` 渲染「← 用户」。
+- sloplint（`assets/css` 整目录 + 本次四页 + `pages/settings/index.vue`，`--render --url /me/buyvip`）→ **0 FAIL / 23 WARN**。
+- 部署：tar 2,658,682 B（sha256 前 16 位 `3469ce0b9cb08fad`）→ 远端 `.output→.output.prev`、`tar xzf -C .output.new --strip-components=1`、`docker compose up -d --build --force-recreate web`；线上关键路由 200，登录态 `/settings/security /me/buyvip /me/fans /me/follows /report?from=/settings&type=fk` 均 200。
+- 探针 uid=9004 `probeaudit2` 已删，`typecho_users` 仅剩 uid 2 / 19。
+
+### 未偿
+- App 关于页四个法务入口（常见问题/用户协议/隐私政策/免责声明）仍是静态内容待办；隐私页含 App SDK 声明，需按网页事实改写，不照抄。
+- 视频动态 type=4、群成员列表、联系我们接口（302/404）、App 主题继续按既有判定不做或等上游。

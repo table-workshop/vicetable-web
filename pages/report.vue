@@ -2,17 +2,19 @@
   <main class="mlist">
     <header class="mlist__head">
       <NuxtLink class="mlist__back" :to="backTo">←</NuxtLink>
-      <h1 class="mlist__title">举报 / 帮助</h1>
+      <h1 class="mlist__title">{{ isFeedback ? '意见反馈' : '举报 / 帮助' }}</h1>
     </header>
 
     <p class="mlist__state">
-      举报走私聊管理员，说明情况后会有人跟进。请写清被举报的内容、时间与对方账号 id，有截图一并带上；选一位管理员打开会话，原因会自动填进输入框。
+      {{ isFeedback
+        ? '如您在使用过程中遇到问题，有意见建议要与我们反馈，或者截图举报违规内容，请通过下方管理员列表直接与我们取得联系。注意：举报请提供违规内容截图和举报对象的账号 id。'
+        : '举报走私聊管理员，说明情况后会有人跟进。请写清被举报的内容、时间与对方账号 id，有截图一并带上；选一位管理员打开会话，原因会自动填进输入框。' }}
     </p>
 
     <form class="idf" @submit.prevent>
       <label class="idf__row">
-        <span class="idf__k">举报原因</span>
-        <textarea v-model="reason" class="idf__input" rows="4" maxlength="1000" placeholder="写清楚被举报的内容、时间和原因（选填）" />
+        <span class="idf__k">{{ isFeedback ? '反馈内容' : '举报原因' }}</span>
+        <textarea v-model="reason" class="idf__input" rows="4" maxlength="1000" :placeholder="isFeedback ? '写清楚遇到的问题、建议或要反馈的内容（选填）' : '写清楚被举报的内容、时间和原因（选填）'" />
       </label>
     </form>
 
@@ -24,9 +26,9 @@
         <img v-if="u.avatar" class="mlist__avatar" :src="u.avatar" alt="" />
         <div class="mlist__body">
           <p class="mlist__name">{{ u.screenName || u.name || '管理员' }}</p>
-          <p class="mlist__intro">点右侧按钮打开会话，举报内容会自动填进输入框。</p>
+          <p class="mlist__intro">{{ introOf(u) }}</p>
         </div>
-        <button class="mlist__actbtn" type="button" :disabled="opener.busy.value" @click="start(u)">去举报</button>
+        <button class="mlist__actbtn" type="button" :disabled="opener.busy.value" @click="start(u)">{{ isFeedback ? '反馈' : '去举报' }}</button>
       </li>
     </ul>
 
@@ -35,6 +37,8 @@
 </template>
 
 <script setup lang="ts">
+import { clipText } from '~/utils/text'
+
 definePageMeta({ middleware: 'auth' })
 
 interface AdminRow {
@@ -42,10 +46,12 @@ interface AdminRow {
   name?: string
   screenName?: string
   avatar?: string
+  introduce?: string
 }
 
 const route = useRoute()
 const bff = useBff()
+const isFeedback = computed(() => String(route.query.type || '') === 'fk')
 const opener = useOpenChat()
 
 /** 从谁那里点进来就回谁那；直接打开则回首页（`//host` 这类协议相对地址不放行） */
@@ -81,6 +87,10 @@ async function load() {
   } finally {
     loading.value = false
   }
+}
+
+function introOf(admin: AdminRow): string {
+  return clipText(admin.introduce || '', 100) || '点右侧按钮打开会话，举报内容会自动填进输入框。'
 }
 
 function start(admin: AdminRow) {

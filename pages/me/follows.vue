@@ -27,7 +27,7 @@
 const route = useRoute()
 const target = Number(route.query.uid || 0)
 const backTo = target ? `/user/${target}` : '/me'
-const backLabel = target ? '← 用户' : '← 我的'
+const backLabel = target ? '用户' : '我的'
 
 const { list } = useUserFollowList('follow', target)
 const { items, loading, done, loaded, note, more } = list
