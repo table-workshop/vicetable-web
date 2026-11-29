@@ -547,3 +547,20 @@ mysql -e "select count(*) from tb.typecho_shoptype; select count(*) from tb.type
 `uid=买家 / toid=忽略` 处理，`useOrders.ts` 只读 `shopInfo`。
 
 **建议**：行里直接给 `sellerUid` / `buyerUid`（绝对值），把相对视图留给聊天那类接口；顺带在文档里标出哪些接口会重排。
+
+## ⚠️ 31. `SProSpace/addSpace` 不统一换行编码：`||rn||` 落库成 CRLF，裸 `\n` 就存 LF
+
+**现状**（2026-11-29 探针 uid=24 实测，测完删行）：
+- 传 `text='第一行||rn||第二行'` → `typecho_space.text` 里是 `…第0D0A二…`（**CRLF**）；
+- 传 `text='第一行\n第二行'` → 落库是 `…第0A二…`（**LF**）。
+
+也就是说上游**没有**把两种写法收敛成同一种存储形态，读回来时 `spaceInfo.text` 原样带 CRLF 或 LF。
+
+**影响**：App 的渲染链只做 `replaceAll(text,'||rn||','<br>')`（`pages/space/info.vue:819`），对裸 LF 不做处理；
+网页端为了兼容两种形态，`utils/richText.ts` 的 `renderRich` 与 `renderComment` 都额外把 `\r?\n` 也换成 `<br />`。
+只要有一处漏了这层兼容，正文换行就会塌成一行——这是「读侧各自打补丁」的典型来源。
+
+**建议**：`addSpace`（以及 `editSpace`）在入口把 `\r\n`、`\n`、`||rn||` 三者统一成一种落库形态（建议真换行），
+并在 `spaceInfo` 输出时按同一规则编码；顺带把 App 与网页的渲染规则收敛成一份文档，别让每个客户端各猜一遍。
+
+**现状影响面**：网页端已两种都兼容（`renderRich:210`、`renderComment:338`），不阻塞功能。

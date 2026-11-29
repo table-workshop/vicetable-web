@@ -2474,3 +2474,47 @@ App 对照：`pages/user/deviceList.vue`(500 行)、`pages/user/signin.vue`(346 
 - 行为对标第二遍继续：`/me/invite`、`/me/wallet` 剩余交互；`/me/*` 与 App 同名页逐一对照。
 - 教训：**登录态 500 只有带 cookie 回归才会暴露**，每轮至少用探针账号跑一遍登录态路由。
 - 真实 API bug 只进 `_analysis/API_ISSUES.md`，不动代码。
+
+## 63. 审计第五十二轮：补「发布动态」页（/space/compose）（2026-11-29）
+
+### 背景
+`/me/*` 与「我的」簇逐页对照时发现：网页端此前**只有发帖（`/compose`）没有发动态**，全仓 `addSpace` 仅出现在 `useSpaceDetail`（评论/转发），而任务表里还挂着 `space_create: '发动态'` 这个日常任务 —— 网页用户拿不到该任务的进度，App 首页发布菜单的「动态」也没有对应入口。
+
+### App 侧协议（`pages/space/post.vue` 1487 行）
+- 发布用 **GET** `SProSpace/addSpace`，参数 `{type:0, text, toid:0, pic, token, verifyCode}`，勾了隐私再加 `onlyMe:1`；`removeObjectEmptyKey` 会删空串但**保留 0**。
+- 换行在发送前被换成 `||rn||`（`post.vue:646-648`）；图片列表用 `||` 连成一串；最多 9 张（模板 `图片 (n/9)`）。
+- 校验只有「正文非空」（`post.vue:613`），图片与 `onlyMe` 都可选；`verifyLevel > 1` 的站点要图形验证码（站点 `systemStarPro/app` 恒失败，网页拿不到配置，故不做）。
+- 另有 `type:4` 视频动态（`uploadVideo`，必须先选视频文件）与 `type:2` 转发（网页已在动态详情页内联）。
+
+### 落地
+- 新增 `web/pages/space/compose.vue`：正文 textarea（`maxlength=1000`，与 App `:maxlength="1000"` 同值）、9 图上传（`useImageUpload().upload(file,'space')`）、「仅自己可见」开关（复用 `.st-list/.st-row/.st-sw`，`role="switch"` + `aria-checked`）、发布按钮。提交走 `bff.get('/SProSpace/addSpace', {type:0, text: 换行→||rn||, pic: pics.join('||')})`，勾选时补 `onlyMe:1`；成功后 `navigateTo('/me/moments')`。
+- `web/composables/useImageUpload.ts`：`UploadScene` 加 `'space'`，失败文案「这张图没传上去，换一张小一点的试试」。
+- `web/layouts/default.vue`：登录态主导航在「发帖」后面加「发动态」→ `/space/compose`（App 首页发布菜单同义）。
+- `web/composables/useSpaceDetail.ts`：评论/转发也改回 **GET**（`post.vue:670-677` 就是 GET），与 App 同姿势，不再用 POST。
+
+### 探针实测（uid=24 `probdev34`，bcrypt 写库；测完删行删号）
+- 匿名 `/space/compose` 200 但只出「先登录，回来再发」；登录态 SSR 出「说点什么 / 仅自己可见 / 加图片 0/9 / 发布」。
+- GET `addSpace{type:0,text:'…\n…',pic:'a||b',onlyMe:1}` → `{"msg":"发布成功","code":1}`；`typecho_space` 落库 `onlyMe=1`、`pic` 保留 `||`。
+- **换行落库形态的分叉**：传 `||rn||` 存进去是 `0D0A`（CRLF），传裸 `\n` 存的是 `0A`（LF）——上游两者都收，读回来都是真换行。网页渲染两条都覆盖（`renderRich:210` 的 `decoded.replace(/\r?\n/g,'<br />')`、`renderComment:338` 的 `\r\n→\n→<br />`），实测 `/space/6` 出 1 个 `<br />` 与图片网格。
+- `onlyMe=1` 的动态匿名读 `spaceInfo` 回「该动态被设置为仅自己可见」，登录本人读回 code 1 —— 隐私开关真的是服务端判据。
+- `/me/moments` 默认页签是 **待审核**（`status=0`），发布的动态落在「已发布」；接口层 `searchParams {status:'1',uid}` + `isManage:1` 能取回。
+
+### 判定不做
+- 视频动态（`type:4`）：网页上传通道只收图片，视频要新开分片上传协议，本轮不做，记在下方「未偿」。
+- 表情 / `@` 好友选择器（App `OwO` 与 `mentionAtPicker`）：网页评论框只收纯文本，App 的表情面板是本地图集，网页需要一整套资源，不做。
+- 独立转发页（`post.vue?type=2`）：网页动态详情页内联转发已覆盖，不重复开页。
+
+### 验证
+- `npx vue-tsc --noEmit -p .nuxt/tsconfig.json --noUnusedLocals --noUnusedParameters` → 0；`npx nuxt build` → Σ 3.55 MB / 866 kB gzip。
+- 匿名 49 条路由：**0 个 5xx**（`/space/1` 404 属库内 0 行动态）；登录态 33 条 `/me|/settings|/messages|/chat|/compose|/shop/compose|/follow|/report` 本轮早前全部 200。
+- sloplint（`assets/css` + 新页 + `layouts/default.vue`）→ **0 FAIL / 3 REFLEX / 17 WARN**（全是既有设计系统项）。
+- 部署：tar 2,630,421 B（sha256 前 16 位 `9a66feea9f901170`）→ 远端 `.output→.output.prev`、`tar xzf -C .output.new --strip-components=1`、`docker compose up -d --build --force-recreate web`；线上 `/ /rank /rank/users /post/6 /sections /section/2 /login /shop /space/compose /me` 全 200、`/space/1` 404、0 个 5xx；`/space/compose` 的 SSR HTML 直接含「说点什么 / 仅自己可见」证明已换新。
+
+### 未偿
+- 视频动态（`addSpace{type:4}` + 封面上传）未做。
+- 表情面板 / @ 选择器未做。
+- 真实 API 侧观察：`addSpace` 的 `text` 换行编码不统一（`||rn||` 存 CRLF、裸 `\n` 存 LF），读侧靠前端各自兼容 —— 记进 API_ISSUES 备查。
+
+### 下轮
+- 行为对标第二遍收尾：`/chat/*` 剩余（`useChatMentions` 的 @ 列表数据源）、`/me/*` 与 App 最后一轮交叉核对。
+- 仓库清理复核：`assets/css` 里与本轮新增页相关的规则是否有可合并项。

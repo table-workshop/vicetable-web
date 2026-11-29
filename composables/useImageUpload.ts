@@ -1,4 +1,4 @@
-type UploadScene = 'chat' | 'comment' | 'profile' | 'post' | 'shop'
+type UploadScene = 'chat' | 'comment' | 'profile' | 'post' | 'shop' | 'space'
 
 type UploadOutcome = { url: string; error: string }
 
@@ -8,7 +8,8 @@ const FAIL_TEXT: Record<UploadScene, string> = {
   comment: '图片没传上去，换一张小一点的试试',
   profile: '头像没传上去，换一张小一点的试试',
   post: '这张图没传上去，换一张小一点的试试',
-  shop: '封面没传上去，换一张小一点的试试'
+  shop: '封面没传上去，换一张小一点的试试',
+  space: '这张图没传上去，换一张小一点的试试'
 }
 
 /**

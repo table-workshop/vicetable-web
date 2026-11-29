@@ -8,6 +8,7 @@
           <NuxtLink v-if="shopOn" to="/shop">商城</NuxtLink>
           <NuxtLink to="/search">搜索</NuxtLink>
           <NuxtLink v-if="auth.logged" to="/compose">发帖</NuxtLink>
+          <NuxtLink v-if="auth.logged" to="/space/compose">发动态</NuxtLink>
           <button
             class="slab__bell nowrap"
             type="button"

@@ -105,7 +105,8 @@ export async function useSpaceDetail(id: number) {
     if (!text || sending.value) return false
     sending.value = true
     try {
-      const res = await bff.post<{ code: number; msg?: string }>('/SProSpace/addSpace', {
+      // App `post.vue:670-677` 用的是 GET（参数走 query），这里保持一致
+      const res = await bff.get<{ code: number; msg?: string }>('/SProSpace/addSpace', {
         type,
         text: text.replace(/\r?\n/g, '||rn||'),
         toid
