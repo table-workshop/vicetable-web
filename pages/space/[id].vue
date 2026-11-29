@@ -209,6 +209,7 @@ useHead({ title: '动态 · ViceTable' })
           <button class="mlist__actbtn" :disabled="liking" @click="like">
             {{ Number(space.isLikes) === 1 ? '已赞' : '点赞' }} {{ formatNumber(space.likes) }}
           </button>
+          <NuxtLink v-if="isSelf" class="mlist__actbtn" :to="`/space/compose?postType=edit&id=${id}`">编辑</NuxtLink>
           <!-- App 的分支：站长/编辑能删任何一条，本人删自己的，其余人举报 -->
           <button v-if="isAdmin || isSelf" class="mlist__actbtn" type="button" @click="remove">删除</button>
           <NuxtLink v-else class="mlist__actbtn" :to="reportTo">举报</NuxtLink>

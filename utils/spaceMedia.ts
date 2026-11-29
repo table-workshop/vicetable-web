@@ -25,7 +25,7 @@ export function spaceVideoPic(url: string, poster?: string): string {
   return cover ? play + VIDEO_SEP + cover : play
 }
 
-function parseSpaceVideoPic(raw: unknown): { url: string; poster: string } {
+export function parseSpaceVideoPic(raw: unknown): { url: string; poster: string } {
   const s = String(raw ?? '')
   if (!s) return { url: '', poster: '' }
   let i = s.indexOf(VIDEO_SEP)

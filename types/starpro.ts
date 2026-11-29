@@ -496,6 +496,8 @@ export interface StarSpace {
   text: string
   /** `||` 分隔的图片串 */
   pic: string
+  /** 转发/评论指向的动态 id；`spaceInfo` 会带，列表项不一定带 */
+  toid?: number
   /** 服务端已切好的图片数组（`spaceList` 会带，`spaceInfo` 不带） */
   picList?: string[]
   created: number

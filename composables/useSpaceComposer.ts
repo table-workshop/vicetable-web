@@ -1,6 +1,14 @@
-import { spaceVideoPic } from '~/utils/spaceMedia'
+import type { StarSpace } from '~/types/starpro'
+import { parseSpaceVideoPic, spaceVideoPic } from '~/utils/spaceMedia'
 
-export type SpaceMode = 0 | 4
+/** 0 图文、2 转发、4 视频；与 App `pages/space/post.vue` 的 `type` 一致 */
+export type SpaceMode = 0 | 2 | 4
+
+export type SpaceComposerInit = {
+  mode?: SpaceMode
+  editId?: number
+  forwardId?: number
+}
 
 type UploadResponse = {
   code?: number
@@ -24,16 +32,33 @@ type TranscodeRow = {
 const TRANSCODE_WAIT_MS = 4000
 const TRANSCODE_MAX_TRIES = 30
 const MAX_VIDEO_BYTES = 10 * 1024 * 1024
+const DEFAULT_FORWARD_TEXT = '转发了动态'
+
+type SpaceInfoResponse = {
+  code?: number
+  msg?: string
+  data?: StarSpace
+}
+
+/** App `getSpaceInfo()` 的读回顺序：先把 `/r/n` 还原，再还原 `||rn||` */
+function decodeSpaceText(raw: unknown): string {
+  return String(raw ?? '').replace(/\/r\/n/g, '\n').replace(/\|\|rn\|\|/g, '\n')
+}
 
 /**
- * 发布动态的取数/上传/提交流程。
+ * 发布/编辑/转发动态的取数、上传与提交流程。
  * 页面只负责表单呈现；协议的换行编码、图片 `||` 拼接与视频 `___` 拼接都收在这里。
  */
-export function useSpaceComposer(initialMode: SpaceMode = 0) {
+export function useSpaceComposer(init: SpaceComposerInit = {}) {
   const api = useBff()
   const uploader = useImageUpload()
 
-  const mode = ref<SpaceMode>(initialMode)
+  const mode = ref<SpaceMode>(init.mode ?? 0)
+  const editingId = ref(Number(init.editId || 0))
+  const forwardingId = ref(Number(init.forwardId || 0))
+  const toid = ref(0)
+  const forwardAuthor = ref('')
+  const forwardText = ref('')
   const text = ref('')
   const pics = ref<string[]>([])
   const videoUrl = ref('')
@@ -41,19 +66,102 @@ export function useSpaceComposer(initialMode: SpaceMode = 0) {
   const onlyMe = ref(false)
   const busy = ref(false)
   const uploading = ref(false)
+  const loaded = ref(false)
+  const unsupported = ref(false)
   const msg = ref('')
 
-  /** App `addSpace:613` 只校验正文非空；视频动态额外要求视频已上传 */
+  const editing = computed(() => editingId.value > 0)
+  const forwarding = computed(() => !editing.value && forwardingId.value > 0)
+  const pageTitle = computed(() => {
+    if (editing.value) return '编辑动态'
+    if (forwarding.value) return '转发动态'
+    return mode.value === 4 ? '发布视频动态' : '发布新动态'
+  })
+
+  /** App `addSpace:613`：正文必填；视频动态额外要求视频；转发允许只写默认文案 */
   const canSubmit = computed(() => {
-    if (!text.value.trim()) return false
+    if (unsupported.value) return false
+    if (mode.value === 2) return Boolean(toid.value)
+    if (!text.value) return false
     return mode.value === 0 || Boolean(videoUrl.value)
   })
-  const submitLabel = computed(() => (busy.value ? '发送中' : mode.value === 4 ? '发布视频' : '发布'))
+  const submitLabel = computed(() => {
+    if (busy.value) return editing.value ? '保存中' : forwarding.value ? '转发中' : '发送中'
+    if (editing.value) return '保存'
+    if (forwarding.value) return '转发'
+    return mode.value === 4 ? '发布视频' : '发布'
+  })
 
   function setMode(next: SpaceMode) {
-    if (mode.value === next) return
+    if (editing.value || forwarding.value || mode.value === next) return
     mode.value = next
     msg.value = ''
+  }
+
+  function applySpace(data: StarSpace) {
+    const kind = Number(data.type)
+    editingId.value = Number(data.id || editingId.value)
+    onlyMe.value = Number(data.onlyMe) === 1
+    text.value = decodeSpaceText(data.text)
+    toid.value = Number(data.toid || 0)
+    if (kind === 0) {
+      mode.value = 0
+      pics.value = String(data.pic || '').split('||').filter(Boolean)
+      return
+    }
+    if (kind === 2) {
+      mode.value = 2
+      return
+    }
+    if (kind === 4) {
+      mode.value = 4
+      const video = parseSpaceVideoPic(data.pic)
+      videoUrl.value = video.url
+      videoPoster.value = video.poster
+      return
+    }
+    unsupported.value = true
+    msg.value = '这种动态暂不支持在网页端编辑'
+  }
+
+  async function loadForwardCard(id: number) {
+    if (!id) {
+      unsupported.value = true
+      msg.value = '被转发的动态不存在'
+      return
+    }
+    const res = await api.get<SpaceInfoResponse>('/SProSpace/spaceInfo', { id })
+    if (res?.code !== 1 || !res.data) {
+      unsupported.value = true
+      msg.value = res?.msg || '被转发的动态没取回来'
+      return
+    }
+    toid.value = Number(res.data.id || id)
+    forwardAuthor.value = res.data.userJson?.name || '用户已注销'
+    forwardText.value = decodeSpaceText(res.data.text)
+  }
+
+  /**
+   * 编辑 `?postType=edit&id=` 与转发 `?type=2&id=` 的取数。
+   * 普通发帖没有远端草稿，`loaded` 直接置真。
+   */
+  async function load() {
+    if (loaded.value) return
+    if (editing.value) {
+      const res = await api.get<SpaceInfoResponse>('/SProSpace/spaceInfo', { id: editingId.value })
+      if (res?.code !== 1 || !res.data) {
+        unsupported.value = true
+        msg.value = res?.msg || '这条动态没取回来'
+        loaded.value = true
+        return
+      }
+      applySpace(res.data)
+      if (mode.value === 2) await loadForwardCard(toid.value)
+    } else if (forwarding.value) {
+      mode.value = 2
+      await loadForwardCard(forwardingId.value)
+    }
+    loaded.value = true
   }
 
   async function addImages(files: File[], room: number) {
@@ -146,7 +254,9 @@ export function useSpaceComposer(initialMode: SpaceMode = 0) {
 
   async function submit() {
     if (busy.value || !canSubmit.value) return
-    if (!text.value.trim()) {
+    let body = text.value
+    if (mode.value === 2 && !body) body = DEFAULT_FORWARD_TEXT
+    if (!body) {
       msg.value = '请输入动态内容'
       return
     }
@@ -154,25 +264,39 @@ export function useSpaceComposer(initialMode: SpaceMode = 0) {
       msg.value = '请上传视频文件'
       return
     }
+    if (mode.value === 2 && !toid.value) {
+      msg.value = '被转发的动态不存在'
+      return
+    }
 
     busy.value = true
     msg.value = ''
     try {
       // App `pages/space/post.vue:646-673`：换行写成 `||rn||`，图片用 `||` 拼接，视频用 `___` 拼接
-      const pic = mode.value === 4 ? spaceVideoPic(videoUrl.value, videoPoster.value) : pics.value.join('||')
+      const pic = mode.value === 4
+        ? spaceVideoPic(videoUrl.value, videoPoster.value)
+        : mode.value === 0 ? pics.value.join('||') : ''
       const query: Record<string, unknown> = {
         type: mode.value,
-        text: text.value.replace(/\r\n/g, '\n').replace(/\n/g, '||rn||'),
-        toid: 0,
+        text: body.replace(/\r\n/g, '\n').replace(/\n/g, '||rn||'),
+        toid: mode.value === 2 ? toid.value : 0,
         pic
       }
-      if (onlyMe.value) query.onlyMe = 1
-      const res = await api.get<{ code: number; msg?: string }>('/SProSpace/addSpace', query)
+      // 编辑时显式写 0：App 的 removeObjectEmptyKey 会丢掉 false，导致关不掉「仅自己可见」
+      if (onlyMe.value || editing.value) query.onlyMe = onlyMe.value ? 1 : 0
+
+      const endpoint = editing.value ? '/SProSpace/editSpace' : '/SProSpace/addSpace'
+      if (editing.value) query.id = editingId.value
+      const res = await api.get<{ code: number; msg?: string }>(endpoint, query)
       if (res?.code !== 1) {
-        msg.value = res?.msg || '没发出去，再试一次。'
+        msg.value = res?.msg || (editing.value ? '没保存上，再试一次。' : '没发出去，再试一次。')
         return
       }
-      await navigateTo('/me/moments')
+      if (editing.value) {
+        await navigateTo(`/space/${editingId.value}`)
+        return
+      }
+      await navigateTo(forwarding.value ? `/space/${toid.value}` : '/me/moments')
     } finally {
       busy.value = false
     }
@@ -187,10 +311,18 @@ export function useSpaceComposer(initialMode: SpaceMode = 0) {
     onlyMe,
     busy,
     uploading,
+    loaded,
+    unsupported,
+    editing,
+    forwarding,
+    pageTitle,
+    forwardAuthor,
+    forwardText,
     msg,
     canSubmit,
     submitLabel,
     setMode,
+    load,
     addImages,
     removePic,
     uploadVideo,

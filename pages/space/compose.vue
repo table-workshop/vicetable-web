@@ -3,9 +3,9 @@
     <section class="page-head">
       <div class="container">
         <p class="crumb"><NuxtLink to="/">首页</NuxtLink> / 发动态</p>
-        <h1>说点什么</h1>
+        <h1>{{ pageTitle }}</h1>
         <p class="page-head__lead">
-          发图文或视频动态；可以 @ 好友、塞表情，也可以只让自己看见。
+          {{ editing ? '改完点保存，格式、图片和视频都会原样留着。' : forwarding ? '写两句想法，或者直接转发。' : '发图文或视频动态；可以 @ 好友、塞表情，也可以只让自己看见。' }}
         </p>
       </div>
     </section>
@@ -16,8 +16,12 @@
           先<NuxtLink to="/login">登录</NuxtLink>，回来再发。
         </div>
 
+        <p v-else-if="!loaded" class="reply__gate">正在取动态…</p>
+
+        <p v-else-if="unsupported" class="reply__gate">{{ msg || '这种动态暂不支持在网页端编辑' }}</p>
+
         <form v-else class="compose__card" @submit.prevent="composer.submit()">
-          <div class="spc-tabs" role="tablist" aria-label="动态类型">
+          <div v-if="!editing && !forwarding" class="spc-tabs" role="tablist" aria-label="动态类型">
             <button
               type="button"
               class="spc-tab"
@@ -47,7 +51,7 @@
               v-model="text"
               class="compose__field compose__text"
               maxlength="1000"
-              :placeholder="mode === 4 ? '说点什么，再配一条视频…' : '分享你现在的想法…'"
+              :placeholder="placeholder"
             />
           </div>
 
@@ -109,6 +113,14 @@
             @confirm="addMentions"
             @close="mentionOpen = false"
           />
+
+          <section v-if="mode === 2" class="spc-forward" aria-label="转发内容">
+            <p class="spc-forward__label">转发内容</p>
+            <p v-if="forwardAuthor" class="spc-forward__body">
+              <span class="spc-forward__name">@{{ forwardAuthor }}：</span>{{ forwardText }}
+            </p>
+            <p v-else class="spc-forward__empty">{{ msg || '被转发的动态不存在' }}</p>
+          </section>
 
           <div v-if="mode === 0" class="compose__row">
             <span class="compose__label">图片</span>
@@ -180,7 +192,7 @@
           </ul>
 
           <p class="compose__hint">
-            {{ mode === 4 ? '视频会先上传再发布，封面由上传服务生成。' : '单张图片不超过 10MB；换行会原样保留。' }}
+            {{ mode === 4 ? '视频会先上传再发布，封面由上传服务生成。' : mode === 2 ? '不写想法也可以，会以「转发了动态」发出。' : '单张图片不超过 10MB；换行会原样保留。' }}
           </p>
 
           <div class="compose__foot">
@@ -208,8 +220,20 @@ useHead({ title: '发动态 · ViceTable' })
 
 const route = useRoute()
 const auth = useAuth()
-const initialMode: SpaceMode = Number(route.query.type) === 4 ? 4 : 0
-const composer = useSpaceComposer(initialMode)
+const editId = route.query.postType === 'edit' ? Number(route.query.id) : 0
+const forwardId = Number(route.query.type) === 2 ? Number(route.query.id) : 0
+if (route.query.postType === 'edit' && !(editId > 0)) {
+  throw createError({ statusCode: 404, statusMessage: '动态不存在' })
+}
+if (Number(route.query.type) === 2 && !(forwardId > 0)) {
+  throw createError({ statusCode: 404, statusMessage: '动态不存在' })
+}
+const initialMode: SpaceMode = forwardId ? 2 : Number(route.query.type) === 4 ? 4 : 0
+const composer = useSpaceComposer({
+  mode: initialMode,
+  editId,
+  forwardId
+})
 
 const {
   mode,
@@ -220,6 +244,13 @@ const {
   onlyMe,
   busy,
   uploading,
+  loaded,
+  unsupported,
+  editing,
+  forwarding,
+  pageTitle,
+  forwardAuthor,
+  forwardText,
   msg,
   canSubmit,
   submitLabel,
@@ -230,7 +261,14 @@ const {
   removeVideo
 } = composer
 
+await composer.load()
+
 const MAX_PICS = 9
+const placeholder = computed(() => {
+  if (mode.value === 2) return '转发一下你的想法…'
+  if (mode.value === 4) return '说点什么，再配一条视频…'
+  return '分享你现在的想法…'
+})
 
 const emojiOpen = ref(false)
 const mentionOpen = ref(false)

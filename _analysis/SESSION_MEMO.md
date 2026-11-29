@@ -2776,3 +2776,40 @@ Open objectives: 对 `D:\Table Workshop GTA6 APP\web` 做新一轮全项目审�
 ### 未偿
 - App 动态编辑模式（`editSpace`/`?id=`）、`type=2` 转发页、`verifyLevel>1` 的 kaptcha 未做；本轮用户指出的视频与 @ 已完成。
 - 当前环境 `sloplint` 仍缺失（PATH/常见目录均找不到），本轮未执行；其余类型、构建、路由、线上检查已完成。
+
+## 74. 网页发布动态页补齐编辑与转发（2026-11-30）
+
+### 背景
+第 73 节完成后，继续按 App `pages/space/post.vue` 对齐动态编辑 `editSpace` 与 `type=2` 转发；用户要求「继续」补齐剩余能力。
+
+### App 协议对照
+- 编辑：GET `SProSpace/spaceInfo{id,token}` 回填；`text` 先还原 `/r/n`、再还原 `||rn||`；`type=0` 按 `||` 拆图，`type=4` 按 `___` 拆视频/封面；提交 GET `SProSpace/editSpace`，参数 `{id,type,text,toid,pic,verifyCode}`。
+- 转发：目标动态同样用 `spaceInfo` 取 `userJson.name/text`；提交 `addSpace` 时 `type=2`、`toid=目标id`、`pic=''`；正文为空时 App 写「转发了动态」（App 源码此处把变量写成未声明的 `text`，实际会抛错；网页按文案意图修正）。
+- 编辑时 App 只在 `onlyMe` 为真时传 `onlyMe=1`，导致无法关闭隐私；网页编辑显式传 `onlyMe:0/1`，修正该行为。
+- `type=1/3/5/6` 不在网页编辑范围，回填时显示「这种动态暂不支持在网页端编辑」。
+- `verifyLevel>1` 的 kaptcha 仍不做；站点接口不可用。
+
+### 落盘
+- `web/types/starpro.ts`：`StarSpace` 增加 `toid?: number`。
+- `web/utils/spaceMedia.ts`：导出 `parseSpaceVideoPic()`，供编辑回填视频。
+- `web/composables/useSpaceComposer.ts`：`SpaceMode=0|2|4`；新增 `SpaceComposerInit`、`editingId/forwardingId/toid/forwardAuthor/forwardText/loaded/unsupported`；`applySpace()`、`loadForwardCard()`、`load()`、`decodeSpaceText()`；`submit()` 支持 add/edit、type 0/2/4 的 `pic` 组装、`toid`、`onlyMe` 与跳转；无正文时转发补默认文案，正文按原样编码换行（不 trim）。
+- `web/pages/space/compose.vue`：识别 `?postType=edit&id=` 与 `?type=2&id=`；新增加载态、 unsupported gate、转发内容卡、编辑/转发标题与按钮；无有效 id 抛 404。
+- `web/pages/space/[id].vue`：本人操作区新增「编辑」链接。
+- `web/assets/css/41-space-compose.css`：新增转发卡样式。
+
+### 验证
+- `npx vue-tsc --noEmit -p .nuxt/tsconfig.json --noUnusedLocals --noUnusedParameters` → 0；`npx nuxt build` → Σ 3.64 MB / 885 kB gzip。
+- 本机匿名 + 登录态 44 条路由 **0 个 5xx**；`?postType=edit`、`?type=2` 缺 id 返回 404；不存在的 id 登录后显示「这条动态没取回来」并隐藏表单。
+- Playwright 实测：`/space/compose?postType=edit&id=9005` 回填正文/2 张图/onlyMe，改文字、删图、关隐私后保存；DB 中 `text` 保留换行，`onlyMe=0`，`pic` 只剩一张。
+- 视频编辑 `/space/compose?postType=edit&id=9006` 回填 `video src/poster`，保存后 DB 视频协议保留。
+- 转发 `/space/compose?type=2&id=9005` 显示 `@作者：原动态正文`；提交后落库 `type=2,toid=9005,text='转发探针'`。
+- 不支持类型 `type=1` 登录后显示 gate；详情页本人「编辑」链接存在；新发动态链路回归成功。
+- 探针 uid 9013 `probeflow` 与动态 9005–9009 已删；`typecho_users` 仅剩 uid 2/19；临时脚本、预览进程、`vt-web.tgz`、远端 `.output.prev`/`.output.new`/`/tmp/vt-web.tgz` 均清理。
+
+### 部署
+- tar 2,707,793 B，sha256 `250188e127b5c4b9c926631f91513dc38319bac22deef3c8b4cb427075a3a40a`（前16 `250188e127b5c4b9`）→ `/www/wwwroot/web.tbwork.cn`；远端 `.output→.output.prev`、`.output.new` 解包、`docker compose up -d --build --force-recreate web`，容器 `vicetable-web` 启动。
+- 线上 `/ /space/compose /space/compose?type=4 /space/compose?postType=edit&id=9005 /space/compose?type=2&id=9005 /space/9005 /post/6 /settings/about` 均 200；线上探针登录后编辑回填、视频预览、转发卡、缺失动态 gate 均正常。
+
+### 未偿
+- `type=1/3/5/6` 动态编辑、`verifyLevel>1` kaptcha 未做。
+- 当前环境 `sloplint` 仍缺失，未执行；类型、构建、路由、线上验证已完成。
