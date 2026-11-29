@@ -78,13 +78,6 @@
 .shop__acts .mlist__actbtn { padding: var(--space-3xs) var(--space-sm); }
 
 /* —— 发布 / 修改商品（App pages/edit/addshop.vue） —— */
-.shop-edit__acts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
-  margin: var(--space-md) 0 0;
-}
-
 .shop-edit__form {
   display: grid;
   gap: var(--space-md);

@@ -29,7 +29,7 @@ export type ParentComment = {
  * 后端 `parentJson` 实测是 `{ id, text, username }`（没有 userJson、没有 pic），
  * 与 App `pages/components/postCommentItem.vue:283-286` 读 `parentCommentAuthor` 一致。
  */
-export function parseParent(raw: unknown): ParentComment | null {
+function parseParent(raw: unknown): ParentComment | null {
   if (!raw) return null
   if (typeof raw === 'string') {
     try {

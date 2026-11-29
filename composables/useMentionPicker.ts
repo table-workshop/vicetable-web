@@ -6,15 +6,17 @@
 import type { StarChat } from '~/types/starpro'
 import { cacheMentionNames, userDisplayName, type MentionUser } from '~/utils/mention'
 
-const PAGE_SIZE = 20
+const PAGE_SIZE = 30
 const RECENT_LIMIT = 30
 const SEARCH_DEBOUNCE_MS = 320
 
 interface UserRow {
   uid?: number
+  id?: number
   name?: string
   screenName?: string
   avatar?: string
+  userJson?: UserRow | null
 }
 
 export function useMentionPicker() {
@@ -26,44 +28,70 @@ export function useMentionPicker() {
   const key = ref('')
   const loading = ref(false)
   const page = ref(1)
-  const hasMore = ref(false)
+  const recentPage = ref(1)
+  const searchHasMore = ref(false)
+  const recentHasMore = ref(false)
   const selected = ref<MentionUser[]>([])
 
   const meUid = computed(() => Number(auth.user?.uid || 0))
   const searching = computed(() => Boolean(key.value.trim()))
   const rows = computed(() => (searching.value ? results.value : recent.value))
+  const hasMore = computed(() => (searching.value ? searchHasMore.value : recentHasMore.value))
   const emptyText = computed(() => {
     if (loading.value) return searching.value ? '搜索中…' : '读取最近聊天…'
     return searching.value ? '未找到用户' : '暂无最近聊天，试试搜索用户'
   })
 
-  /** 同一个人可能在不同接口里字段不同；这里只保留展示需要的三个字段 */
+  /**
+   * 同一个人可能在不同接口里字段不同（`myChat` 的对端在 `userJson`，搜索行可能给 `id`）：
+   * 与 App `normalizeMentionUser` 同判据，只保留展示需要的三个字段。
+   */
   function toUser(row: UserRow | null | undefined): MentionUser | null {
-    const uid = Number(row?.uid || 0)
+    const src = row?.userJson || row
+    const uid = Number(row?.uid || row?.id || src?.uid || 0)
     if (!uid || uid === meUid.value) return null
-    return { uid, name: userDisplayName(row) || `用户${uid}`, avatar: String(row?.avatar || '') }
+    return { uid, name: userDisplayName(src) || `用户${uid}`, avatar: String(src?.avatar || row?.avatar || '') }
   }
 
-  async function loadRecent() {
-    if (recent.value.length || loading.value) return
+  /**
+   * 最近聊天也分页：App `loadRecent(false)` 在滚动到底时按 limit 30 再取下一页。
+   * `reset` 为 true 表示首屏（已取过就复用，不因反复开面板刷接口）。
+   */
+  async function loadRecent(reset = true) {
+    if (reset) {
+      if (recent.value.length || loading.value) return
+      recentPage.value = 1
+      recentHasMore.value = true
+    } else if (!recentHasMore.value || loading.value) {
+      return
+    }
     loading.value = true
     try {
+      const page = reset ? 1 : recentPage.value
       const res = await bff.get<{ code?: number; data?: StarChat[] }>('/SProChat/myChat', {
         limit: RECENT_LIMIT,
-        page: 1,
+        page,
         order: 'lastTime'
       })
       if (!res || Number(res.code) !== 1) return
-      const seen = new Set<number>()
+      const list = Array.isArray(res.data) ? res.data : []
+      const seen = new Set<number>(reset ? [] : recent.value.map((user) => user.uid))
       const out: MentionUser[] = []
-      for (const chat of res.data || []) {
+      for (const chat of list) {
         // myChat 的 uid 是「我自己」，对端资料在 userJson
         const user = toUser(chat.userJson)
         if (!user || seen.has(user.uid)) continue
         seen.add(user.uid)
         out.push(user)
       }
-      recent.value = out
+      if (reset) {
+        recent.value = out
+        recentPage.value = list.length ? 2 : 1
+      } else {
+        recent.value = recent.value.concat(out)
+        if (list.length) recentPage.value = page + 1
+      }
+      recentHasMore.value = list.length >= RECENT_LIMIT
     } finally {
       loading.value = false
     }
@@ -83,15 +111,15 @@ export function useMentionPicker() {
     if (!query) {
       results.value = []
       page.value = 1
-      hasMore.value = false
+      searchHasMore.value = false
       loading.value = false
       return
     }
     const mine = ++seq
     loading.value = true
     try {
-      // App `searchUsersForMention` 走 GET，limit 20 / order created
-      const res = await bff.get<{ code?: number; data?: UserRow[] }>('/SProUsers/userList', {
+      // App `searchUsersForMention` 走 POST 表单，limit 30 / order created
+      const res = await bff.post<{ code?: number; data?: UserRow[] }>('/SProUsers/userList', {
         searchParams: '',
         limit: PAGE_SIZE,
         page: nextPage,
@@ -109,7 +137,7 @@ export function useMentionPicker() {
         results.value = results.value.concat(list.filter((u) => !seen.has(u.uid)))
       }
       page.value = nextPage
-      hasMore.value = list.length >= PAGE_SIZE
+      searchHasMore.value = list.length >= PAGE_SIZE
     } finally {
       if (mine === seq) loading.value = false
     }
@@ -130,7 +158,7 @@ export function useMentionPicker() {
       cancelSearch()
       results.value = []
       page.value = 1
-      hasMore.value = false
+      searchHasMore.value = false
       loading.value = false
       return
     }
@@ -138,8 +166,9 @@ export function useMentionPicker() {
   })
 
   function loadMore() {
-    if (!searching.value || loading.value || !hasMore.value) return
-    void search(page.value + 1)
+    if (loading.value || !hasMore.value) return
+    if (searching.value) void search(page.value + 1)
+    else void loadRecent(false)
   }
 
   function isOn(uid: number) {

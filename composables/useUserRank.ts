@@ -19,7 +19,7 @@ export const USER_RANK_TABS = [
 ] as const
 
 /** 活跃榜周期；「近七天」在 App 里只给 administrator */
-export const USER_RANK_PERIODS = [
+const USER_RANK_PERIODS = [
   { value: 'day', label: '昨日', adminOnly: false },
   { value: 'last7', label: '近七天', adminOnly: true },
   { value: 'week', label: '周榜', adminOnly: false },

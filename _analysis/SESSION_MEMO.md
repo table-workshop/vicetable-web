@@ -2457,6 +2457,7 @@ App 对照：`pages/user/deviceList.vue`(500 行)、`pages/user/signin.vue`(346 
 - `pages/me/signin.vue` 一直在用 `<SigninCalendar>` / `<SigninRewards>`，`assets/css/19-signin.css` 里的 `.si-cal__* / .si-daily__* / .si-bonus__*` 也早就写好，但**组件文件从未创建过**（git 历史里没有），页面因此只渲染了等级与今日签到两块。
 - 新增：`components/SigninCalendar.vue`（换月按钮 + 星期行 + 35 格月历，`is-muted/is-today/is-signed`）、`components/SigninRewards.vue`（每日档位横向列表，当前档位 `is-on`；额外奖励行按 App `bonusTagText/bonusTagClass` 出「还差 N 天 / 已达成 / 已领取」→ `is-ok/is-done`）。
 - 换月按钮文案由 `‹ / ›` 改为 `上月 / 下月`（sloplint gate 63 拒「箭头当标签」）；`.si-cal__arrow` 字号 `--text-lg` → `--text-sm`、补 `white-space: nowrap`，44px 触达高度不变。
+- **更正（第五十三轮）**：`components/me/SigninCalendar.vue` / `SigninRewards.vue` 其实在 `60571cc` 就存在，只是 Nuxt 自动导入按目录前缀注册成 `MeSigninCalendar` / `MeSigninRewards`，页面用无前缀名解析不到；第五十三轮已删掉这两个不可达重复件，保留 `components/` 根下的可用版本。
 
 ### 判定不做
 - 设备图标：App 用 iconfont 图形，网页无对应字体，保留文字 + 「当前设备」标。
@@ -2518,3 +2519,42 @@ App 对照：`pages/user/deviceList.vue`(500 行)、`pages/user/signin.vue`(346 
 ### 下轮
 - 行为对标第二遍收尾：`/chat/*` 剩余（`useChatMentions` 的 @ 列表数据源）、`/me/*` 与 App 最后一轮交叉核对。
 - 仓库清理复核：`assets/css` 里与本轮新增页相关的规则是否有可合并项。
+
+## 64. 审计第五十三轮：@ 选人分页对齐、修两个组件名解析不到的静默 bug、清重复件（2026-11-29）
+
+### 范围
+`composables/useMentionPicker.ts`、`components/mention/MentionPicker.vue`、`assets/css/26-shop.css`、`utils/comment.ts`、`composables/useUserRank.ts`；组件命名与重复件（`components/me/MomentRow.vue`、`components/user/SpaceItem.vue`、`components/me/Signin*.vue`）。
+App 对照：`components/mention-at-picker/mention-at-picker.vue`（约 330 行）、`utils/mentionAt.js`、`pages/contents/search.vue`、`pages/user/usercomments.vue`、`pages/user/media.vue`、`pages/user/clothes.vue`。
+
+### 1. @ 选人面板对齐 App
+- **分页**：`PAGE_SIZE` 20 → 30（App `doSearch` / `loadSearchMore` 都传 `limit:30`）；最近聊天也补分页 —— `recentPage`、`recentHasMore`，`loadRecent(reset)` 首屏只取一次、滚动/按钮按 `page+1` 追加，`hasMore` 按当前模式（搜索/最近）分别判定；`MentionPicker.vue` 的「加载更多」由 `v-if="searching && hasMore"` 改为 `v-if="hasMore"`。
+- **请求方式**：搜索改走 `bff.post('/SProUsers/userList', …)`（App `searchUsersForMention` 是 POST 表单 `x-www-form-urlencoded`），参数 `searchParams:'' / limit / page / searchKey / order:'created'`；最近聊天仍 `GET /SProChat/myChat {limit:30,page,order:'lastTime'}`。
+- **字段兼容**：`toUser(row)` 按 App `normalizeMentionUser` 取 `uid || id || userJson.uid`，展示名/头像优先 `userJson`，排除自己。
+
+### 2. 修两个「组件名解析不到」的静默 bug（真 bug）
+- 现象：`pages/me/moments.vue` 用 `<MomentRow>`、`pages/search.vue` 与 `pages/user/[uid].vue` 用 `<SpaceItem>`，但文件分别在 `components/me/MomentRow.vue`、`components/user/SpaceItem.vue` —— Nuxt 自动导入按目录前缀注册成 `MeMomentRow` / `UserSpaceItem`（`.nuxt/components.d.ts` 只有带前缀名），模板里的短名**解析不到，整行/整卡静默不渲染**（SSR 无报错，只是空）。
+- 修法：`git mv components/me/MomentRow.vue components/MomentRow.vue`、`git mv components/user/SpaceItem.vue components/SpaceItem.vue`，注册名变为 `MomentRow` / `SpaceItem`，模板不用改。
+- 全量核对：脚本扫 `pages/components/layouts` 所有大写开头标签 vs `.nuxt/components.d.ts` 注册名 → **0 个未解析**（修前仅这两个）。
+- 探针验证：插 `typecho_space id=9001 uid=24 status=0 text='探针动态MomentRow'` → `/me/moments` 200，SSR 出现 3 处 `mlist__row` 与正文「探针动态MomentRow」；删行后恢复。
+
+### 3. 清冗余
+- `assets/css/26-shop.css`：删死规则 `.shop-edit__acts`（全仓无模板使用；其余 CSS 选择器动态拼接，已逐一排除）。
+- `utils/comment.ts`：`parseParent` 去掉 `export`（仅本文件 `parentOf` 调用）。
+- `composables/useUserRank.ts`：`USER_RANK_PERIODS` 去掉 `export`（仅本文件用，`UserRankPeriod` 类型仍导出）。
+- 删 `components/me/SigninCalendar.vue` / `SigninRewards.vue`（`60571cc` 遗留、被自动导入前缀挡住不可达的重复件；可用版本在 `components/` 根下）。更正见 §62 末尾。
+
+### App 页面清单复核（本轮）
+- `pages/user/usercomments.vue`（我的评论）：除 `components/page-animation-pro/setting.js:23` 的转场配置外全仓无跳转入口 → App 死页，不对标。
+- `pages/user/media.vue`：标题「联系我们」，入口 `pages/user/setup.vue:583`、`pages/tabPage/user.vue:1045/1072`，但 `SPkefu/SPqqqun/SPshenhe` 实测 302 空 location/404（API_ISSUES #26），维持不做。
+- `pages/user/clothes.vue`：App 主题配色（`$API.GetStyleIndex`），网页设计系统不同，不做。
+
+### 验证
+- `npx nuxi prepare` + `npx vue-tsc --noEmit -p .nuxt/tsconfig.json --noUnusedLocals --noUnusedParameters` → 0；`npx nuxt build` → Σ 3.58 MB / 872 kB gzip。
+- 50 条路由 × 匿名 + 登录态：**0 个 5xx**（登录态用探针 uid=24 临时建号，测完已删：`typecho_users` 2 行、`typecho_space` 0 行、`typecho_chat` 探针会话已删）。
+- 接口层实测：`GET /api/SProChat/myChat?limit=30&page=1&order=lastTime` → `code:1`，行含 `userJson.uid=19` 与 `lastMsgPreview`；`POST /api/SProUsers/userList`（`searchKey=probe`）→ `code:1`。群聊 `/chat/1` SSR 出 `ct-key` 的 `@` 按钮（`aria-expanded="false"`）。
+- sloplint（`assets/css` 整目录 + `MentionPicker.vue` + `pages/me/moments.vue` + `pages/search.vue` + `pages/user/[uid].vue`，`--render --url /me/moments`）→ **0 FAIL / 22 WARN**（全部既有设计系统项）。
+- 部署：tar 2,647,728 B（sha256 前 16 位 `65f4bcedba09fdbf`）→ 远端 `.output→.output.prev`、`tar xzf -C .output.new --strip-components=1`、`docker compose up -d --build --force-recreate web`；线上 `/ /rank /rank/users /post/6 /sections /section/2 /login /shop /space/compose /search` 全 200、`/me/moments` 与 `/settings/security` 302（未登录）；`/_nuxt/CCJ38boo.js` 200 且含 `MomentRow`、`/_nuxt/sUQw17CF.js` 200 且含 `at-pick__more`，证明换新。
+
+### 未偿
+- 表情面板 / 评论框的 @ 选择器仍不做（§63）。
+- `pages/user/media.vue`（联系我们）依赖的三个接口仍 302/404（API_ISSUES #26）。

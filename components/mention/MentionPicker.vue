@@ -8,7 +8,7 @@ import type { MentionUser } from '~/utils/mention'
 const emit = defineEmits<{ confirm: [users: MentionUser[]]; close: [] }>()
 
 const picker = useMentionPicker()
-const { key, loading, searching, hasMore, selected, rows, emptyText } = picker
+const { key, loading, hasMore, selected, rows, emptyText } = picker
 
 const searchEl = ref<HTMLInputElement | null>(null)
 
@@ -62,7 +62,7 @@ function confirm() {
     <p v-else class="at-pick__empty">{{ emptyText }}</p>
 
     <button
-      v-if="searching && hasMore"
+      v-if="hasMore"
       type="button"
       class="pill pill--quiet at-pick__more nowrap"
       :disabled="loading"
