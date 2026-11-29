@@ -50,7 +50,7 @@
         </template>
 
         <div v-if="cur.items.value.length && !cur.done.value" class="more-row">
-          <button class="pill" type="button" :disabled="cur.loading.value" @click="cur.more()">
+          <button class="pill nowrap" type="button" :disabled="cur.loading.value" @click="cur.more()">
             {{ cur.loading.value ? '正在加载中...' : '加载更多' }}
           </button>
         </div>
@@ -59,7 +59,25 @@
 
     <section v-else class="section section--feed">
       <div class="container">
-        <p class="empty">暂时没有数据</p>
+        <section v-if="history.items.value.length" class="sh" aria-labelledby="sh-title">
+          <header class="sh__head">
+            <h2 id="sh-title" class="sh__title">历史记录</h2>
+            <button v-if="!history.editing.value" class="sh__manage" type="button" @click="history.startEdit()">管理</button>
+            <div v-else class="sh__edit">
+              <button class="sh__editbtn" type="button" @click="history.clearAll()">全部删除</button>
+              <span class="sh__sep" aria-hidden="true">|</span>
+              <button class="sh__editbtn" type="button" @click="history.endEdit()">完成</button>
+            </div>
+          </header>
+          <div class="sh__list">
+            <div v-for="(item, index) in history.visible.value" :key="item" class="sh__item">
+              <button class="sh__textbtn" type="button" @click="pickHistory(item)">{{ historyText(item) }}</button>
+              <button v-if="history.editing.value" class="sh__del" type="button" aria-label="删除这条记录" @click="history.remove(index)">×</button>
+            </div>
+            <button v-if="history.hasMore.value" class="sh__item sh__item--more" type="button" @click="history.expand()">展开</button>
+          </div>
+        </section>
+        <p v-else class="empty">输入关键词开始搜索</p>
       </div>
     </section>
   </main>
@@ -69,17 +87,36 @@
 const router = useRouter()
 
 const { q, tab, posts, spaces, users } = useSearch()
+const history = useSearchHistory()
 const keyword = ref(q.value)
+
+onMounted(() => history.load())
 
 watch(q, (next) => {
   keyword.value = next
 })
 
-/** 站内跳转走客户端路由：整页刷新会把消息面板和页面状态清空 */
-function go() {
-  const next = keyword.value.trim()
+/** App `formatHistoryText`：超过 10 个字截断加省略号 */
+function historyText(text: string) {
+  return text.length > 10 ? text.slice(0, 10) + '...' : text
+}
+
+function search(text: string) {
+  const next = text.trim()
+  if (next) history.add(next)
   if (next === q.value) return
   void router.push({ path: '/search', query: next ? { q: next } : {} })
+}
+
+/** 站内跳转走客户端路由：整页刷新会把消息面板和页面状态清空 */
+function go() {
+  search(keyword.value)
+}
+
+function pickHistory(text: string) {
+  if (history.editing.value) return
+  keyword.value = text
+  search(text)
 }
 
 const cur = computed(() => (tab.value === 'space' ? spaces : tab.value === 'user' ? users : posts))

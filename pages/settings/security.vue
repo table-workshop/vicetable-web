@@ -101,7 +101,7 @@
               {{ loginTypeText(d.loginType) }} / {{ d.ipLocation || '未知归属地' }} /
               {{ Number(d.isOnline) === 1 ? '在线' : '离线' }}
             </p>
-            <p class="mlist__intro">登录于 {{ stamp(d.loginAt) }}</p>
+            <p class="mlist__intro">登录于 {{ stampMinute(d.loginAt) || '—' }}</p>
           </div>
           <button
             v-if="Number(d.isCurrent) !== 1"
@@ -127,14 +127,19 @@
 </template>
 
 <script setup lang="ts">
-import { useSecurity } from '~/composables/useSecurity'
+import { useAccountSecurity } from '~/composables/useAccountSecurity'
+import { useDevices } from '~/composables/useDevices'
 import { loginTypeText } from '~/utils/device'
 
 definePageMeta({ middleware: 'auth' })
 
 const auth = useAuth()
-const { devices, loading, loaded, note, busy, multi, account, loadDevices, loadMulti, loadAccount, setMulti, revoke, revokeAll, changePassword, deleteAccount } =
-  useSecurity()
+const deviceApi = useDevices()
+const accountApi = useAccountSecurity()
+const { devices, loading, loaded, multi, loadDevices, loadMulti, setMulti, revoke, revokeAll } = deviceApi
+const { account, loadAccount, changePassword, deleteAccount } = accountApi
+const note = computed(() => deviceApi.note.value || accountApi.note.value)
+const busy = computed(() => deviceApi.busy.value || accountApi.busy.value)
 
 const oldPassword = ref('')
 const password = ref('')
@@ -172,5 +177,4 @@ async function onDeleteAccount() {
   }
 }
 
-const stamp = (sec?: number) => (sec ? shanghaiMinute(sec) : '—')
 </script>

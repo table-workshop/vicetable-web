@@ -12,7 +12,7 @@
     <ul v-else class="mlist__rows">
       <li v-for="row in rows" :key="row.id" class="mlist__row order">
         <div class="order__top">
-          <span class="order__id">订单 ID：{{ row.id }} · {{ stamp(row.created) }}</span>
+          <span class="order__id">订单 ID：{{ row.id }} · {{ stampMinute(row.created) }}</span>
           <span v-if="typeName(row.shopInfo?.type)" class="order__type">{{ typeName(row.shopInfo?.type) }}</span>
         </div>
         <div class="order__body">
@@ -57,7 +57,6 @@ const { currencyName } = useAppInfo()
 await load()
 useHead({ title: '我的订单 · ViceTable' })
 
-const stamp = (ts?: number) => (ts ? shanghaiMinute(ts) : '')
 
 /** App：type!=4 跳商品详情，type==4 直接进购后内容 */
 const targetOf = (shop: { id?: number; type?: number }) =>

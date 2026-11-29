@@ -2610,3 +2610,34 @@ App 对照：`pages/user/useredit.vue` 的 `type=setSafe` 分支（账号安全�
 - 覆盖扫描：脚本比对 `SESSION_MEMO.md` + `API_ISSUES.md` 与 `pages/components/composables/utils/server/plugins/layouts/middleware` 下全部 `.vue/.ts` → **191 个文件**，其中 28 个此前未在 memo 点名（`components/me/*` 四个、`components/post/PostActionBar/PostAdSlot/PostAdminPanel/PostRewardPanel/PostSharePanel/PostShop`、`components/user/UserCover/UserTabs`、`composables/useBff/useChatHistory/useCommentThread/useFeedback/useInputSettings/useMySpaces/useNotifySettings/usePostFollow/usePostLikeMark/usePostMarks/usePostReward/usePostShare/usePostShop/useShopTypes`、`pages/settings/input/notify`），均在 §65 前后逐文件读过，无未通读文件。
 - 未引用导出扫描：0 项；`TODO/FIXME/临时/兼容/兜底` 扫描仅剩语义必要的兜底注释；`*.bak/*.old/*.orig/*.prev/*.tgz/*.zip/_tmp` 无残留。
 - 结论：源码通读、冗余清理、自身 bug 修复、App 功能对标、构建/全路由回归/线上部署/提交推送均已覆盖；真实 API bug 仅记录在 `API_ISSUES.md`，未改上游。
+
+## 68. 第三轮全项目审计第一轮：去重、拆分与搜索历史（2026-11-30）
+
+### 范围
+本轮按用户新要求重新通读并清理：删除垃圾/冗余/兼容/兜底/旧逻辑与备份，一文件一职责，网页功能对标 App，真实 API bug 只报告，不派子智能体。
+
+### 落盘
+- `composables/useUserRank.ts`：删除本地重复的 `formatNumber`/`formatHeat`，改用 `utils/formatApp.ts` 的同名能力；`banText` 的本地 `Date` 时区改为 `shanghaiDay`；`initialOf` 改用 `utils/text.ts` 的 `initialUpper`。
+- `utils/text.ts` 新增 `initialUpper`；`components/post/PostTipRow.vue` 改用该函数，删除本地 `initialOf`/`firstGlyph`。
+- **拆分 `composables/useSecurity.ts`（已删除）**：
+  - `composables/useDevices.ts`：登录设备 + 多设备开关（`deviceList`/`setMultiDevice`/`deviceRevoke`/`deviceRevokeAll`，`createTime` 毫秒→秒）。
+  - `composables/useAccountSecurity.ts`：账号信息（`userStatus` + `userData.systemBan`）、改密、注销（`selfDelete`）。
+  - `pages/settings/security.vue` 改为 `useDevices` + `useAccountSecurity`，页面层合并 `note/busy`。
+- 新增 `composables/useSearchHistory.ts` + `assets/css/39-search-history.css`（`index.css` 引入）：对齐 App `pages/contents/search.vue` 的 localStorage 键 `searchHistory`、最多 10 条、去重前插、折叠 9 条规则（超过 9 条显示 8 条+展开，展开/编辑最多 21）、单项删、全部删除确认、超 10 字截断。
+- `pages/search.vue`：无 `q` 时渲染历史记录块（管理/全部删除/完成/展开），搜索和点历史都会 `history.add` 并走客户端路由。
+- `pages/messages/groups.vue` + `assets/css/18-me-lists.css`：群聊搜索框补「清除」按钮（App `inbox/group.vue` 同款交互）。
+- `utils/time.ts` 新增 `stampMinute(ts?)`；`pages/me/orders.vue`、`pages/me/sellorders.vue`、`pages/settings/security.vue` 删除本地 `stamp` 包装，统一走该函数。
+- `pages/settings/about.vue` 年份改 `shanghaiYear()`，避免 UTC 容器跨年差一天。
+
+### 验证
+- `npx vue-tsc --noEmit -p .nuxt/tsconfig.json --noUnusedLocals --noUnusedParameters` → 0；`npx nuxt build` → Σ 3.59 MB / 874 kB gzip。
+- 匿名 55 条路由 + 登录态 38 条路由：**0 个 5xx**。
+- sloplint（`assets/css` 整目录 + 改动页面/组件，`--render --url /search`）→ **0 FAIL / 3 REFLEX / 18 WARN**（全部既有设计系统项）。
+- 部署：tar 2,655,925 B（sha256 前 16 位 `1cbc45452027b870`）→ 远端 `.output→.output.prev`、`tar xzf -C .output.new --strip-components=1`、`docker compose up -d --build --force-recreate web`；线上 `/ /rank /rank/users /post/6 /sections /section/2 /login /shop /space/compose /search /settings/about` 全 200；线上探针登录后 `/settings/security`、`/me/orders`、`/me/sellorders`、`/messages/groups`、`/search` 均 200。
+- 探针 uid=9003 `probeaudit1` 已删，`typecho_users` 仅剩 uid 2 / 19；远端 `.output.prev` 与 `/tmp/vt-web.tgz`、本地预览进程已清理。
+
+### 未偿
+- App 关于页的四个法务入口（常见问题/用户协议/隐私政策/免责声明）仍是静态内容待办；隐私页含 App SDK 声明，需按网页事实改写，不照抄。
+- 视频动态 type=4、表情面板/评论 @ 选择器、群成员列表、联系我们接口（302/404）、App 主题继续按既有判定不做或等上游。
+
+Open objectives: 对 `D:\Table Workshop GTA6 APP\web` 做新一轮全项目审计：清除全部垃圾/冗余/兼容/兜底/旧逻辑与备份；一文件一职责、拆分混合职责文件；网页功能完全对标 App；真实 API bug 只报告；根源修复自身 bug；不派子智能体；完成后构建、全路由回归、线上部署、提交推送（goal `goal-d45fa4ea-cdaa-483b-a35a-745f105ea1a6`，round 1/40）。

@@ -9,6 +9,11 @@ export function firstGlyph(name?: string | null, fallback = '·'): string {
   return glyph || fallback
 }
 
+/** 头像首字的大写形态：打赏头像与用户榜等处共用一份 */
+export function initialUpper(name?: string | null, fallback = '·'): string {
+  return firstGlyph(name, fallback).toUpperCase()
+}
+
 /** 按码点截断，超出补省略号；不切断 emoji */
 export function clipText(text: string | null | undefined, max: number, ellipsis = '…'): string {
   const chars = Array.from(String(text ?? ''))

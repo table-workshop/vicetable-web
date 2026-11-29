@@ -9,6 +9,7 @@
 
     <label class="mlist__search">
       <input v-model="keyword" type="search" placeholder="搜索群聊名称" />
+      <button v-if="keyword" class="mlist__searchclear" type="button" @click="keyword = ''">清除</button>
     </label>
 
     <p v-if="loading && !loaded" class="mlist__state">正在取群聊…</p>

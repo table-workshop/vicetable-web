@@ -1,6 +1,7 @@
 import type { StarRankMeta, StarRankUser } from '~/types/starpro'
-import { clipText, firstGlyph } from '~/utils/text'
-import { shanghaiFull } from '~/utils/time'
+import { formatNumber, heatOf } from '~/utils/formatApp'
+import { clipText, initialUpper } from '~/utils/text'
+import { shanghaiDay, shanghaiFull } from '~/utils/time'
 
 /**
  * 用户排行榜（`/rank/users`）。对齐 App `pages/user/rank.vue`：
@@ -220,7 +221,7 @@ export async function useUserRank() {
   }
 
   function initialOf(user: StarRankUser): string {
-    return firstGlyph(displayName(user), '用').toUpperCase()
+    return initialUpper(displayName(user), '用')
   }
 
   function isVip(user: StarRankUser): boolean {
@@ -236,36 +237,16 @@ export async function useUserRank() {
     return clipText(clean, 24, '……')
   }
 
-  /** 万/千缩写，保留一位小数（App `formatNumber`） */
-  function formatNumber(value: unknown): string {
-    const n = Number(value) || 0
-    if (n >= 10000) return (n / 10000).toFixed(1) + 'w'
-    if (n >= 1000) return (n / 1000).toFixed(1) + 'k'
-    return String(n)
-  }
-
-  /** 热度/活跃值：总是带一位小数，千位缩写（App `formatHeatScore`） */
-  function formatHeat(value: unknown): string {
-    const n = Number(value)
-    if (Number.isNaN(n)) return '0.0'
-    if (n >= 10000) return (n / 10000).toFixed(1) + 'w'
-    if (n >= 1000) return (n / 1000).toFixed(1) + 'k'
-    return n.toFixed(1)
-  }
-
   function banText(ts: unknown, permanent: unknown): string {
     if (permanent === 1 || permanent === true) return '永久封禁'
     if (!ts) return '封禁中'
-    const d = new Date(Number(ts) * 1000)
-    const m = ('0' + (d.getMonth() + 1)).slice(-2)
-    const day = ('0' + d.getDate()).slice(-2)
-    return `至 ${d.getFullYear()}-${m}-${day}`
+    return `至 ${shanghaiDay(Number(ts))}`
   }
 
   /** 主数值：推荐/活跃是热度（配火苗），其余各榜一个带单位的计数（App `getScoreMain`） */
   function scoreMainOf(user: StarRankUser): string {
-    if (orderCur.value === 'recommend') return formatHeat(user.recommendScore)
-    if (orderCur.value === 'active') return formatHeat(user.activeScore)
+    if (orderCur.value === 'recommend') return heatOf(user.recommendScore)
+    if (orderCur.value === 'active') return heatOf(user.activeScore)
     if (orderCur.value === 'assets') return formatNumber(user.assets) + ' ' + currencyName.value
     if (orderCur.value === 'fans') return formatNumber(user.fanCount) + ' 粉丝'
     if (orderCur.value === 'posts') return formatNumber(user.postCount) + ' 帖子'

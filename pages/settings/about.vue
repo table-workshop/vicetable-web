@@ -29,7 +29,7 @@ const name = computed(() => String(app.value?.name || 'ViceTable'))
 const logo = computed(() => String(app.value?.logo || ''))
 const subject = computed(() => String(app.value?.appSubject || '').trim())
 const beian = computed(() => String(app.value?.appBeianNo || '').trim())
-const year = new Date().getFullYear()
+const year = shanghaiYear()
 
 useHead(() => ({ title: '关于我们 · ' + name.value }))
 </script>
