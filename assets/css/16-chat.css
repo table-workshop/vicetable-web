@@ -263,6 +263,13 @@
   color: var(--color-muted);
 }
 
+/* 长按复制的结果：贴着时间出一下，1.6s 自己收 */
+.ct-copy {
+  justify-self: end;
+  font-size: var(--text-xs);
+  color: var(--color-accent-2);
+}
+
 /* 管理员每条消息的「删除」：跟着时间同侧，纯文字按钮，不给它第二行气泡的体量 */
 .ct-mod {
   justify-self: end;

@@ -2,7 +2,7 @@ import type { StarList, StarPost } from '~/types/starpro'
 import { shanghaiMinute } from '~/utils/time'
 
 /**
- * 榜单页的数据与状态。视图在 pages/rank.vue。
+ * 榜单页的数据与状态。视图在 pages/rank/index.vue（`/rank`）。
  * 对齐 App `pages/user/featuredRank.vue`：
  * 周榜/月榜/年榜 + 圈子榜（可切圈子与周期）+ 过滤官方 + 说明弹窗 + 热度值行列表。
  */

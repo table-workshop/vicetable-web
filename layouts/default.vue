@@ -43,6 +43,7 @@
               <li><NuxtLink to="/sections">圈子</NuxtLink></li>
               <li v-if="auth.logged"><NuxtLink to="/follow">关注动态</NuxtLink></li>
               <li v-if="shopOn"><NuxtLink to="/shop">商城</NuxtLink></li>
+              <li><NuxtLink to="/rank">榜单</NuxtLink></li>
               <li><NuxtLink to="/search">搜索</NuxtLink></li>
             </ul>
           </div>

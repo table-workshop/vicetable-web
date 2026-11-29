@@ -34,6 +34,32 @@ export interface StarUser {
   introduce?: string
 }
 
+/** 用户排行榜一行：App `pages/user/rank.vue` 读的字段（`SProUsers/userList?order=` 返回） */
+export interface StarRankUser extends StarUser {
+  rankNo?: number | string
+  recommendScore?: number
+  activeScore?: number
+  assets?: number
+  fanCount?: number
+  postCount?: number
+  commentCount?: number
+  isBanPermanent?: number | boolean
+  isVipPermanent?: number | boolean
+}
+
+/** 榜单快照：推荐/活跃榜的 `rankMeta`，文案口径见 App `utils/rankMeta.js` */
+export interface StarRankMeta {
+  rankType?: string
+  period?: string
+  periodKey?: string
+  periodLabel?: string
+  periodStart?: number
+  periodEnd?: number
+  computedAt?: number
+  nextUpdateAt?: number
+  updated?: boolean
+}
+
 /** 邀请记录一行：关系时间由 `invite/list` 给出，不是用户自身的注册时间 */
 export interface StarInviteUser extends StarUser {
   /** 老版邀请列表头像字段，App `invite.vue` 也回落到它 */

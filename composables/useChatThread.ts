@@ -145,7 +145,8 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
   const notFollowed = computed(() => followed.value === false)
   const empty = computed(() => !messages.value.length)
 
-  async function load(reset = true) {
+  /** 合并第 1 页：轮询、发完消息、删除后都用它；首屏由 `data` 落进 `apply` */
+  async function load() {
     const res = await bff.get<MsgPage>('/SProChat/msgList', {
       chatid,
       limit: MSG_PAGE_SIZE,
@@ -153,20 +154,13 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
       forceRefresh: 1
     })
     if (!res || Number(res.code) !== 1) return
-    if (reset) {
-      messages.value = Array.isArray(res.data) ? res.data : []
-      page.value = 1
-      hasMore.value = Boolean(res.hasMore)
-      sortMessages()
-    } else {
-      // 轮询拿的是第 1 页：它的 hasMore 只说明「还有更早的」，不能用来覆盖翻页进度，
-      // 否则翻到底之后轮询一次又把「看更早的」按钮翻出来。
-      merge(Array.isArray(res.data) ? res.data : [], false)
-    }
+    // 轮询拿的是第 1 页：它的 hasMore 只说明「还有更早的」，不能用来覆盖翻页进度，
+    // 否则翻到底之后轮询一次又把「看更早的」按钮翻出来。
+    merge(Array.isArray(res.data) ? res.data : [], false)
   }
 
   /** 转账与普通发送共用 sending 闸门；领完/发完都回源刷新一次列表 */
-  const transfer = useChatTransfer({ chatid, messages, sending, reload: () => load(false) })
+  const transfer = useChatTransfer({ chatid, messages, sending, reload: () => load() })
 
   /**
    * 往前翻一页旧消息。传了滚动容器就把位置锚住——
@@ -240,7 +234,7 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
       if (res?.data?.id) local.id = res.data.id
       if (res?.data?.created) local.created = res.data.created
       sortMessages()
-      await load(false)
+      await load()
       return true
     } finally {
       sending.value = false
@@ -277,7 +271,7 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
         feedback.note.value = sent?.msg || '语音没发出去'
         return false
       }
-      await load(false)
+      await load()
       return true
     } finally {
       uploading.value = false
@@ -304,7 +298,7 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
         feedback.note.value = sent?.msg || '图片没发出去'
         return false
       }
-      await load(false)
+      await load()
       return true
     } finally {
       uploading.value = false
@@ -346,7 +340,7 @@ export function useChatThreadCore(chatid: number, peerUid: number) {
     }
     messages.value = messages.value.filter((item) => Number(item.id) !== msgid)
     feedback.note.value = res?.msg || '已删除'
-    await load(false)
+    await load()
   }
 
   return {

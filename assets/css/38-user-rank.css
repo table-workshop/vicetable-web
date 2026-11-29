@@ -1,0 +1,168 @@
+/* Hallmark · shape: Split Studio · genre: atmospheric · theme: Spore (deal 3/3, seed gta6-gaming-community-web-b732·949dc48f·2026-11-23·r0) · job: join · draw: 03b3d0 · axes: photo × split × join · contrast: dark ground, one pink · fold: headline + live thread · v2.0.0
+   pre-emit critique (P_H_E_S_R_V_): P 用户榜只读 · H 名次与头像先于名字 · E 主数值右对齐一档重 · S 行高沿用 .rr · R 每行等距、无卡片嵌套 · V 文案照 App rank.vue；_ weakest: 认证角标用文字代替 App 的 rz 图标
+*/
+/* 用户排行榜（/rank/users）：对齐 App `pages/user/rank.vue` 的行结构——名次、头像、昵称+简介、主/副数值。
+   骨架（.rank / .rank-bar / .tag-chip / .empty--panel / .modal）在 10-pages-detail.css，这里只加行与周期选择。 */
+
+.ur-feed {
+  padding-block-start: var(--space-2xl);
+}
+
+/* 活跃榜的五个周期：App 是导航栏上的 action sheet，网页摊成一排 chip，少一次点击 */
+.ur-periods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs);
+  margin-top: var(--space-md);
+}
+
+.ur-rows {
+  border-top: var(--rule-hair) solid var(--color-rule);
+  list-style: none;
+  margin: var(--space-lg) 0 0;
+  padding: 0;
+}
+
+.ur-item + .ur-item {
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
+
+.ur-row {
+  align-items: center;
+  color: var(--color-ink);
+  display: grid;
+  gap: var(--space-md);
+  grid-template-columns: 2.5rem 2.75rem minmax(0, 1fr) auto;
+  padding-block: var(--space-sm);
+  text-decoration: none;
+}
+
+.ur-row:hover .ur-name {
+  color: var(--color-accent-2);
+}
+
+.ur-no {
+  color: var(--color-muted);
+  font-family: var(--font-display);
+  font-size: var(--text-title);
+  text-align: center;
+}
+
+.ur-no--top {
+  color: var(--color-accent);
+}
+
+/* 头像圆裁在图里，角标露在外面（App 的 rz 图标压在右下角，不跟着圆一起裁） */
+.ur-face {
+  display: grid;
+  height: 2.75rem;
+  place-items: center;
+  position: relative;
+  width: 2.75rem;
+}
+
+.ur-face__img {
+  background-color: var(--color-paper-3);
+  border-radius: 50%;
+  display: grid;
+  height: 100%;
+  overflow: hidden;
+  place-items: center;
+  width: 100%;
+}
+
+.ur-face__img img {
+  height: 100%;
+  object-fit: cover;
+  width: 100%;
+}
+
+.ur-face__initial {
+  color: var(--color-accent-2);
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+}
+
+/* App 用 rz 图标压在头像右下；网页没有那张图，用同位置的小字签 */
+.ur-rz {
+  background-color: var(--color-accent);
+  border: 2px solid var(--color-paper);
+  border-radius: var(--radius-pill);
+  bottom: -0.15rem;
+  color: var(--color-accent-ink);
+  font-size: 10px;
+  line-height: 1;
+  padding: 2px 4px;
+  position: absolute;
+  right: -0.35rem;
+}
+
+.ur-body {
+  display: grid;
+  gap: var(--space-3xs);
+  min-width: 0;
+}
+
+.ur-name {
+  font-size: var(--text-md);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ur-name--vip {
+  color: var(--color-accent-2);
+}
+
+.ur-sub {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ur-sub:empty {
+  display: none;
+}
+
+.ur-score {
+  display: grid;
+  gap: var(--space-3xs);
+  justify-items: end;
+  text-align: right;
+}
+
+.ur-score__main {
+  color: var(--color-ink);
+  font-size: var(--text-md);
+  white-space: nowrap;
+}
+
+.ur-score__unit,
+.ur-score__sub {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+}
+
+.ur-tip-period {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  margin: 0;
+}
+
+@media (max-width: 40rem) {
+  .ur-row {
+    gap: var(--space-sm);
+    grid-template-columns: 1.75rem 2.5rem minmax(0, 1fr) auto;
+  }
+
+  .ur-face {
+    height: 2.5rem;
+    width: 2.5rem;
+  }
+
+  .ur-no {
+    font-size: var(--text-md);
+  }
+}

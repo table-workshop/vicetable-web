@@ -6,6 +6,7 @@
  * 头像由调用方经 `#face` 插槽给（面板窄，不带头像）。
  */
 import type { StarChatMsg } from '~/types/starpro'
+import { copyText } from '~/utils/clipboard'
 import {
   chatHtml,
   chatSystemTip,
@@ -70,6 +71,39 @@ const claimable = computed(() => transferClaimable(transfer.value, Number(auth.u
 function onTransferTap() {
   emit('tap-transfer', transfer.value)
 }
+
+/** 长按 380ms 复制正文（对齐 App chat.vue:1215-1240 `onChatBubbleTouchStart`） */
+const copied = ref('')
+let pressTimer: ReturnType<typeof setTimeout> | null = null
+let flashTimer: ReturnType<typeof setTimeout> | null = null
+
+function pressStart() {
+  if (!props.msg.text) return
+  clearPress()
+  pressTimer = setTimeout(() => {
+    pressTimer = null
+    void copyText(String(props.msg.text)).then((ok) => {
+      copied.value = ok ? '已复制' : '复制没成功'
+      if (flashTimer) clearTimeout(flashTimer)
+      flashTimer = setTimeout(() => {
+        copied.value = ''
+        flashTimer = null
+      }, 1600)
+    })
+  }, 380)
+}
+
+function clearPress() {
+  if (pressTimer) {
+    clearTimeout(pressTimer)
+    pressTimer = null
+  }
+}
+
+onBeforeUnmount(() => {
+  clearPress()
+  if (flashTimer) clearTimeout(flashTimer)
+})
 </script>
 
 <template>
@@ -78,7 +112,14 @@ function onTransferTap() {
     <template v-else>
       <span class="ct-face-slot"><slot name="face" /></span>
       <span v-if="sender" class="ct-sender">{{ sender }}</span>
-      <div class="ct-bubble" :class="{ 'ct-bubble--wide': kind === 1 }">
+      <div
+        class="ct-bubble"
+        :class="{ 'ct-bubble--wide': kind === 1 }"
+        @pointerdown="pressStart"
+        @pointerup="clearPress"
+        @pointerleave="clearPress"
+        @pointercancel="clearPress"
+      >
         <template v-if="kind === 0">
           <div class="ct-text" v-html="html" />
         </template>
@@ -118,6 +159,7 @@ function onTransferTap() {
           <span class="ct-unsupported">暂不支持的消息</span>
         </template>
         <span class="ct-time">{{ stamp }}</span>
+        <span v-if="copied" class="ct-copy" role="status">{{ copied }}</span>
         <button
           v-if="moderate && msg.id"
           type="button"

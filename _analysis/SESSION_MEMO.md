@@ -2247,3 +2247,77 @@ usePostLikeMark|usePostFollow|usePostAdmin|useCommentThread`、`utils/postView|r
 - 行为对标第二遍：帖子详情/评论、聊天、消息、空间、任务、邀请、钱包逐页对 App 的交互与字段（不只入口）。
 - `/rank` 没有 `useHead`，标题落回站点默认——先看 App 排行榜页标题策略，再决定是否算对标项。
 - 真实 API bug 只进 `_analysis/API_ISSUES.md`，不动代码。
+
+## 59. 审计第四十八轮：聊天簇收尾 + 用户排行榜 /rank/users（2026-11-29）
+
+### 目标
+- 行为对标第二遍：聊天簇（`pages/chat/[id]/*`、`components/chat/*`、`composables/useChat*`）＋ `/rank` 逐行核；
+  顺手补 App 里有的用户排行榜（此前全站只有精选作品榜）。
+
+### 聊天簇（改动）
+- `composables/useChatThread.ts`：`load(reset = true)` 的 `reset` 分支从没被走过（`pages/chat/[id]/index.vue:88`
+  与 `components/message/MessageChat.vue:39` 都传 `false`）→ 收成无参 `load()`，只做第 1 页 merge；
+  `transfer` 的 reload 与 `sendText/sendVoice/sendImage/removeMessage` 里 6 处 `load(false)` 全部改 `load()`。
+- `components/chat/ChatBubble.vue`：补 App `chat.vue:1215-1240` 的长按复制——`pointerdown` 起 380ms 计时，
+  `pointerup/pointerleave/pointercancel` 取消，`copyText(msg.text)`（App 对有 text 的消息都复制，不限 type 0），
+  气泡时间旁 `.ct-copy` 闪 1.6s（「已复制 / 复制没成功」），`onBeforeUnmount` 清两个 timer；
+  `assets/css/16-chat.css` 加 `.ct-copy`（右对齐、`--text-xs`、`--color-accent-2`）。
+- 教训：先把 `empty` 当死代码删了，但 `pages/chat/[id]/index.vue:141` 模板还在 `v-if="!empty"`；
+  grep 只搜了 `chat.empty` / `thread.empty`，漏了模板直接解构用的名字。删 composable 导出前先 grep 裸名。
+
+### 判定不做（记缺口，不盲写）
+- **禁言**：App 只 `navigateTo('/pages/manage/banuser?uid=')`，管理端 pages/manage/* 早先已决定不做。
+- **火花**：`SProChat/sparkInfo`（App `pages/chat/chat.vue:3304`）响应形状与失败行为需真实令牌实测；
+  本机没有可登录测试账号，`appInfo` 里 web 侧也只透出 `chatTransfer*` 三个开关 → 不凭猜写 UI。
+- **转账余额**：App 弹窗那行余额靠 `$API.userStatus()` 现取；网页只有登录快照 `auth.user.assets`，
+  而 `useMeCenter.ts:89` 明确「不拿登录快照的旧余额充数」→ 要做得每次进会话多打一次 userStatus，本轮不做。
+
+### 用户排行榜 `/rank/users`（新）
+- 上游实测（未登录 curl）：`SProUsers/userList?order=recommend|active|comment` 回 `code:1` 且带
+  `rankMeta{periodLabel:\"2026-11-28 推荐榜\", nextUpdateAt, computedAt, updated}`；`order=posts|fans|assets|bantime`
+  回 `{\"msg\":\"你没有操作权限\",\"code\":0}` → 网页把上游 `msg` 原样显示，不自造空榜。
+- `types/starpro.ts`：`StarRankUser extends StarUser`（rankNo/recommendScore/activeScore/assets/fanCount/
+  postCount/commentCount/isBanPermanent/isVipPermanent）＋ `StarRankMeta`。
+- `composables/useUserRank.ts`（312 行）：七个 tab（推荐/活跃/创作/评论/粉丝/资产/封神；`comments`↔`order=comment`）、
+  活跃榜五周期（昨日/近七天[仅 administrator]/周/月/年）；`fetchRank(reset)` 打 `SProUsers/userList`
+  （`limit:20&page&searchKey=&searchParams=&order`＋active 时 `activePeriod`），seq 守卫只认最后一趟；
+  `rankMeta` 只给 recommend/active；URL 同步 `?order=&activePeriod=` 并 watch 前进后退；
+  `waitLine` 在 `updated:false` 且 `nextUpdateAt` 已过时说「榜单统计中，请稍后再来」（上游会把过期周期
+  的 nextUpdateAt 留在过去，照搬会出现「预计 2026-11-01 更新」这种过去时间）。
+- `pages/rank/users.vue`：`.rank__inner` hero（面包屑 首页/榜单/用户榜、`rank__period` 周期条、七类 lead、
+  「榜怎么算」「精选作品榜」）＋ `.rank-bar__tabs` ＋ `.ur-periods` chip ＋ `.ur-rows` 行
+  （名次前三点 accent、头像圆裁 + `.ur-rz` 认证小签压在圆外、昵称 isvip 变色、简介 24 字截断、
+  主数值=热度/活跃值/资产+货币名/粉丝/帖子/评论/封禁日期，副数值推荐榜给粉丝数）＋ 空态/错误/加载更多/说明弹窗。
+- `assets/css/38-user-rank.css`（Hallmark stamp 同主题）＋ `assets/css/index.css` 末尾 `@import`。
+- `/rank` 补 `useHead('精选排行榜 · ViceTable')`（全站此前唯一无 useHead 的页面）＋ `.rank__acts` 加「用户排行榜」；
+  `layouts/default.vue` 页脚「社区」加「榜单」入口（全站此前没有任何 /rank 链接）。
+
+### 路由坑（真 bug）
+- `pages/rank.vue` 与 `pages/rank/users.vue` 并存时 Nuxt 生成**嵌套路由**，父页 `rank.vue` 没有 `<NuxtPage />`，
+  于是 `/rank/users` 直接渲染成「精选排行榜」——本机 curl 看到 `<h1>精选排行榜</h1>` 才发现。
+  修法：`git mv pages/rank.vue pages/rank/index.vue`，两页成为平级（`pages/chat/[id]/index.vue` 同款）。
+  另查全站仅此一处「同名文件 + 目录」冲突；`composables/useRankBoard.ts` 头注释里的 `pages/rank.vue` 同步改掉。
+
+### 验证
+- `vue-tsc -p .nuxt/tsconfig.json --noEmit --noUnusedLocals --noUnusedParameters` → 0
+  （中途两错：`tipLines` 从 `as const` 元组展开后 push string 报 never；`orderCur === 'comments'` 应为 `'comment'`）。
+- `nuxt build` → 3.52 MB / 860 kB gzip。
+- 49 条路由本机冒烟：200×15 / 302×32 / 404×2（`/shop/1`、`/space/2` 本库无此数据），0 个 5xx。
+- 本机 SSR 实测：`/rank/users` 推荐 2 行（`2026-11-28 推荐榜`）、`?order=active` 日榜、`?order=comment` 1 行、
+  `?order=fans` 显示「你没有操作权限」、`?order=active&activePeriod=month` 空态「榜单统计中，请稍后再来」。
+- sloplint `--url`：`/rank/users` 0 FAIL / 1 WARN 77（列表页只有 hero+feed+页脚三段，正常，已确认）；
+  `/rank` 0 FAIL / 0 REFLEX / 0 WARN。
+- 部署：tar 2,604,971 B → 远端 `/tmp/vt-web.tgz` → `.output`→`.output.prev` → 解包 → `docker compose up -d
+  --build --force-recreate web`（`vicetable-web Started`）；线上 `/ /rank /rank/users /rank/users?order=active
+  /rank/users?order=fans /section/2 /login` 全 200；标题「排行榜 · ViceTable」「精选排行榜 · ViceTable」；
+  `order=fans` 渲染上游「你没有操作权限」；`activePeriod=month` 空态为泛化文案。验完删远端 `.output.prev`。
+
+### 未偿
+- 火花徽标/面板：需实测 `SProChat/sparkInfo` + `sparkEnabled/sparkStreakDays/sparkType*` 配置后再做。
+- 转账弹窗的「余额」一行：需每次进会话多打 `userStatus`。
+- 用户榜的创作/评论/粉丝/资产/封神：未登录时上游直接拒（`你没有操作权限`），带 token 的行形状（postCount 等）
+  沿用 App 字段名，首次有登录态时再核一遍。
+
+### 下轮
+- 继续行为对标第二遍：消息簇（`/messages/*`、`MessageDrawer`）、空间动态、任务、邀请、钱包逐页对交互与字段。
+- 真实 API bug 只进 `_analysis/API_ISSUES.md`，不动代码。

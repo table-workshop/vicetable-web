@@ -4,6 +4,8 @@ import { postImages } from '~/utils/postMedia'
 import { heatOf } from '~/utils/formatApp'
 import { RANK_PERIODS } from '~/composables/useRankBoard'
 
+useHead({ title: '精选排行榜 · ViceTable' })
+
 /** 数据与状态都在 useRankBoard 里，这里只排版 */
 const board = await useRankBoard()
 const {
@@ -56,6 +58,7 @@ const author = (p: StarPost) => p.userJson?.screenName || p.userJson?.name || '�
           >
             过滤官方
           </button>
+          <NuxtLink class="pill pill--quiet nowrap" to="/rank/users">用户排行榜</NuxtLink>
           <NuxtLink v-if="mode === 'circle' && sectionId" class="pill pill--quiet nowrap" :to="`/section/${sectionId}`">
             回到圈子
           </NuxtLink>
