@@ -2558,3 +2558,24 @@ App 对照：`components/mention-at-picker/mention-at-picker.vue`（约 330 行�
 ### 未偿
 - 表情面板 / 评论框的 @ 选择器仍不做（§63）。
 - `pages/user/media.vue`（联系我们）依赖的三个接口仍 302/404（API_ISSUES #26）。
+
+## 65. 审计第五十四轮：逐文件补读完成，修两个列表页被提示行截断的 v-else 链（2026-11-29）
+
+### 范围
+上一轮覆盖扫描里 30 个从未在 memo 点名的文件全部通读完毕：`components/me/{MeGrid,MeRows,MeVipBar,MeWallet}.vue`、`components/post/{PostActionBar,PostAdSlot,PostAdminPanel,PostRewardPanel,PostSharePanel,PostShop}.vue`、`components/profile/ProfileVerify.vue`、`components/user/{UserCover,UserTabs}.vue`、`composables/{useChatHistory,useCommentThread,useFeedback,useBff,useShopTypes,usePostFollow,usePostLikeMark,usePostMarks,usePostReward,usePostShare,usePostShop}.ts`、`pages/me/sellorders.vue`、`pages/settings/{input,notify}.vue`。均无新问题；未引用导出扫描 0 项。
+
+### 真 bug：提示行插在 v-if 链中间，导致整张订单列表消失
+- `pages/me/orders.vue`：状态链 `p v-if loading` → `p v-else-if note` → `p v-else-if empty`，紧接 `p v-if="opener.note.value"`（联系卖家的提示）再 `ul v-else`。Vue 的 `v-else` 只认相邻上一个 `v-if`，于是 `<ul>` 实际挂在 `opener.note.value` 上：一旦点了「联系卖家」产生提示，**整个订单列表被 `v-else` 关掉**。
+- `pages/me/sellorders.vue` 同型：`p v-if="copyNote"`（复制邮箱提示）夹在状态链与 `<ul v-else>` 之间，复制邮箱后**所有售出订单消失**。
+- 两处均把提示行移到 `</ul>` 之后，状态链恢复为「loading → note → empty → ul v-else」。Vue 编译器对这种「合法的相邻 v-else」不会告警，只能靠人工看链；同类检查已扫 `mlist__note` 等提示类，未再发现第三处。
+
+### 验证
+- `npx vue-tsc --noEmit -p .nuxt/tsconfig.json --noUnusedLocals --noUnusedParameters` → 0；`npx nuxt build` → Σ 3.58 MB / 872 kB gzip。
+- 50 条路由 × 匿名 + 登录态：**0 个 5xx**（探针 uid=9001 `probdev38` 建号/删号，删后 `typecho_users` 仅 uid 2 / 19）。
+- 登录态 `/me/orders` 200，SSR 只出「还没有订单。」，不再同时渲染空 `ul`；`/me/sellorders` 200 同理。
+- sloplint（`assets/css` 整目录 + 两页，`--render --url /me/orders`）→ **0 FAIL / 17 WARN**（既有设计系统项）。
+- 部署：tar 2,650,362 B（sha256 前 16 位 `72cb3335b6b107be`）→ 远端 `.output→.output.prev`、`tar xzf -C .output.new --strip-components=1`、`docker compose up -d --build --force-recreate web`；线上 `/ /rank /post/6 /shop /space/compose /search` 200，`/me/orders`、`/me/sellorders`、`/settings/security`、`/me/moments` 未登录 302；登录态 `/me/orders` 200 且标题「我的订单」。
+- 清理：探针账号 9001 删除、远端 `.output.prev` / `/tmp/vt-web.tgz` 删除、本地 tar 与 3030 预览进程清理。
+
+### 未偿
+- 同 §64：表情面板 / 评论框 @ 选择器、联系我们接口、App 主题等维持不做。

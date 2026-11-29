@@ -8,7 +8,6 @@
     <p v-if="loading && !loaded" class="mlist__state">正在取订单…</p>
     <p v-else-if="note" class="mlist__state">{{ note }}</p>
     <p v-else-if="loaded && !items.length" class="mlist__state">暂时没有数据</p>
-    <p v-if="copyNote" class="mlist__note">{{ copyNote }}</p>
 
     <ul v-else class="mlist__rows">
       <li v-for="row in items" :key="row.id" class="mlist__row order">
@@ -35,6 +34,8 @@
         </div>
       </li>
     </ul>
+
+    <p v-if="copyNote" class="mlist__note">{{ copyNote }}</p>
 
     <button
       v-if="items.length && !done"
