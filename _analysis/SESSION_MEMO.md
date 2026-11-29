@@ -2703,3 +2703,40 @@ Open objectives: 对 `D:\Table Workshop GTA6 APP\web` 做新一轮全项目审�
 
 ### 未偿
 - 同 §70：App 关于页四个法务入口（常见问题/用户协议/隐私政策/免责声明）仍是静态内容待办；隐私页含 App SDK 声明，需按网页事实改写，不照抄。
+
+## 72. 网页发帖页重构：对齐 App cu-editor 的完整发帖能力（2026-11-30）
+
+### 背景
+用户指出网页 `/compose` 只支持标题、纯文本、9 张图，App 发帖页的图片、视频、音乐、附件、链接、会员可见、回复可见、分割线、字体/颜色/对齐等格式与 @ 全部缺失；要求先完整理解 App `pages/edit/addPost.vue` + `components/cu-editor/cu-editor.vue`，再整体重构网页发帖页。
+
+### App 协议对照（已按原协议写入，不另造格式）
+- 正文为 HTML；换行提交前统一 `\r\n`/`\n` → `||rn||`。
+- 链接：`[link]\n文本：…\n链接：…\n[/link]`；附件：`[file]\n名称：…\n附件链接：…\n提取码：…\n[/file]`；音乐：`[music]\n封面：…\n音乐链接：…\n名称：…\n作者：…\n[/music]`；隐藏：`[hide]…[/hide]`；会员：`[vip]…[/vip]`；分割线 `<hr>`；提及 `@[uid] `。
+- 视频：`<img src="封面" alt="src=视频URL|poster=封面URL|type=video">`；无封面会被详情清洗丢弃，因此编辑器强制要求封面。
+- 表情：正文保存为 App 代号（如 `::(呵呵)`），详情渲染为 `/owo` 图片。
+- 发帖字段 `title,text,isMd:0,isDraft,section`；编辑字段 `id,title,text,isMd:0`；编辑不改圈子，标题必填；普通发帖标题可空。
+
+### 落盘
+- 新增 `web/components/compose/PostEditor.vue`（原生 contenteditable，不新增依赖）：26 个工具（粗体/斜体/下划线/删除线、文字色、左中右对齐、无序/有序列表、缩进、检查清单、撤销/重做、清除格式、图片、视频、音乐、附件、链接、分割线、回复可见、会员可见、@、表情，标题级别/字号/行高下拉）；`serialize()` 把表情 img 还原代号；`insertHtml()` 按当前块之后插入并补尾段；工具栏 `mousedown` 保存 Range，修复点按钮丢选区。
+- 新增 `web/composables/usePostComposer.ts`：圈子列表、编辑草稿 `SProForum/postInfo`、发帖 `SProForum/post` / 编辑 `SProForum/edit`、草稿/发布跳转、`payloadText` 换行编码、`canSubmit`。
+- 新增 `web/utils/postEditor.ts`：`decodeStoredText`、`editorSource`、`isEditorEmpty`、`countEditorImages`（排除表情/视频封面）、`countEditorVideos`、`blockHtml`、`escapeAttr`。
+- 重写 `web/pages/compose.vue`：圈子/标题/编辑器/存草稿/发布，编辑只读圈子。
+- 新增 `web/assets/css/40-post-editor.css` 并接入 `assets/css/index.css`；旧 `.compose__*` 仍由 `/space/compose` 使用，未删。
+- `web/utils/richText.ts`：`sanitizeRich` → `sanitizeRichHtml`，新增安全的 inline style 白名单（颜色/背景/字号/粗细/样式/装饰/对齐/行高/左缩进），详情页不再丢格式；仍去 `on*` 与危险协议。
+- 媒体上传统一走 `POST /api/upload`（multipart `file`+`scene`）：图片/封面 `post`/`post_music`/`post_video`，视频 `post_video`，音乐 `post_music`，附件 `post_attachment`；单文件 10MB；图片上限 20；视频一帖一条。
+- 视频异步转码：`uploadOne(..., waitVideo=true)` 在上游无 `url` 时用 `fileId` 轮询 `POST /upload/transcode/status`（30 次/4s），`status=1 && url` 才完成，失败/超时给明确提示。
+
+### 验证
+- `npx vue-tsc --noEmit -p .nuxt/tsconfig.json --noUnusedLocals --noUnusedParameters` → 0；`npx nuxt build` → Σ 3.62 MB / 880 kB gzip。
+- 本机 48 条路由匿名 + 登录态均 **0 个 5xx**；登录态 `/compose` SSR 含 `.ce__body` 与 26 个工具 aria-label。
+- Playwright + 系统 Chrome 实测：加粗/颜色/标题/字号/对齐/列表/行高/检查清单生效；链接/附件协议按顺序插入；@ 搜索 `Table` 插入 `@[2] `；表情首组 59 项插入并在保存时还原代号；图片/视频/音乐/附件上传均成功，视频封面自动回填并插入 `<img …type=video>`。
+- 协议渲染：本地帖 id=19（`[music]`/`[file]`/视频）临时置 `status=1` 后 `/post/19` 200，SSR 命中 `rt-audio`/`rt-video`/`rt-file`/`rt-locked`；编辑 id=18 回填并保存原格式不丢。
+- 部署：tar 2,689,507 B（sha256 `50b5d25d8dcc02a5f89e66284d5a5d0235b9ca22ede8d510e677d949f5f87953`，前16 `50b5d25d8dcc02a5`）→ `/www/wwwroot/web.tbwork.cn`；远端 `.output→.output.prev`、`.output.new` 解包、`docker compose up -d --build --force-recreate web`，容器 `vicetable-web` 启动。
+- 线上 `/ /compose /post/6 /settings/about /shop /search` 200；线上探针 `probecompose2`（uid 9009）登录后 `/compose` SSR 含 `.ce__body` 与 31 个 `aria-label`；线上 chunk `/_nuxt/DjR3THEn.js` 含 `transcode/status` 与「一帖只能放一条视频」「视频需要一张封面」。
+- 清理：本地/线上探针账号、测试帖、临时脚本/视频、`vt-web.tgz`、远端 `.output.prev`/`/tmp/vt-web.tgz`、预览进程全部清理；`typecho_users` 仅剩 uid 2/19。
+
+### 未偿
+- App 普通发帖「付费内容」开关（`isPaid/shopText/shopPice/shopDiscount`，`pages/edit/payText.vue`）与 `imageOnly` 图文模式未做；本次用户列出的图片/视频/音乐/附件/链接/会员可见/回复可见/分割线/字体格式/@/表情已全部覆盖。
+- App 音乐/附件原先走 `mp3.php` WebView 上传，网页改用 `/api/upload` 直传（上游实测可用），交互载体不同。
+- 当前环境 `sloplint` 命令缺失（PATH/常见目录均找不到），本轮未能执行；其余构建、类型、路由、线上检查已做。
+- App 关于页四个法务入口仍是静态内容待办；视频动态 `type=4`、群成员列表、联系我们 302/404、App 主题按既有判定不做或等上游。

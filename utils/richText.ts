@@ -3,7 +3,7 @@
  *
  * App 的做法是「字符串替换 + 直接 v-html」，因为 mp-html 会自己兜住脏 HTML。
  * 网页端没有那一层，所以这里做两件事：
- *   1) sanitizeRich 先把用户 HTML 过成白名单（标签、href/src 协议、去掉 style/on*）；
+ *   1) sanitizeRich 先把用户 HTML 过成白名单（标签、href/src 协议、去掉 on*，保留排版 style）；
  *   2) markExpand 再按 App 的十二条规则生成受控标签。
  * 顺序与 App 一致：getInfo() 里先设 authorId，再渲染，因为 [hide]/[vip] 依赖作者与权限。
  */
@@ -39,7 +39,46 @@ const ATTR_OK: Record<string, string[]> = {
   a: ['href'],
   img: ['src', 'alt'],
   video: ['src', 'poster'],
-  audio: ['src']
+  audio: ['src'],
+  p: ['style'],
+  span: ['style'],
+  div: ['style'],
+  h1: ['style'],
+  h2: ['style'],
+  h3: ['style'],
+  h4: ['style'],
+  li: ['style'],
+  blockquote: ['style']
+}
+
+/**
+ * 只留下工具栏能产出的排版样式。白名单按属性逐个校验，`url()`、`expression`、
+ * `position` 这类能越出正文盒子的值一律丢掉；颜色/字号同时收 CSS 关键字与数值。
+ */
+const STYLE_OK: Record<string, (value: string) => boolean> = {
+  color: (v) => /^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\)|[a-z]+)$/i.test(v),
+  'background-color': (v) => /^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\)|[a-z]+)$/i.test(v),
+  'font-size': (v) => /^(\d{1,2}(\.\d+)?(px|pt|em|rem|%)|xx-small|x-small|small|medium|large|x-large|xx-large)$/i.test(v),
+  'font-weight': (v) => /^(normal|bold|bolder|lighter|[1-9]00)$/i.test(v),
+  'font-style': (v) => /^(normal|italic|oblique)$/i.test(v),
+  'text-decoration': (v) => /^(none|underline|line-through|underline line-through)$/i.test(v),
+  'text-align': (v) => /^(left|center|right|justify)$/i.test(v),
+  'line-height': (v) => /^(normal|\d+(\.\d+)?|\d+(\.\d+)?(px|em|rem|%))$/i.test(v),
+  'margin-left': (v) => /^\d+(\.\d+)?(px|em|rem|%)$/i.test(v)
+}
+
+function safeStyle(raw: string): string {
+  const out: string[] = []
+  for (const part of raw.split(';')) {
+    const at = part.indexOf(':')
+    if (at < 0) continue
+    const prop = part.slice(0, at).trim().toLowerCase()
+    const value = part.slice(at + 1).trim()
+    const check = STYLE_OK[prop]
+    if (!check || !check(value)) continue
+    out.push(`${prop}: ${value}`)
+  }
+  return out.join('; ')
 }
 
 function escapeHtml(s: string): string {
@@ -58,8 +97,8 @@ function safeUrl(raw: string): string {
   return ''
 }
 
-/** 用户 HTML → 白名单 HTML（去 style / on* / 脚本 / 外链协议外的 href） */
-function sanitizeRich(html: string): string {
+/** 用户 HTML → 白名单 HTML（去 on* / 脚本 / 外链协议外的 href；排版样式按白名单保留） */
+export function sanitizeRichHtml(html: string): string {
   const src = String(html || '')
     .replace(/<script[\s\S]*?<\/script>/gi, '')
     .replace(/<style[\s\S]*?<\/style>/gi, '')
@@ -78,6 +117,11 @@ function sanitizeRich(html: string): string {
       const found = match.match(new RegExp(`\\s${key}\\s*=\\s*("([^"]*)"|'([^']*)')`, 'i'))
       if (!found) continue
       const value = found[2] ?? found[3] ?? ''
+      if (key === 'style') {
+        const clean = escapeHtml(safeStyle(value))
+        if (clean) attrs.push(`style="${clean}"`)
+        continue
+      }
       const clean = escapeHtml(key === 'alt' ? value : safeUrl(value))
       if (!clean) continue
       attrs.push(`${key}="${clean}"`)
@@ -208,7 +252,7 @@ export function renderRich(raw: string, ctx: RichCtx): string {
    */
   const source =
     !ctx.markdown && !/<[a-z!/]/i.test(decoded) ? decoded.replace(/\r?\n/g, '<br />') : decoded
-  let html = sanitizeRich(ctx.markdown ? renderMarkdown(source) : source)
+  let html = sanitizeRichHtml(ctx.markdown ? renderMarkdown(source) : source)
 
   // 1 [link]文本|链接[/link]
   html = html.replace(/\[link\]([\s\S]*?)\[\/link\]/gi, (_, body: string) => {
@@ -311,8 +355,8 @@ export function richToText(raw: string): string {
 }
 
 /**
- * 表单纯文本 → 上游认的 HTML。App 的编辑器提交的是 `<p>…</p>`，
- * 网页端只有 textarea，所以转义 `& < >`、换行写 `<br />`，与 App 的 `decodeBlockText` 逆运算。
+ * 纯文本 → 上游认的 HTML。App 的编辑器提交的是 `<p>…</p>`，
+ * 编辑器的协议块与外链行内文本仍要先转义 `& < >`、换行写 `<br />`，与 App 的 `decodeBlockText` 逆运算。
  * 只用于「用户刚敲进去的纯文本」，别再拿它处理已带标签的正文（那会被二次转义）。
  */
 export function plainToHtml(text: string): string {

@@ -1,0 +1,807 @@
+<script setup lang="ts">
+/**
+ * 网页发帖富文本编辑器：对齐 App `components/cu-editor` 的工具栏与正文协议。
+ *
+ * 原生 `contenteditable`，不引入编辑器依赖。正文 HTML 的清洗在读取时用
+ * `sanitizeRichHtml`，写入时保留 App 认识的结构（strong/b/i/u/s、h1-h4、
+ * ul/ol/li、blockquote、hr、img、[link]/[music]/[file]/[hide]/[vip] 文本块）。
+ */
+import type { MentionUser } from '~/utils/mention'
+import { OWO_GROUPS, owoItems, type OwoGroupKey } from '~/utils/owo'
+import { blockHtml, countEditorImages, countEditorVideos, escapeAttr, trimEmptyParagraphs } from '~/utils/postEditor'
+
+type Panel = 'none' | 'image' | 'video' | 'music' | 'file' | 'link' | 'hide' | 'vip' | 'emoji' | 'mention' | 'color'
+type Active = { bold: boolean; italic: boolean; underline: boolean; strike: boolean; ul: boolean; ol: boolean }
+
+const props = withDefaults(
+  defineProps<{ initial?: string; placeholder?: string; maxImages?: number }>(),
+  { initial: '', placeholder: '输入正文内容', maxImages: 20 }
+)
+const emit = defineEmits<{ update: [html: string]; note: [text: string] }>()
+
+const bff = useBff()
+const host = ref<HTMLElement | null>(null)
+const imageInput = ref<HTMLInputElement | null>(null)
+const videoInput = ref<HTMLInputElement | null>(null)
+const videoPosterInput = ref<HTMLInputElement | null>(null)
+const musicInput = ref<HTMLInputElement | null>(null)
+const musicPosterInput = ref<HTMLInputElement | null>(null)
+const fileInput = ref<HTMLInputElement | null>(null)
+const source = ref(props.initial || '')
+const panel = ref<Panel>('none')
+const note = ref('')
+const uploading = ref(false)
+const emojiGroup = ref<OwoGroupKey>('paopao')
+const active = reactive<Active>({ bold: false, italic: false, underline: false, strike: false, ul: false, ol: false })
+const form = reactive({
+  imageText: '',
+  videoUrl: '',
+  videoPoster: '',
+  musicUrl: '',
+  musicPoster: '',
+  musicName: '',
+  musicAuthor: '',
+  fileName: '',
+  fileUrl: '',
+  fileCode: '',
+  linkText: '',
+  linkUrl: '',
+  hideText: '',
+  vipText: ''
+})
+const savedRange = shallowRef<Range | null>(null)
+const emojiList = computed(() => owoItems(emojiGroup.value))
+
+const EMOJI = [...owoItems('paopao'), ...owoItems('adai'), ...owoItems('alu'), ...owoItems('quyinniang')]
+  .sort((a, b) => b.code.length - a.code.length)
+
+function setNote(text: string) {
+  note.value = text
+  emit('note', text)
+}
+
+function nodeEl(node: Node | null): Element | null {
+  if (!node) return null
+  return node.nodeType === Node.ELEMENT_NODE ? (node as Element) : node.parentElement
+}
+
+function insideHost(node: Node | null): boolean {
+  return Boolean(host.value && node && host.value.contains(node))
+}
+
+function updateActive() {
+  const sel = window.getSelection()
+  if (!sel || !sel.rangeCount || !insideHost(sel.getRangeAt(0).commonAncestorContainer)) return
+  active.bold = document.queryCommandState('bold')
+  active.italic = document.queryCommandState('italic')
+  active.underline = document.queryCommandState('underline')
+  active.strike = document.queryCommandState('strikeThrough')
+  active.ul = document.queryCommandState('insertUnorderedList')
+  active.ol = document.queryCommandState('insertOrderedList')
+}
+
+function rememberSelection() {
+  const sel = window.getSelection()
+  if (!sel || !sel.rangeCount) return
+  const range = sel.getRangeAt(0)
+  if (!insideHost(range.commonAncestorContainer)) return
+  savedRange.value = range.cloneRange()
+  updateActive()
+}
+
+function restoreSelection() {
+  const el = host.value
+  const range = savedRange.value
+  if (!el || !range || !insideHost(range.commonAncestorContainer)) return
+  el.focus()
+  const sel = window.getSelection()
+  if (!sel) return
+  sel.removeAllRanges()
+  sel.addRange(range)
+}
+
+/** 表情协议码 → 行内图；保存时再还原成协议码，避免把 147 张图写进正文 */
+function hydrateEmoji() {
+  const el = host.value
+  if (!el || !EMOJI.length) return
+  const map = new Map(EMOJI.map((item) => [item.code, item]))
+  const escaped = EMOJI.map((item) => item.code.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  const re = new RegExp(`(${escaped.join('|')})`, 'g')
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+  const nodes: Text[] = []
+  while (walker.nextNode()) {
+    const node = walker.currentNode as Text
+    if (!node.nodeValue || !re.test(node.nodeValue)) continue
+    const parent = node.parentElement
+    if (!parent || parent.closest('.ce-emoji,script,style')) continue
+    nodes.push(node)
+  }
+  for (const node of nodes) {
+    const frag = document.createDocumentFragment()
+    let last = 0
+    const text = node.nodeValue || ''
+    text.replace(re, (whole, _code: string, offset: number) => {
+      if (offset > last) frag.appendChild(document.createTextNode(text.slice(last, offset)))
+      const item = map.get(whole)
+      if (item) {
+        const img = document.createElement('img')
+        img.src = item.icon
+        img.alt = item.text
+        img.className = 'ce-emoji'
+        img.dataset.code = item.code
+        frag.appendChild(img)
+      } else {
+        frag.appendChild(document.createTextNode(whole))
+      }
+      last = offset + whole.length
+      return whole
+    })
+    if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)))
+    node.replaceWith(frag)
+  }
+}
+
+function mountSource() {
+  const el = host.value
+  if (!el) return
+  el.innerHTML = props.initial || ''
+  hydrateEmoji()
+}
+
+function serialize(): string {
+  const el = host.value
+  if (!el) return ''
+  const clone = el.cloneNode(true) as HTMLElement
+  clone.querySelectorAll('img.ce-emoji').forEach((img) => {
+    const node = img as HTMLImageElement
+    node.replaceWith(document.createTextNode(node.dataset.code || ''))
+  })
+  clone.querySelectorAll('[contenteditable]').forEach((node) => node.removeAttribute('contenteditable'))
+  clone.querySelectorAll('.ce-placeholder').forEach((node) => node.remove())
+  return trimEmptyParagraphs(clone.innerHTML)
+}
+
+function sync() {
+  emit('update', serialize())
+  updateActive()
+}
+
+function exec(command: string, value?: string) {
+  restoreSelection()
+  document.execCommand('styleWithCSS', false, 'true')
+  document.execCommand(command, false, value)
+  sync()
+  rememberSelection()
+}
+
+function applyBlock(tag: string) {
+  exec('formatBlock', `<${tag}>`)
+}
+
+function applySize(value: string) {
+  exec('fontSize', value)
+}
+
+function applyColor(color: string, background = false) {
+  exec(background ? 'hiliteColor' : 'foreColor', color)
+}
+
+/** 行高只作用于当前块；跨块选区取起点所在块，和 App 的块级行高一致 */
+function applyLineHeight(value: string) {
+  restoreSelection()
+  const sel = window.getSelection()
+  if (!sel || !sel.rangeCount || !host.value) return
+  const block = nodeEl(sel.getRangeAt(0).startContainer)?.closest('p,h1,h2,h3,h4,div,li,blockquote')
+  if (block && host.value.contains(block)) (block as HTMLElement).style.lineHeight = value
+  sync()
+}
+
+/** 协议块/媒体都是块级内容：插到当前段落之后，避免 execCommand 在行内标签里把顺序插反 */
+function insertHtml(html: string) {
+  restoreSelection()
+  const sel = window.getSelection()
+  let block = nodeEl(sel?.anchorNode || null)?.closest('p,div,h1,h2,h3,h4,li,blockquote,pre')
+  if (block?.tagName === 'LI') block = block.closest('ul,ol') || block
+  const holder = document.createElement('div')
+  holder.innerHTML = html
+  const nodes = Array.from(holder.childNodes)
+  if (!nodes.length) return
+  let last: Node = block && host.value?.contains(block) ? block : (host.value as HTMLElement)
+  if (last === host.value) {
+    for (const node of nodes) {
+      last.appendChild(node)
+      last = node
+    }
+  } else {
+    for (const node of nodes) {
+      ;(last as ChildNode).after(node)
+      last = node
+    }
+  }
+  const tail = document.createElement('p')
+  tail.appendChild(document.createElement('br'))
+  ;(last as ChildNode).after(tail)
+  const range = document.createRange()
+  range.selectNodeContents(tail)
+  range.collapse(false)
+  sel?.removeAllRanges()
+  sel?.addRange(range)
+  sync()
+  rememberSelection()
+}
+
+function insertText(text: string) {
+  restoreSelection()
+  document.execCommand('insertText', false, text)
+  sync()
+  rememberSelection()
+}
+
+function openPanel(next: Panel) {
+  rememberSelection()
+  const sel = window.getSelection()
+  const picked = sel && sel.rangeCount ? String(sel.getRangeAt(0).toString() || '').trim() : ''
+  if (next === 'link' && picked) form.linkText = picked
+  panel.value = next
+}
+
+function closePanel() {
+  panel.value = 'none'
+}
+
+function addImageTag(url: string) {
+  insertHtml(`<p><img src="${escapeAttr(url)}" alt="" /></p>`)
+}
+
+type UploadOut = { url: string; poster: string; error: string }
+
+type TranscodeRow = { status?: number; url?: string; poster?: string }
+
+/** 视频转码是异步的：与 App `utils/upload.js` 一致，status=1 且有 url 才算完成 */
+async function waitTranscode(fileId: number): Promise<UploadOut> {
+  for (let i = 0; i < 30; i++) {
+    if (i === 0) setNote('视频转码中…')
+    else await new Promise((resolve) => setTimeout(resolve, 4000))
+    const res = await bff.post<{ code?: number; msg?: string; data?: TranscodeRow }>('/upload/transcode/status', { fileId })
+    if (Number(res?.code) !== 1) return { url: '', poster: '', error: res?.msg || '视频状态查不到' }
+    const row = res?.data || {}
+    const status = Number(row.status)
+    if (status === 1 && row.url) return { url: String(row.url), poster: String(row.poster || ''), error: '' }
+    if (status === 3 || status === -1) return { url: '', poster: '', error: '视频处理失败，请重新上传' }
+  }
+  return { url: '', poster: '', error: '视频转码超时，请稍后再试' }
+}
+
+async function uploadOne(file: File, scene = 'post', waitVideo = false): Promise<UploadOut> {
+  if (file.size > 10 * 1024 * 1024) return { url: '', poster: '', error: '文件不能超过 10MB' }
+  const body = new FormData()
+  body.append('file', file)
+  body.append('scene', scene)
+  try {
+    const res = await $fetch<{
+      code?: number
+      msg?: string
+      data?: { url?: string; poster?: string; fileId?: number; status?: number }
+    }>('/api/upload', {
+      method: 'POST',
+      body
+    })
+    if (Number(res?.code) !== 1) return { url: '', poster: '', error: res?.msg || '文件没传上去' }
+    const data = res?.data || {}
+    if (data.url) return { url: String(data.url), poster: String(data.poster || ''), error: '' }
+    if (waitVideo && data.fileId != null) return waitTranscode(Number(data.fileId))
+    return { url: '', poster: '', error: '文件没传上去' }
+  } catch {
+    return { url: '', poster: '', error: '文件没传上去，换个小一点的试试' }
+  }
+}
+
+async function onImages(ev: Event) {
+  const input = ev.target as HTMLInputElement
+  const files = Array.from(input.files || [])
+  input.value = ''
+  if (!files.length || uploading.value) return
+  const room = props.maxImages - countEditorImages(serialize())
+  if (room <= 0) {
+    setNote(`最多 ${props.maxImages} 张图`)
+    return
+  }
+  uploading.value = true
+  setNote('')
+  try {
+    for (const file of files.slice(0, room)) {
+      if (!file.type.startsWith('image/')) {
+        setNote('只收图片')
+        continue
+      }
+      const out = await uploadOne(file)
+      if (out.error) {
+        setNote(out.error)
+        continue
+      }
+      addImageTag(out.url)
+    }
+    if (files.length > room) setNote(`最多 ${props.maxImages} 张图`)
+  } finally {
+    uploading.value = false
+  }
+}
+
+async function onVideoFile(ev: Event) {
+  const input = ev.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file || uploading.value) return
+  if (countEditorVideos(serialize()) >= 1) {
+    setNote('一帖只能放一条视频')
+    return
+  }
+  uploading.value = true
+  setNote('视频上传中…')
+  try {
+    const out = await uploadOne(file, 'post_video', true)
+    if (out.error) {
+      setNote(out.error)
+      return
+    }
+    form.videoUrl = out.url
+    form.videoPoster = out.poster
+    setNote(out.poster ? '' : '视频传好了，请再上传封面或填写封面链接')
+  } finally {
+    uploading.value = false
+  }
+}
+
+async function onVideoPoster(ev: Event) {
+  const input = ev.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file || uploading.value) return
+  uploading.value = true
+  setNote('封面上传中…')
+  try {
+    const out = await uploadOne(file, 'post_video')
+    if (out.error) {
+      setNote(out.error)
+      return
+    }
+    form.videoPoster = out.url
+    setNote('')
+  } finally {
+    uploading.value = false
+  }
+}
+
+async function onMusicFile(ev: Event) {
+  const input = ev.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file || uploading.value) return
+  uploading.value = true
+  setNote('音乐上传中…')
+  try {
+    const out = await uploadOne(file, 'post_music')
+    if (out.error) {
+      setNote(out.error)
+      return
+    }
+    form.musicUrl = out.url
+    if (!form.musicName) form.musicName = file.name.replace(/\.[^.]+$/, '')
+    setNote('音乐传好了，补充封面和作者后点「插入音乐」')
+  } finally {
+    uploading.value = false
+  }
+}
+
+async function onMusicPoster(ev: Event) {
+  const input = ev.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file || uploading.value) return
+  uploading.value = true
+  setNote('封面上传中…')
+  try {
+    const out = await uploadOne(file, 'post_music')
+    if (out.error) {
+      setNote(out.error)
+      return
+    }
+    form.musicPoster = out.url
+    setNote('')
+  } finally {
+    uploading.value = false
+  }
+}
+
+async function onFile(ev: Event) {
+  const input = ev.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file || uploading.value) return
+  uploading.value = true
+  setNote('附件上传中…')
+  try {
+    const out = await uploadOne(file, 'post_attachment')
+    if (out.error) {
+      setNote(out.error)
+      return
+    }
+    form.fileUrl = out.url
+    if (!form.fileName) form.fileName = file.name
+    setNote('附件传好了，补充提取码后点「插入附件」')
+  } finally {
+    uploading.value = false
+  }
+}
+
+function insertVideo() {
+  const src = form.videoUrl.trim()
+  const poster = form.videoPoster.trim()
+  if (!/^(https?:)?\/\//i.test(src)) {
+    setNote('视频要填 http(s) 链接')
+    return
+  }
+  if (!poster) {
+    setNote('视频需要一张封面，请上传或填写封面链接')
+    return
+  }
+  if (!/^(https?:)?\/\//i.test(poster)) {
+    setNote('封面要填 http(s) 链接')
+    return
+  }
+  if (countEditorVideos(serialize()) >= 1) {
+    setNote('一帖只能放一条视频')
+    return
+  }
+  insertHtml(
+    `<p><img src="${escapeAttr(poster)}" alt="src=${escapeAttr(src)}|poster=${escapeAttr(poster)}|type=video" /></p>`
+  )
+  form.videoUrl = ''
+  form.videoPoster = ''
+  closePanel()
+}
+
+function insertMusic() {
+  const url = form.musicUrl.trim()
+  if (!/^(https?:)?\/\//i.test(url)) {
+    setNote('音乐链接要填 http(s) 地址')
+    return
+  }
+  const body = `[music]\n封面：${form.musicPoster.trim()}\n音乐链接：${url}\n名称：${form.musicName.trim() || '音频'}\n作者：${form.musicAuthor.trim()}\n[/music]`
+  insertHtml(blockHtml(body))
+  form.musicUrl = ''
+  form.musicPoster = ''
+  form.musicName = ''
+  form.musicAuthor = ''
+  closePanel()
+}
+
+function insertFile() {
+  const url = form.fileUrl.trim()
+  if (!/^(https?:)?\/\//i.test(url)) {
+    setNote('附件链接要填 http(s) 地址')
+    return
+  }
+  const body = `[file]\n名称：${form.fileName.trim() || '附件'}\n附件链接：${url}\n提取码：${form.fileCode.trim() || '无'}\n[/file]`
+  insertHtml(blockHtml(body))
+  form.fileName = ''
+  form.fileUrl = ''
+  form.fileCode = ''
+  closePanel()
+}
+
+function insertLink() {
+  const url = form.linkUrl.trim()
+  if (!/^(https?:)?\/\//i.test(url) && !/^\//.test(url)) {
+    setNote('链接要填 http(s) 地址或站内路径')
+    return
+  }
+  const text = form.linkText.trim() || url
+  insertHtml(blockHtml(`[link]\n文本：${text}\n链接：${url}\n[/link]`))
+  form.linkText = ''
+  form.linkUrl = ''
+  closePanel()
+}
+
+function insertHide() {
+  const text = form.hideText.trim()
+  if (!text) {
+    setNote('回复可见内容不可为空')
+    return
+  }
+  insertHtml(blockHtml(`[hide]\n${text}\n[/hide]`))
+  form.hideText = ''
+  closePanel()
+}
+
+function insertVip() {
+  const text = form.vipText.trim()
+  if (!text) {
+    setNote('会员可见内容不可为空')
+    return
+  }
+  insertHtml(blockHtml(`[vip]\n${text}\n[/vip]`))
+  form.vipText = ''
+  closePanel()
+}
+
+function insertExternalImages() {
+  const urls = form.imageText
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+  const valid = urls.filter((url) => /^(https?:)?\/\//i.test(url))
+  if (!valid.length) {
+    setNote('每行填一个 http(s) 图片链接')
+    return
+  }
+  const room = props.maxImages - countEditorImages(serialize())
+  if (room <= 0) {
+    setNote(`最多 ${props.maxImages} 张图`)
+    return
+  }
+  for (const url of valid.slice(0, room)) addImageTag(url)
+  form.imageText = ''
+  closePanel()
+}
+
+function insertEmoji(item: { code: string; icon: string; text: string }) {
+  restoreSelection()
+  document.execCommand(
+    'insertHTML',
+    false,
+    `<img src="${escapeAttr(item.icon)}" alt="${escapeAttr(item.text)}" class="ce-emoji" data-code="${escapeAttr(item.code)}">&nbsp;`
+  )
+  sync()
+  rememberSelection()
+}
+
+function onMention(users: MentionUser[]) {
+  const text = users.map((user) => `@[${user.uid}]`).join(' ') + ' '
+  insertText(text)
+  panel.value = 'none'
+}
+
+function insertDivider() {
+  insertHtml('<hr>')
+}
+
+function insertChecklist() {
+  insertHtml('<p>☐&nbsp;</p>')
+}
+
+function onPaste(ev: ClipboardEvent) {
+  ev.preventDefault()
+  const text = ev.clipboardData?.getData('text/plain') || ''
+  if (!text) return
+  insertText(text)
+}
+
+function onDrop(ev: DragEvent) {
+  const files = Array.from(ev.dataTransfer?.files || []).filter((file) => file.type.startsWith('image/'))
+  if (!files.length) return
+  ev.preventDefault()
+  const dt = new DataTransfer()
+  files.forEach((file) => dt.items.add(file))
+  const input = imageInput.value
+  if (!input) return
+  input.files = dt.files
+  void onImages({ target: input } as unknown as Event)
+}
+
+function onKeydown(ev: KeyboardEvent) {
+  if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'b') {
+    ev.preventDefault()
+    exec('bold')
+  }
+}
+
+onMounted(() => {
+  mountSource()
+  document.addEventListener('selectionchange', updateActive)
+})
+
+onBeforeUnmount(() => document.removeEventListener('selectionchange', updateActive))
+
+watch(
+  () => props.initial,
+  (next) => {
+    if (next === serialize()) return
+    source.value = next || ''
+    void nextTick(() => {
+      const el = host.value
+      if (!el) return
+      el.innerHTML = next || ''
+      hydrateEmoji()
+      sync()
+    })
+  }
+)
+
+defineExpose({ serialize, focus: () => host.value?.focus() })
+</script>
+
+<template>
+  <div class="ce">
+    <div class="ce__tools" role="toolbar" aria-label="正文格式">
+      <button type="button" class="ce__t" :class="{ 'is-on': active.bold }" aria-label="加粗" @mousedown.prevent="rememberSelection" @click="exec('bold')"><b>B</b></button>
+      <button type="button" class="ce__t" :class="{ 'is-on': active.italic }" aria-label="斜体" @mousedown.prevent="rememberSelection" @click="exec('italic')"><i>I</i></button>
+      <button type="button" class="ce__t" :class="{ 'is-on': active.underline }" aria-label="下划线" @mousedown.prevent="rememberSelection" @click="exec('underline')"><u>U</u></button>
+      <button type="button" class="ce__t" :class="{ 'is-on': active.strike }" aria-label="删除线" @mousedown.prevent="rememberSelection" @click="exec('strikeThrough')"><s>S</s></button>
+      <span class="ce__sep" aria-hidden="true" />
+      <select class="ce__select" aria-label="标题级别" @mousedown="rememberSelection" @change="applyBlock(($event.target as HTMLSelectElement).value)">
+        <option value="p">正文</option>
+        <option value="h1">标题 1</option>
+        <option value="h2">标题 2</option>
+        <option value="h3">标题 3</option>
+        <option value="h4">标题 4</option>
+      </select>
+      <select class="ce__select" aria-label="字号" @mousedown="rememberSelection" @change="applySize(($event.target as HTMLSelectElement).value)">
+        <option value="3">默认字号</option>
+        <option value="2">12px</option>
+        <option value="4">16px</option>
+        <option value="5">18px</option>
+      </select>
+      <button type="button" class="ce__t" aria-label="文字颜色" @mousedown.prevent="rememberSelection" @click="openPanel('color')">A</button>
+      <button type="button" class="ce__t" aria-label="左对齐" @mousedown.prevent="rememberSelection" @click="exec('justifyLeft')">左</button>
+      <button type="button" class="ce__t" aria-label="居中" @mousedown.prevent="rememberSelection" @click="exec('justifyCenter')">中</button>
+      <button type="button" class="ce__t" aria-label="右对齐" @mousedown.prevent="rememberSelection" @click="exec('justifyRight')">右</button>
+      <button type="button" class="ce__t" :class="{ 'is-on': active.ul }" aria-label="无序列表" @mousedown.prevent="rememberSelection" @click="exec('insertUnorderedList')">• 列表</button>
+      <button type="button" class="ce__t" :class="{ 'is-on': active.ol }" aria-label="有序列表" @mousedown.prevent="rememberSelection" @click="exec('insertOrderedList')">1. 列表</button>
+      <button type="button" class="ce__t" aria-label="减少缩进" @mousedown.prevent="rememberSelection" @click="exec('outdent')">← 缩进</button>
+      <button type="button" class="ce__t" aria-label="增加缩进" @mousedown.prevent="rememberSelection" @click="exec('indent')">缩进 →</button>
+      <select class="ce__select" aria-label="行高" @mousedown="rememberSelection" @change="applyLineHeight(($event.target as HTMLSelectElement).value)">
+        <option value="1.5">行高 1.5</option>
+        <option value="1.8">行高 1.8</option>
+        <option value="2">行高 2</option>
+      </select>
+      <button type="button" class="ce__t" aria-label="检查清单" @mousedown.prevent="rememberSelection" @click="insertChecklist">☐ 清单</button>
+      <button type="button" class="ce__t" aria-label="撤销" @mousedown.prevent="rememberSelection" @click="exec('undo')">撤销</button>
+      <button type="button" class="ce__t" aria-label="重做" @mousedown.prevent="rememberSelection" @click="exec('redo')">重做</button>
+      <button type="button" class="ce__t" aria-label="清除格式" @mousedown.prevent="rememberSelection" @click="exec('removeFormat')">清格式</button>
+      <span class="ce__sep" aria-hidden="true" />
+      <button type="button" class="ce__t ce__t--insert" aria-label="插入图片" @mousedown.prevent="rememberSelection" @click="openPanel('image')">图片</button>
+      <button type="button" class="ce__t ce__t--insert" aria-label="插入视频" @mousedown.prevent="rememberSelection" @click="openPanel('video')">视频</button>
+      <button type="button" class="ce__t ce__t--insert" aria-label="插入音乐" @mousedown.prevent="rememberSelection" @click="openPanel('music')">音乐</button>
+      <button type="button" class="ce__t ce__t--insert" aria-label="插入附件" @mousedown.prevent="rememberSelection" @click="openPanel('file')">附件</button>
+      <button type="button" class="ce__t ce__t--insert" aria-label="插入链接" @mousedown.prevent="rememberSelection" @click="openPanel('link')">链接</button>
+      <button type="button" class="ce__t ce__t--insert" aria-label="插入分割线" @mousedown.prevent="rememberSelection" @click="insertDivider">分割线</button>
+      <button type="button" class="ce__t ce__t--insert" aria-label="插入回复可见内容" @mousedown.prevent="rememberSelection" @click="openPanel('hide')">回复可见</button>
+      <button type="button" class="ce__t ce__t--insert" aria-label="插入会员可见内容" @mousedown.prevent="rememberSelection" @click="openPanel('vip')">会员可见</button>
+      <button type="button" class="ce__t ce__t--insert" aria-label="提及用户" @mousedown.prevent="rememberSelection" @click="openPanel('mention')">@</button>
+      <button type="button" class="ce__t ce__t--insert" aria-label="表情" @mousedown.prevent="rememberSelection" @click="openPanel('emoji')">表情</button>
+    </div>
+
+    <div class="ce__stage" :class="{ 'is-uploading': uploading }" @dragover.prevent @drop="onDrop">
+      <div
+        ref="host"
+        class="ce__body"
+        contenteditable="true"
+        role="textbox"
+        aria-multiline="true"
+        :data-placeholder="placeholder"
+        v-html="source"
+        @input="sync"
+        @keydown="onKeydown"
+        @keyup="rememberSelection"
+        @mouseup="rememberSelection"
+        @focus="rememberSelection"
+        @blur="rememberSelection"
+        @paste="onPaste"
+      />
+      <p v-if="uploading" class="ce__uploading">上传中…</p>
+    </div>
+
+    <p v-if="note" class="ce__note">{{ note }}</p>
+
+    <div v-if="panel !== 'none'" class="ce__panel">
+      <div class="ce__panelhead">
+        <strong>{{ panel === 'image' ? '图片' : panel === 'video' ? '视频' : panel === 'music' ? '音乐' : panel === 'file' ? '附件' : panel === 'link' ? '链接' : panel === 'hide' ? '回复可见' : panel === 'vip' ? '会员可见' : panel === 'color' ? '文字颜色' : panel === 'emoji' ? '表情' : '选择要提及的人' }}</strong>
+        <button type="button" class="ce__close" @click="closePanel">关闭</button>
+      </div>
+
+      <template v-if="panel === 'image'">
+        <div class="ce__row">
+          <button type="button" class="pill pill--quiet" :disabled="uploading" @click="imageInput?.click()">
+            {{ uploading ? '上传中…' : '上传图片' }}
+          </button>
+          <span class="ce__hint">也可在下方粘贴外链，一行一个</span>
+        </div>
+        <textarea v-model="form.imageText" class="ce__area" rows="3" placeholder="https://example.com/a.jpg" />
+        <button type="button" class="pill pill--fill" @click="insertExternalImages">插入外链图片</button>
+        <input ref="imageInput" type="file" accept="image/*" multiple hidden @change="onImages" />
+      </template>
+
+      <template v-else-if="panel === 'video'">
+        <div class="ce__row">
+          <button type="button" class="pill pill--quiet" :disabled="uploading" @click="videoInput?.click()">
+            {{ uploading ? '上传中…' : '上传视频' }}
+          </button>
+          <button type="button" class="pill pill--quiet" :disabled="uploading" @click="videoPosterInput?.click()">
+            上传封面
+          </button>
+          <span class="ce__hint">视频 10MB 内；上传后自动填链接和封面</span>
+        </div>
+        <label class="ce__field"><span>视频链接</span><input v-model="form.videoUrl" type="url" placeholder="https://…/video.mp4" /></label>
+        <label class="ce__field"><span>封面</span><input v-model="form.videoPoster" type="url" placeholder="https://…/poster.jpg" /></label>
+        <button type="button" class="pill pill--fill" @click="insertVideo">插入视频</button>
+        <input ref="videoInput" type="file" accept="video/*" hidden @change="onVideoFile" />
+        <input ref="videoPosterInput" type="file" accept="image/*" hidden @change="onVideoPoster" />
+      </template>
+
+      <template v-else-if="panel === 'music'">
+        <div class="ce__row">
+          <button type="button" class="pill pill--quiet" :disabled="uploading" @click="musicInput?.click()">
+            {{ uploading ? '上传中…' : '上传音乐' }}
+          </button>
+          <button type="button" class="pill pill--quiet" :disabled="uploading" @click="musicPosterInput?.click()">
+            上传封面
+          </button>
+          <span class="ce__hint">也可以直接填外链</span>
+        </div>
+        <label class="ce__field"><span>音频链接</span><input v-model="form.musicUrl" type="url" placeholder="https://…/audio.mp3" /></label>
+        <label class="ce__field"><span>封面</span><input v-model="form.musicPoster" type="url" placeholder="https://…/cover.jpg" /></label>
+        <label class="ce__field"><span>名称</span><input v-model="form.musicName" maxlength="60" placeholder="歌曲名" /></label>
+        <label class="ce__field"><span>作者</span><input v-model="form.musicAuthor" maxlength="60" placeholder="歌手 / 作者" /></label>
+        <button type="button" class="pill pill--fill" @click="insertMusic">插入音乐</button>
+        <input ref="musicInput" type="file" accept="audio/*" hidden @change="onMusicFile" />
+        <input ref="musicPosterInput" type="file" accept="image/*" hidden @change="onMusicPoster" />
+      </template>
+
+      <template v-else-if="panel === 'file'">
+        <div class="ce__row">
+          <button type="button" class="pill pill--quiet" :disabled="uploading" @click="fileInput?.click()">
+            {{ uploading ? '上传中…' : '上传附件' }}
+          </button>
+          <span class="ce__hint">10MB 内，也可以直接填外链</span>
+        </div>
+        <label class="ce__field"><span>名称</span><input v-model="form.fileName" maxlength="60" placeholder="附件名称" /></label>
+        <label class="ce__field"><span>附件链接</span><input v-model="form.fileUrl" type="url" placeholder="https://…/file.zip" /></label>
+        <label class="ce__field"><span>提取码</span><input v-model="form.fileCode" maxlength="20" placeholder="没有就留空" /></label>
+        <button type="button" class="pill pill--fill" @click="insertFile">插入附件</button>
+        <input ref="fileInput" type="file" hidden @change="onFile" />
+      </template>
+
+      <template v-else-if="panel === 'link'">
+        <label class="ce__field"><span>文本</span><input v-model="form.linkText" maxlength="80" placeholder="显示的文字" /></label>
+        <label class="ce__field"><span>链接</span><input v-model="form.linkUrl" type="url" placeholder="https://…" /></label>
+        <button type="button" class="pill pill--fill" @click="insertLink">插入链接</button>
+      </template>
+
+      <template v-else-if="panel === 'hide'">
+        <p class="ce__hint">评论后可见；插入后仍可继续编辑其中的文字。</p>
+        <textarea v-model="form.hideText" class="ce__area" rows="4" placeholder="想让评论后再看的内容" />
+        <button type="button" class="pill pill--fill" @click="insertHide">插入回复可见内容</button>
+      </template>
+
+      <template v-else-if="panel === 'vip'">
+        <p class="ce__hint">仅会员可见；插入后仍可继续编辑其中的文字。</p>
+        <textarea v-model="form.vipText" class="ce__area" rows="4" placeholder="只想给会员看的内容" />
+        <button type="button" class="pill pill--fill" @click="insertVip">插入会员可见内容</button>
+      </template>
+
+      <template v-else-if="panel === 'color'">
+        <div class="ce__colors">
+          <button v-for="color in ['#1a1a1a', '#1565c0', '#c62828', '#2e7d32', '#ef6c00', '#6a1b9a']" :key="color" type="button" class="ce__color" :style="{ background: color }" :aria-label="`文字颜色 ${color}`" @mousedown.prevent="rememberSelection" @click="applyColor(color)" />
+        </div>
+        <div class="ce__colors">
+          <button v-for="color in ['#fff59d', '#b3e5fc', '#ffcdd2', '#c8e6c9', '#ffe0b2', '#e1bee7']" :key="color" type="button" class="ce__color" :style="{ background: color }" :aria-label="`背景颜色 ${color}`" @mousedown.prevent="rememberSelection" @click="applyColor(color, true)" />
+        </div>
+        <p class="ce__hint">上排改文字颜色，下排加背景色；作用于当前选区。</p>
+      </template>
+
+      <template v-else-if="panel === 'emoji'">
+        <div class="ce__tabs">
+          <button v-for="group in OWO_GROUPS" :key="group.key" type="button" class="ce__tab" :class="{ 'is-on': emojiGroup === group.key }" @mousedown.prevent="rememberSelection" @click="emojiGroup = group.key">{{ group.label }}</button>
+        </div>
+        <div class="ce__emojis">
+          <button v-for="item in emojiList" :key="item.code" type="button" class="ce__emoji" :title="item.text" @mousedown.prevent="rememberSelection" @click="insertEmoji(item)">
+            <img :src="item.icon" :alt="item.text" loading="lazy" />
+          </button>
+        </div>
+      </template>
+
+      <MentionPicker v-else-if="panel === 'mention'" @confirm="onMention" @close="closePanel" />
+    </div>
+  </div>
+</template>
