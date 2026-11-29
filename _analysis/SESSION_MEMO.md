@@ -2604,3 +2604,9 @@ App 对照：`pages/user/useredit.vue` 的 `type=setSafe` 分支（账号安全�
 - 部署：tar 2,651,820 B（sha256 前 16 位 `f9948121e2c7f1ff`）→ 远端 `.output→.output.prev`、`tar xzf -C .output.new --strip-components=1`、`docker compose up -d --build --force-recreate web`；线上全 50 条路由 0 个 5xx，登录态 `/settings/security` 200 含账号信息四行与「注销账号」。
 - 收尾补充：`accountStatus` 对 `systemBan === -1`（`userData` 失败或未返回）显示「获取中…」而不是误报「正常」；提交 `4daa932 feat(settings): 账号安全页补账号信息与注销账号` + `f1dfb80 docs(security): 更正账号信息接口来源注释`。
 - 清理：探针 9001/9002 删除、远端 `.output.prev` 与 `/tmp/vt-web.tgz` 删除、本地 tar 与 3031 预览进程清理。
+
+## 67. 收尾核对：191 个源码文件全部通读（2026-11-29）
+
+- 覆盖扫描：脚本比对 `SESSION_MEMO.md` + `API_ISSUES.md` 与 `pages/components/composables/utils/server/plugins/layouts/middleware` 下全部 `.vue/.ts` → **191 个文件**，其中 28 个此前未在 memo 点名（`components/me/*` 四个、`components/post/PostActionBar/PostAdSlot/PostAdminPanel/PostRewardPanel/PostSharePanel/PostShop`、`components/user/UserCover/UserTabs`、`composables/useBff/useChatHistory/useCommentThread/useFeedback/useInputSettings/useMySpaces/useNotifySettings/usePostFollow/usePostLikeMark/usePostMarks/usePostReward/usePostShare/usePostShop/useShopTypes`、`pages/settings/input/notify`），均在 §65 前后逐文件读过，无未通读文件。
+- 未引用导出扫描：0 项；`TODO/FIXME/临时/兼容/兜底` 扫描仅剩语义必要的兜底注释；`*.bak/*.old/*.orig/*.prev/*.tgz/*.zip/_tmp` 无残留。
+- 结论：源码通读、冗余清理、自身 bug 修复、App 功能对标、构建/全路由回归/线上部署/提交推送均已覆盖；真实 API bug 仅记录在 `API_ISSUES.md`，未改上游。
