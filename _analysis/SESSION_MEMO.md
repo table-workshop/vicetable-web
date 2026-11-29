@@ -2601,5 +2601,6 @@ App 对照：`pages/user/useredit.vue` 的 `type=setSafe` 分支（账号安全�
 - `npx vue-tsc --noEmit -p .nuxt/tsconfig.json --noUnusedLocals --noUnusedParameters` → 0；`npx nuxt build` → Σ 3.58 MB / 873 kB gzip。
 - 50 条路由 × 匿名 + 登录态：**0 个 5xx**（匿名 15×200 / 32×302 / 3×404；登录态 45×200 / 5×404，404 为 `/space/1`、`/shop/1`、`/shop/1/order`、`/shop/1/text`、`/index` 占位）。
 - sloplint（`assets/css` 整目录 + `pages/settings/security.vue`，`--render --url /settings/security`）→ **0 FAIL / 17 WARN**。
-- 部署：tar 2,653,066 B（sha256 前 16 位 `d2c1037e2c8c3851`）→ 远端 `.output→.output.prev`、`tar xzf -C .output.new --strip-components=1`、`docker compose up -d --build --force-recreate web`；线上全 50 条路由 0 个 5xx，登录态 `/settings/security` 200 含账号信息四行与「注销账号」。
+- 部署：tar 2,651,820 B（sha256 前 16 位 `f9948121e2c7f1ff`）→ 远端 `.output→.output.prev`、`tar xzf -C .output.new --strip-components=1`、`docker compose up -d --build --force-recreate web`；线上全 50 条路由 0 个 5xx，登录态 `/settings/security` 200 含账号信息四行与「注销账号」。
+- 收尾补充：`accountStatus` 对 `systemBan === -1`（`userData` 失败或未返回）显示「获取中…」而不是误报「正常」；提交 `4daa932 feat(settings): 账号安全页补账号信息与注销账号` + `f1dfb80 docs(security): 更正账号信息接口来源注释`。
 - 清理：探针 9001/9002 删除、远端 `.output.prev` 与 `/tmp/vt-web.tgz` 删除、本地 tar 与 3031 预览进程清理。

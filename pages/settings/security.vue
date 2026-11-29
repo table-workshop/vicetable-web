@@ -142,7 +142,7 @@ const repeat = ref('')
 
 /** App `useredit.vue:setSafe` 的账号状态四态 */
 const accountStatus = computed(() => {
-  if (!account.value.loaded) return '获取中…'
+  if (!account.value.loaded || account.value.systemBan === -1) return '获取中…'
   if (account.value.systemBan === 1) return '有限制'
   if (account.value.systemBan === 2) return '注销中'
   return '正常'
