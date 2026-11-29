@@ -491,7 +491,7 @@ export interface StarProfile {
 export interface StarSpace {
   id: number
   uid: number
-  /** 0 图文 / 1 帖子分享 / 2 转发 / 3 动态评论 / 4 视频 / 5 商品 */
+  /** 0 图文 / 1 文章分享 / 2 转发 / 3 动态评论 / 4 视频 / 5 商品 / 6 论坛帖子分享 */
   type: number
   text: string
   /** `||` 分隔的图片串 */
@@ -531,6 +531,11 @@ export interface StarSpace {
     imgurl?: string
     price?: number
     num?: number
+  } | null
+  /** `type==6` 论坛帖子分享带上来的帖子卡片（App `space/post.vue` `postJson`） */
+  postJson?: {
+    id?: number
+    title?: string
   } | null
 }
 

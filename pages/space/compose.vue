@@ -5,7 +5,7 @@
         <p class="crumb"><NuxtLink to="/">首页</NuxtLink> / 发动态</p>
         <h1>{{ pageTitle }}</h1>
         <p class="page-head__lead">
-          {{ editing ? '改完点保存，格式、图片和视频都会原样留着。' : forwarding ? '写两句想法，或者直接转发。' : '发图文或视频动态；可以 @ 好友、塞表情，也可以只让自己看见。' }}
+          {{ editing ? '改完点保存，正文和原有内容都会原样留着。' : forwarding ? '写两句想法，或者直接转发。' : '发图文或视频动态；可以 @ 好友、塞表情，也可以只让自己看见。' }}
         </p>
       </div>
     </section>
@@ -21,6 +21,11 @@
         <p v-else-if="unsupported" class="reply__gate">{{ msg || '这种动态暂不支持在网页端编辑' }}</p>
 
         <form v-else class="compose__card" @submit.prevent="composer.submit()">
+          <p v-if="editing && typeNote" class="spc-type">
+            <span class="spc-type__label">{{ typeLabel }}</span>
+            {{ typeNote }}
+          </p>
+
           <div v-if="!editing && !forwarding" class="spc-tabs" role="tablist" aria-label="动态类型">
             <button
               type="button"
@@ -114,6 +119,45 @@
             @close="mentionOpen = false"
           />
 
+          <section v-if="mode === 3 && commentParent" class="spc-forward" aria-label="被回复的评论">
+            <p class="spc-forward__label">回复内容</p>
+            <p class="spc-forward__body">
+              <span v-if="commentParent.name" class="spc-forward__name">@{{ commentParent.name }}：</span>{{ commentParent.text }}
+            </p>
+          </section>
+
+          <section v-if="articleCard" class="spc-linkcard" aria-label="文章分享">
+            <p class="spc-linkcard__label">文章分享</p>
+            <div class="spc-linkcard__body">
+              <img v-if="articleCard.cover" class="spc-linkcard__pic" :src="articleCard.cover" alt="" loading="lazy">
+              <div class="spc-linkcard__main">
+                <p class="spc-linkcard__title">{{ articleCard.title || '文章不存在' }}</p>
+                <p v-if="articleCard.text" class="spc-linkcard__desc">{{ articleCard.text }}</p>
+              </div>
+            </div>
+          </section>
+
+          <section v-if="shopCard" class="spc-linkcard" aria-label="商品分享">
+            <p class="spc-linkcard__label">商品分享</p>
+            <div class="spc-linkcard__body">
+              <img v-if="shopCard.cover" class="spc-linkcard__pic" :src="shopCard.cover" alt="" loading="lazy">
+              <div class="spc-linkcard__main">
+                <p class="spc-linkcard__title">{{ shopCard.title || '商品不存在' }}</p>
+                <p v-if="shopCard.id" class="spc-linkcard__meta">
+                  {{ shopCard.price }} 元 · 剩余 {{ shopCard.num }}
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <section v-if="postCard" class="spc-linkcard" aria-label="论坛帖子分享">
+            <p class="spc-linkcard__label">论坛帖子分享</p>
+            <NuxtLink v-if="postCard.id" class="spc-linkcard__link" :to="`/post/${postCard.id}`">
+              {{ postCard.title || '帖子不存在' }}
+            </NuxtLink>
+            <p v-else class="spc-linkcard__title">帖子不存在</p>
+          </section>
+
           <section v-if="mode === 2" class="spc-forward" aria-label="转发内容">
             <p class="spc-forward__label">转发内容</p>
             <p v-if="forwardAuthor" class="spc-forward__body">
@@ -143,7 +187,7 @@
             </div>
           </div>
 
-          <div v-else class="compose__row">
+          <div v-else-if="mode === 4" class="compose__row">
             <span class="compose__label">视频</span>
             <div class="spc-video">
               <video
@@ -192,7 +236,7 @@
           </ul>
 
           <p class="compose__hint">
-            {{ mode === 4 ? '视频会先上传再发布，封面由上传服务生成。' : mode === 2 ? '不写想法也可以，会以「转发了动态」发出。' : '单张图片不超过 10MB；换行会原样保留。' }}
+            {{ hint }}
           </p>
 
           <div class="compose__foot">
@@ -249,6 +293,12 @@ const {
   editing,
   forwarding,
   pageTitle,
+  typeLabel,
+  typeNote,
+  articleCard,
+  shopCard,
+  postCard,
+  commentParent,
   forwardAuthor,
   forwardText,
   msg,
@@ -265,9 +315,22 @@ await composer.load()
 
 const MAX_PICS = 9
 const placeholder = computed(() => {
+  if (mode.value === 1) return '说说分享这篇文章的想法…'
   if (mode.value === 2) return '转发一下你的想法…'
+  if (mode.value === 3) return '回复这条评论…'
   if (mode.value === 4) return '说点什么，再配一条视频…'
+  if (mode.value === 5) return '说说分享这个商品的想法…'
+  if (mode.value === 6) return '说说分享这篇帖子的想法…'
   return '分享你现在的想法…'
+})
+const hint = computed(() => {
+  if (mode.value === 1) return '只修改动态正文，文章卡片会原样保留。'
+  if (mode.value === 3) return '只修改评论正文，被回复的评论会原样保留。'
+  if (mode.value === 5) return '只修改动态正文，商品卡片会原样保留。'
+  if (mode.value === 6) return '只修改动态正文，原论坛帖子会原样保留。'
+  if (mode.value === 4) return '视频会先上传再发布，封面由上传服务生成。'
+  if (mode.value === 2) return '不写想法也可以，会以「转发了动态」发出。'
+  return '单张图片不超过 10MB；换行会原样保留。'
 })
 
 const emojiOpen = ref(false)

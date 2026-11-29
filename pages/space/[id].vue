@@ -71,6 +71,24 @@ const article = computed(() => {
   if (!c || !Number(c.cid)) return { gone: true, title: '', text: '', cover: '' }
   return { gone: false, title: c.title || '', text: c.text || '', cover: c.images?.[0] || '' }
 })
+const shop = computed(() => {
+  if (Number(space.value?.type) !== 5) return null
+  const s = space.value?.shopJson
+  if (!s || !Number(s.id)) return { gone: true, title: '', cover: '', price: 0, num: 0 }
+  return {
+    gone: false,
+    title: s.title || '',
+    cover: s.imgurl || '',
+    price: Number(s.price || 0),
+    num: Number(s.num || 0)
+  }
+})
+const post = computed(() => {
+  if (Number(space.value?.type) !== 6) return null
+  const p = space.value?.postJson
+  if (!p || !Number(p.id)) return { gone: true, id: 0, title: '' }
+  return { gone: false, id: Number(p.id), title: p.title || '' }
+})
 /** App `pages/components/spaceItem.vue:27` 缺省「用户已注销」 */
 const authorName = computed(() => space.value?.userJson?.name || '用户已注销')
 const authorUid = computed(() => Number(space.value?.userJson?.uid || space.value?.uid || 0))
@@ -178,6 +196,29 @@ useHead({ title: '动态 · ViceTable' })
             <p class="sp__card-title">{{ article.title }}</p>
             <p class="sp__card-note">{{ article.text }}</p>
             <p class="sp__card-note">文章详情暂只在 App 内查看</p>
+          </template>
+        </div>
+
+        <div v-if="shop" class="sp__card">
+          <template v-if="shop.gone">
+            <p class="sp__card-title">商品不存在</p>
+            <p class="sp__card-note">该商品已被删除或数据缺失！</p>
+          </template>
+          <template v-else>
+            <img v-if="shop.cover" class="sp__card-pic" :src="shop.cover" alt="" loading="lazy" decoding="async">
+            <p class="sp__card-title">{{ shop.title }}</p>
+            <p class="sp__card-note">{{ shop.price }} 元 · 剩余 {{ shop.num }}</p>
+          </template>
+        </div>
+
+        <div v-if="post" class="sp__card">
+          <template v-if="post.gone">
+            <p class="sp__card-title">帖子不存在</p>
+            <p class="sp__card-note">该帖子已被删除或数据缺失！</p>
+          </template>
+          <template v-else>
+            <NuxtLink class="sp__card-title" :to="`/post/${post.id}`">{{ post.title || '查看论坛帖子' }}</NuxtLink>
+            <p class="sp__card-note">论坛帖子分享</p>
           </template>
         </div>
 

@@ -1,13 +1,41 @@
 import type { StarSpace } from '~/types/starpro'
 import { parseSpaceVideoPic, spaceVideoPic } from '~/utils/spaceMedia'
 
-/** 0 图文、2 转发、4 视频；与 App `pages/space/post.vue` 的 `type` 一致 */
-export type SpaceMode = 0 | 2 | 4
+/**
+ * 0 图文、1 文章分享、2 转发、3 动态评论、4 视频、5 商品分享、6 论坛帖子分享；
+ * 与 App `pages/space/post.vue` 的 `type` 一致。
+ */
+export type SpaceMode = 0 | 1 | 2 | 3 | 4 | 5 | 6
 
 export type SpaceComposerInit = {
   mode?: SpaceMode
   editId?: number
   forwardId?: number
+}
+
+type ArticleCard = {
+  id: number
+  title: string
+  text: string
+  cover: string
+}
+
+type ShopCard = {
+  id: number
+  title: string
+  cover: string
+  price: number
+  num: number
+}
+
+type PostCard = {
+  id: number
+  title: string
+}
+
+type CommentParent = {
+  name: string
+  text: string
 }
 
 type UploadResponse = {
@@ -69,6 +97,12 @@ export function useSpaceComposer(init: SpaceComposerInit = {}) {
   const loaded = ref(false)
   const unsupported = ref(false)
   const msg = ref('')
+  /** 编辑非图文/视频动态时原样带回去的 `pic`，避免保存时把分享卡片或评论配图清空 */
+  const originalPic = ref('')
+  const articleCard = ref<ArticleCard | null>(null)
+  const shopCard = ref<ShopCard | null>(null)
+  const postCard = ref<PostCard | null>(null)
+  const commentParent = ref<CommentParent | null>(null)
 
   const editing = computed(() => editingId.value > 0)
   const forwarding = computed(() => !editing.value && forwardingId.value > 0)
@@ -78,12 +112,31 @@ export function useSpaceComposer(init: SpaceComposerInit = {}) {
     return mode.value === 4 ? '发布视频动态' : '发布新动态'
   })
 
+  const TYPE_LABELS: Record<SpaceMode, string> = {
+    0: '图文动态',
+    1: '文章分享',
+    2: '转发动态',
+    3: '动态评论',
+    4: '视频动态',
+    5: '商品分享',
+    6: '论坛帖子分享'
+  }
+  const typeLabel = computed(() => TYPE_LABELS[mode.value])
+  const typeNote = computed(() => {
+    if (!editing.value) return ''
+    if (mode.value === 1) return '只改动态正文，原文章不会被改动'
+    if (mode.value === 3) return '这条是动态评论，只改评论正文'
+    if (mode.value === 5) return '只改动态正文，商品卡片和库存不会被改动'
+    if (mode.value === 6) return '只改动态正文，原论坛帖子不会被改动'
+    return ''
+  })
+
   /** App `addSpace:613`：正文必填；视频动态额外要求视频；转发允许只写默认文案 */
   const canSubmit = computed(() => {
     if (unsupported.value) return false
     if (mode.value === 2) return Boolean(toid.value)
-    if (!text.value) return false
-    return mode.value === 0 || Boolean(videoUrl.value)
+    if (!text.value.trim()) return false
+    return mode.value !== 4 || Boolean(videoUrl.value)
   })
   const submitLabel = computed(() => {
     if (busy.value) return editing.value ? '保存中' : forwarding.value ? '转发中' : '发送中'
@@ -104,24 +157,68 @@ export function useSpaceComposer(init: SpaceComposerInit = {}) {
     onlyMe.value = Number(data.onlyMe) === 1
     text.value = decodeSpaceText(data.text)
     toid.value = Number(data.toid || 0)
+    originalPic.value = String(data.pic || '')
+    articleCard.value = null
+    shopCard.value = null
+    postCard.value = null
+    commentParent.value = null
+
+    if (kind < 0 || kind > 6) {
+      unsupported.value = true
+      msg.value = '这种动态暂不支持在网页端编辑'
+      return
+    }
+    mode.value = kind as SpaceMode
+
     if (kind === 0) {
-      mode.value = 0
       pics.value = String(data.pic || '').split('||').filter(Boolean)
       return
     }
-    if (kind === 2) {
-      mode.value = 2
-      return
-    }
     if (kind === 4) {
-      mode.value = 4
       const video = parseSpaceVideoPic(data.pic)
       videoUrl.value = video.url
       videoPoster.value = video.poster
       return
     }
-    unsupported.value = true
-    msg.value = '这种动态暂不支持在网页端编辑'
+    if (kind === 1) {
+      const card = data.contentJson
+      articleCard.value = {
+        id: Number(card?.cid || 0),
+        title: card?.title || (card ? '' : '文章不存在'),
+        text: card?.text || '',
+        cover: card?.images?.[0] || ''
+      }
+      return
+    }
+    if (kind === 3) {
+      const parent = data.parentJson
+      if (typeof parent === 'string') {
+        commentParent.value = { name: '', text: decodeSpaceText(parent) }
+      } else if (parent) {
+        commentParent.value = {
+          name: parent.username || '',
+          text: decodeSpaceText(parent.text || '')
+        }
+      }
+      return
+    }
+    if (kind === 5) {
+      const card = data.shopJson
+      shopCard.value = {
+        id: Number(card?.id || 0),
+        title: card?.title || (card ? '' : '商品不存在'),
+        cover: card?.imgurl || '',
+        price: Number(card?.price || 0),
+        num: Number(card?.num || 0)
+      }
+      return
+    }
+    // kind === 6：论坛帖子分享
+    const card = data.postJson
+    postCard.value = {
+      id: Number(card?.id || 0),
+      title: card?.title || (card ? '' : '帖子不存在')
+    }
   }
 
   async function loadForwardCard(id: number) {
@@ -272,16 +369,20 @@ export function useSpaceComposer(init: SpaceComposerInit = {}) {
     busy.value = true
     msg.value = ''
     try {
-      // App `pages/space/post.vue:646-673`：换行写成 `||rn||`，图片用 `||` 拼接，视频用 `___` 拼接
-      const pic = mode.value === 4
-        ? spaceVideoPic(videoUrl.value, videoPoster.value)
-        : mode.value === 0 ? pics.value.join('||') : ''
+      // App `pages/space/post.vue:646-673`：换行写成 `||rn||`，图片用 `||` 拼接，视频用 `___` 拼接。
+      // 分享/评论类动态没有媒体编辑区，提交时原样带回 `pic`，只改正文。
+      let pic = originalPic.value
+      if (mode.value === 4) pic = spaceVideoPic(videoUrl.value, videoPoster.value)
+      else if (mode.value === 0) pic = pics.value.join('||')
+      const keepsTarget = mode.value === 1 || mode.value === 2 || mode.value === 3 || mode.value === 5 || mode.value === 6
       const query: Record<string, unknown> = {
         type: mode.value,
         text: body.replace(/\r\n/g, '\n').replace(/\n/g, '||rn||'),
-        toid: mode.value === 2 ? toid.value : 0,
+        toid: keepsTarget ? toid.value : 0,
         pic
       }
+      // 上游 editSpace 不接受显式 `type=6`（会回「参数不正确」），省略后按原记录类型保存。
+      if (editing.value && mode.value === 6) delete query.type
       // 编辑时显式写 0：App 的 removeObjectEmptyKey 会丢掉 false，导致关不掉「仅自己可见」
       if (onlyMe.value || editing.value) query.onlyMe = onlyMe.value ? 1 : 0
 
@@ -316,6 +417,12 @@ export function useSpaceComposer(init: SpaceComposerInit = {}) {
     editing,
     forwarding,
     pageTitle,
+    typeLabel,
+    typeNote,
+    articleCard,
+    shopCard,
+    postCard,
+    commentParent,
     forwardAuthor,
     forwardText,
     msg,

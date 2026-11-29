@@ -2813,3 +2813,41 @@ Open objectives: 对 `D:\Table Workshop GTA6 APP\web` 做新一轮全项目审�
 ### 未偿
 - `type=1/3/5/6` 动态编辑、`verifyLevel>1` kaptcha 未做。
 - 当前环境 `sloplint` 仍缺失，未执行；类型、构建、路由、线上验证已完成。
+
+## 75. 网页动态编辑补齐全部 type（2026-11-30）
+
+### 背景
+发布动态页此前只支持 `type=0/2/4`，App 里还有文章分享 `type=1`、动态评论 `type=3`、商品分享 `type=5`、论坛帖子分享 `type=6`；用户要求把所有的 type 补齐，编辑时不能丢原关联数据。
+
+### App 协议对照
+- `type=1`：`contentJson`（`cid/title/text/images`）是文章卡；编辑只改动态正文，文章原样不动。
+- `type=3`：`parentJson`（`id/text/username/pic`）是被回复的评论；`toid` 指向父动态。
+- `type=5`：`shopJson`（`id/title/imgurl/price/num`）是商品卡；编辑只改正文，商品与库存不动。
+- `type=6`：`postJson`（`id/title`）是论坛帖子卡；`toid` 指向帖子。
+- 编辑仍走 `SProSpace/editSpace`；分享/评论类没有媒体编辑区，提交时 `pic` 原样带回，`toid` 保留。
+- 上游 `editSpace` 显式传 `type=6` 会回 `{"msg":"参数不正确","code":0}`；网页在 type6 编辑时省略 `type`，由后端按原记录类型保存。
+- `verifyLevel>1` 的 kaptcha 仍未实现（站点不可用）；本轮范围是 type 编辑。
+
+### 落盘
+- `web/types/starpro.ts`：`StarSpace` 增加 `postJson?: { id?: number; title?: string } | null`，补 type 注释。
+- `web/composables/useSpaceComposer.ts`：`SpaceMode=0|1|2|3|4|5|6`；新增 `ArticleCard/ShopCard/PostCard/CommentParent`、`originalPic`、`TYPE_LABELS/typeLabel/typeNote`；`applySpace()` 按 type 回填卡片与图片/视频，type 0–6 都支持；`submit()` 按类型保留 `toid`、`pic`，type6 省略 `type`，编辑仍显式写 `onlyMe=0/1`。
+- `web/pages/space/compose.vue`：编辑页显示类型说明；新增文章/商品/论坛帖子卡、动态评论父内容卡；媒体区只在 type0/4 显示；placeholder/hint 按类型切换。
+- `web/pages/space/[id].vue`：新增商品卡与论坛帖子卡，文章卡沿用原逻辑。
+- `web/assets/css/41-space-compose.css`：补 `.spc-type`、`.spc-linkcard`，并补 Hallmark stamp、label 排版、`:focus-visible/:active/:disabled` 状态。
+
+### 验证
+- `npx vue-tsc --noEmit -p .nuxt/tsconfig.json --noUnusedLocals --noUnusedParameters` → 0；`npx nuxt build` → Σ 3.65 MB / 887 kB gzip。
+- 探针 `probealltypes` uid=9014；测试 fixture：`typecho_space` 9010 type1、9011 type3、9012 type5、9013 type6，另建 `typecho_shop id=5` 与 `typecho_contents cid=1` 供卡片回填。
+- `spaceInfo` 实测：type1 返回 `contentJson`，type3 返回 `parentJson`，type5 返回 `shopJson`，type6 返回 `postJson`；`/space/compose?postType=edit&id=9010..9013` 均 200，类型说明和卡片均出现。
+- Playwright 实测：type1/3/5 保存后 DB 文字更新，`type/toid/pic/onlyMe=0` 全部保持；type6 带 `type` 保存被拒，省略后保存成功且 `type=6,toid=1` 保持。
+- 本机匿名 + 登录态 44 条路由 **0 个 5xx**；`/space/9012`、`/space/9013` 与详情商品/帖子卡正常。
+- sloplint（`41-space-compose.css` + `pages/space/compose.vue` + `pages/space/[id].vue`）→ **0 FAIL / 0 REFLEX / 0 WARN**。
+
+### 部署
+- tar 2,716,633 B，sha256 `5d6b127b61588d19987800a6278e103a192e3b8393e8aa432d4096b99bcb1d2c`（前16 `5d6b127b61588d19`）→ `/www/wwwroot/web.tbwork.cn`；远端 `.output→.output.prev`、`.output.new` 解包、`docker compose up -d --build --force-recreate web`，容器 `vicetable-web` 启动。
+- 线上 `/ /space/compose /space/compose?type=4 /post/6 /settings/about /compose /search` 均 200。
+- 清理：删除 typecho_space 9010–9013、shop 5、contents cid=1、uid 9014 `probealltypes`；`typecho_users` 仅剩 uid 2/19；临时脚本、测试图片/页面、tar、远端 `.output.prev` 与 `/tmp/vt-web.tgz` 已清理。
+
+### 未偿
+- kaptcha `verifyLevel>1` 未做；type1/3/5/6 只支持改正文，原卡片/关联数据只读保留。
+- App 动态列表的 `type=1/5/6` 卡片样式如需与网页详情完全一致，后续可再对齐 App `spaceItem.vue`。
