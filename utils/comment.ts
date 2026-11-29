@@ -1,55 +1,80 @@
-import type { StarComment } from '~/types/starpro'
 import { renderComment } from '~/utils/richText'
 import { splitPics } from '~/utils/postMedia'
+
+/**
+ * 「能当评论看的一行」：帖子评论 `StarComment` 与动态评论 `StarSpace` 都满足。
+ * 两者的差别只有楼中楼判据 —— 帖子看 `parent>0`，动态只看有没有 `parentJson`。
+ */
+export type CommentRow = {
+  uid?: number
+  text?: string
+  /** `||` 分隔的图片串（App `itemPicArray = item.pic.split('||')`） */
+  pic?: string
+  /** 楼中楼标记（只有帖子评论带） */
+  parent?: number
+  parentJson?: unknown
+  userJson?: { name?: string; uid?: number } | null
+}
+
+export type ParentComment = {
+  id?: number
+  text?: string
+  username?: string
+  pic?: string
+  userJson?: { name?: string } | null
+}
 
 /**
  * 楼中楼引用的上一层。
  * 后端 `parentJson` 实测是 `{ id, text, username }`（没有 userJson、没有 pic），
  * 与 App `pages/components/postCommentItem.vue:283-286` 读 `parentCommentAuthor` 一致。
  */
-function parseParent(c: StarComment): (StarComment & { username?: string }) | null {
-  const raw = c.parentJson
+export function parseParent(raw: unknown): ParentComment | null {
   if (!raw) return null
   if (typeof raw === 'string') {
     try {
-      return JSON.parse(raw) as StarComment & { username?: string }
+      return JSON.parse(raw) as ParentComment
     } catch {
       return null
     }
   }
-  return raw as StarComment & { username?: string }
+  return raw as ParentComment
 }
 
-/** 有 parent 才渲染引用块（App `v-if="item.parent>0 && isContent"`） */
-export function hasParent(c: StarComment): boolean {
-  return Number(c.parent || 0) > 0 && !!parseParent(c)
+/** 上一层（不判 `parent` 标记，动态评论用这个） */
+export function parentOf(c: CommentRow): ParentComment | null {
+  return parseParent(c.parentJson)
 }
 
-export function parentName(c: StarComment): string {
-  const p = parseParent(c)
+/** 帖子评论的渲染判据：`parent>0` 且真的带得回来（App `v-if="item.parent>0 && isContent"`） */
+export function hasParent(c: CommentRow): boolean {
+  return Number(c.parent || 0) > 0 && !!parentOf(c)
+}
+
+export function parentName(c: CommentRow): string {
+  const p = parentOf(c)
   return p?.userJson?.name || p?.username || '上一层'
 }
 
-export function parentHtml(c: StarComment, names: Record<string, string>): string {
-  const p = parseParent(c)
+export function parentHtml(c: CommentRow, names: Record<string, string>): string {
+  const p = parentOf(c)
   if (!p?.text || p.text === '[图片]') return ''
   return renderComment(p.text, names)
 }
 
-export function parentPics(c: StarComment): string[] {
-  return splitPics(parseParent(c)?.pic)
+export function parentPics(c: CommentRow): string[] {
+  return splitPics(parentOf(c)?.pic)
 }
 
-export function commentHtml(c: StarComment, names: Record<string, string>): string {
+export function commentHtml(c: CommentRow, names: Record<string, string>): string {
   return renderComment(c.text || '', names)
 }
 
-/** 评论配图用 `||` 拼（App `itemPicArray = item.pic.split('||')`） */
-export function commentPics(c: StarComment): string[] {
+export function commentPics(c: CommentRow): string[] {
   return splitPics(c.pic)
 }
 
 /** 作者 uid：后端有的行只带 `uid`，有的带 `userJson.uid` */
-export function commentUid(c: StarComment): number {
+export function commentUid(c: CommentRow): number {
   return Number(c.uid || c.userJson?.uid || 0)
 }

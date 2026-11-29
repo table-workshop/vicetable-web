@@ -35,6 +35,19 @@ export function spaceReportTo(id: number, space: StarSpace | null): string {
   return withReason(`/space/${id}`, `动态(ID:${id})：${preview}`)
 }
 
+/**
+ * App `utils/commentReport.js:20 buildCommentReportTitle('space', …)`：
+ * `动态评论(ID:id)：UID:uid，作者：正文前 50 字`。
+ */
+export function spaceCommentReportTo(spaceId: number, c: StarSpace): string {
+  const text = commentToText(c.text || '') || '[图片]'
+  const preview = clipText(text, PREVIEW_MAX)
+  const uid = commentUid(c)
+  const author = c.userJson?.name || '匿名用户'
+  const uidPart = uid ? `UID:${uid}，` : ''
+  return withReason(`/space/${spaceId}`, `动态评论(ID:${c.id})：${uidPart}${author}：${preview}`)
+}
+
 /** App `pages/contents/userinfo.vue:1160 toJb(title=昵称)`（`type=user`）：举报用户 */
 export function userReportTo(uid: number, name: string): string {
   return withReason(`/user/${uid}`, `举报用户(ID:${uid})：${clipText(name, PREVIEW_MAX) || '未命名'}`)

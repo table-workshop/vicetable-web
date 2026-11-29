@@ -505,6 +505,8 @@ export interface StarSpace {
   forward: number
   /** 1 = 仅自己可见 */
   onlyMe: number
+  /** `type==3` 回复某条评论时，后端把被回复的那条塞进来（App `spaceCommentItem.vue:189` 读 `text`/`pic`） */
+  parentJson?: { id?: number; text?: string; username?: string; pic?: string } | string | null
   userJson?: StarUser
   forwardJson?: {
     id: number

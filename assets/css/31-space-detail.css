@@ -23,6 +23,8 @@
 .sp__card-title { margin: 0; color: var(--color-ink); font-size: var(--text-sm); }
 .sp__card-note { margin: 0; color: var(--color-muted); font-size: var(--text-xs); }
 .sp__acts { display: flex; gap: var(--space-sm); }
+/* 动作键坐在实色面上：透明底时下方装饰像素会拉低对比 */
+.sp__acts .mlist__actbtn { background: var(--color-paper-3); color: var(--color-ink); }
 .sp__modes { display: flex; gap: var(--space-sm); }
 .sp__mode { min-height: 36px; padding: 0 var(--space-md); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-pill); background: transparent; color: var(--color-ink-2); font-size: var(--text-sm); }
 .sp__mode.is-on { border-color: var(--color-accent); color: var(--color-accent-2); }
@@ -30,8 +32,26 @@
 .sp__zbtn { min-height: 32px; padding: 0 var(--space-sm); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-pill); background: transparent; color: var(--color-muted); font-size: var(--text-xs); }
 .sp__zbtn:hover { border-color: var(--color-accent); color: var(--color-accent-2); }
 .sp__form { margin: var(--space-lg) 0; display: flex; flex-direction: column; gap: var(--space-sm); }
-.sp__input { width: 100%; padding: var(--space-sm); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); font: inherit; resize: vertical; }
+/* 输入框边框必须比底色亮出 3:1（与 .pe-input 同口径），--color-rule 太暗 */
+.sp__input { width: 100%; padding: var(--space-sm); border: var(--rule-hair) solid var(--color-muted); border-radius: var(--radius-card); background: var(--color-paper); color: var(--color-ink); font: inherit; resize: vertical; }
 .sp__replies { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-md); }
 .sp__reply { display: flex; flex-direction: column; gap: var(--space-2xs); padding-bottom: var(--space-sm); border-bottom: var(--rule-hair) solid var(--color-rule); }
-.sp__replytext { margin: 0; white-space: pre-wrap; }
+/* 评论正文是渲染后的 HTML（表情图 / @提及 / 裸链接），换行由 <br /> 负责，不再 pre-wrap */
+.sp__replytext { margin: 0; display: -webkit-box; line-height: 1.7; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+.sp__replytext a { color: var(--color-accent-2); }
+/* 折叠：4 行封顶 + 展开（与帖子评论同口径，App spaceCommentItem.vue:24） */
+.sp__replytext.is-open { display: block; overflow: visible; -webkit-line-clamp: unset; }
+.sp__replytext--quote { color: var(--color-muted); font-size: var(--text-sm); }
+.sp__ava-t { display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: var(--color-paper-2); color: var(--color-muted); font-size: var(--text-xs); }
+.sp__vip { padding: 0 var(--space-3xs); border: var(--rule-hair) solid var(--color-accent); border-radius: 6px; color: var(--color-accent-2); font-size: var(--text-xs); }
+.sp__quote { margin-top: var(--space-xs); padding: var(--space-2xs) var(--space-sm); border-left: 2px solid var(--color-rule); border-radius: 0 8px 8px 0; background: var(--color-paper-2); }
+.sp__quote-who { color: var(--color-ink-2); font-weight: 500; }
+.sp__reply-pics { margin-top: var(--space-2xs); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2xs); max-width: 24rem; }
+.sp__reply-pics img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; }
+.sp__replyacts { display: flex; align-items: center; gap: var(--space-2xs); }
+.sp__zbtn.is-on { border-color: var(--color-accent); color: var(--color-accent-2); }
+.sp__zbtn--danger { color: var(--color-error); }
+.sp__more { position: relative; }
+.sp__sheet { position: absolute; right: 0; top: 100%; z-index: var(--z-dropdown); min-width: 9rem; margin: var(--space-2xs) 0 0; padding: var(--space-2xs); list-style: none; display: grid; gap: var(--space-3xs); border: var(--rule-hair) solid var(--color-rule); border-radius: 10px; background: var(--color-paper-3); }
+.sp__sheet .sp__zbtn { width: 100%; border: 0; border-radius: 6px; text-align: left; }
 

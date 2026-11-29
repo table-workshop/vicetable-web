@@ -5,7 +5,7 @@ import type { StarSpace } from '~/types/starpro'
  * 「评论」在本站是另一条动态（type=3、toid 指向本条），「转发」是 type=2；
  * 两者都从 `SProSpace/spaceList` 取，不是论坛评论接口。
  */
-export function useSpaceDetail(id: number) {
+export async function useSpaceDetail(id: number) {
   const auth = useAuth()
   const bff = useBff()
   const feedback = useFeedback()
@@ -16,7 +16,8 @@ export function useSpaceDetail(id: number) {
   const groupKey = computed(() => String(auth.user?.groupKey || ''))
   const isAdmin = computed(() => groupKey.value === 'administrator' || groupKey.value === 'editor')
 
-  const { data, error, refresh } = useAsyncData('space-' + id, async () => {
+  // SSR 里必须 await：不 await 时 data 还是 null，页面会在渲染前就抛 404
+  const { data, error, refresh } = await useAsyncData('space-' + id, async () => {
     const res = await bff.get<{ code: number; msg?: string; data?: StarSpace }>('/SProSpace/spaceInfo', { id })
     // bff 传输失败返回 null：抛出去（useAsyncData 会收进 error），下面再按 502 抛给页面
     if (!res) throw createError({ statusCode: 502, statusMessage: '动态没取回来' })
@@ -92,9 +93,10 @@ export function useSpaceDetail(id: number) {
   /**
    * 发一条挂在当前动态下的内容。App `pages/space/post.vue:590 addSpace`
    * 统一走 `SProSpace/addSpace{type,text,toid}`：type 3 是评论、type 2 是转发。
+   * 回复某条评论时 `toid` 换成那条评论的 id（App `space/reply.vue:231-233` `toid:that.id`）。
    * App 发送前把换行写成 `||rn||`，读取侧再还原，这里保持一致。
    */
-  async function send(type: 2 | 3, raw: string) {
+  async function send(type: 2 | 3, raw: string, toid = id) {
     const text = raw.trim()
     if (!logged.value) {
       await navigateTo('/login?from=' + encodeURIComponent(`/space/${id}`))
@@ -106,7 +108,7 @@ export function useSpaceDetail(id: number) {
       const res = await bff.post<{ code: number; msg?: string }>('/SProSpace/addSpace', {
         type,
         text: text.replace(/\r?\n/g, '||rn||'),
-        toid: id
+        toid
       })
       if (res?.code !== 1) {
         feedback.note.value = res?.msg || (type === 2 ? '转发没发出去' : '回复没发出去')
@@ -120,7 +122,7 @@ export function useSpaceDetail(id: number) {
     }
   }
 
-  const reply = (raw: string) => send(3, raw)
+  const reply = (raw: string, toid?: number) => send(3, raw, toid)
   const forward = (raw: string) => send(2, raw)
 
   /** 回复与转发都是动态，点赞走同一个 `SProSpace/spaceLikes{id}` */
@@ -151,5 +153,37 @@ export function useSpaceDetail(id: number) {
     await navigateTo('/me/moments')
   }
 
-  return { space, replies, forwards, like, liking, reply, forward, likeItem, remove, isSelf, isAdmin, sending }
+  /**
+   * 删一条评论或转发：App `spaceCommentItem.vue:476 toDelete(id)` 同样打 `spaceDelete{id}`，
+   * 只是删完不跳页，而是让父组件刷新列表（`coDel`）。
+   */
+  async function removeItem(target: StarSpace) {
+    if (!import.meta.client || !window.confirm('确定要删除该动态吗')) return
+    const res = await bff.get<{ code: number; msg?: string }>('/SProSpace/spaceDelete', { id: target.id })
+    if (res?.code !== 1) {
+      feedback.note.value = res?.msg || '删除没成功'
+      return
+    }
+    feedback.note.value = res?.msg || '删掉了'
+    const list = Number(target.type) === 2 ? forwards : replies
+    list.drop((row) => row.id === target.id)
+  }
+
+  return {
+    space,
+    replies,
+    forwards,
+    like,
+    liking,
+    reply,
+    forward,
+    likeItem,
+    remove,
+    removeItem,
+    isSelf,
+    isAdmin,
+    sending,
+    myUid: uid,
+    groupKey
+  }
 }

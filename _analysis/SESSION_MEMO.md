@@ -2379,3 +2379,53 @@ usePostLikeMark|usePostFollow|usePostAdmin|useCommentThread`、`utils/postView|r
 - 继续行为对标第二遍：空间动态簇（`/space/*`、`SpaceItem`、`useSpaceDetail`）、邀请 `/me/invite`、
   钱包 `/me/wallet` 的其余交互、`/me/*` 剩余页与 App 同名页逐一对照。
 - 真实 API bug 只进 `_analysis/API_ISSUES.md`，不动代码。
+
+## 61. 审计第五十轮：空间动态详情对齐 App（2026-11-29）
+
+### 范围
+`pages/space/[id].vue`、`composables/useSpaceDetail.ts`、`components/space/SpaceReplyItem.vue`（新增）、
+`utils/comment.ts`、`utils/reportLink.ts`、`types/starpro.ts`、`assets/css/31-space-detail.css`；
+对照 App `pages/space/info.vue`(1676)、`pages/space/reply.vue`(312)、`pages/components/spaceCommentItem.vue`(770)。
+
+### 对照后落地的改动
+1. 评论/转发行改用 `SpaceReplyItem`：正文走 `commentHtml`（`renderComment`，等价 App 的 `markHtml`），
+   `||rn||` 还原成 `<br />`、表情代号/裸链接/@提及正常渲染；原来两条列表都是 `{{ r.text }}` 纯文本插值。
+   `text === '[图片]'` 时不出正文（App `spaceCommentItem.vue` 同款）。配图按 `||` 拆、3 列。
+2. `parentJson` 引用块（App 的「上一层」）：`utils/comment.ts` 抽出 `CommentRow/parseParent/parentOf`，
+   帖子评论与动态评论共用一套判据。
+3. 点赞/回复/更多动作行，更多菜单**在页内构造**：非本人→举报、有正文→复制、站长/编辑或本人→删除。
+   不套 `buildCommentSheetActions`：动态评论没有审核态，套用会冒出不存在的「通过审核」。
+4. 「回复某条评论」做成页内联（`answerTo` + 取消按钮 + placeholder 变化 + `toid` 换成被回复评论 id）。
+   App 的「共 N 条回复」指向 `pages/space/reply.vue`，而那页只有输入框、没有列表，是 App 自身残缺交互，不复刻死链。
+5. 举报链接单点：`utils/reportLink.ts` 新增 `spaceCommentReportTo()`（`动态评论(ID:id)：UID:uid，作者：正文前50字`）。
+6. 折叠：正文 4 行封顶 + 展开（`measure()` 按 `scrollHeight > clientHeight + 2`，与 `PostCommentItem.vue` 同口径）。
+
+### 根源修复（本轮最重要）
+`useSpaceDetail` 里 `const { data, error } = useAsyncData(...)` **没有 await**，SSR 时 `data.value` 还是 null，
+页面在渲染前就抛 404「动态不存在」。生产库 `typecho_space` 从来没有数据，所以这个 bug 一直没暴露。
+用产物打点确认：`PROBE_GUARD null null` 先于 `PROBE_SPACEINFO object {"code":1,...}` 执行。
+修法：`useSpaceDetail` 改 `async`，内部 `await useAsyncData('space-' + id, …)`；页面本来就是 `await useSpaceDetail(id)`。
+对照 `usePostDetail.ts:38`、`useShopDetail.ts:34` 一直是 `await`，只有这处漏了。
+
+### 判定不做
+- 「共 N 条回复」跳子回复页：目标页在 App 里是空壳（只有输入框），不做。
+- 动态编辑（App `space/post.vue?edit`）、封禁（`pages/manage/banuser`）：管理端整体不做，沿用既有决定。
+- 等级图 / 自定义头衔：网页端没有等级图资源与头衔字段，只保留会员标。
+
+### 验证
+- `npx nuxi prepare` 正常；`vue-tsc -p .nuxt/tsconfig.json --noEmit --noUnusedLocals --noUnusedParameters` → 0。
+- `nuxt build` → Σ 3.54 MB / 863 kB gzip。
+- 探针数据（临时插 `typecho_space` id 1/2/3，验完已删，表回到 0 行）实测：
+  `/space/1` 200 且含 `<br />` 换行、图片网格、引用块、`sp__replyacts`、`sp__more`；
+  探针删掉后 `/space/1` 稳定 404（不是 500）。
+- 45 条路由回归：15×200 / 26×302 / 4×404（`/post/99999 /space/1 /shop/1 /user/99999`），0 个 5xx。
+- sloplint（`assets/css` + `pages/space` + `components/space`，`--render --url .../space/1`）：
+  首轮 2 FAIL —— `button.mlist__actbtn "点赞 3"` 对比度 4.34:1、`textarea.sp__input` 边框 1.76:1。
+  修法：`.sp__input` 边框改 `--color-muted` + 实色底（与 `.pe-input` 同口径）；`.sp__acts .mlist__actbtn`
+  坐实色面 `--color-paper-3`。复跑 **0 FAIL** / 4 REFLEX / 20 WARN（既有设计系统项）。
+  教训：改 CSS 后必须先 `nuxt build` 再跑 `--url`，否则测的是旧产物。
+
+### 下轮
+- 行为对标第二遍继续：`/me/invite`、`/me/wallet` 剩余交互、`/me/*` 与 App 同名页逐一对照。
+- `typecho_space` 线上依旧 0 行，动态相关页在线上只能验空态；真实数据回归留给有数据的时机。
+- 真实 API bug 只进 `_analysis/API_ISSUES.md`，不动代码。

@@ -1,10 +1,14 @@
 <script setup lang="ts">
+import type { StarSpace } from '~/types/starpro'
 import { useSpaceDetail } from '~/composables/useSpaceDetail'
 import { formatNumber, localOf } from '~/utils/formatApp'
-import { renderRich } from '~/utils/richText'
+import { renderRich, commentToText } from '~/utils/richText'
 import { shanghaiMinute } from '~/utils/time'
-import { spaceReportTo } from '~/utils/reportLink'
+import { spaceCommentReportTo, spaceReportTo } from '~/utils/reportLink'
 import { spaceForwardMedia, spaceImagePics, spaceVideo } from '~/utils/spaceMedia'
+import { copyText } from '~/utils/clipboard'
+import { commentUid } from '~/utils/comment'
+import type { SheetAction } from '~/utils/postPermissions'
 
 const route = useRoute()
 const id = Number(route.params.id)
@@ -13,8 +17,22 @@ if (!Number.isFinite(id) || id <= 0) {
   throw createError({ statusCode: 404, statusMessage: '动态不存在' })
 }
 
-const { space, replies, forwards, like, liking, reply, forward, likeItem, remove, isSelf, isAdmin, sending } =
-  await useSpaceDetail(id)
+const {
+  space,
+  replies,
+  forwards,
+  like,
+  liking,
+  reply,
+  forward,
+  likeItem,
+  remove,
+  removeItem,
+  isSelf,
+  isAdmin,
+  sending,
+  myUid
+} = await useSpaceDetail(id)
 const {
   items: replyList,
   loading: replyLoading,
@@ -29,6 +47,7 @@ const {
   loaded: forwardLoaded,
   more: forwardMore
 } = forwards
+const feedback = useFeedback()
 
 /** 条数取动态本身的总数：列表只是分页里的一段，拿它当总数会越翻越大 */
 const replyTitle = computed(() => `评论 ${formatNumber(space.value?.reply)}`)
@@ -59,17 +78,59 @@ const land = computed(() => localOf(space.value?.userJson?.local))
 const reportTo = computed(() => spaceReportTo(id, space.value))
 
 const draft = ref('')
+const inputEl = ref<HTMLTextAreaElement | null>(null)
 /** App 把「评论」和「转发」拆成两个入口（footer 的 转发 / 评论），这里同一块输入框换模式 */
 const mode = ref<'reply' | 'forward'>('reply')
-const placeholder = computed(() => (mode.value === 'reply' ? '写下你的回复…' : '说点什么，再转发这条动态…'))
+/** 被回复的那条评论；`toid` 换成它，App `space/reply.vue:231-233` */
+const answerTo = ref<StarSpace | null>(null)
+const answerName = computed(() => answerTo.value?.userJson?.name || '用户已注销')
+const placeholder = computed(() => {
+  if (mode.value === 'forward') return '说点什么，再转发这条动态…'
+  if (answerTo.value) return `回复 ${answerName.value}…`
+  return '写下你的回复…'
+})
 const submitLabel = computed(() => {
   if (sending.value) return mode.value === 'reply' ? '回复中' : '转发中'
   return mode.value === 'reply' ? '回复' : '转发'
 })
 
 async function submit() {
-  const ok = await (mode.value === 'reply' ? reply(draft.value) : forward(draft.value))
-  if (ok) draft.value = ''
+  const toid = mode.value === 'reply' ? answerTo.value?.id : undefined
+  const ok = await (mode.value === 'reply' ? reply(draft.value, toid) : forward(draft.value))
+  if (!ok) return
+  draft.value = ''
+  answerTo.value = null
+}
+
+function startAnswer(row: StarSpace) {
+  mode.value = 'reply'
+  answerTo.value = row
+  inputEl.value?.focus()
+}
+
+/**
+ * 评论与转发行的「更多」：App `spaceCommentItem.vue:165-184 commentSheetActions`
+ * —— 举报（非本人）、复制（有正文）、删除（站长/编辑，或本人）。网页端没有封禁页，不生成。
+ */
+function actionsOf(row: StarSpace): SheetAction[] {
+  const own = commentUid(row) === myUid.value && myUid.value > 0
+  const out: SheetAction[] = []
+  if (!own) out.push({ key: 'report', label: '举报' })
+  if (commentToText(row.text || '')) out.push({ key: 'copy', label: '复制' })
+  if (isAdmin.value || own) out.push({ key: 'delete', label: '删除', danger: true })
+  return out
+}
+
+async function onAct(key: SheetAction['key'], row: StarSpace) {
+  if (key === 'report') {
+    await navigateTo(spaceCommentReportTo(id, row))
+    return
+  }
+  if (key === 'copy') {
+    feedback.note.value = (await copyText(commentToText(row.text || ''))) ? '复制成功' : '复制失败了，长按手动选吧'
+    return
+  }
+  if (key === 'delete') await removeItem(row)
 }
 
 await replies.reload()
@@ -172,26 +233,32 @@ useHead({ title: '动态 · ViceTable' })
           >
             转发
           </button>
+          <button v-if="answerTo" class="mlist__actbtn nowrap" type="button" @click="answerTo = null">
+            取消回复 {{ answerName }}
+          </button>
         </div>
-        <textarea v-model="draft" class="sp__input" rows="3" :placeholder="placeholder" maxlength="500" />
+        <textarea
+          ref="inputEl"
+          v-model="draft"
+          class="sp__input"
+          rows="3"
+          :placeholder="placeholder"
+          maxlength="500"
+        />
         <button class="mlist__actbtn" type="submit" :disabled="sending || !draft.trim()">{{ submitLabel }}</button>
       </form>
 
       <h2 class="mlist__subtitle">{{ replyTitle }}</h2>
       <ul v-if="replyList.length" class="sp__replies">
-        <li v-for="r in replyList" :key="r.id" class="sp__reply">
-          <NuxtLink class="sp__who" :to="`/user/${r.userJson?.uid || r.uid}`">
-            <img v-if="r.userJson?.avatar" class="sp__avatar sp__avatar--sm" :src="r.userJson.avatar" :alt="`${r.userJson?.name || '用户已注销'} 的头像`">
-            <span>{{ r.userJson?.name || '用户已注销' }}</span>
-          </NuxtLink>
-          <p class="sp__replytext">{{ r.text }}</p>
-          <div class="sp__replyfoot">
-            <time class="sp__when">{{ shanghaiMinute(r.created) }}</time>
-            <button class="sp__zbtn" type="button" @click="likeItem(r)">
-              {{ Number(r.isLikes) === 1 ? '已赞' : '赞' }} {{ formatNumber(r.likes) }}
-            </button>
-          </div>
-        </li>
+        <SpaceReplyItem
+          v-for="r in replyList"
+          :key="r.id"
+          :item="r"
+          :actions="actionsOf(r)"
+          @like="likeItem(r)"
+          @reply="startAnswer(r)"
+          @act="key => onAct(key, r)"
+        />
       </ul>
       <p v-else class="mlist__state">{{ replyLoaded ? '暂时没有消息' : '正在取回复…' }}</p>
       <button v-if="!replyDone" class="mlist__more" :disabled="replyLoading" @click="replyMore()">
@@ -200,18 +267,14 @@ useHead({ title: '动态 · ViceTable' })
 
       <h2 class="mlist__subtitle">{{ forwardTitle }}</h2>
       <ul v-if="forwardList.length" class="sp__replies">
-        <li v-for="f in forwardList" :key="f.id" class="sp__reply">
-          <NuxtLink class="sp__who" :to="`/user/${f.userJson?.uid || f.uid}`">
-            <span>{{ f.userJson?.name || '用户已注销' }}</span>
-          </NuxtLink>
-          <p class="sp__replytext">{{ f.text }}</p>
-          <div class="sp__replyfoot">
-            <time class="sp__when">{{ shanghaiMinute(f.created) }}</time>
-            <button class="sp__zbtn" type="button" @click="likeItem(f)">
-              {{ Number(f.isLikes) === 1 ? '已赞' : '赞' }} {{ formatNumber(f.likes) }}
-            </button>
-          </div>
-        </li>
+        <SpaceReplyItem
+          v-for="f in forwardList"
+          :key="f.id"
+          :item="f"
+          :actions="[]"
+          @like="likeItem(f)"
+          @reply="startAnswer(f)"
+        />
       </ul>
       <p v-else class="mlist__state">{{ forwardLoaded ? '暂时还没有人转发' : '正在取转发…' }}</p>
       <button v-if="!forwardDone" class="mlist__more" :disabled="forwardLoading" @click="forwardMore()">
