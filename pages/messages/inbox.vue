@@ -77,7 +77,7 @@ async function onMarkRead() {
         <aside class="sib-docket" aria-label="消息统计">
           <p class="sib-docket__num num">{{ items.length }}</p>
           <p class="sib-docket__k">条消息</p>
-          <button class="pill pill--fill sib-docket__act" type="button" :disabled="marking || readDone" @click="onMarkRead">
+          <button class="pill pill--fill sib-docket__act nowrap" type="button" :disabled="marking || readDone" @click="onMarkRead">
             {{ marking ? '标记中…' : readDone ? '已全部已读' : '全部已读' }}
           </button>
         </aside>

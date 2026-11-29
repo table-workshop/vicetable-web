@@ -2321,3 +2321,61 @@ usePostLikeMark|usePostFollow|usePostAdmin|useCommentThread`、`utils/postView|r
 ### 下轮
 - 继续行为对标第二遍：消息簇（`/messages/*`、`MessageDrawer`）、空间动态、任务、邀请、钱包逐页对交互与字段。
 - 真实 API bug 只进 `_analysis/API_ISSUES.md`，不动代码。
+
+## 60. 审计第四十九轮：消息簇收尾 + 任务/钱包空态 + 任务跳转表（2026-11-29）
+
+### 目标
+行为对标第二遍继续：`/messages/{inbox,system,groups}`、`MessageDrawer`/`MessageRow`/`MessageChat`/`MessageDigest`、
+`useMessages`/`useInboxFeed`/`useMessageReadMap`、任务 `/me/task`、钱包 `/me/wallet` 逐页对交互与字段。
+
+### 改动（全部是自身造成的差异，非 API 问题）
+- `composables/usePagedList.ts`：`reload()` 原来先清空 `items` 再取第 1 页，失败只写 `note`，
+  于是**一次网络抖动会把页面渲染成「这里什么都没有」**。改成先记 `prevRows/prevPage/prevDone`，
+  `!res || res.msg` 时原样放回再给提示；`more()` 失败同样不推进页码、不把「没取回来」当成「到底了」。
+  `page` 保留在返回值里（`useSearch` 切页签时用 `list.page.value === 0` 判「还没取过首屏」）。
+- `pages/messages/groups.vue`：群聊列表补齐 App `pages/inbox/group.vue:50-105` 三处分支 ——
+  `type==1` 的群聊用 `pic`、混在里面的私聊行用 `userJson.avatar`；角标在 `lastMsg.uid==我` 或
+  `isNew==0` 时不显示；行右侧补 `msgStamp(lastTime)`。配套 `useGroupChats.GroupChat` 加
+  `type/userJson/isNew`，`assets/css/29-group-chat.css` 加 `.mlist__time`。
+- `composables/useInboxFeed.ts`：返回值去掉 `page`（外部无人使用）。
+- `pages/me/task.vue`：空态由固定文案改成 `{{ note || '暂无开启的任务' }}`，接口失败时能显示上游 msg。
+- `pages/me/wallet.vue`：空态同样用 `loadNote`；复制提示与取数错误分开（原来是 `note` 一个 computed
+  把两者混在一起，失败时会同时出现「明细没取回来」和「暂时没有数据」）。
+- 标题分隔符统一：`pages/messages/system.vue`、`pages/chat/[id]/index.vue` 由 ` | ViceTable` 改成 ` · ViceTable`
+  （全站其余 46 个页面都是 ` · `）。
+- `utils/taskJump.ts`：`/pages/user/sellorder` 从 `/me/orders` 改到 `/me/sellorders`（第 27 轮已建该页）；
+  删掉 `/pages/user/userrecharge → /me/wallet` 的映射（网页端明确不做充值），回落到按钮置灰
+  「网页端还没有这一页」，不再把用户骗到钱包页。
+- `assets/css/38-user-rank.css`：`.ur-rz` 的 `padding: 2px 4px` 改成 `var(--space-3xs) var(--space-2xs)`
+  —— 上轮 sloplint 只跑 `--url` 没扫 CSS，漏了这条 FAIL 24a。
+- `pages/messages/inbox.vue`：「全部已读」按钮补 `nowrap`（文案有「标记中… / 已全部已读」两态）。
+
+### 判定不做
+- App `pages/inbox/home.vue`（独立私信列表页）全仓没有任何跳转入口，属 App 内的死页，不对标；
+  抽屉里的会话列表与它同源（`myChat{limit:30,page:1}`，App 的 tab 自己也是 30 条上限）。
+- App `pages/tabPage/msg.vue` 顶栏的「搜索 / 榜单」两个入口，网页端已有（顶栏「搜索」、页脚「榜单」）。
+- 禁言、火花徽标、转账余额：理由见 §59，仍挂起。
+
+### 验证
+- `npx vue-tsc --noEmit -p .nuxt/tsconfig.json --noUnusedLocals --noUnusedParameters` → 0。
+- `npx nuxt build` → 3.53 MB / 861 kB gzip。
+- 本机 `PORT=3026 NUXT_SESSION_SECRET=local-audit-49 node .output/server/index.mjs` 冒烟 30 条：
+  0 个 5xx；404 只有 `/space/1`、`/shop/1`（本库无此数据），302 均为 auth 中间件。
+- sloplint（`assets/css` + `pages/messages` + `pages/me/{task,wallet}.vue --render`）→
+  **0 FAIL / 21 WARN**。剩下 4 条 WARN 49 是解析误报：属性里带 `||` 或三元表达式的按钮
+  （`v-if="hasMore || loading"`、`{{ busyKey === … ? … }}`）让属性切分错位，元素本身已有 `nowrap`，不追。
+- 部署：tar 2,606,184 B（sha256 前 16 位 `78f953d82a6baec9`）→ 远端 `/tmp/vt-web.tgz` →
+  `.output.new` 校验 `server/index.mjs` → `.output`→`.output.prev` → 替换 →
+  `docker compose up -d --build --force-recreate web`（`vicetable-web Started`）→
+  线上 `/ /rank /rank/users "/rank/users?order=comment" /post/6 /sections /section/2 /login` 全 200、
+  `/messages/inbox /me/task /me/wallet /me/sellorders` 302（未登录），
+  标题「排行榜 · ViceTable」，`order=fans` 渲染上游「你没有操作权限」；验完删远端 `.output.prev`。
+
+### 未偿
+- 火花徽标/面板（需实测 `SProChat/sparkInfo`）、转账弹窗余额行（需每次进会话多打一次 `userStatus`）。
+- 消息抽屉只列最近 30 个会话，与 App tab 同源同限；真要全量得另做私信列表页（App 里这页是死页）。
+
+### 下轮
+- 继续行为对标第二遍：空间动态簇（`/space/*`、`SpaceItem`、`useSpaceDetail`）、邀请 `/me/invite`、
+  钱包 `/me/wallet` 的其余交互、`/me/*` 剩余页与 App 同名页逐一对照。
+- 真实 API bug 只进 `_analysis/API_ISSUES.md`，不动代码。

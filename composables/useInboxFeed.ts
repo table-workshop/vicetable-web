@@ -148,7 +148,6 @@ export function useInboxFeed(kind: InboxKind) {
 
   return {
     items,
-    page,
     loading,
     marking,
     loaded,

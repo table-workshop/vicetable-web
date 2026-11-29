@@ -6,10 +6,16 @@
 export interface GroupChat {
   id: number
   name?: string
+  /** 1 = 群聊（头像走 `pic`），其余是私聊（头像走 `userJson.avatar`） */
+  type?: number
   /** 群头像（App `inbox/group.vue` 用 `item.pic`） */
   pic?: string
+  /** 私聊对方的资料（App 同一列表里 `type!=1` 的行用 `userJson.avatar`） */
+  userJson?: { uid?: number; name?: string; avatar?: string } | null
   /** 未读数（App 群聊列表用 `item.unRead`，与 msg.vue 的 `myUnRead` 不是一个字段） */
   unRead?: number
+  /** App 先按 `isNew==0` 判「这条会话没有未读」，再决定要不要显示角标 */
+  isNew?: number
   lastTime?: number
   lastMsg?: { type?: number; uid?: number; text?: string; previewText?: string; url?: string; duration?: number } | null
 }

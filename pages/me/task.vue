@@ -21,7 +21,7 @@
     </section>
 
     <p v-if="loading && !loaded" class="mlist__state">正在取…</p>
-    <p v-else-if="loaded && !rows.length" class="mlist__state">暂无开启的任务</p>
+    <p v-else-if="loaded && !rows.length" class="mlist__state">{{ note || '暂无开启的任务' }}</p>
 
     <section v-for="group in rows" :key="group.group" class="tk-group">
       <h2 class="tk-group__title">{{ group.title }}</h2>

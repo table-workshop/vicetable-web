@@ -106,7 +106,7 @@ onBeforeUnmount(() => {
 
 
 
-useHead({ title: () => name.value + (isGroup.value ? ' · 群聊' : ' · 私信') + ' | ViceTable' })
+useHead({ title: () => name.value + (isGroup.value ? ' · 群聊' : ' · 私信') + ' · ViceTable' })
 </script>
 
 <template>

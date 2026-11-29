@@ -21,7 +21,7 @@ const inbox = await useInboxFeed('system')
 const { items, loading, marking, loaded, hasMore, note, readDone, more, markRead } = inbox
 await inbox.load()
 
-useHead(() => ({ title: '系统通知 | ViceTable' }))
+useHead(() => ({ title: '系统通知 · ViceTable' }))
 
 const latest = computed(() => (items.value[0] ? systemTimeParts(items.value[0].created).full : ''))
 const statusLine = computed(() => {

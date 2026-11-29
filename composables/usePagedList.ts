@@ -26,15 +26,21 @@ export function usePagedList<T>(opts: {
 
   const enabled = () => (opts.enabled === undefined ? true : Boolean(toValue(opts.enabled)))
 
-  /** 从头取（首次进入、筛选变化、删除后重取） */
+  /**
+   * 从头取（首次进入、筛选变化、删除后重取）。
+   * 失败（返回 null 或带 msg）时保留原列表：清空再取失败会把一次网络抖动变成「这里什么都没有」。
+   */
   async function reload() {
     const mine = ++seq
+    const prevRows = items.value
+    const prevPage = page.value
+    const prevDone = done.value
     items.value = []
-    page.value = 0
-    done.value = false
     loaded.value = false
     note.value = ''
     if (!enabled()) {
+      page.value = 0
+      done.value = false
       loaded.value = true
       return
     }
@@ -42,18 +48,23 @@ export function usePagedList<T>(opts: {
     try {
       const res = await opts.fetch(1)
       if (mine !== seq) return
-      const rows = res?.rows ?? []
-      items.value = rows
-      page.value = 1
-      done.value = rows.length < opts.pageSize
-      if (res?.msg) note.value = res.msg
       loaded.value = true
+      if (!res || res.msg) {
+        items.value = prevRows
+        page.value = prevPage
+        done.value = prevDone
+        note.value = res?.msg || '列表没取回来，待会儿再试'
+        return
+      }
+      page.value = 1
+      done.value = res.rows.length < opts.pageSize
+      items.value = res.rows
     } finally {
       if (mine === seq) loading.value = false
     }
   }
 
-  /** 加载下一页（满页才继续） */
+  /** 加载下一页（满页才继续）；这一页失败不推进页码，也不把「没取回来」当成「到底了」 */
   async function more() {
     if (!enabled() || loading.value || done.value || page.value === 0) return
     const mine = seq
@@ -61,11 +72,17 @@ export function usePagedList<T>(opts: {
     try {
       const res = await opts.fetch(page.value + 1)
       if (mine !== seq) return
-      const rows = res?.rows ?? []
-      items.value = items.value.concat(rows)
+      if (!res) {
+        note.value = '列表没取回来，待会儿再试'
+        return
+      }
+      if (res.msg) {
+        note.value = res.msg
+        return
+      }
+      items.value = items.value.concat(res.rows)
       page.value += 1
-      done.value = rows.length < opts.pageSize
-      if (res?.msg) note.value = res.msg
+      done.value = res.rows.length < opts.pageSize
     } finally {
       if (mine === seq) loading.value = false
     }
@@ -83,5 +100,6 @@ export function usePagedList<T>(opts: {
     )
   }
 
+  /** page 供调用方判断「这份列表还没取过首屏」用（`useSearch` 切页签时靠它补首屏） */
   return { items, page, loading, done, loaded, note, reload, more, drop }
 }

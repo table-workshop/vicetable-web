@@ -20,13 +20,14 @@
     <ul v-else class="mlist__rows">
       <li v-for="row in shown" :key="row.id">
         <NuxtLink class="mlist__user" :to="{ path: `/chat/${row.id}`, query: { name: row.name || '群聊' } }">
-          <img v-if="row.pic" class="mlist__avatar" :src="row.pic" alt="" />
+          <img v-if="avatarOf(row)" class="mlist__avatar" :src="avatarOf(row)" alt="" />
           <span v-else class="mlist__avatar mlist__avatar--text">{{ firstGlyph(row.name, '群') }}</span>
           <div class="mlist__body">
             <p class="mlist__name">{{ row.name || '群聊' }}</p>
             <p class="mlist__intro">{{ previewOf(row) }}</p>
           </div>
-          <span v-if="row.unRead" class="mlist__badge">{{ row.unRead > 99 ? '99+' : row.unRead }}</span>
+          <span v-if="badgeOf(row)" class="mlist__badge">{{ badgeOf(row) > 99 ? '99+' : badgeOf(row) }}</span>
+          <span v-if="row.lastTime" class="mlist__time num">{{ msgStamp(row.lastTime) }}</span>
         </NuxtLink>
       </li>
     </ul>
@@ -45,7 +46,7 @@
 
 <script setup lang="ts">
 import { useGroupChats, type GroupChat } from '~/composables/useGroupChats'
-import { chatPreview } from '~/utils/chatMsg'
+import { chatPreview, msgStamp } from '~/utils/chatMsg'
 import { firstGlyph } from '~/utils/text'
 
 definePageMeta({ middleware: 'auth' })
@@ -53,6 +54,7 @@ definePageMeta({ middleware: 'auth' })
 const auth = useAuth()
 const { list } = useGroupChats()
 const { items, loading, loaded, done, note, more } = list
+const myUid = computed(() => Number(auth.user?.uid || 0))
 
 const keyword = ref('')
 const shown = computed(() => {
@@ -63,6 +65,23 @@ const shown = computed(() => {
 
 await list.reload()
 useHead({ title: '群聊助手 · ViceTable' })
+
+/** 群聊走 `pic`，混在列表里的私聊行走对方头像（App `inbox/group.vue` 的 `item.type==1` 分支） */
+function avatarOf(row: GroupChat): string {
+  return Number(row.type) === 1 ? String(row.pic || '') : String(row.userJson?.avatar || row.pic || '')
+}
+
+/**
+ * 角标对齐 App：最后一条是我发的、或 `isNew==0`（已看过）都不显示；其余显示服务端 `unRead`。
+ * 服务端这个列表有缓存，角标只作提示，真正的已读回写仍在会话页。
+ */
+function badgeOf(row: GroupChat): number {
+  const n = Number(row.unRead || 0)
+  if (n <= 0) return 0
+  if (Number(row.lastMsg?.uid || 0) === myUid.value) return 0
+  if (Number(row.isNew) === 0) return 0
+  return n
+}
 
 /** 预览统一走 `chatPreview`，群聊多一个「发送者:」前缀（App `inbox/group.vue`） */
 function previewOf(row: GroupChat) {

@@ -11,10 +11,10 @@
     </section>
 
     <h2 class="mlist__subtitle">收支明细</h2>
-    <p v-if="note" class="mlist__note" role="status">{{ note }}</p>
+    <p v-if="copied" class="mlist__note" role="status">{{ copied }}</p>
 
     <p v-if="loading && !loaded" class="mlist__state">正在取…</p>
-    <p v-else-if="loaded && !rows.length" class="mlist__state">暂时没有数据</p>
+    <p v-else-if="loaded && !rows.length" class="mlist__state">{{ loadNote || '暂时没有数据' }}</p>
 
     <ul v-if="rows.length" class="pay-rows">
       <li v-for="(row, i) in rows" :key="row.outTradeNo || i" class="pay-row">
@@ -54,7 +54,6 @@ const { rows, loading, loaded, note: loadNote, load } = usePayLogs()
 await load()
 
 const copied = useState<string>('wallet-copied', () => '')
-const note = computed(() => copied.value || loadNote.value)
 /** 上次复制留下的提示不要跨次进页面还挂着 */
 onMounted(() => { copied.value = '' })
 
