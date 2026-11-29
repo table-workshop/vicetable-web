@@ -66,6 +66,14 @@ button.st-row:active:not(:disabled) .st-row__label {
   white-space: nowrap;
 }
 
+/* 只读值（账号信息行）：不与可点链接同色，避免误以为能点 */
+.st-row__value {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+
 /* 退出登录单独一行：整行不可点，只有右边这颗按钮可点，避免手滑 */
 .st-row--quit {
   cursor: default;

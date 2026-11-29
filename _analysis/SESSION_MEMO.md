@@ -2579,3 +2579,27 @@ App 对照：`components/mention-at-picker/mention-at-picker.vue`（约 330 行�
 
 ### 未偿
 - 同 §64：表情面板 / 评论框 @ 选择器、联系我们接口、App 主题等维持不做。
+
+## 66. 审计第五十五轮：账号安全页补账号信息与注销账号（2026-11-29）
+
+### 范围
+`composables/useSecurity.ts`、`pages/settings/security.vue`、`assets/css/36-settings.css`。
+App 对照：`pages/user/useredit.vue` 的 `type=setSafe` 分支（账号安全页）、`pages/user/mailedit.vue`、`pages/user/phoneedit.vue`。
+
+### 落盘
+- **账号信息块**：新增「账号」section，四行只读信息 —— 用户名、账号状态（`-1 获取中 / 0 正常 / 1 有限制 / 2 注销中`）、手机号、邮箱（空显示「未绑定」）。数据来源与 App 一致：`SProUsers/userStatus` 给 `name/mail/phone`，`SProUsers/userData` 给 `systemBan`（`useredit.vue:1063` 的 `getUserData`）。`useSecurity` 新增 `account` ref 与 `loadAccount()`，页面取数改 `Promise.all([loadDevices(), loadMulti(), loadAccount()])`。
+- **注销账号**：新增「注销账号」section，说明文案照 App 注销警告（信息删除、帖子评论保留为「用户已注销」、需管理员审核 5 个工作日）；按钮两次 `window.confirm` 后调 `SProUsers/selfDelete`（GET），成功 `auth.logout()` + 提示 + 回首页。`useSecurity` 新增 `deleteAccount()`。
+- CSS：`36-settings.css` 新增 `.st-row__value`（只读值与可点链接不同色，避免误以为能点）；注销按钮复用既有 `.st-quit`。
+- **判定不做**：手机号/邮箱改绑（App `mailedit.vue`/`phoneedit.vue` 都要 `RegSendCode`/`sendSMS` 验证码 + `SProUsers/userEdit`，站点无可用短信/邮件通道，网页不提供半截流程）；第三方账号绑定（App `useredit.vue` 里整段在 `#ifdef APP-PLUS`，网页无对应能力）；「记住登录信息」开关（App 是本地 remember 记录，网页登录页已有「记住这台设备」卡片 + httpOnly rememberToken，语义已覆盖）。
+
+### 探针实测
+- uid=9001 `probdev39`：`GET /api/SProUsers/userStatus` 返回 `mail/phone/name` 但**没有** `systemBan`；`GET /api/SProUsers/userData` 返回 `{systemBan:2,...}`。`GET /api/SProUsers/selfDelete` → `{"msg":"申请成功！","code":1,"data":1}`，随后 `userData.systemBan=2`（注销中），`/settings/security` SSR 显示「注销中」，证明状态链路正确。
+- uid=9002 `probdev39b`：线上验证账号信息四行全部渲染（`probdev39b / 正常 / 13800000001 / prob39b@example.invalid`），线上 `GET /api/SProUsers/selfDelete` 同样回「申请成功！」。
+- 两探针均已删，`typecho_users` 仅剩 uid 2 / 19。
+
+### 验证
+- `npx vue-tsc --noEmit -p .nuxt/tsconfig.json --noUnusedLocals --noUnusedParameters` → 0；`npx nuxt build` → Σ 3.58 MB / 873 kB gzip。
+- 50 条路由 × 匿名 + 登录态：**0 个 5xx**（匿名 15×200 / 32×302 / 3×404；登录态 45×200 / 5×404，404 为 `/space/1`、`/shop/1`、`/shop/1/order`、`/shop/1/text`、`/index` 占位）。
+- sloplint（`assets/css` 整目录 + `pages/settings/security.vue`，`--render --url /settings/security`）→ **0 FAIL / 17 WARN**。
+- 部署：tar 2,653,066 B（sha256 前 16 位 `d2c1037e2c8c3851`）→ 远端 `.output→.output.prev`、`tar xzf -C .output.new --strip-components=1`、`docker compose up -d --build --force-recreate web`；线上全 50 条路由 0 个 5xx，登录态 `/settings/security` 200 含账号信息四行与「注销账号」。
+- 清理：探针 9001/9002 删除、远端 `.output.prev` 与 `/tmp/vt-web.tgz` 删除、本地 tar 与 3031 预览进程清理。

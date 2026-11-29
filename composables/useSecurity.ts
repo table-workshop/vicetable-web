@@ -4,6 +4,8 @@
  *    成功后 App 清本地登录态并回首页 —— 网页端同样退出，再跳登录页。
  *  - 设备管理 `pages/user/deviceList.vue`：`SProUsers/deviceList`（POST）→ 数组；
  *    踢单个 `SProUsers/deviceRevoke{sessionId}`、全踢 `SProUsers/deviceRevokeAll`。
+ *  - 账号信息与注销 `pages/user/useredit.vue`（type=setSafe）：`SProUsers/userStatus` 带 token
+ *    取 `name/mail/phone/systemBan`；注销走 `SProUsers/selfDelete`（GET），成功后登录态失效。
  */
 interface DeviceRow {
   sessionId?: string
@@ -21,6 +23,15 @@ function toDevice(row: DeviceRow): DeviceRow {
   return { ...row, loginAt: row.createTime ? Math.floor(row.createTime / 1000) : undefined }
 }
 
+interface AccountInfo {
+  name: string
+  mail: string
+  phone: string
+  /** -1 读取中 / 0 正常 / 1 有限制 / 2 注销中，App `useredit.vue:setSafe` 同口径 */
+  systemBan: number
+  loaded: boolean
+}
+
 export function useSecurity() {
   const bff = useBff()
   const auth = useAuth()
@@ -33,6 +44,25 @@ export function useSecurity() {
 
   /** 多设备登录：`isMultiDevice` 是用户开关，`systemMultiDevice` 是站点策略（0 时不让人改） */
   const multi = ref({ isMultiDevice: 0, systemMultiDevice: 0, loaded: false })
+  const account = ref<AccountInfo>({ name: '', mail: '', phone: '', systemBan: -1, loaded: false })
+
+  /** App `useredit.vue:userStatus`：账号安全页的用户名、邮箱、手机号与账号状态都来自这里 */
+  async function loadAccount() {
+    if (!auth.logged) return
+    const [meRes, dataRes] = await Promise.all([
+      bff.get<{ code: number; data?: { name?: string; mail?: string; phone?: string } }>('/SProUsers/userStatus'),
+      bff.get<{ code: number; data?: { systemBan?: number } }>('/SProUsers/userData')
+    ])
+    if (meRes?.code !== 1) return
+    const d = meRes.data
+    account.value = {
+      name: String(d?.name ?? auth.user?.name ?? ''),
+      mail: String(d?.mail ?? ''),
+      phone: String(d?.phone ?? ''),
+      systemBan: Number(dataRes?.code === 1 ? dataRes.data?.systemBan ?? -1 : -1),
+      loaded: true
+    }
+  }
 
   async function loadMulti() {
     if (!auth.logged) return
@@ -158,5 +188,39 @@ export function useSecurity() {
     }
   }
 
-  return { devices, loading, loaded, note, busy, multi, loadDevices, loadMulti, setMulti, revoke, revokeAll, changePassword }
+  /**
+   * App `useredit.vue:selfDelete`：`SProUsers/selfDelete`（GET）→ 成功即账号进入注销审核，
+   * 本地登录态一并清掉；跳转交给页面，先让用户看到结果提示。
+   */
+  async function deleteAccount() {
+    if (busy.value) return { code: 0, msg: '' }
+    busy.value = true
+    note.value = ''
+    try {
+      const res = await bff.get<{ code: number; msg?: string }>('/SProUsers/selfDelete')
+      if (res?.code === 1) await auth.logout()
+      else note.value = res?.msg || '注销没提交上，稍后再试'
+      return res
+    } finally {
+      busy.value = false
+    }
+  }
+
+  return {
+    devices,
+    loading,
+    loaded,
+    note,
+    busy,
+    multi,
+    account,
+    loadAccount,
+    loadDevices,
+    loadMulti,
+    setMulti,
+    revoke,
+    revokeAll,
+    changePassword,
+    deleteAccount
+  }
 }

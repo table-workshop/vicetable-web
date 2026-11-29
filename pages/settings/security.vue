@@ -9,6 +9,30 @@
 
     <section class="idf">
       <div class="idf__head">
+        <h2 class="idf__title">账号</h2>
+      </div>
+      <ul class="st-list">
+        <li class="st-row">
+          <span class="st-row__text"><span class="st-row__label">用户名</span></span>
+          <span class="st-row__value">{{ auth.user?.name || '—' }}</span>
+        </li>
+        <li class="st-row">
+          <span class="st-row__text"><span class="st-row__label">账号状态</span></span>
+          <span class="st-row__value">{{ accountStatus }}</span>
+        </li>
+        <li class="st-row">
+          <span class="st-row__text"><span class="st-row__label">手机号</span></span>
+          <span class="st-row__value">{{ account.phone || '未绑定' }}</span>
+        </li>
+        <li class="st-row">
+          <span class="st-row__text"><span class="st-row__label">邮箱</span></span>
+          <span class="st-row__value">{{ account.mail || '未绑定' }}</span>
+        </li>
+      </ul>
+    </section>
+
+    <section class="idf">
+      <div class="idf__head">
         <h2 class="idf__title">修改密码</h2>
       </div>
       <p class="idf__desc">改完要用新密码重新登录。</p>
@@ -89,6 +113,16 @@
         </li>
       </ul>
     </section>
+
+    <section class="idf">
+      <div class="idf__head">
+        <h2 class="idf__title">注销账号</h2>
+      </div>
+      <p class="idf__desc">
+        注销后用户信息会从平台删除，已发布的帖子、评论等保留并以「用户已注销」显示。注销需管理员审核，预计 5 个工作日内完成。
+      </p>
+      <button class="st-quit" type="button" :disabled="busy" @click="onDeleteAccount">注销账号</button>
+    </section>
   </main>
 </template>
 
@@ -98,12 +132,21 @@ import { loginTypeText } from '~/utils/device'
 
 definePageMeta({ middleware: 'auth' })
 
-const { devices, loading, loaded, note, busy, multi, loadDevices, loadMulti, setMulti, revoke, revokeAll, changePassword } =
+const auth = useAuth()
+const { devices, loading, loaded, note, busy, multi, account, loadDevices, loadMulti, loadAccount, setMulti, revoke, revokeAll, changePassword, deleteAccount } =
   useSecurity()
 
 const oldPassword = ref('')
 const password = ref('')
 const repeat = ref('')
+
+/** App `useredit.vue:setSafe` 的账号状态四态 */
+const accountStatus = computed(() => {
+  if (!account.value.loaded) return '获取中…'
+  if (account.value.systemBan === 1) return '有限制'
+  if (account.value.systemBan === 2) return '注销中'
+  return '正常'
+})
 
 /** App `deviceList.vue` 的三档说明文案 */
 const multiDesc = computed(() => {
@@ -113,10 +156,21 @@ const multiDesc = computed(() => {
   return '开启后支持多设备登录'
 })
 
-await Promise.all([loadDevices(), loadMulti()])
+await Promise.all([loadDevices(), loadMulti(), loadAccount()])
 useHead({ title: '账号安全 · ViceTable' })
 
 const onChange = () => changePassword(oldPassword.value, password.value, repeat.value)
+
+/** 与 App 两次弹窗同义：先说明注销后果，再确认一次 */
+async function onDeleteAccount() {
+  if (!window.confirm('注销后用户信息会从平台删除，帖子、评论等保留并以「用户已注销」显示；注销需管理员审核，预计 5 个工作日内完成。')) return
+  if (!window.confirm('确定要注销当前账号吗？')) return
+  const res = await deleteAccount()
+  if (res?.code === 1) {
+    window.alert(res.msg || '注销申请已提交')
+    await navigateTo('/')
+  }
+}
 
 const stamp = (sec?: number) => (sec ? shanghaiMinute(sec) : '—')
 </script>
