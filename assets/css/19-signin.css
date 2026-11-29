@@ -153,8 +153,9 @@
   border: 0;
   color: var(--color-muted);
   cursor: pointer;
-  font-size: var(--text-lg);
+  font-size: var(--text-sm);
   min-height: 44px;
+  white-space: nowrap;
 }
 .si-cal__arrow:hover {
   color: var(--color-accent-2);

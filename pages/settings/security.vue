@@ -31,6 +31,32 @@
 
     <section class="idf">
       <div class="idf__head">
+        <h2 class="idf__title">多设备登录</h2>
+      </div>
+      <ul class="st-list">
+        <li class="st-row">
+          <span class="st-row__text">
+            <span class="st-row__label">允许多设备同时登录</span>
+            <span class="st-row__desc">{{ multiDesc }}</span>
+          </span>
+          <button
+            class="st-sw"
+            :class="{ 'is-on': multi.isMultiDevice === 1 }"
+            type="button"
+            role="switch"
+            aria-label="允许多设备同时登录"
+            :aria-checked="multi.isMultiDevice === 1"
+            :disabled="multi.systemMultiDevice === 0 || busy"
+            @click="setMulti(multi.isMultiDevice === 1 ? 0 : 1)"
+          >
+            <span class="st-sw__knob" />
+          </button>
+        </li>
+      </ul>
+    </section>
+
+    <section class="idf">
+      <div class="idf__head">
         <h2 class="idf__title">登录设备</h2>
         <button v-if="devices.length" class="mlist__actbtn" type="button" :disabled="busy" @click="revokeAll">
           下线其它设备
@@ -72,13 +98,22 @@ import { loginTypeText } from '~/utils/device'
 
 definePageMeta({ middleware: 'auth' })
 
-const { devices, loading, loaded, note, busy, loadDevices, revoke, revokeAll, changePassword } = useSecurity()
+const { devices, loading, loaded, note, busy, multi, loadDevices, loadMulti, setMulti, revoke, revokeAll, changePassword } =
+  useSecurity()
 
 const oldPassword = ref('')
 const password = ref('')
 const repeat = ref('')
 
-await loadDevices()
+/** App `deviceList.vue` 的三档说明文案 */
+const multiDesc = computed(() => {
+  if (!multi.value.loaded) return '正在读取…'
+  if (multi.value.systemMultiDevice === 0) return '管理员已关闭多设备'
+  if (multi.value.isMultiDevice === 1) return '关闭后自动移除全部其他设备'
+  return '开启后支持多设备登录'
+})
+
+await Promise.all([loadDevices(), loadMulti()])
 useHead({ title: '账号安全 · ViceTable' })
 
 const onChange = () => changePassword(oldPassword.value, password.value, repeat.value)

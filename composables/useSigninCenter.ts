@@ -44,7 +44,9 @@ export async function useSigninCenter() {
   const now = shanghaiDateTime(new Date())
   const month = ref(monthOf(now.year, now.month))
 
-  const { data: base, refresh, pending } = await useAsyncData<SigninBase>('me-signin', async () => {
+  // 两个 useAsyncData 必须**同步**发起：先在 await 之后再调 Nuxt 组合式函数会丢 setup 上下文，
+  // SSR 直接 500（`[nuxt] instance unavailable`）。所以先建好两支，再一起等。
+  const baseData = useAsyncData<SigninBase>('me-signin', async () => {
     if (!logged.value) return { cfg: null, experience: 0 }
     const [cfg, profile] = await Promise.all([
       bff.get<{ code: number; data?: StarSigninConfig }>('/task/signin/config', {}),
@@ -56,7 +58,7 @@ export async function useSigninCenter() {
     }
   }, { watch: [logged, uid] })
 
-  const { data: calendar, refresh: refreshCalendar, pending: calendarPending } = await useAsyncData<StarSigninCalendar>(
+  const calendarData = useAsyncData<StarSigninCalendar>(
     'me-signin-calendar',
     async () => {
       if (!logged.value) return { days: [] }
@@ -65,6 +67,11 @@ export async function useSigninCenter() {
     },
     { watch: [month, logged] }
   )
+
+  await Promise.all([baseData, calendarData])
+
+  const { data: base, refresh, pending } = baseData
+  const { data: calendar, refresh: refreshCalendar, pending: calendarPending } = calendarData
 
   const cfg = computed(() => base.value?.cfg ?? null)
   const experience = computed(() => base.value?.experience ?? Number(auth.user?.experience || 0))

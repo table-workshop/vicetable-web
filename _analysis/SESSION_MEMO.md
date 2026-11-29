@@ -2429,3 +2429,48 @@ usePostLikeMark|usePostFollow|usePostAdmin|useCommentThread`、`utils/postView|r
 - 行为对标第二遍继续：`/me/invite`、`/me/wallet` 剩余交互、`/me/*` 与 App 同名页逐一对照。
 - `typecho_space` 线上依旧 0 行，动态相关页在线上只能验空态；真实数据回归留给有数据的时机。
 - 真实 API bug 只进 `_analysis/API_ISSUES.md`，不动代码。
+
+## 62. 审计第五十一轮：多设备登录开关 + 修 /me/signin 的两处真 bug（2026-11-29）
+
+### 范围
+`pages/settings/security.vue`、`composables/useSecurity.ts`（账号安全 / 登录设备）；
+`pages/me/signin.vue`、`composables/useSigninCenter.ts`、新增 `components/SigninCalendar.vue` / `components/SigninRewards.vue`。
+App 对照：`pages/user/deviceList.vue`(500 行)、`pages/user/signin.vue`(346 行)。
+
+### 1. 补「允许多设备同时登录」开关（对齐 App `deviceList.vue`）
+接口实测（探针 uid=24 已删，`typecho_users` 回到 uid 2/19）：
+- `POST SProUsers/deviceList` 的行字段 `sessionId / deviceName / deviceType / isCurrent / loginType / ipLocation / isOnline / createTime / lastActiveTime`，**两个时间字段都是毫秒**（网页 `toDevice()` 除以 1000 给 `shanghaiMinute`）。
+- `POST SProUsers/setMultiDevice {isMultiDevice:0|1}` → `{"msg":"操作成功","code":1,"data":1}`；**置 0 时服务端顺手清掉其它会话**（`deviceList` 3 → 1，实测），所以网页关开关前必须二次确认。
+- `POST SProUsers/deviceRevoke {sessionId}` 踢当前设备被服务端拒：「不能踢出当前设备」，网页照 App 隐藏该行按钮（`isCurrent` 时不渲染）。
+- `GET SProUsers/userInfo?key=uid` 带 `isMultiDevice` / `systemMultiDevice`；`systemMultiDevice==0` 时开关禁用（App 同款三分支文案）。
+
+落盘：`useSecurity` 增 `multi` 状态 + `loadMulti()` + `setMulti(next)`；`security.vue` 在「登录设备」上方加一节 `多设备登录`，
+复用 `.st-list/.st-row/.st-sw`（`assets/css/36-settings.css`），`multiDesc` 四档文案（正在读取 / 管理员已关闭多设备 / 关闭后自动移除全部其他设备 / 开启后支持多设备登录）。
+
+### 2. 修 `/me/signin` 登录后 500（自身根源 bug）
+- 症状：带登录 cookie 打 `/me/signin` 回 500，响应体 `{"message":"[nuxt] instance unavailable"}`；匿名访问是 302，所以历次回归都没暴露。
+- 栈：`useNuxtApp ← useAsyncData ← useSigninCenter (useSigninCenter.ts:49) ← setup (pages/me/signin.vue:27)`。
+- 根因：`useSigninCenter` 里两个 `await useAsyncData(...)` **串行**写，第一个 await 之后 setup 上下文已释放，第二个 `useAsyncData` 拿不到 Nuxt 实例。
+- 修法：两支先**同步**建好（`baseData` / `calendarData`），再 `await Promise.all([...])` 取 `data/refresh/pending`；文件里写了注释。全仓扫「await 之后再调 Nuxt 组合式」只剩 `useSectionDetail.ts`，它早已是同步建 + `Promise.all` 的正确写法（第 44-46 行还有同样注释）。
+
+### 3. 补 `SigninCalendar` / `SigninRewards` 两个从未存在的组件
+- `pages/me/signin.vue` 一直在用 `<SigninCalendar>` / `<SigninRewards>`，`assets/css/19-signin.css` 里的 `.si-cal__* / .si-daily__* / .si-bonus__*` 也早就写好，但**组件文件从未创建过**（git 历史里没有），页面因此只渲染了等级与今日签到两块。
+- 新增：`components/SigninCalendar.vue`（换月按钮 + 星期行 + 35 格月历，`is-muted/is-today/is-signed`）、`components/SigninRewards.vue`（每日档位横向列表，当前档位 `is-on`；额外奖励行按 App `bonusTagText/bonusTagClass` 出「还差 N 天 / 已达成 / 已领取」→ `is-ok/is-done`）。
+- 换月按钮文案由 `‹ / ›` 改为 `上月 / 下月`（sloplint gate 63 拒「箭头当标签」）；`.si-cal__arrow` 字号 `--text-lg` → `--text-sm`、补 `white-space: nowrap`，44px 触达高度不变。
+
+### 判定不做
+- 设备图标：App 用 iconfont 图形，网页无对应字体，保留文字 + 「当前设备」标。
+- 设备本地改名（App `utils/deviceAlias.js`，localStorage `__sp_device_alias__`）：纯本机状态、无接口，收益低。
+
+### 验证
+- `vue-tsc -p .nuxt/tsconfig.json --noEmit --noUnusedLocals --noUnusedParameters` → 0；`nuxt build` → Σ 3.54 MB / 864 kB gzip。
+- 探针实测（uid=24，测完删号 + 删 `typecho_userlog`）：`/settings/security` 200 且 SSR 出「多设备登录 / 允许多设备同时登录 / 关闭后自动移除全部其他设备 / 当前设备 / 在线 / 密码登录」；经 BFF `setMultiDevice=0` 后 `deviceList` 3 → 1。
+- `/me/signin` 200，SSR 出 35 个 `si-cal__cell`、10 个 `si-daily__item`、4 行 `si-bonus__row`；`POST /api/sign` 回 `{"code":1,"msg":"签到成功","data":{"totalDays":1,"continuousDays":1,"rewards":[…]}}`，刷新后按钮变「今日已签到」。
+- 登录态 46 条路由回归：只有 `/space/1` 404（库内 0 行动态），**0 个 5xx**；匿名抽样 `/ /login /rank /settings/about` 200、`/me/signin /settings/security` 302。
+- sloplint（`assets/css` + 两个新组件 + 两个页面）：首轮 1 FAIL（gate 63 箭头当标签）→ 改文案后 **0 FAIL** / 16 WARN。
+- 部署：tar 2,624,569 B（sha256 前 16 位 `0ab247456545ff06`）→ 远端 `.output→.output.prev`、`tar xzf -C .output.new --strip-components=1`、`docker compose up -d --build --force-recreate web`；线上 17 条路由 0 个 5xx，CSS 分片命中 `si-cal__arrow` 证明已换新；验完删远端 `.output.prev` 与 `/tmp/vt-web.tgz`。
+
+### 下轮
+- 行为对标第二遍继续：`/me/invite`、`/me/wallet` 剩余交互；`/me/*` 与 App 同名页逐一对照。
+- 教训：**登录态 500 只有带 cookie 回归才会暴露**，每轮至少用探针账号跑一遍登录态路由。
+- 真实 API bug 只进 `_analysis/API_ISSUES.md`，不动代码。
