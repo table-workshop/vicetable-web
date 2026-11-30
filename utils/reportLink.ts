@@ -20,8 +20,8 @@ export function postReportTo(id: number, post: StarPost | null): string {
 }
 
 /** App `utils/commentReport.js:26`：`帖子评论(ID:id)：UID:uid，作者：正文前 50 字` */
-export function commentReportTo(postId: number, c: StarComment): string {
-  const text = commentToText(c.text || '') || '[图片]'
+export function commentReportTo(postId: number, c: StarComment, names: Record<string, string> = {}): string {
+  const text = commentToText(c.text || '', names) || '[图片]'
   const preview = clipText(text, PREVIEW_MAX)
   const uid = commentUid(c)
   const author = c.userJson?.name || '匿名用户'
@@ -30,8 +30,8 @@ export function commentReportTo(postId: number, c: StarComment): string {
 }
 
 /** App `pages/space/info.vue:69 toJb(markHtml(spaceInfo.text))`：非本人、非管理员才有「举报」 */
-export function spaceReportTo(id: number, space: StarSpace | null): string {
-  const preview = clipText(richToText(space?.text || ''), PREVIEW_MAX) || '[无正文]'
+export function spaceReportTo(id: number, space: StarSpace | null, names: Record<string, string> = {}): string {
+  const preview = clipText(richToText(space?.text || '', names), PREVIEW_MAX) || '[无正文]'
   return withReason(`/space/${id}`, `动态(ID:${id})：${preview}`)
 }
 
@@ -39,8 +39,8 @@ export function spaceReportTo(id: number, space: StarSpace | null): string {
  * App `utils/commentReport.js:20 buildCommentReportTitle('space', …)`：
  * `动态评论(ID:id)：UID:uid，作者：正文前 50 字`。
  */
-export function spaceCommentReportTo(spaceId: number, c: StarSpace): string {
-  const text = commentToText(c.text || '') || '[图片]'
+export function spaceCommentReportTo(spaceId: number, c: StarSpace, names: Record<string, string> = {}): string {
+  const text = commentToText(c.text || '', names) || '[图片]'
   const preview = clipText(text, PREVIEW_MAX)
   const uid = commentUid(c)
   const author = c.userJson?.name || '匿名用户'

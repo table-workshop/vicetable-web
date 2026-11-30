@@ -42,9 +42,11 @@ const forward = computed(() => {
   const f = props.item.forwardJson
   if (!f || !Number(f.id)) return { gone: true, name: '', text: '', pics: [] as string[], video: '', poster: '' }
   const media = spaceForwardMedia(f)
+  const uid = Number(f.uid || 0)
+  const name = props.names?.[String(uid)] || f.username || 'TA'
   return {
     gone: false,
-    name: personName({ uid: f.uid, name: f.username }, f.username || 'TA'),
+    name: personName({ uid, name }, name),
     text: renderRich(clipText(f.text, 120), {
       isComment: false,
       isVip: false,

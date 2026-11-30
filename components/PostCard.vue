@@ -4,21 +4,8 @@ import { postImages } from '~/utils/postMedia'
 import { richToText } from '~/utils/richText'
 import { formatNumber, stampDate } from '~/utils/formatApp'
 import { clipText, firstGlyph } from '~/utils/text'
-import { collectMentionUids } from '~/utils/mention'
 
 const props = withDefaults(defineProps<{ post: StarPost; density?: 'list' | 'grid'; names?: Record<string, string> }>(), { density: 'list' })
-const badges = useUserBadges()
-const localNames = ref<Record<string, string>>({})
-const resolvedNames = computed(() => ({ ...localNames.value, ...(props.names || {}) }))
-
-async function hydrateNames() {
-  const uids = collectMentionUids([props.post.text])
-  if (!uids.length) return
-  await badges.ensure(uids)
-  localNames.value = Object.fromEntries(uids.map((id) => [String(id), badges.displayName(id)]))
-}
-onMounted(() => void hydrateNames())
-watch(() => props.post.text, () => void hydrateNames())
 
 const imgs = computed(() => postImages(props.post))
 const mode = computed(() => (imgs.value.length >= 2 ? 'gallery' : imgs.value.length === 1 ? 'thumb' : 'plain'))
@@ -30,7 +17,7 @@ const sectionName = computed(() => props.post.sectionJson?.name || '')
 const sectionHref = computed(() => (props.post.section ? `/section/${props.post.section}` : '/'))
 const userHref = computed(() => `/user/${props.post.userJson?.uid || 0}`)
 const when = computed(() => stampDate(props.post.created || props.post.modified))
-const line = computed(() => richToText(props.post.text || '', resolvedNames.value))
+const line = computed(() => richToText(props.post.text || '', props.names || {}))
 const excerpt = computed(() => clipText(line.value, props.density === 'grid' ? 88 : 150))
 
 </script>

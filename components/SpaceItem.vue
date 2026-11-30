@@ -28,7 +28,7 @@ const fwd = computed(() => {
   return {
     gone: false,
     id: Number(f.id),
-    name: f.username || 'TA',
+    name: props.names?.[String(f.uid || 0)] || f.username || 'TA',
     text: renderRich(clipText(f.text, 120), { isComment: false, isVip: false, isAuthor: false, purview: 0, names: props.names || {} }),
     pics: media.pics.slice(0, 9),
     video: media.video,

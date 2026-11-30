@@ -66,6 +66,7 @@
 import type { StarComment, StarUser } from '~/types/starpro'
 import type { SheetAction } from '~/utils/postPermissions'
 import { commentReportTo } from '~/utils/reportLink'
+import { userDisplayName } from '~/utils/mention'
 
 const props = defineProps<{
   id: number
@@ -89,14 +90,14 @@ const thread = useCommentThread({
   purview: computed(() => props.purview),
   group: computed(() => props.group),
   initial: props.initial,
-  feedback: props.feedback
+  feedback: props.feedback,
+  names: computed(() => props.names)
 })
 
 const composer = useCommentComposer({
   id: props.id,
   logged: computed(() => props.logged),
   feedback: props.feedback,
-  meUid: props.myUid,
   onSent: async () => {
     await thread.reload()
     emit('changed')
@@ -104,7 +105,7 @@ const composer = useCommentComposer({
 })
 
 const { comments, total, onlyOwner, loadingMore, done, moreLabel, setOnlyOwner } = thread
-const replyName = computed(() => composer.replyTo.value?.userJson?.name || '')
+const replyName = computed(() => userDisplayName(composer.replyTo.value?.userJson))
 
 /** 评论接口不返回 lvrz/lvrzName，按 uid 补齐后写回 userJson，蓝V组件即可复用 */
 const badges = useUserBadges()
@@ -124,7 +125,7 @@ watch(
 )
 
 function onAct(c: StarComment, key: SheetAction['key']) {
-  if (key === 'report') void navigateTo(commentReportTo(props.id, c))
+  if (key === 'report') void navigateTo(commentReportTo(props.id, c, props.names))
   else if (key === 'copy') thread.copy(c)
   else if (key === 'audit') thread.review(c)
   else if (key === 'delete') thread.remove(c)

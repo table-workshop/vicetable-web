@@ -20,6 +20,7 @@ export function useCommentThread(opts: {
   group: ComputedRef<string>
   initial: { comments: StarComment[]; total: number }
   feedback: ReturnType<typeof useFeedback>
+  names: ComputedRef<Record<string, string>>
 }) {
   const bff = useBff()
   const comments = ref<StarComment[]>(opts.initial.comments)
@@ -87,7 +88,7 @@ export function useCommentThread(opts: {
       isOwnComment: isOwn,
       isLoggedIn: opts.logged.value,
       commentStatus: Number(c.status || 0),
-      canCopy: !!commentToText(c.text || '')
+      canCopy: !!commentToText(c.text || '', opts.names.value)
     })
   }
 
@@ -142,7 +143,7 @@ export function useCommentThread(opts: {
   }
 
   async function copy(c: StarComment) {
-    const ok = await copyText(commentToText(c.text || ''))
+    const ok = await copyText(commentToText(c.text || '', opts.names.value))
     opts.feedback.note.value = ok ? '复制成功' : '复制没成功'
   }
 

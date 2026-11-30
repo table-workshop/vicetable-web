@@ -400,10 +400,11 @@ export function renderComment(raw: string, names: Record<string, string> = {}): 
   return html.replace(/\n/g, '<br />')
 }
 
-/** 评论纯文本（列表摘要 / 复制） */
-export function commentToText(raw: string): string {
+/** 评论纯文本（列表摘要 / 复制）；提及按 names 转成可读名字，避免复制出 @[uid] */
+export function commentToText(raw: string, names: Record<string, string> = {}): string {
   return String(raw || '')
     .replace(/\|\|rn\|\|/g, ' ')
     .replace(/<[^>]*>/g, '')
+    .replace(MENTION_RE, (_, id: string) => `@${names[id] || `用户${id}`}`)
     .trim()
 }

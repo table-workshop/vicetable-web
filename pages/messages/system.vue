@@ -14,12 +14,15 @@ import {
   systemTimeParts
 } from '~/utils/systemInbox'
 import { useInboxFeed } from '~/composables/useInboxFeed'
+import { useInboxMentionNames } from '~/composables/useInboxMentionNames'
 
 definePageMeta({ middleware: 'auth' })
 
 const inbox = await useInboxFeed('system')
 const { items, loading, marking, loaded, hasMore, note, readDone, more, markRead } = inbox
 await inbox.load()
+const { names: mentionNames, hydrate: hydrateMentionNames } = useInboxMentionNames(() => items.value)
+await hydrateMentionNames()
 
 useHead(() => ({ title: '系统通知 · ViceTable' }))
 
@@ -47,7 +50,7 @@ const rows = computed(() =>
       postId,
       name: systemSenderName(item),
       operator: systemOperatorLabel(item),
-      html: inboxTextHtml(item),
+      html: inboxTextHtml(item, mentionNames.value),
       pics: inboxPics(item),
       refTitle: inboxRefTitle(item)
     }

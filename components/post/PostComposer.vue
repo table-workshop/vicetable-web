@@ -102,7 +102,6 @@ const emit = defineEmits<{
   emoji: [e: OwoItem]
   group: [key: OwoGroupKey]
   at: [v: boolean]
-  mentions: [users: MentionUser[]]
   files: [evt: Event]
 }>()
 

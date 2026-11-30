@@ -1,7 +1,6 @@
 import { useImageUpload } from '~/composables/useImageUpload'
 import type { StarComment } from '~/types/starpro'
 import { OWO_GROUPS, owoItems, type OwoGroupKey, type OwoItem } from '~/utils/owo'
-import { appendMentions, cacheMentionNames, type MentionUser } from '~/utils/mention'
 
 /** 纯文字评论的最少字数（App `pages/forum/info.vue:1075-1085` 同款） */
 const MIN_TEXT_LENGTH = 4
@@ -16,8 +15,6 @@ export function useCommentComposer(opts: {
   logged: ComputedRef<boolean>
   feedback: ReturnType<typeof useFeedback>
   onSent: () => Promise<void>
-  /** 自己的 uid：拼 @ 时跳过自己（App `buildMentionsText` 同款） */
-  meUid: number
 }) {
   const bff = useBff()
   const route = useRoute()
@@ -54,17 +51,6 @@ export function useCommentComposer(opts: {
 
   /* —— @ 提及：选人（最近聊天 + 搜索）由 MentionPicker 自己做，这里只收结果并拼进草稿 —— */
   const mentionOpen = ref(false)
-
-  /** 剥掉末尾触发用的 @，去重、跳过自己、补空格（App `buildMentionsText` + `appendMentionProtocol`） */
-  function insertMentions(users: MentionUser[]) {
-    draft.value = appendMentions(draft.value, users, opts.meUid)
-    cacheMentionNames(users)
-    mentionOpen.value = false
-  }
-
-  function toggleMention() {
-    mentionOpen.value = !mentionOpen.value
-  }
 
   async function pickFiles(evt: Event) {
     const input = evt.target as HTMLInputElement
@@ -149,8 +135,6 @@ export function useCommentComposer(opts: {
     open,
     close,
     addEmoji,
-    toggleMention,
-    insertMentions,
     pickFiles,
     dropPic,
     send

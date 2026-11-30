@@ -4,7 +4,7 @@ import type { StarSection } from '~/types/starpro'
 const SECTION_LIMIT = 50
 
 /** 父圈子 + 挂在它下面的子圈子；`sectionList` 返回的是平铺数组 */
-interface StarSectionGroup {
+export interface StarSectionGroup {
   parent: StarSection
   subList: StarSection[]
 }

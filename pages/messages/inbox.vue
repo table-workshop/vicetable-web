@@ -5,7 +5,7 @@
  * 行内跳转按 `utils/systemInbox.ts:inboxTarget`（文章版块网页端没有，mention 回落发件人主页）。
  */
 import { useInboxFeed } from '~/composables/useInboxFeed'
-import { collectMentionUids } from '~/utils/mention'
+import { useInboxMentionNames } from '~/composables/useInboxMentionNames'
 import { firstGlyph } from '~/utils/text'
 import {
   inboxPics,
@@ -27,26 +27,8 @@ const { items, loading, marking, loaded, hasMore, note, readDone, more, markRead
 
 await feed.load()
 
-const badges = useUserBadges()
-const mentionNames = ref<Record<string, string>>({})
-const mentionTextKey = computed(() =>
-  items.value.map((item) => `${item.text || ''}|${item.spaceJson?.text || ''}`).join('||')
-)
-
-/** 互动消息里的 @[uid] 同样要按 userInfo 补齐，不能显示「用户2」 */
-async function hydrateMentionNames() {
-  const uids = collectMentionUids(
-    items.value.flatMap((item) => [item.text, item.spaceJson?.text])
-  )
-  if (!uids.length) {
-    mentionNames.value = {}
-    return
-  }
-  await badges.ensure(uids)
-  mentionNames.value = Object.fromEntries(uids.map((uid) => [String(uid), badges.displayName(uid)]))
-}
+const { names: mentionNames, hydrate: hydrateMentionNames } = useInboxMentionNames(() => items.value)
 await hydrateMentionNames()
-watch(mentionTextKey, () => void hydrateMentionNames())
 
 const title = computed(() => (kind.value === 'finance' ? '资产消息' : '互动消息'))
 const lead = computed(() =>

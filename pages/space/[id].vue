@@ -162,7 +162,7 @@ function personName(user: { uid?: number; name?: string; screenName?: string } |
 const authorName = computed(() => personName(space.value?.userJson))
 const authorUid = computed(() => Number(space.value?.userJson?.uid || space.value?.uid || 0))
 const land = computed(() => localOf(space.value?.userJson?.local))
-const reportTo = computed(() => spaceReportTo(id, space.value))
+const reportTo = computed(() => spaceReportTo(id, space.value, spaceNames.value))
 
 const draft = ref('')
 const inputEl = ref<HTMLTextAreaElement | null>(null)
@@ -203,18 +203,18 @@ function actionsOf(row: StarSpace): SheetAction[] {
   const own = commentUid(row) === myUid.value && myUid.value > 0
   const out: SheetAction[] = []
   if (!own) out.push({ key: 'report', label: '举报' })
-  if (commentToText(row.text || '')) out.push({ key: 'copy', label: '复制' })
+  if (commentToText(row.text || '', spaceNames.value)) out.push({ key: 'copy', label: '复制' })
   if (isAdmin.value || own) out.push({ key: 'delete', label: '删除', danger: true })
   return out
 }
 
 async function onAct(key: SheetAction['key'], row: StarSpace) {
   if (key === 'report') {
-    await navigateTo(spaceCommentReportTo(id, row))
+    await navigateTo(spaceCommentReportTo(id, row, spaceNames.value))
     return
   }
   if (key === 'copy') {
-    feedback.note.value = (await copyText(commentToText(row.text || ''))) ? '复制成功' : '复制失败了，长按手动选吧'
+    feedback.note.value = (await copyText(commentToText(row.text || '', spaceNames.value))) ? '复制成功' : '复制失败了，长按手动选吧'
     return
   }
   if (key === 'delete') await removeItem(row)
