@@ -564,3 +564,14 @@ mysql -e "select count(*) from tb.typecho_shoptype; select count(*) from tb.type
 并在 `spaceInfo` 输出时按同一规则编码；顺带把 App 与网页的渲染规则收敛成一份文档，别让每个客户端各猜一遍。
 
 **现状影响面**：网页端已两种都兼容（`renderRich:210`、`renderComment:338`），不阻塞功能。
+
+## ⚠️ 32. `SProSpace/editSpace` 不接受显式 `type=6`，会返回「参数不正确」
+
+**现状**（2026-11-30 网页动态编辑实测）：
+- 请求 `SProSpace/editSpace` 时带 `{id, type:6, ...}`，上游返回 `{"msg":"参数不正确","code":0}`；
+- 同一帖子省略 `type` 后保存成功，数据库 `typecho_space.type` 仍为 `6`、`toid` 仍为原论坛帖子 id。
+- `type=0/1/2/3/4/5` 的编辑请求带 `type` 时正常。
+
+**影响**：客户端按普通编辑协议传 `type` 会被拒绝，必须知道「type6 要省略 type」这一隐式规则；这是接口参数契约不一致，不是网页端可自行修复的逻辑。
+
+**建议**：`editSpace` 接受显式 `type=6`，或在接口文档中明确 type6 编辑必须省略 `type`，并统一返回错误码/提示。
