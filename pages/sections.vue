@@ -225,7 +225,7 @@
 
       <aside v-if="boardsMode" class="hub-aside">
         <section class="side-card">
-          <div class="side-card__head"><h3>热门话题</h3></div>
+          <div class="side-card__head"><h3>热议主题</h3></div>
           <ol v-if="hotTopics.length" class="side-rank">
             <li v-for="(topic, i) in hotTopics" :key="topic.id">
               <span class="side-rank__no">{{ String(i + 1).padStart(2, '0') }}</span>
