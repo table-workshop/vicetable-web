@@ -28,7 +28,7 @@ const pics = computed(() => {
 const when = computed(() => formatDate(props.item.created))
 const video = computed(() => (kind.value === 4 ? spaceVideo(props.item) : { url: '', poster: '' }))
 
-/** 纯数字 name 是账号；有 uid 时退回「用户{uid}」，避免把账号当昵称 */
+/** screenName 优先，其次 name（账号）；都为空才用户{uid} */
 function personName(user: { uid?: number; name?: string; screenName?: string } | null | undefined, fallback = '用户已注销') {
   const uid = Number(user?.uid || 0)
   const label = String(user?.screenName || user?.name || fallback || '').trim()

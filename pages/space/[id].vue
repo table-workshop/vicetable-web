@@ -81,8 +81,8 @@ const spaceNames = computed(() => {
     const name = userDisplayName(user)
     if (!uid || !name) return
     const current = map[String(uid)]
-    /** 纯数字是账号，不要盖掉已解析出来的「用户{uid}」 */
-    if (/^\d+$/.test(name) && current && !/^\d+$/.test(current)) return
+    /** 数字账号可以盖掉「用户{uid}」兜底，但不要盖掉已设置的名字 */
+    if (/^\d+$/.test(name) && current && !/^\d+$/.test(current) && current !== `用户${uid}`) return
     map[String(uid)] = name
   }
   add(space.value?.userJson)
@@ -141,7 +141,7 @@ const post = computed(() => {
   return { gone: false, id: Number(p.id), title: p.title || '' }
 })
 /** App `pages/components/spaceItem.vue:27` 缺省「用户已注销」 */
-/** 纯数字 name 是账号；有 uid 时退回「用户{uid}」 */
+/** screenName 优先，其次 name（账号）；都为空才用户{uid} */
 function personName(user: { uid?: number; name?: string; screenName?: string } | null | undefined) {
   const label = userDisplayName(user)
   if (label) return label
