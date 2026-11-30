@@ -597,3 +597,6 @@ curl -s 'https://web.tbwork.cn/api/SProForum/postList?page=1&limit=100'
 
 **建议**：`postList` 的摘要保留 `@[uid]` 原文，或像 `postInfo` 一样下发 `mentions`，
 不要把协议降级成裸数字；如果摘要必须截断，也应在截断后保持 token 完整。
+
+**网页侧临时处置**：`server/utils/mentionSummary.ts` 仅在 BFF 对 `postList` 响应恢复协议，
+不进入页面组件；后端修复后应删除该适配器。
