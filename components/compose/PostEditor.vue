@@ -19,7 +19,7 @@ const props = withDefaults(
 )
 const emit = defineEmits<{ update: [html: string]; note: [text: string] }>()
 
-const bff = useBff()
+const media = useMediaUpload()
 const host = ref<HTMLElement | null>(null)
 const imageInput = ref<HTMLInputElement | null>(null)
 const videoInput = ref<HTMLInputElement | null>(null)
@@ -253,49 +253,6 @@ function addImageTag(url: string) {
   insertHtml(`<p><img src="${escapeAttr(url)}" alt="" /></p>`)
 }
 
-type UploadOut = { url: string; poster: string; error: string }
-
-type TranscodeRow = { status?: number; url?: string; poster?: string }
-
-/** 视频转码是异步的：与 App `utils/upload.js` 一致，status=1 且有 url 才算完成 */
-async function waitTranscode(fileId: number): Promise<UploadOut> {
-  for (let i = 0; i < 30; i++) {
-    if (i === 0) setNote('视频转码中…')
-    else await new Promise((resolve) => setTimeout(resolve, 4000))
-    const res = await bff.post<{ code?: number; msg?: string; data?: TranscodeRow }>('/upload/transcode/status', { fileId })
-    if (Number(res?.code) !== 1) return { url: '', poster: '', error: res?.msg || '视频状态查不到' }
-    const row = res?.data || {}
-    const status = Number(row.status)
-    if (status === 1 && row.url) return { url: String(row.url), poster: String(row.poster || ''), error: '' }
-    if (status === 3 || status === -1) return { url: '', poster: '', error: '视频处理失败，请重新上传' }
-  }
-  return { url: '', poster: '', error: '视频转码超时，请稍后再试' }
-}
-
-async function uploadOne(file: File, scene = 'post', waitVideo = false): Promise<UploadOut> {
-  if (file.size > 10 * 1024 * 1024) return { url: '', poster: '', error: '文件不能超过 10MB' }
-  const body = new FormData()
-  body.append('file', file)
-  body.append('scene', scene)
-  try {
-    const res = await $fetch<{
-      code?: number
-      msg?: string
-      data?: { url?: string; poster?: string; fileId?: number; status?: number }
-    }>('/api/upload', {
-      method: 'POST',
-      body
-    })
-    if (Number(res?.code) !== 1) return { url: '', poster: '', error: res?.msg || '文件没传上去' }
-    const data = res?.data || {}
-    if (data.url) return { url: String(data.url), poster: String(data.poster || ''), error: '' }
-    if (waitVideo && data.fileId != null) return waitTranscode(Number(data.fileId))
-    return { url: '', poster: '', error: '文件没传上去' }
-  } catch {
-    return { url: '', poster: '', error: '文件没传上去，换个小一点的试试' }
-  }
-}
-
 async function onImages(ev: Event) {
   const input = ev.target as HTMLInputElement
   const files = Array.from(input.files || [])
@@ -314,7 +271,7 @@ async function onImages(ev: Event) {
         setNote('只收图片')
         continue
       }
-      const out = await uploadOne(file)
+      const out = await media.upload(file, 'post', { errorText: '文件没传上去，换个小一点的试试' })
       if (out.error) {
         setNote(out.error)
         continue
@@ -339,7 +296,7 @@ async function onVideoFile(ev: Event) {
   uploading.value = true
   setNote('视频上传中…')
   try {
-    const out = await uploadOne(file, 'post_video', true)
+    const out = await media.upload(file, 'post_video', { waitVideo: true, onProgress: setNote })
     if (out.error) {
       setNote(out.error)
       return
@@ -360,7 +317,7 @@ async function onVideoPoster(ev: Event) {
   uploading.value = true
   setNote('封面上传中…')
   try {
-    const out = await uploadOne(file, 'post_video')
+    const out = await media.upload(file, 'post_video')
     if (out.error) {
       setNote(out.error)
       return
@@ -380,7 +337,7 @@ async function onMusicFile(ev: Event) {
   uploading.value = true
   setNote('音乐上传中…')
   try {
-    const out = await uploadOne(file, 'post_music')
+    const out = await media.upload(file, 'post_music')
     if (out.error) {
       setNote(out.error)
       return
@@ -401,7 +358,7 @@ async function onMusicPoster(ev: Event) {
   uploading.value = true
   setNote('封面上传中…')
   try {
-    const out = await uploadOne(file, 'post_music')
+    const out = await media.upload(file, 'post_music')
     if (out.error) {
       setNote(out.error)
       return
@@ -421,7 +378,7 @@ async function onFile(ev: Event) {
   uploading.value = true
   setNote('附件上传中…')
   try {
-    const out = await uploadOne(file, 'post_attachment')
+    const out = await media.upload(file, 'post_attachment')
     if (out.error) {
       setNote(out.error)
       return

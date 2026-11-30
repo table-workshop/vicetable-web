@@ -7,7 +7,7 @@ import { parseSpaceVideoPic, spaceVideoPic } from '~/utils/spaceMedia'
  */
 export type SpaceMode = 0 | 1 | 2 | 3 | 4 | 5 | 6
 
-export type SpaceComposerInit = {
+type SpaceComposerInit = {
   mode?: SpaceMode
   editId?: number
   forwardId?: number
@@ -38,28 +38,6 @@ type CommentParent = {
   text: string
 }
 
-type UploadResponse = {
-  code?: number
-  msg?: string
-  data?: {
-    url?: string
-    poster?: string
-    fileId?: number
-    status?: number
-  }
-}
-
-type TranscodeRow = {
-  url?: string
-  poster?: string
-  fileId?: number
-  status?: number
-}
-
-/** 动态视频是否还在转码：最多等 2 分钟，和 App 上传视频的异步处理保持同一耐心 */
-const TRANSCODE_WAIT_MS = 4000
-const TRANSCODE_MAX_TRIES = 30
-const MAX_VIDEO_BYTES = 10 * 1024 * 1024
 const DEFAULT_FORWARD_TEXT = '转发了动态'
 
 type SpaceInfoResponse = {
@@ -79,7 +57,7 @@ function decodeSpaceText(raw: unknown): string {
  */
 export function useSpaceComposer(init: SpaceComposerInit = {}) {
   const api = useBff()
-  const uploader = useImageUpload()
+  const media = useMediaUpload()
 
   const mode = ref<SpaceMode>(init.mode ?? 0)
   const editingId = ref(Number(init.editId || 0))
@@ -270,7 +248,7 @@ export function useSpaceComposer(init: SpaceComposerInit = {}) {
           msg.value = '只收图片'
           continue
         }
-        const out = await uploader.upload(file, 'space')
+        const out = await media.upload(file, 'space', { errorText: '这张图没传上去，换一张小一点的试试' })
         if (out.error) {
           msg.value = out.error
           continue
@@ -286,59 +264,30 @@ export function useSpaceComposer(init: SpaceComposerInit = {}) {
     pics.value.splice(index, 1)
   }
 
-  async function waitTranscode(fileId: number): Promise<TranscodeRow> {
-    for (let i = 0; i < TRANSCODE_MAX_TRIES; i++) {
-      await new Promise((resolve) => setTimeout(resolve, TRANSCODE_WAIT_MS))
-      const res = await api.post<{ code?: number; data?: TranscodeRow }>('/upload/transcode/status', { fileId })
-      const data = res?.data
-      if (res?.code === 1 && Number(data?.status) === 1 && data?.url) return data
-      if (Number(data?.status) === 3 || Number(data?.status) === -1) {
-        throw new Error('视频处理失败，请重新上传')
-      }
-    }
-    throw new Error('视频转码超时，请稍后再试')
-  }
-
   async function uploadVideo(file: File) {
     if (mode.value !== 4 || uploading.value) return
     if (!file.type.startsWith('video/')) {
       msg.value = '只收视频文件'
       return
     }
-    if (file.size > MAX_VIDEO_BYTES) {
-      msg.value = '视频不能超过 10MB'
-      return
-    }
 
     uploading.value = true
     msg.value = ''
     try {
-      const form = new FormData()
-      form.append('file', file)
-      form.append('scene', 'post_video')
-      const res = await $fetch<UploadResponse>('/api/upload', { method: 'POST', body: form })
-      if (res?.code !== 1) {
-        msg.value = res?.msg || '视频没传上去，再试一次'
-        return
-      }
-
-      let data: TranscodeRow = res.data || {}
-      if (!data.url) {
-        if (!data.fileId) {
-          msg.value = '视频没传上去，再试一次'
-          return
+      const out = await media.upload(file, 'post_video', {
+        waitVideo: true,
+        errorText: '视频没传上去，再试一次',
+        onProgress: (text) => {
+          msg.value = text
         }
-        data = await waitTranscode(data.fileId)
-      }
-      if (!data?.url) {
-        msg.value = '视频没传上去，再试一次'
+      })
+      if (out.error) {
+        msg.value = out.error
         return
       }
-      videoUrl.value = data.url
-      videoPoster.value = data.poster || ''
-      msg.value = data.poster ? '' : '视频传好了，暂时没有封面，详情页会先显示播放按钮'
-    } catch (error) {
-      msg.value = error instanceof Error && error.message ? error.message : '视频没传上去，再试一次'
+      videoUrl.value = out.url
+      videoPoster.value = out.poster
+      msg.value = out.poster ? '' : '视频传好了，暂时没有封面，详情页会先显示播放按钮'
     } finally {
       uploading.value = false
     }

@@ -4,7 +4,7 @@
  *  - 改密码：`SProUsers/changePassword{oldPassword,password}`（POST），成功后清登录态并回登录页；
  *  - 注销：`SProUsers/selfDelete`（GET），成功即进入注销审核、本地登录态失效。
  */
-export interface AccountInfo {
+interface AccountInfo {
   name: string
   mail: string
   phone: string

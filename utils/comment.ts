@@ -5,7 +5,7 @@ import { splitPics } from '~/utils/postMedia'
  * 「能当评论看的一行」：帖子评论 `StarComment` 与动态评论 `StarSpace` 都满足。
  * 两者的差别只有楼中楼判据 —— 帖子看 `parent>0`，动态只看有没有 `parentJson`。
  */
-export type CommentRow = {
+type CommentRow = {
   uid?: number
   text?: string
   /** `||` 分隔的图片串（App `itemPicArray = item.pic.split('||')`） */
@@ -16,7 +16,7 @@ export type CommentRow = {
   userJson?: { name?: string; uid?: number } | null
 }
 
-export type ParentComment = {
+type ParentComment = {
   id?: number
   text?: string
   username?: string

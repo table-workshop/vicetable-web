@@ -2851,3 +2851,32 @@ Open objectives: 对 `D:\Table Workshop GTA6 APP\web` 做新一轮全项目审�
 ### 未偿
 - kaptcha `verifyLevel>1` 未做；type1/3/5/6 只支持改正文，原卡片/关联数据只读保留。
 - App 动态列表的 `type=1/5/6` 卡片样式如需与网页详情完全一致，后续可再对齐 App `spaceItem.vue`。
+
+## 76. 全项目代码审计：清理、职责拆分与 App 用户侧补齐（2026-11-30）
+
+### 背景
+用户要求对 `web` 做全项目代码审计：删除垃圾/无用/冗余/兼容/兜底/残留代码与备份回滚文件，一文件一职责；网页功能完全对标 App；真实 API bug 只报告不修；根源修复自己造成的非 API bug；不派子智能体。
+
+### 审计与清理
+- 源码 245 个 `.vue/.ts/.css`、约 2.8 万行；检查无 `.bak/.backup/.old/.prev/.orig/.rej/.tmp/.log` 备份文件；`.archify-audit`、`.hallmark` 等生成目录已从工作区删除。
+- 未使用组件为自动导入名误报：`components/compose/PostEditor.vue` 实际在 `pages/compose.vue` 以 `ComposePostEditor` 使用。
+- 清理内部导出：`MediaUploadResult`、`AccountInfo`、`UserRankTabKey`、`UserRankPeriod`、`decodeStoredText`、`CommentRow`、`ParentComment`、`SpaceComposerInit` 不再对外 `export`；静态扫描确认其余导出均有跨文件引用。
+- CSS 死类候选复核后均为动态拼接或注释误报：`ct-pay--*`、`pc--*`、`us-space__pics--*`、`sib-row__tag--*`；`content-shop`/`no-data` 仅为注释中的旧名称，实际类名是 `.pd-shop`/`.pd-lock`。
+- 重复上传协议收敛：新增 `web/composables/useMediaUpload.ts`，统一 `FormData{file,scene}`、10MB 校验、`/api/upload` 与 `/upload/transcode/status` 轮询；`useImageUpload` 改为薄包装；`components/compose/PostEditor.vue`、`composables/useSpaceComposer.ts` 删除各自的 `waitTranscode`/`uploadOne`/`UploadResponse` 重复实现。
+- `web/pages/me/buyvip.vue` 到期时间改用 `utils/time.ts` 的 `shanghaiFull`，删除手写日期拼接。
+
+### App 用户侧页面补齐
+- 新增 `web/components/settings/LegalArticle.vue` 与 `web/composables/useSiteIdentity.ts`（站点名/主体/邮箱/备案/年份集中一处）。
+- 新增 `web/pages/settings/faq.vue`（7 组、约 19 条 Q&A）、`agreement.vue`（13 节用户协议）、`privacy-policy.vue`（10 节 Web 版隐私政策，不照搬 App SDK 声明）、`disclaimer.vue`（14 节免责声明）。
+- `web/pages/settings/about.vue` 补 App 四项法务入口，并显示运营主体、备案号与版权；`assets/css/42-legal.css` 提供长文排版。
+- `web/pages/settings/index.vue` 新增「清除缓存」：统计 `localStorage` 字节、确认后清理并保留 `vt-input-prefs`（与 App 输入偏好一致）；保留账号安全/隐私/通知/输入/意见反馈/关于六项真页面入口。
+
+### 验证与部署
+- `npx vue-tsc --noEmit -p .nuxt/tsconfig.json --noUnusedLocals --noUnusedParameters` → 0；`npx nuxt build` → Σ 3.74 MB / 911 kB gzip。
+- 本机匿名 62 条 + 登录态 62 条路由 **0 个 5xx**；`/settings/about`、`/settings/faq`、`/settings/agreement`、`/settings/privacy-policy`、`/settings/disclaimer` 全部 200；about 含四个法务链接、运营主体与备案链接；FAQ 显示网页端注册/找回密码说明。
+- Playwright：探针 `probeaudit3` uid=9015 登录后验证清除缓存只保留 `vt-input-prefs`，按钮显示 `0.0 KB`；sloplint 对 9 个改动文件 → **0 FAIL / 4 WARN**（版权行 All Rights Reserved、两个长按钮文案、legal h2 无 balance，警告非阻断）。
+- 部署：tar 2,790,467 B，sha256 `7a0d4f99b3b652f801fe83c7ea31986e3336111b2bdf0384f632697ee7b64866`（前16 `7a0d4f99b3b652`）→ `/www/wwwroot/web.tbwork.cn`；远端 `.output→.output.prev`、`.output.new` 解包、`docker compose up -d --build --force-recreate web`，容器 `vicetable-web` 启动。线上 `/ /settings/about /settings/faq /settings/agreement /settings/privacy-policy /settings/disclaimer /compose /space/compose /post/6` 全部 200。
+
+### 清理与未偿
+- 删除探针 `probeaudit3` uid=9015；`typecho_users` 仅剩 uid 2/19；删除 `.archify-audit`、`.hallmark`、临时脚本/Cookie/日志/预览进程、本地 tar 与远端 `.output.prev`/`/tmp/vt-web.tgz`。
+- App `setup` 的收货地址、提现、切换账号、外观（网页固定深色）仍为 App 渠道或上游限制；`pages/user/userlist.vue` 全站用户页未新增；文章收藏受后台 `switchArticle=0` 关闭影响。真实 API 问题仍只记录不修：联系我们三个接口 302/404、收货地址接口死链（见 `_analysis/API_ISSUES.md`）。

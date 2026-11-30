@@ -81,7 +81,7 @@ import { useVipCenter } from '~/composables/useVipCenter'
 import { useAppInfo } from '~/composables/useAppInfo'
 import { useFeedback } from '~/composables/useFeedback'
 import { initialUpper } from '~/utils/text'
-import { shanghaiDateTime } from '~/utils/time'
+import { shanghaiFull } from '~/utils/time'
 
 definePageMeta({ middleware: 'auth' })
 
@@ -103,8 +103,7 @@ const stateText = computed(() => {
   if (!isVip.value) return '您还未开通会员'
   if (permanent.value) return '您已开通永久会员'
   const ts = Number(user.value?.vip ?? 0)
-  const { year, month, day, hour, minute } = shanghaiDateTime(ts)
-  return `会员到期时间：${year}-${month}-${day} ${hour}:${minute}`
+  return `会员到期时间：${shanghaiFull(ts)}`
 })
 
 const actionText = computed(() => {

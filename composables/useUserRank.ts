@@ -28,8 +28,8 @@ const USER_RANK_PERIODS = [
   { value: 'year', label: '年榜', adminOnly: false }
 ] as const
 
-export type UserRankTabKey = (typeof USER_RANK_TABS)[number]['key']
-export type UserRankPeriod = (typeof USER_RANK_PERIODS)[number]['value']
+type UserRankTabKey = (typeof USER_RANK_TABS)[number]['key']
+type UserRankPeriod = (typeof USER_RANK_PERIODS)[number]['value']
 
 const LIMIT = 20
 

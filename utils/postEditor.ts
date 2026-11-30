@@ -8,7 +8,7 @@
 import { plainToHtml, sanitizeRichHtml } from '~/utils/richText'
 
 /** App `addPost.vue` 提交前的换行编码；读取侧必须还原 */
-export function decodeStoredText(raw: string | null | undefined): string {
+function decodeStoredText(raw: string | null | undefined): string {
   return String(raw || '').replace(/\|\|rn\|\|/g, '\n')
 }
 
