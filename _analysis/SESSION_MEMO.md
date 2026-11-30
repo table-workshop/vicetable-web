@@ -3008,3 +3008,10 @@ Open objectives: 对 `D:\Table Workshop GTA6 APP\web` 做新一轮全项目审�
 - `vue-tsc` 0；`nuxt build` → `Σ 3.8 MB / 916 kB gzip`；sloplint `pages/sections.vue` + `10-pages-detail.css` → 0 FAIL / 33 REFLEX / 2 WARN。
 - 390px `document/body scrollWidth=390`；桌面热门 5、最新回复 4、最新成员 2；feed 与 board 切换 aside 正确显隐。
 - 部署 tar 2,813,388 B，sha256 前16 `4e0f6b01ae987edf`；线上 `/sections` 三卡正常。
+
+
+## 圈子页日期改相对时间（2026-12-01，已上线）
+- `utils/formatApp.ts` 新增 `relativeDate()`：刚刚 / N分钟前 / N小时前 / N天前（30天内）/ N个月前 / N年前；不改变 App 对齐的 `formatDate()`。
+- `pages/sections.vue` 的 board 最新发布、右侧最新回复/最新成员、近期回复 feed、最新帖子 feed 全部改用 `relativeDate()`。
+- 验证：390/1440 显示「1天前 / 3天前 / 5天前 / 7天前 / 8天前」；`vue-tsc` 0、build `3.8 MB / 916 kB`、线上 `/sections` 200。
+- 部署 tar 2,813,639 B，sha256 前16 `ae3b0fae3c9bf0ec`。

@@ -21,6 +21,19 @@ export function formatDate(ts?: number | null): string {
   return `${parts.year}年${parts.month}月${parts.day}日`
 }
 
+/** 论坛列表用的相对时间：刚刚 / N分钟前 / N小时前 / N天前 / N个月前 / N年前 */
+export function relativeDate(ts?: number | string | null): string {
+  const t = Number(ts || 0)
+  if (!t) return ''
+  const gap = Math.max(0, Date.now() / 1000 - t)
+  if (gap < 60) return '刚刚'
+  if (gap < 3600) return `${Math.floor(gap / 60)}分钟前`
+  if (gap < 86400) return `${Math.floor(gap / 3600)}小时前`
+  if (gap < 86400 * 30) return `${Math.floor(gap / 86400)}天前`
+  if (gap < 86400 * 365) return `${Math.floor(gap / (86400 * 30))}个月前`
+  return `${Math.floor(gap / (86400 * 365))}年前`
+}
+
 /** 绝对值时间（列表卡片的 meta 用，形如 2026-11-26；时区固定 Asia/Shanghai） */
 export function stampDate(ts?: number | null): string {
   const t = Number(ts || 0)

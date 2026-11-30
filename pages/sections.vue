@@ -134,7 +134,7 @@
                       <span class="board__latest-title">{{ latestOf(section)?.title }}</span>
                       <span class="board__latest-meta">
                         {{ latestOf(section)?.userName || '匿名' }} ·
-                        {{ shanghaiMinute(Number(latestOf(section)?.created) || 0) }}
+                        {{ relativeDate(Number(latestOf(section)?.created) || 0) }}
                       </span>
                     </span>
                   </NuxtLink>
@@ -185,7 +185,7 @@
                 <span class="reply-row__text">{{ reply.text }}</span>
                 <span class="reply-row__meta feed-meta">
                   <span>{{ sectionForReply(reply) }}</span>
-                  <span>{{ shanghaiMinute(reply.created) }}</span>
+                  <span>{{ relativeDate(reply.created) }}</span>
                 </span>
               </span>
             </NuxtLink>
@@ -209,7 +209,7 @@
                 <span class="topic-row__meta feed-meta">
                   <span class="topic-row__section">{{ topic.sectionLabel || sectionName(topic.section) }}</span>
                   <span>{{ topic.userName }}</span>
-                  <span>{{ shanghaiMinute(topic.created) }}</span>
+                  <span>{{ relativeDate(topic.created) }}</span>
                 </span>
               </span>
               <span class="topic-row__stats">
@@ -253,7 +253,7 @@
                   <span class="side-reply__text">{{ reply.text }}</span>
                   <span class="side-reply__meta feed-meta">
                     <span>{{ sectionForReply(reply) }}</span>
-                    <span>{{ shanghaiMinute(reply.created) }}</span>
+                    <span>{{ relativeDate(reply.created) }}</span>
                   </span>
                 </span>
               </NuxtLink>
@@ -273,7 +273,7 @@
                 </span>
                 <span class="side-member__body">
                   <span class="side-member__name">{{ member.screenName || member.name }}</span>
-                  <span class="side-member__meta">{{ memberTime(member.created) || `UID ${member.uid}` }}</span>
+                  <span class="side-member__meta">{{ relativeDate(member.created) || `UID ${member.uid}` }}</span>
                 </span>
               </NuxtLink>
             </li>
@@ -307,7 +307,7 @@
 import { cutText } from '~/utils/richText'
 import { formatNumber } from '~/utils/formatApp'
 import { firstGlyph } from '~/utils/text'
-import { shanghaiMinute } from '~/utils/time'
+import { relativeDate } from '~/utils/formatApp'
 import type { StarComment, StarList, StarPost, StarSection, StarUser } from '~/types/starpro'
 
 const { groups, pending, note, load } = useSectionList()
@@ -406,9 +406,7 @@ const { data: recentReplies, pending: repliesPending } = await useAsyncData('sec
 
 const latestById = computed(() => new Map((latestPosts.value || []).map(post => [post.id, post])))
 
-function memberTime(created?: number | string): string {
-  return Number(created || 0) > 0 ? shanghaiMinute(Number(created)) : ''
-}
+
 
 function sectionForReply(reply: ReplyRow): string {
   return reply.sectionLabel || latestById.value.get(reply.topicId)?.sectionLabel || sectionName(reply.section)
