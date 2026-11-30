@@ -5,8 +5,7 @@ const SECTION_LIMIT = 50
 
 /** 父圈子 + 挂在它下面的子圈子；`sectionList` 返回的是平铺数组 */
 interface StarSectionGroup {
-  id: number
-  name: string
+  parent: StarSection
   subList: StarSection[]
 }
 
@@ -28,8 +27,7 @@ export function useSectionList() {
   function build(rows: StarSection[]): StarSectionGroup[] {
     const parents = rows.filter((row) => Number(row.parent) === 0)
     return parents.map((parent) => ({
-      id: parent.id,
-      name: parent.name,
+      parent,
       subList: rows.filter((row) => Number(row.parent) === parent.id)
     }))
   }

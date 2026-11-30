@@ -2919,3 +2919,36 @@ Open objectives: 对 `D:\Table Workshop GTA6 APP\web` 做新一轮全项目审�
 ### 未偿
 - 本轮以用户侧页面为主；聊天/设置/投稿等内页沿用新 token，但个别旧组件仍可能出现旧间距/标签样式，后续可逐页清理。
 - 没有创建测试账号或测试数据；登录态页面本轮只用类型/构建/匿名路由验证，未做全量登录态浏览器回归。
+
+## 78. 圈子页重构：对齐 gta6cartel 论坛索引与主题表（2026-11-30）
+
+### 参考站拆解
+- `/forum`：Next.js App Router；68px 顶栏 + breaking news、粉紫城市 hero + 三格统计（threads/posts/members）、面包屑 + FORUM HOME/RECENT REPLIES/RECENT TOPICS tabs + 右栏登录、`grid-cols-[1fr_380px]` 两栏。
+- 分组：每组 `section-bar`（标题 + 描述），下面 board 卡；board 整行可点，图标、标题、两行描述、`threads/posts`，右侧最后回复（移动端折到下方）。
+- `/forum/gta-6-online`：面包屑卡 + 大标题 + 描述 + Start a topic；`Search this forum`；LANGUAGE/SORT 工具条；主题表 `THREAD / REPLIES / VIEWS / LAST POST`，置顶行 `PINNED` 与粉色左边条。
+- 视觉：`--neon-pink`/`--neon-cyan`、`glow-card`（半透明卡 + 1px 边 + 大圆角 + 粉光）、section 竖条标题、FAQ 手风琴。
+
+### 实现
+- `composables/useSectionList.ts`：分组类型改为 `{ parent, subList }`；`build()` 保留无子圈子的父圈子（之前只保留有子项的分组，独立圈子会消失）。
+- `pages/sections.vue` 重写为论坛索引：hero 标题/lead/三格统计；左栏 tabs（全部/我加入的/最活跃）+ 搜索 + 分组标题 + board 卡 + 圈子 FAQ；右栏社区数据、活跃圈子、圈子用法、发帖 CTA；底部「在罪恶城，找到同好」CTA。
+- board 卡：图标/标题/描述/主题与成员数；加入按钮独立于整行链接；未加入默认次级按钮，避免与「发主题」抢主视觉；保留 `is-joined` 状态。
+- `pages/section/[id]/index.vue`：紧凑背景 hero 面板（封面/标题/简介/发主题/加入/签到/统计/圈主），排序 tabs，`.threads` 主题表（主题/回复/浏览/最后活跃，置顶标签），空态 + 发第一帖，底部 CTA。
+- 头像加载失败时隐藏图片、露出首字 fallback（`thread__ava-fallback` + `onAvatarError`），避免灰色空圆。
+- `assets/css/10-pages-detail.css`：删除旧 `.hub-layout/.hub__row` 规则，新增 `.hub-hero/.hub-shell/.hub-bar/.board*/.hub-hot/.hub-metrics/.hub-faq/.hub-cta` 与 `.sch__*/.threads/.thread*/.sec-end`；保留旧 `.sch` 背景图/模糊面板并压缩为桌面横幅；72/64/46rem 断点。
+
+### 验证
+- `vue-tsc --noEmit -p .nuxt/tsconfig.json --noUnusedLocals --noUnusedParameters` → 0。
+- `npx nuxt build` → Σ 3.77 MB / 913 kB gzip。
+- 本机 production preview 53 条匿名路由：51×200、2×404（`/shop/5` 是已删除测试商品、`/no-such` 预期 404），0 个 5xx。
+- 1440 截图：`/sections` hero/两栏/board/FAQ/CTA 完整；`/section/1` 紧凑 hero + 主题表 + CTA 完整；390 视口两页 `document/body scrollWidth=390`，无横向溢出。
+- 匿名点「加入」跳 `/login?from=%2Fsections`；圈子 tabs 筛选、搜索空态、详情排序切换均正常；控制台无 error。
+- sloplint（`pages/sections.vue`、`pages/section/[id]/index.vue`、`assets/css/10-pages-detail.css`）→ **0 FAIL / 31 REFLEX / 5 WARN**；REFLEX 为旧 4px 间距/字号提示，WARN 为 hero/board 粉光与长按钮文案，非阻断。
+
+### 部署
+- tar 2,799,016 B，sha256 `b87a2a1bd08245c7ab5701f4ad68b26230432c09214fda232e5d2b1d21301d64`（前16 `b87a2a1bd08245c7`）→ `/www/wwwroot/web.tbwork.cn`；远端 `.output→.output.prev`、`.output.new` 解包、`docker compose up -d --build --force-recreate web`，容器 `vicetable-web` 重启。
+- 线上 `/ /sections /section/1 /section/1/moderators /login /rank /search /shop /post/6 /user/2` 全 200；SSR 命中 `hub-hero/board__join/hub-faq/hub-cta` 与 `threads/sec-end/全局置顶`。
+
+### 未偿
+- 当前库只有 1 个父圈子「罪恶城 GTA6」+ 1 个子圈子「官方公告」，页面数据很空；分组/board 的完整密度需等后台增加真实圈子。
+- `sectionList` 没有最后回复字段，主题表「最后活跃」用 `replyTime || created` 代替参考站的最后回复作者/时间；不做假数据。
+- 成员统计是各圈子 `followNum` 求和，跨圈子会重复计人；当前只有 0 成员，不改 API。

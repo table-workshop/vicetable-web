@@ -120,6 +120,7 @@
   white-space: nowrap;
 }
 .btn:hover { border-color: var(--color-accent); transform: translateY(-1px); }
+.btn:active { transform: translateY(1px); }
 .btn--primary {
   background: linear-gradient(135deg, var(--color-accent), color-mix(in oklab, var(--color-accent) 72%, var(--color-accent-3)));
   border-color: transparent;
@@ -186,6 +187,7 @@
   white-space: nowrap;
 }
 .pill:hover { border-color: var(--color-accent); color: var(--color-accent-2); }
+.pill:active { transform: translateY(1px); }
 .pill--fill { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-accent-ink); }
 .pill--fill:hover { background: var(--color-accent-2); border-color: var(--color-accent-2); color: var(--color-accent-ink); }
 .pill--quiet { background: var(--color-paper-2); border-color: var(--color-rule); color: var(--color-ink-2); }

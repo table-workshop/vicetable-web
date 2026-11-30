@@ -1,101 +1,253 @@
 <template>
   <main class="hub">
-    <section class="page-head">
-      <div class="container">
-        <p class="crumb"><NuxtLink to="/">首页</NuxtLink> / 圈子</p>
-        <p class="eyebrow">COMMUNITIES</p>
-        <h1>所有圈子</h1>
-        <p class="page-head__lead">按兴趣分组。加入圈子后，它的新主题会出现在你的关注动态里。</p>
+    <section class="hub-hero">
+      <div class="container hub-hero__inner">
+        <div class="hub-hero__copy">
+          <p class="crumb"><NuxtLink to="/">首页</NuxtLink> / 圈子</p>
+          <h1>圈子</h1>
+          <p class="hub-hero__lead">按兴趣分组。加入圈子，关注它的新主题；在圈子里发帖，让同好找到你。</p>
+        </div>
+        <dl class="hub-hero__stats">
+          <div><dt>圈子</dt><dd>{{ formatNumber(totalSections) }}</dd></div>
+          <div><dt>主题</dt><dd>{{ formatNumber(totalPosts) }}</dd></div>
+          <div><dt>成员</dt><dd>{{ formatNumber(totalMembers) }}</dd></div>
+        </dl>
       </div>
     </section>
 
-    <div class="container hub-layout">
+    <div class="container hub-shell">
       <div class="hub-main">
+        <div class="hub-bar">
+          <div class="hub-tabs" role="tablist" aria-label="圈子筛选">
+            <button
+              v-for="item in MODES"
+              :key="item.key"
+              class="hub-tab nowrap"
+              :class="{ 'is-on': mode === item.key }"
+              type="button"
+              role="tab"
+              :aria-selected="mode === item.key"
+              @click="mode = item.key"
+            >
+              {{ item.label }}
+              <span v-if="item.key === 'all'">{{ allSections.length }}</span>
+              <span v-else-if="item.key === 'joined'">{{ joinedCount }}</span>
+            </button>
+          </div>
+          <label class="hub-search">
+            <span class="hub-search__glass" aria-hidden="true" />
+            <input v-model="q" type="search" placeholder="搜索圈子" aria-label="搜索圈子" />
+            <button v-if="q" class="hub-search__clear" type="button" aria-label="清空搜索" @click="q = ''">×</button>
+          </label>
+        </div>
+
         <p v-if="pending && !groups.length" class="hub__state">正在取圈子…</p>
-        <p v-else-if="!groups.length" class="hub__state">{{ note || '暂时没有数据' }}</p>
+        <p v-else-if="!visibleGroups.length" class="hub__state">
+          {{ q ? '没有匹配的圈子，换个词试试。' : mode === 'joined' ? '你还没有加入任何圈子。' : '暂时没有圈子。' }}
+        </p>
 
-        <section v-for="group in groups" :key="group.id" class="hub__group">
-          <header class="hub__grouphead">
-            <h2 class="hub__groupname">{{ group.name }}</h2>
-            <span class="hub__groupnum">{{ group.subList.length }} 个圈子</span>
-          </header>
-          <ul class="hub__rows">
-            <li v-for="section in group.subList" :key="section.id" class="hub__row">
-              <NuxtLink
-                class="hub__face"
-                :to="`/section/${section.id}`"
-                :style="section.pic ? { backgroundImage: `url(${section.pic})` } : {}"
+        <template v-for="group in visibleGroups" :key="group.parent.id">
+          <section v-if="group.list.length" class="hub__group">
+            <header v-if="!group.standalone" class="hub__grouphead">
+              <div>
+                <h2 class="hub__groupname">{{ group.parent.name }}</h2>
+                <p class="hub__groupdesc">{{ cutText(group.parent.text, 120) || '这个分组下的圈子。' }}</p>
+              </div>
+              <span class="hub__groupnum">{{ group.list.length }} 个圈子</span>
+            </header>
+            <ul class="hub__rows">
+              <li
+                v-for="section in group.list"
+                :key="section.id"
+                class="board"
+                :class="{ 'is-joined': Number(section.isFollow || 0) === 1 }"
               >
-                <template v-if="!section.pic">{{ firstGlyph(section.name, '圈') }}</template>
-              </NuxtLink>
-              <NuxtLink class="hub__body" :to="`/section/${section.id}`">
-                <span class="hub__name">{{ section.name }}</span>
-                <span class="hub__desc">{{ cutText(section.text, 90) || '进入圈子看看大家在聊什么。' }}</span>
-                <span class="hub__meta">
-                  <span>{{ section.postNum || 0 }} 主题</span>
-                  <span>{{ section.followNum || 0 }} 成员</span>
-                </span>
-              </NuxtLink>
-              <button
-                class="pill"
-                :class="Number(section.isFollow || 0) === 1 ? 'pill--quiet' : 'pill--fill'"
-                type="button"
-                :disabled="busyId === section.id"
-                @click="toggleFollow(section)"
-              >
-                {{ Number(section.isFollow || 0) === 1 ? '已加入' : '加入' }}
-              </button>
-            </li>
-          </ul>
+                <NuxtLink class="board__main" :to="`/section/${section.id}`">
+                  <span
+                    class="board__icon"
+                    :class="{ 'board__icon--pic': section.pic }"
+                    :style="section.pic ? { backgroundImage: `url(${section.pic})` } : {}"
+                  >
+                    <template v-if="!section.pic">{{ firstGlyph(section.name, '圈') }}</template>
+                  </span>
+                  <span class="board__copy">
+                    <span class="board__title">{{ section.name }}</span>
+                    <span class="board__desc">{{ cutText(section.text, 100) || '进入圈子看看大家在聊什么。' }}</span>
+                    <span class="board__meta">
+                      <span class="board__stat board__stat--post">{{ formatNumber(Number(section.postNum || 0)) }} 主题</span>
+                      <span class="board__stat">{{ formatNumber(Number(section.followNum || 0)) }} 成员</span>
+                    </span>
+                  </span>
+                </NuxtLink>
+                <div class="board__side">
+                  <button
+                    class="pill board__join nowrap"
+                    :class="Number(section.isFollow || 0) === 1 ? 'pill--quiet' : 'pill--fill'"
+                    type="button"
+                    :disabled="busyId === section.id"
+                    @click="toggleFollow(section)"
+                  >
+                    {{ Number(section.isFollow || 0) === 1 ? '已加入' : '加入' }}
+                  </button>
+                  <NuxtLink class="board__open" :to="`/section/${section.id}`">
+                    进入
+                  </NuxtLink>
+                </div>
+              </li>
+            </ul>
+          </section>
+        </template>
+
+        <p v-if="note" class="hub__note">{{ note }}</p>
+
+        <section class="hub-faq">
+          <div class="hub-faq__head">
+            <h2>圈子常见问题</h2>
+          </div>
+          <div class="hub-faq__list">
+            <details v-for="item in FAQ" :key="item.q" class="hub-faq__item">
+              <summary>{{ item.q }}</summary>
+              <p>{{ item.a }}</p>
+            </details>
+          </div>
         </section>
-
-        <p v-if="note && groups.length" class="hub__note">{{ note }}</p>
       </div>
 
       <aside class="hub-aside">
         <section class="side-card">
-          <div class="side-card__head"><h3>社区数据</h3></div>
-          <dl class="hub-stats">
-            <div><dt>圈子</dt><dd>{{ totalSections }}</dd></div>
-            <div><dt>主题</dt><dd>{{ totalPosts }}</dd></div>
-            <div><dt>成员</dt><dd>{{ totalMembers }}</dd></div>
+          <div class="side-card__head"><h3>社区数据</h3><span>LIVE</span></div>
+          <dl class="hub-metrics">
+            <div><dt>圈子</dt><dd>{{ formatNumber(totalSections) }}</dd></div>
+            <div><dt>主题</dt><dd>{{ formatNumber(totalPosts) }}</dd></div>
+            <div><dt>成员</dt><dd>{{ formatNumber(totalMembers) }}</dd></div>
           </dl>
         </section>
+
+        <section v-if="hotSections.length" class="side-card">
+          <div class="side-card__head"><h3>活跃圈子</h3><NuxtLink to="/rank">榜单</NuxtLink></div>
+          <ol class="hub-hot">
+            <li v-for="(section, i) in hotSections" :key="section.id">
+              <span class="hub-hot__no">{{ String(i + 1).padStart(2, '0') }}</span>
+              <NuxtLink :to="`/section/${section.id}`">
+                <span class="hub-hot__name">{{ section.name }}</span>
+                <span class="hub-hot__meta">{{ formatNumber(Number(section.postNum || 0)) }} 主题</span>
+              </NuxtLink>
+            </li>
+          </ol>
+        </section>
+
         <section class="side-card">
           <div class="side-card__head"><h3>圈子怎么用</h3></div>
           <ul class="hub-tips">
             <li>加入圈子，关注它的新主题。</li>
             <li>在圈子里发帖时，帖子会归到这个圈子。</li>
-            <li>圈子签到会记录在圈子详情页。</li>
+            <li>圈主负责维护圈子秩序与置顶。</li>
           </ul>
         </section>
+
         <section class="side-card side-card--cta">
-          <p class="eyebrow">START A THREAD</p>
           <h3>发一个主题</h3>
           <p class="side-card__desc">选一个圈子，把你想聊的开场白写下来。</p>
           <NuxtLink class="btn btn--primary" to="/compose">去发帖</NuxtLink>
         </section>
       </aside>
     </div>
+
+    <section class="hub-cta">
+      <div class="container hub-cta__inner">
+        <div>
+          <h2>在罪恶城，找到同好</h2>
+          <p>圈子是长期话题的落脚点。加入一个，或者先在帖子里认识几个人。</p>
+        </div>
+        <div class="hub-cta__acts">
+          <NuxtLink class="btn btn--primary" to="/compose">发第一帖</NuxtLink>
+          <NuxtLink class="btn" to="/">回首页看看</NuxtLink>
+        </div>
+      </div>
+    </section>
   </main>
 </template>
 
 <script setup lang="ts">
 /**
- * 圈子总览。对齐 App `pages/forum/section.vue`：按父圈子分组，行是封面/名字/简介/帖子数/成员，
- * 右侧加入/退出；取数与加入/退出在 `useSectionList`。
+ * 圈子总览。对齐 App `pages/forum/section.vue` 的分组模型，
+ * 视觉参考 gta6cartel.com/forum：分组标题 + board 行 + 右栏社区信息。
+ * 取数、加入/退出在 `useSectionList`，本文件只负责筛选与排版。
  */
 import { cutText } from '~/utils/richText'
+import { formatNumber } from '~/utils/formatApp'
 import { firstGlyph } from '~/utils/text'
+import type { StarSection } from '~/types/starpro'
 
 const { groups, pending, busyId, note, load, toggleFollow } = useSectionList()
 
 await load()
 
-const all = computed(() => groups.value.flatMap(g => g.subList))
-const totalSections = computed(() => all.value.length)
-const totalPosts = computed(() => all.value.reduce((n, s) => n + Number(s.postNum || 0), 0))
-const totalMembers = computed(() => all.value.reduce((n, s) => n + Number(s.followNum || 0), 0))
+const MODES = [
+  { key: 'all', label: '全部圈子' },
+  { key: 'joined', label: '我加入的' },
+  { key: 'hot', label: '最活跃' }
+] as const
 
-useHead({ title: '所有圈子 · ViceTable' })
+const FAQ = [
+  { q: '怎么加入一个圈子？', a: '在圈子行右侧点「加入」。加入后，这个圈子的新主题会出现在你的关注动态里。' },
+  { q: '加入圈子要审核吗？', a: '公开圈子直接加入；如果圈子有特殊限制，会在加入时给出提示。' },
+  { q: '怎么在圈子里发帖？', a: '进入圈子后点「发主题」，或者在发帖页选择对应圈子。帖子的标题和正文会同时出现在圈子与全站。' },
+  { q: '圈子由谁管理？', a: '每个圈子有圈主。圈主可以置顶主题、维护秩序；遇到问题可以在圈子详情页查看圈主并联系。' }
+]
+
+const mode = ref<(typeof MODES)[number]['key']>('all')
+const q = ref('')
+
+/** 没有子圈子的父圈子也是一个独立圈子，不能因为 subList 为空就消失 */
+function boardsOf(group: (typeof groups.value)[number]): StarSection[] {
+  return group.subList.length ? group.subList : [group.parent]
+}
+
+const allSections = computed(() => groups.value.flatMap(boardsOf))
+const joinedCount = computed(() => allSections.value.filter(s => Number(s.isFollow || 0) === 1).length)
+const totalSections = computed(() => allSections.value.length)
+const totalPosts = computed(() => allSections.value.reduce((n, s) => n + Number(s.postNum || 0), 0))
+const totalMembers = computed(() => allSections.value.reduce((n, s) => n + Number(s.followNum || 0), 0))
+
+const hotSections = computed(() =>
+  [...allSections.value]
+    .sort((a, b) => Number(b.postNum || 0) - Number(a.postNum || 0) || a.name.localeCompare(b.name, 'zh-CN'))
+    .slice(0, 5)
+)
+
+function matches(section: StarSection) {
+  const needle = q.value.trim().toLowerCase()
+  if (!needle) return true
+  return `${section.name} ${section.text}`.toLowerCase().includes(needle)
+}
+
+function filtered(group: (typeof groups.value)[number]): StarSection[] {
+  const needle = q.value.trim()
+  // 命中父分组时保留整组；否则只留下命中的圈子
+  let list = boardsOf(group)
+  if (needle && !matches(group.parent)) list = list.filter(matches)
+  if (mode.value === 'joined') list = list.filter(s => Number(s.isFollow || 0) === 1)
+  if (mode.value === 'hot') {
+    list = [...list].sort((a, b) => Number(b.postNum || 0) - Number(a.postNum || 0))
+  }
+  return list
+}
+
+const visibleGroups = computed(() => {
+  const rows = groups.value.map(group => ({
+    parent: group.parent,
+    list: filtered(group),
+    standalone: group.subList.length === 0
+  })).filter(group => group.list.length)
+  if (mode.value === 'hot') {
+    rows.sort((a, b) => {
+      const sum = (g: typeof a) => g.list.reduce((n, s) => n + Number(s.postNum || 0), 0)
+      return sum(b) - sum(a)
+    })
+  }
+  return rows
+})
+
+useHead({ title: '圈子 · ViceTable' })
 </script>

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { cutText, richToText } from '~/utils/richText'
+import { formatNumber } from '~/utils/formatApp'
 import { firstGlyph } from '~/utils/text'
+import { shanghaiMinute } from '~/utils/time'
 import { SECTION_ORDERS } from '~/composables/useSectionDetail'
 
 /** 取数与动作都在 useSectionDetail 里，这里只排版 */
@@ -35,6 +37,15 @@ const {
   doSignin
 } = section
 
+function onAvatarError(event: Event) {
+  const img = event.target as HTMLImageElement
+  img.style.display = 'none'
+}
+
+function lastActive(post: { replyTime?: number; created: number }) {  const ts = Number(post.replyTime || post.created || 0)
+  return ts ? shanghaiMinute(ts) : '—'
+}
+
 useHead(() => ({
   title: info.value ? info.value.name + ' · ViceTable' : '圈子 · ViceTable',
   meta: [{ name: 'description', content: richToText(info.value?.text || 'GTA6 社区圈子').slice(0, 120) }]
@@ -42,12 +53,14 @@ useHead(() => ({
 </script>
 
 <template>
-  <main>
+  <main class="sec">
     <section class="sch">
       <img v-if="backSrc" class="sch__bg" :src="backSrc" :alt="info?.name || '圈子封面'" fetchpriority="high" />
       <div class="sch__scrim" />
       <div class="container sch__inner">
-        <p class="crumb sch__crumb"><NuxtLink to="/">首页</NuxtLink> / <NuxtLink to="/sections">圈子</NuxtLink></p>
+        <p class="crumb sch__crumb">
+          <NuxtLink to="/">首页</NuxtLink> / <NuxtLink to="/sections">圈子</NuxtLink> / <span>{{ info?.name || '圈子' }}</span>
+        </p>
 
         <div class="sch__row">
           <span class="sch__face">
@@ -56,10 +69,11 @@ useHead(() => ({
           </span>
           <div class="sch__intro">
             <h1>{{ info?.name || '圈子' }}</h1>
-            <p class="lead sch__lead">{{ cutText(info?.text, 90) || '这个圈子的帖子都在下面。' }}</p>
+            <p class="lead sch__lead">{{ cutText(info?.text, 110) || '这个圈子的帖子都在下面。' }}</p>
           </div>
           <div class="sch__act">
-            <button v-if="!joined" class="pill pill--fill nowrap" type="button" :disabled="busy" @click="toggleFollow">加入</button>
+            <NuxtLink class="btn btn--primary nowrap" :to="`/compose?section=${id}`">发主题</NuxtLink>
+            <button v-if="!joined" class="pill nowrap" type="button" :disabled="busy" @click="toggleFollow">加入</button>
             <button v-else class="pill pill--quiet nowrap" type="button" :disabled="busy" @click="toggleFollow">已加入</button>
             <button v-if="signinOpen && !signed" class="pill nowrap" type="button" :disabled="busy" @click="doSignin">签到</button>
             <button v-else-if="signinOpen" class="pill pill--quiet nowrap" type="button" disabled>已签到</button>
@@ -67,6 +81,11 @@ useHead(() => ({
         </div>
 
         <div class="sch__foot">
+          <p class="sch__nums">
+            <span>主题 <b>{{ formatNumber(total) }}</b></span>
+            <span>成员 <b>{{ formatNumber(Number(info?.followNum || 0)) }}</b></span>
+            <span>签到 <b>{{ formatNumber(signinDays) }}</b></span>
+          </p>
           <NuxtLink v-if="moderators.length" class="sch__mods" :to="`/section/${id}/moderators`">
             <span class="sch__avatars">
               <img
@@ -79,49 +98,107 @@ useHead(() => ({
             </span>
             <span>{{ moderators.length }} 位圈主</span>
           </NuxtLink>
-          <p class="sch__nums">
-            <span>帖子 {{ info?.postNum ?? total }} 条</span>
-            <span>签到 {{ signinDays }} 人</span>
-          </p>
+          <p v-if="note" class="sch__note">{{ note }}</p>
         </div>
-
-        <p v-if="note" class="sch__note">{{ note }}</p>
       </div>
     </section>
 
-    <section class="section section--feed sch-feed">
+    <section class="sch-feed">
       <div class="container">
         <div class="sch-tabs">
-          <div class="sch-tabs__list">
+          <div class="sch-tabs__list" role="tablist" aria-label="主题排序">
             <button
               v-for="(o, i) in SECTION_ORDERS"
               :key="o.key"
               type="button"
               class="sch-tabs__btn"
               :class="{ 'is-on': i === tab }"
+              role="tab"
+              :aria-selected="i === tab"
               :disabled="busy"
               @click="switchTab(i)"
             >
               {{ o.label }}
             </button>
           </div>
-          <NuxtLink v-if="SECTION_ORDERS[tab].key === 'recommend'" class="sch-tabs__rank" :to="`/rank?period=week&section=${id}`">榜单</NuxtLink>
+          <div class="sch-tabs__side">
+            <span>{{ formatNumber(total) }} 个主题</span>
+            <NuxtLink v-if="SECTION_ORDERS[tab].key === 'recommend'" class="sch-tabs__rank" :to="`/rank?period=week&section=${id}`">圈子榜单</NuxtLink>
+          </div>
         </div>
 
-        <div v-if="topList.length" class="sch-top">
-          <NuxtLink v-for="p in topList" :key="'t' + p.id" class="sch-top__row" :to="`/post/${p.id}`">
-            <span class="sch-top__tag">{{ Number(p.isTop) === 2 ? '全局' : '置顶' }}</span>
-            <span class="sch-top__title">{{ p.title }}</span>
-          </NuxtLink>
-        </div>
+        <div v-if="topList.length || posts.length" class="threads">
+          <div class="threads__head" aria-hidden="true">
+            <span>主题</span>
+            <span>回复</span>
+            <span>浏览</span>
+            <span>最后活跃</span>
+          </div>
+          <div class="threads__body">
+            <NuxtLink
+              v-for="p in topList"
+              :key="'t' + p.id"
+              class="thread thread--pin"
+              :to="`/post/${p.id}`"
+            >
+              <span class="thread__main">
+                <span class="thread__avatar">
+                  <span class="thread__ava-fallback">{{ firstGlyph(p.userJson?.name, 'U') }}</span>
+                  <img v-if="p.userJson?.avatar" :src="p.userJson.avatar" :alt="p.userJson?.name || '作者'" @error="onAvatarError" />
+                </span>
+                <span class="thread__copy">
+                  <span class="thread__title">
+                    <span class="thread__tag">{{ Number(p.isTop) === 2 ? '全局置顶' : '置顶' }}</span>
+                    {{ p.title }}
+                  </span>
+                  <span class="thread__meta"><span>{{ p.userJson?.name || '匿名' }}</span><span>{{ lastActive(p) }}</span></span>
+                </span>
+              </span>
+              <span class="thread__num thread__num--reply">{{ formatNumber(Number(p.commentsNum || 0)) }}</span>
+              <span class="thread__num thread__num--views">{{ formatNumber(Number(p.views || 0)) }}</span>
+              <span class="thread__last">{{ lastActive(p) }}</span>
+            </NuxtLink>
 
-        <div v-if="posts.length" class="pcs">
-          <PostCard v-for="p in posts" :key="'p' + p.id" :post="p" />
+            <NuxtLink
+              v-for="p in posts"
+              :key="'p' + p.id"
+              class="thread"
+              :to="`/post/${p.id}`"
+            >
+              <span class="thread__main">
+                <span class="thread__avatar">
+                  <span class="thread__ava-fallback">{{ firstGlyph(p.userJson?.name, 'U') }}</span>
+                  <img v-if="p.userJson?.avatar" :src="p.userJson.avatar" :alt="p.userJson?.name || '作者'" @error="onAvatarError" />
+                </span>
+                <span class="thread__copy">
+                  <span class="thread__title">{{ p.title }}</span>
+                  <span class="thread__meta"><span>{{ p.userJson?.name || '匿名' }}</span><span>{{ lastActive(p) }}</span></span>
+                </span>
+              </span>
+              <span class="thread__num thread__num--reply">{{ formatNumber(Number(p.commentsNum || 0)) }}</span>
+              <span class="thread__num thread__num--views">{{ formatNumber(Number(p.views || 0)) }}</span>
+              <span class="thread__last">{{ lastActive(p) }}</span>
+            </NuxtLink>
+          </div>
         </div>
-        <p v-else class="empty">暂时没有数据</p>
+        <div v-else class="empty empty--panel">
+          <p>这个圈子还没有主题。</p>
+          <NuxtLink class="pill pill--fill" :to="`/compose?section=${id}`">发第一帖</NuxtLink>
+        </div>
 
         <div v-if="posts.length && !done" class="more-row">
-          <button class="pill" type="button" :disabled="busy" @click="loadMore">{{ busy ? '正在加载中...' : '加载更多' }}</button>
+          <button class="pill nowrap" type="button" :disabled="busy" @click="loadMore">{{ busy ? '正在加载中...' : '加载更多' }}</button>
+        </div>
+
+        <div class="sec-end">
+          <div>
+            <h2>没找到想聊的？</h2>
+            <p>这个圈子的主题由成员一起写。开一帖，把问题、发现或者一句吐槽留在这里。</p>
+          </div>
+          <div class="sec-end__acts">
+            <NuxtLink class="btn btn--primary" :to="`/compose?section=${id}`">发主题</NuxtLink>
+            <NuxtLink class="btn" to="/sections">换个圈子</NuxtLink>
+          </div>
         </div>
       </div>
     </section>
