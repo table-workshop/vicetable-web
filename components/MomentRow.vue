@@ -3,6 +3,7 @@
 import type { StarSpace } from '~/types/starpro'
 import { formatDate } from '~/utils/formatApp'
 import { cutText, renderRich } from '~/utils/richText'
+import { clipText } from '~/utils/text'
 import { spaceForwardMedia, spaceImagePics, spaceVideo } from '~/utils/spaceMedia'
 
 const props = defineProps<{ item: StarSpace; busy?: boolean; names?: Record<string, string> }>()
@@ -44,7 +45,7 @@ const forward = computed(() => {
   return {
     gone: false,
     name: personName({ uid: f.uid, name: f.username }, f.username || 'TA'),
-    text: renderRich(cutText(f.text, 120), {
+    text: renderRich(clipText(f.text, 120), {
       isComment: false,
       isVip: false,
       isAuthor: false,

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { StarSpace } from '~/types/starpro'
 import { formatDate, formatNumber, localOf } from '~/utils/formatApp'
-import { cutText, renderRich } from '~/utils/richText'
+import { renderRich } from '~/utils/richText'
+import { clipText } from '~/utils/text'
 import { spaceForwardMedia, spaceImagePics, spaceVideo } from '~/utils/spaceMedia'
 
 const props = defineProps<{ item: StarSpace; names?: Record<string, string> }>()
@@ -28,7 +29,7 @@ const fwd = computed(() => {
     gone: false,
     id: Number(f.id),
     name: f.username || 'TA',
-    text: renderRich(cutText(f.text, 120), { isComment: false, isVip: false, isAuthor: false, purview: 0, names: props.names || {} }),
+    text: renderRich(clipText(f.text, 120), { isComment: false, isVip: false, isAuthor: false, purview: 0, names: props.names || {} }),
     pics: media.pics.slice(0, 9),
     video: media.video,
     poster: media.poster
