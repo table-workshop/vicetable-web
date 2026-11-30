@@ -2,6 +2,7 @@
 import type { StarSpace } from '~/types/starpro'
 import { useSpaceDetail } from '~/composables/useSpaceDetail'
 import { formatNumber, localOf } from '~/utils/formatApp'
+import { cachedMentionNames, userDisplayName } from '~/utils/mention'
 import { renderRich, commentToText } from '~/utils/richText'
 import { shanghaiMinute } from '~/utils/time'
 import { spaceCommentReportTo, spaceReportTo } from '~/utils/reportLink'
@@ -48,13 +49,37 @@ const {
   more: forwardMore
 } = forwards
 const feedback = useFeedback()
+const auth = useAuth()
+
+/** 动态、评论、转发、当前用户里出现的人：@[uid] 用它显示昵称，而不是 uid */
+const spaceNames = computed(() => {
+  const map: Record<string, string> = { ...cachedMentionNames() }
+  const add = (user: { uid?: number; name?: string; screenName?: string } | null | undefined) => {
+    const uid = Number(user?.uid || 0)
+    const name = userDisplayName(user)
+    if (uid && name) map[String(uid)] = name
+  }
+  add(space.value?.userJson)
+  add(auth.user)
+  for (const row of replyList.value) add(row.userJson)
+  for (const row of forwardList.value) add(row.userJson)
+  return map
+})
 
 /** 条数取动态本身的总数：列表只是分页里的一段，拿它当总数会越翻越大 */
 const replyTitle = computed(() => `评论 ${formatNumber(space.value?.reply)}`)
 const forwardTitle = computed(() => `转发 ${formatNumber(space.value?.forward)}`)
 
 const html = computed(() =>
-  space.value ? renderRich(space.value.text || '', { isComment: false, isVip: false, isAuthor: false, purview: 0 }) : ''
+  space.value
+    ? renderRich(space.value.text || '', {
+        isComment: false,
+        isVip: false,
+        isAuthor: false,
+        purview: 0,
+        names: spaceNames.value
+      })
+    : ''
 )
 const pics = computed(() => spaceImagePics(space.value?.type, space.value?.pic))
 const shownPics = computed(() => pics.value.slice(0, 9))
@@ -90,7 +115,7 @@ const post = computed(() => {
   return { gone: false, id: Number(p.id), title: p.title || '' }
 })
 /** App `pages/components/spaceItem.vue:27` 缺省「用户已注销」 */
-const authorName = computed(() => space.value?.userJson?.name || '用户已注销')
+const authorName = computed(() => userDisplayName(space.value?.userJson) || '用户已注销')
 const authorUid = computed(() => Number(space.value?.userJson?.uid || space.value?.uid || 0))
 const land = computed(() => localOf(space.value?.userJson?.local))
 const reportTo = computed(() => spaceReportTo(id, space.value))
@@ -101,7 +126,7 @@ const inputEl = ref<HTMLTextAreaElement | null>(null)
 const mode = ref<'reply' | 'forward'>('reply')
 /** 被回复的那条评论；`toid` 换成它，App `space/reply.vue:231-233` */
 const answerTo = ref<StarSpace | null>(null)
-const answerName = computed(() => answerTo.value?.userJson?.name || '用户已注销')
+const answerName = computed(() => userDisplayName(answerTo.value?.userJson) || '用户已注销')
 const placeholder = computed(() => {
   if (mode.value === 'forward') return '说点什么，再转发这条动态…'
   if (answerTo.value) return `回复 ${answerName.value}…`
@@ -296,6 +321,7 @@ useHead({ title: '动态 · ViceTable' })
           v-for="r in replyList"
           :key="r.id"
           :item="r"
+          :names="spaceNames"
           :actions="actionsOf(r)"
           @like="likeItem(r)"
           @reply="startAnswer(r)"
@@ -313,6 +339,7 @@ useHead({ title: '动态 · ViceTable' })
           v-for="f in forwardList"
           :key="f.id"
           :item="f"
+          :names="spaceNames"
           :actions="[]"
           @like="likeItem(f)"
           @reply="startAnswer(f)"

@@ -1,7 +1,7 @@
 import type { AuthUser, StarComment, StarPost, StarSectionDetail } from '~/types/starpro'
 import { renderRich, type RichCtx } from '~/utils/richText'
 import { effectivePurview } from '~/utils/postPermissions'
-import { cachedMentionNames } from '~/utils/mention'
+import { cachedMentionNames, userDisplayName } from '~/utils/mention'
 
 /** 正文首图当首屏视觉；同一张图不再在正文里重复渲染 */
 export function leadImageOf(post: StarPost | null): string {
@@ -56,15 +56,21 @@ export function mentionNamesOf(
   me: AuthUser | null
 ): Record<string, string> {
   const map: Record<string, string> = {}
-  for (const c of comments) {
-    if (c.userJson?.uid) map[String(c.userJson.uid)] = c.userJson.name
+  // 只补空缺，不让后写的人覆盖前面已拿到的昵称：当前登录用户的 name 可能是账号
+  const put = (uid: unknown, name: unknown) => {
+    const key = String(Number(uid || 0))
+    const label = String(name || '').trim()
+    if (!key || key === '0' || !label) return
+    const current = map[key]
+    const numeric = (value: string) => /^\d+$/.test(value)
+    // 空缺、仍是 uid、或现有只是纯数字账号时，才接受新昵称
+    if (!current || current === key || (numeric(current) && !numeric(label))) map[key] = label
   }
-  if (post?.userJson?.uid) map[String(post.userJson.uid)] = post.userJson.name
-  if (me?.uid) map[String(me.uid)] = me.name
+  for (const c of comments) put(c.userJson?.uid, userDisplayName(c.userJson))
+  put(post?.userJson?.uid, userDisplayName(post?.userJson))
+  put(me?.uid, userDisplayName(me))
   // 刚 @ 的人在评论作者里未必出现（对方还没回），缓存能立刻给出昵称，省一次 userInfo
-  for (const [uid, name] of Object.entries(cachedMentionNames())) {
-    if (!map[uid]) map[uid] = name
-  }
+  for (const [uid, name] of Object.entries(cachedMentionNames())) put(uid, name)
   return map
 }
 

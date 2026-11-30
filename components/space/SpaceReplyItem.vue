@@ -3,6 +3,7 @@ import type { StarSpace } from '~/types/starpro'
 import type { SheetAction } from '~/utils/postPermissions'
 import { initialUpper } from '~/utils/text'
 import { localOf } from '~/utils/formatApp'
+import { userDisplayName } from '~/utils/mention'
 import { shanghaiMinute } from '~/utils/time'
 import {
   commentHtml,
@@ -40,7 +41,7 @@ const quoteOver = ref(false)
 
 const names = computed(() => props.names || {})
 const uid = computed(() => commentUid(props.item))
-const name = computed(() => props.item.userJson?.name || '用户已注销')
+const name = computed(() => userDisplayName(props.item.userJson) || '用户已注销')
 const initial = computed(() => initialUpper(name.value))
 const isVip = computed(() => Number(props.item.userJson?.isvip || 0) > 0)
 const land = computed(() => localOf(props.item.userJson?.local))

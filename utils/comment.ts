@@ -1,4 +1,5 @@
 import { renderComment } from '~/utils/richText'
+import { userDisplayName } from '~/utils/mention'
 import { splitPics } from '~/utils/postMedia'
 
 /**
@@ -13,7 +14,7 @@ type CommentRow = {
   /** 楼中楼标记（只有帖子评论带） */
   parent?: number
   parentJson?: unknown
-  userJson?: { name?: string; uid?: number } | null
+  userJson?: { name?: string; screenName?: string; uid?: number } | null
 }
 
 type ParentComment = {
@@ -21,7 +22,7 @@ type ParentComment = {
   text?: string
   username?: string
   pic?: string
-  userJson?: { name?: string } | null
+  userJson?: { name?: string; screenName?: string } | null
 }
 
 /**
@@ -53,7 +54,7 @@ export function hasParent(c: CommentRow): boolean {
 
 export function parentName(c: CommentRow): string {
   const p = parentOf(c)
-  return p?.userJson?.name || p?.username || '上一层'
+  return p?.username || userDisplayName(p?.userJson) || '上一层'
 }
 
 export function parentHtml(c: CommentRow, names: Record<string, string>): string {
