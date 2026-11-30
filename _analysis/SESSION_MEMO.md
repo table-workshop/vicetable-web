@@ -3015,3 +3015,21 @@ Open objectives: 对 `D:\Table Workshop GTA6 APP\web` 做新一轮全项目审�
 - `pages/sections.vue` 的 board 最新发布、右侧最新回复/最新成员、近期回复 feed、最新帖子 feed 全部改用 `relativeDate()`。
 - 验证：390/1440 显示「1天前 / 3天前 / 5天前 / 7天前 / 8天前」；`vue-tsc` 0、build `3.8 MB / 916 kB`、线上 `/sections` 200。
 - 部署 tar 2,813,639 B，sha256 前16 `ae3b0fae3c9bf0ec`。
+
+
+## 全站 App 徽章与本地图标系统（2026-12-01，已上线）
+### 素材与组件
+- App 原素材复制到 `public/app/badges/`：`lv0..9.png`、`vip.gif`、`rz.png`、`man.png`、`woman.png`、`vip01.png`、`vip03.png`。
+- 新增 `components/AppIcon.vue`（本地 SVG 图标集）与 `components/user/UserLevelBadge.vue`、`UserVipBadge.vue`、`UserVerifyBadge.vue`、`UserBadges.vue`；`assets/css/44-badges.css` 统一徽章尺寸/定位。
+- Nuxt 自动导入名必须与模板标签一致：`AppIcon`、`UserLevelBadge`、`UserVipBadge`、`UserVerifyBadge`；不要放在带目录前缀的路径下直接写短名，否则 SSR 输出原始标签并触发 hydration mismatch。
+
+### 替换范围
+- 身份：帖子头/评论、用户主页、我的主页、VIP 条、消息列表、动态回复、用户榜、签到/任务页、登录已登录卡、购买 VIP 页。
+- 通用：顶栏/移动导航、首页按钮与公告、帖子操作栏、评论操作、动态回复操作、圈子搜索/FAQ/CTA、登录锁、钱包/设置入口、35 处 `←` 返回。
+- `types/starpro.ts` AuthUser 补 `lvrz/lvrzName`；`server/utils/auth.ts` fetchMe 映射。
+
+### 验证与部署
+- `vue-tsc` 0；`nuxt build` → `Σ 3.86 MB / 929 kB gzip`。
+- 3049 preview 与线上 1440/390：`/ /post/6 /user/2 /sections /rank/users /login` 全 200，`document/body scrollWidth` 等于视口，console 0 error；SSR 命中 `app/badges/lv6.png`、`vip.gif`、`rz.png`、`hub-faq__plus`、`icon--home`。
+- 提交 `65324bb feat(ui): 全站接入 App 徽章与本地图标系统`（95 files，+480/−152），推送 `91cba05..65324bb`。
+- 部署 tar 2,892,933 B，sha256 `aebda9639dcb46e33be404cbee09e0d17a42b730aaa4ffccff9dcfdf5fe57d22`（前16 `aebda9639dcb46e3`）→ `/www/wwwroot/web.tbwork.cn`；`.output` 备份 `.output.prev`、`.output.new` 解包、`docker compose up -d --build --force-recreate web`，`vicetable-web Up`；线上 9 条路由全 200，徽章素材全 200，验完删除 `.output.prev` 与 `/tmp/vt-web.tgz`。
