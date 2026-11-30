@@ -58,6 +58,12 @@
   flex-shrink: 0;
 }
 
+.pd-cm__ava {
+  align-self: start;
+  height: 2rem;
+  width: 2rem;
+}
+
 .pd__ava > .ub-verify,
 .pd-cm__ava > .ub-verify {
   border: 1px solid var(--color-paper);
@@ -87,6 +93,12 @@
   right: -0.04rem;
   bottom: -0.04rem;
   width: 0.9rem;
+}
+
+.userchip .userchip__verify {
+  height: 14px;
+  position: static;
+  width: 14px;
 }
 
 @media (max-width: 46rem) {

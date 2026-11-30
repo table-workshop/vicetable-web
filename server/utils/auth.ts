@@ -18,6 +18,9 @@ export async function fetchMe(token: string): Promise<FetchMeResult> {
   const d = res.data
   const uid = Number(d.uid ?? 0)
   if (!uid) return { user: null, transportError: false }
+  /** userStatus 不返回蓝V字段，认证信息只在 userInfo 里（App 同样补查一次） */
+  const detail = await apiGet<Record<string, unknown>>('/SProUsers/userInfo', { key: uid })
+  const info = detail.code === 1 && detail.data ? detail.data : null
   return {
     user: {
       uid,
@@ -28,8 +31,8 @@ export async function fetchMe(token: string): Promise<FetchMeResult> {
       isvip: Number(d.isvip ?? 0) || 0,
       vip: Number(d.vip ?? 0) || 0,
       experience: Number(d.experience ?? 0) || 0,
-      lvrz: Number(d.lvrz ?? 0) || 0,
-      lvrzName: String(d.lvrzName ?? ''),
+      lvrz: Number(info?.lvrz ?? d.lvrz ?? 0) || 0,
+      lvrzName: String(info?.lvrzName ?? d.lvrzName ?? ''),
       assets: Number(d.assets ?? 0) || 0,
       fanNum: Number(d.fanNum ?? 0) || 0,
       followNum: Number(d.followNum ?? 0) || 0,

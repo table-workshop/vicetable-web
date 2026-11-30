@@ -64,7 +64,7 @@
 </template>
 
 <script setup lang="ts">
-import type { StarComment } from '~/types/starpro'
+import type { StarComment, StarUser } from '~/types/starpro'
 import type { SheetAction } from '~/utils/postPermissions'
 import { commentReportTo } from '~/utils/reportLink'
 
@@ -106,6 +106,23 @@ const composer = useCommentComposer({
 
 const { comments, total, onlyOwner, loadingMore, done, moreLabel, setOnlyOwner } = thread
 const replyName = computed(() => composer.replyTo.value?.userJson?.name || '')
+
+/** 评论接口不返回 lvrz/lvrzName，按 uid 补齐后写回 userJson，蓝V组件即可复用 */
+const badges = useUserBadges()
+async function hydrateBadges() {
+  const list = comments.value || []
+  await badges.ensure(list.map((c) => c.userJson?.uid))
+  for (const c of list) {
+    const info = badges.info(c.userJson?.uid)
+    if (!info?.lvrz) continue
+    c.userJson = { ...(c.userJson || {}), lvrz: info.lvrz, lvrzName: info.lvrzName } as StarUser
+  }
+}
+await hydrateBadges()
+watch(
+  () => comments.value.map((c) => c.userJson?.uid || 0).join(','),
+  () => void hydrateBadges()
+)
 
 function onAct(c: StarComment, key: SheetAction['key']) {
   if (key === 'report') void navigateTo(commentReportTo(props.id, c))

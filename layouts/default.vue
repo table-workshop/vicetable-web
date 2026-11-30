@@ -44,6 +44,11 @@
             <img v-if="auth.user?.avatar" class="userchip__ava" :src="auth.user.avatar" alt="">
             <span v-else class="userchip__ava userchip__ava--txt">{{ initial }}</span>
             <span class="userchip__name">{{ auth.user?.screenName || auth.user?.name || '我的' }}</span>
+            <UserVerifyBadge
+              v-if="Number(auth.user?.lvrz || 0) > 0"
+              class="userchip__verify"
+              :verified-name="auth.user?.lvrzName"
+            />
           </NuxtLink>
         </div>
       </div>
