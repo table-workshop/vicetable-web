@@ -2990,3 +2990,21 @@ Open objectives: 对 `D:\Table Workshop GTA6 APP\web` 做新一轮全项目审�
 
 ### 部署
 - tar 2,802,275 B，sha256 `e3364670a145d76700e7fde0c4c480ed8aaa295a98d8ffaac833428bab223ac3`（前16 `e3364670a145d767`）→ `/www/wwwroot/web.tbwork.cn`；`.output → .output.prev`、`.output.new` 解包、`docker compose up -d --build --force-recreate web`，容器 `vicetable-web` 正常。
+
+
+## 圈子页近期回复/最新帖子与右侧三卡（2026-12-01，已上线）
+### 近期回复 + 最新帖子
+- `pages/sections.vue` tabs：全部圈子 / 我加入的 / 近期回复 / 最新帖子；feed 模式 `hub-shell--single` 单栏，隐藏 aside/FAQ/CTA。
+- `recentReplies` 用 `SProForum/postCommentList{status:1}&limit=10&order=created`；`recentTopics` 取 `latestPosts` 前 10；圈子标签先取 `postJson.sectionJson.name`，再按 `topicId` 回查。
+- `types/starpro.ts` 补 `StarComment.postJson.section/sectionJson`。
+
+### 右侧三卡
+- 热门话题：`latestPosts` 按 `views` 降序前 5，编号 + 标题 + 圈子 + 浏览量。
+- 最新回复：`recentReplies` 前 5，作者/原帖/两行正文/圈子时间。
+- 最新成员：`SProUsers/userList` 按 `created` 倒序前 6；匿名下 `order=created` 返回无权限，回退 `order=active&limit=100` 后本地按 `created` 倒序；当前展示 `3898930545 / TableWork`。
+- `assets/css/10-pages-detail.css` 新增 `.side-rank* / .side-reply* / .side-member* / .side-card__empty`。
+
+### 验证与部署
+- `vue-tsc` 0；`nuxt build` → `Σ 3.8 MB / 916 kB gzip`；sloplint `pages/sections.vue` + `10-pages-detail.css` → 0 FAIL / 33 REFLEX / 2 WARN。
+- 390px `document/body scrollWidth=390`；桌面热门 5、最新回复 4、最新成员 2；feed 与 board 切换 aside 正确显隐。
+- 部署 tar 2,813,388 B，sha256 前16 `4e0f6b01ae987edf`；线上 `/sections` 三卡正常。

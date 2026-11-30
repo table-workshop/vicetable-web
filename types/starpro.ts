@@ -28,6 +28,8 @@ export interface StarUser {
   customize?: string
   local?: string
   bantime?: number
+  /** userList(order=created) 返回的注册时间 */
+  created?: number | string
   /** `SProUsers/userInfo` 会带，会话详情用来显示在线 */
   isOnline?: number
   screenName?: string

@@ -222,32 +222,63 @@
       </div>
 
       <aside v-if="boardsMode" class="hub-aside">
-        <section v-if="hotSections.length" class="side-card">
-          <div class="side-card__head"><h3>活跃圈子</h3><NuxtLink to="/rank">榜单</NuxtLink></div>
-          <ol class="hub-hot">
-            <li v-for="(section, i) in hotSections" :key="section.id">
-              <span class="hub-hot__no">{{ String(i + 1).padStart(2, '0') }}</span>
-              <NuxtLink :to="`/section/${section.id}`">
-                <span class="hub-hot__name">{{ section.name }}</span>
-                <span class="hub-hot__meta">{{ formatNumber(Number(section.postNum || 0)) }} 主题</span>
+        <section class="side-card">
+          <div class="side-card__head"><h3>热门话题</h3></div>
+          <ol v-if="hotTopics.length" class="side-rank">
+            <li v-for="(topic, i) in hotTopics" :key="topic.id">
+              <span class="side-rank__no">{{ String(i + 1).padStart(2, '0') }}</span>
+              <NuxtLink :to="`/post/${topic.id}`">
+                <span class="side-rank__title">{{ topic.title }}</span>
+                <span class="side-rank__meta feed-meta">
+                  <span>{{ topic.sectionLabel || sectionName(topic.section) }}</span>
+                  <span>{{ formatNumber(topic.views) }} 浏览</span>
+                </span>
               </NuxtLink>
             </li>
           </ol>
+          <p v-else class="side-card__empty">暂时没有话题。</p>
         </section>
 
         <section class="side-card">
-          <div class="side-card__head"><h3>圈子怎么用</h3></div>
-          <ul class="hub-tips">
-            <li>加入圈子，关注它的新主题。</li>
-            <li>在圈子里发帖时，帖子会归到这个圈子。</li>
-            <li>圈主负责维护圈子秩序与置顶。</li>
+          <div class="side-card__head"><h3>最新回复</h3></div>
+          <ul v-if="recentReplies?.length" class="side-replies">
+            <li v-for="reply in recentReplies.slice(0, 5)" :key="reply.id">
+              <NuxtLink class="side-reply" :to="`/post/${reply.topicId}`">
+                <span class="feed__face">
+                  <span class="feed__glyph">{{ firstGlyph(reply.userName, '用') }}</span>
+                  <img v-if="reply.avatar" :src="reply.avatar" alt="" loading="lazy" @error="hideBrokenAvatar">
+                </span>
+                <span class="side-reply__body">
+                  <span class="side-reply__line"><b>{{ reply.userName }}</b> 在 {{ reply.topicTitle }}</span>
+                  <span class="side-reply__text">{{ reply.text }}</span>
+                  <span class="side-reply__meta feed-meta">
+                    <span>{{ sectionForReply(reply) }}</span>
+                    <span>{{ shanghaiMinute(reply.created) }}</span>
+                  </span>
+                </span>
+              </NuxtLink>
+            </li>
           </ul>
+          <p v-else class="side-card__empty">暂时没有回复。</p>
         </section>
 
-        <section class="side-card side-card--cta">
-          <h3>发一个主题</h3>
-          <p class="side-card__desc">选一个圈子，把你想聊的开场白写下来。</p>
-          <NuxtLink class="btn btn--primary" to="/compose">去发帖</NuxtLink>
+        <section class="side-card">
+          <div class="side-card__head"><h3>最新成员</h3><NuxtLink to="/rank/users">全部</NuxtLink></div>
+          <ul v-if="newMembers.length" class="side-members">
+            <li v-for="member in newMembers" :key="member.uid">
+              <NuxtLink class="side-member" :to="`/user/${member.uid}`">
+                <span class="feed__face">
+                  <span class="feed__glyph">{{ firstGlyph(member.screenName || member.name, '用') }}</span>
+                  <img v-if="member.avatar" :src="member.avatar" alt="" loading="lazy" @error="hideBrokenAvatar">
+                </span>
+                <span class="side-member__body">
+                  <span class="side-member__name">{{ member.screenName || member.name }}</span>
+                  <span class="side-member__meta">{{ memberTime(member.created) || `UID ${member.uid}` }}</span>
+                </span>
+              </NuxtLink>
+            </li>
+          </ul>
+          <p v-else class="side-card__empty">暂时没有成员。</p>
         </section>
       </aside>
     </div>
@@ -277,18 +308,26 @@ import { cutText } from '~/utils/richText'
 import { formatNumber } from '~/utils/formatApp'
 import { firstGlyph } from '~/utils/text'
 import { shanghaiMinute } from '~/utils/time'
-import type { StarComment, StarList, StarPost, StarSection } from '~/types/starpro'
+import type { StarComment, StarList, StarPost, StarSection, StarUser } from '~/types/starpro'
 
 const { groups, pending, note, load } = useSectionList()
 
 await load()
 
 const bff = useBff()
-const { data: totalUsers } = await useAsyncData('sections-user-total', async () => {
-  const res = await bff.get<{ total?: number }>('/SProUsers/userList', { limit: 1, page: 1, order: 'recommend' })
-  const total = Number(res?.total)
-  return Number.isFinite(total) ? total : 0
+const { data: memberData } = await useAsyncData('sections-new-members', async () => {
+  type UserPage = StarList<StarUser> & { code?: number }
+  const fetchUsers = (order: string, limit: number) =>
+    bff.get<UserPage>('/SProUsers/userList', { limit, page: 1, order })
+  let res = await fetchUsers('created', 6)
+  // `created` 需要登录态；匿名访客退回公开的活跃用户列表，再按注册时间本地倒序。
+  if (res?.code !== 1) res = await fetchUsers('active', 100)
+  return { total: Number(res?.total) || 0, users: Array.isArray(res?.data) ? res.data : [] }
 })
+const totalUsers = computed(() => Number(memberData.value?.total || 0))
+const newMembers = computed(() => [...(memberData.value?.users || [])]
+  .sort((a, b) => Number(b.created || 0) - Number(a.created || 0))
+  .slice(0, 6))
 
 /** 一次取全站最新主题，按 section 取每个圈子的第一条，避免每个 board 各发一次请求 */
 interface LatestPostRow {
@@ -326,6 +365,9 @@ const { data: latestPosts } = await useAsyncData('sections-latest-posts', async 
 })
 
 const recentTopics = computed(() => (latestPosts.value || []).slice(0, 10))
+const hotTopics = computed(() => [...(latestPosts.value || [])]
+  .sort((a, b) => b.views - a.views)
+  .slice(0, 5))
 
 interface ReplyRow {
   id: number
@@ -363,6 +405,10 @@ const { data: recentReplies, pending: repliesPending } = await useAsyncData('sec
 })
 
 const latestById = computed(() => new Map((latestPosts.value || []).map(post => [post.id, post])))
+
+function memberTime(created?: number | string): string {
+  return Number(created || 0) > 0 ? shanghaiMinute(Number(created)) : ''
+}
 
 function sectionForReply(reply: ReplyRow): string {
   return reply.sectionLabel || latestById.value.get(reply.topicId)?.sectionLabel || sectionName(reply.section)
@@ -424,12 +470,6 @@ const sectionNames = computed(() => {
 function sectionName(id: number): string {
   return sectionNames.value.get(Number(id)) || '圈子'
 }
-
-const hotSections = computed(() =>
-  [...allSections.value]
-    .sort((a, b) => Number(b.postNum || 0) - Number(a.postNum || 0) || a.name.localeCompare(b.name, 'zh-CN'))
-    .slice(0, 5)
-)
 
 function matches(section: StarSection) {
   const needle = q.value.trim().toLowerCase()
