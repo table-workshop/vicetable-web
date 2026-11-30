@@ -14,11 +14,6 @@
             <NuxtLink v-else class="btn btn--primary" to="/login">加入社区</NuxtLink>
             <NuxtLink class="btn" to="/sections">浏览圈子</NuxtLink>
           </div>
-          <dl class="home-hero__stats">
-            <div><dt>圈子</dt><dd>{{ sections.length }}</dd></div>
-            <div><dt>新主题</dt><dd>{{ rows.length }}</dd></div>
-            <div><dt>热议</dt><dd>{{ hot.length }}</dd></div>
-          </dl>
         </div>
 
         <NuxtLink v-if="feature" class="home-hero__feature" :to="`/post/${feature.id}`">
