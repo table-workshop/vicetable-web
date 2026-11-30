@@ -226,7 +226,7 @@ export function useDailyTasks() {
       if (!task) continue
       for (const field of fields) {
         const value = data[field]
-        if (value != null) (task as unknown as Record<string, unknown>)[field] = value
+        if (value != null) Object.assign(task, { [field]: value })
       }
       return
     }
