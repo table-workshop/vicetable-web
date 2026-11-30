@@ -2958,12 +2958,13 @@ Open objectives: 对 `D:\Table Workshop GTA6 APP\web` 做新一轮全项目审�
 ### 改动
 - `pages/sections.vue`：删除原「超大 `圈子` + 说明 + 右侧统计卡」hero，改为参考站 `/forum` 的城市图 hero：
   `罪恶城圈子` 标题 + 五星 + 一句说明；hero 底部横向三格统计带（圈子/主题/成员），带图层/主题/成员线性图标。
-- `assets/css/10-pages-detail.css`：`.hub-hero` 用 `/vice/hero.jpg` + 左深右透遮罩；标题 `clamp(2.9rem,5.2vw,4.6rem)`；统计带全宽、半透明、上边框 + 三列分隔线；移动端标题/图标/数字缩一档。删除旧的抽象网格 hero 与 `hub-metrics` 侧栏重复统计卡。
+- `assets/css/10-pages-detail.css`：`.hub-hero` 用 `/vice/hero.jpg` + 左深右透遮罩，`background-position:center 12%` 保留人物头部；标题 `clamp(2.9rem,5.2vw,4.6rem)`；统计带全宽、半透明、上边框 + 三列分隔线；移动端标题/图标/数字缩一档。删除旧的抽象网格 hero 与 `hub-metrics` 侧栏重复统计卡。
+- 第三格由圈子 `followNum` 求和改为全站注册用户数：`useAsyncData` 取 `SProUsers/userList?limit=1&page=1&order=recommend` 的 `total`（匿名也可用），标签改为「用户」。
 
 ### 验证
 - `vue-tsc --noEmit -p .nuxt/tsconfig.json --noUnusedLocals --noUnusedParameters` → 0。
 - `npx nuxt build` → Σ 3.77 MB / 913 kB gzip；本机 3041 preview `/sections` SSR 命中 `hub-hero__stats`、`罪恶城圈子`、`★★★★★`、`/vice/hero.jpg`。
-- 1440/390 Playwright：`scrollWidth` 均为 1440/390，无横向溢出；统计带 3 格、移动端标题与五星同一行。
+- 1440/390 Playwright：`scrollWidth` 均为 1440/390，无横向溢出；统计带 3 格、移动端标题与五星同一行；SSR 第三格显示 `用户 2`。
 - sloplint（`pages/sections.vue`、`assets/css/10-pages-detail.css`）→ 0 FAIL / 30 REFLEX / 3 WARN。
 
 ### 部署

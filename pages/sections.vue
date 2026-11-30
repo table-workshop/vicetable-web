@@ -40,8 +40,8 @@
               <path d="M16 14.5c2.4.1 4 1.4 4.5 4" />
             </svg>
             <div class="hub-stat__text">
-              <dt>成员</dt>
-              <dd>{{ formatNumber(totalMembers) }}</dd>
+              <dt>用户</dt>
+              <dd>{{ totalUsers === null ? '—' : formatNumber(totalUsers) }}</dd>
             </div>
           </div>
         </dl>
@@ -207,6 +207,13 @@ const { groups, pending, busyId, note, load, toggleFollow } = useSectionList()
 
 await load()
 
+const bff = useBff()
+const { data: totalUsers } = await useAsyncData('sections-user-total', async () => {
+  const res = await bff.get<{ total?: number }>('/SProUsers/userList', { limit: 1, page: 1, order: 'recommend' })
+  const total = Number(res?.total)
+  return Number.isFinite(total) ? total : 0
+})
+
 const MODES = [
   { key: 'all', label: '全部圈子' },
   { key: 'joined', label: '我加入的' },
@@ -232,7 +239,6 @@ const allSections = computed(() => groups.value.flatMap(boardsOf))
 const joinedCount = computed(() => allSections.value.filter(s => Number(s.isFollow || 0) === 1).length)
 const totalSections = computed(() => allSections.value.length)
 const totalPosts = computed(() => allSections.value.reduce((n, s) => n + Number(s.postNum || 0), 0))
-const totalMembers = computed(() => allSections.value.reduce((n, s) => n + Number(s.followNum || 0), 0))
 
 const hotSections = computed(() =>
   [...allSections.value]

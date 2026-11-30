@@ -180,7 +180,7 @@
 
 
 /* —— 圈子总览：论坛分组 + board 卡 + 社区侧栏 —— */
-.hub-hero{background-color:var(--color-paper);background-image:linear-gradient(90deg,var(--color-scrim-1) 0%,var(--color-scrim-2) 52%,var(--color-scrim-3) 100%),url('/vice/hero.jpg');background-position:center 36%;background-size:cover;border-bottom:1px solid var(--color-rule);display:flex;flex-direction:column;justify-content:space-between;min-height:22rem;overflow:hidden;position:relative;}
+.hub-hero{background-color:var(--color-paper);background-image:linear-gradient(90deg,var(--color-scrim-1) 0%,var(--color-scrim-2) 52%,var(--color-scrim-3) 100%),url('/vice/hero.jpg');background-position:center 12%;background-size:cover;border-bottom:1px solid var(--color-rule);display:flex;flex-direction:column;justify-content:space-between;min-height:22rem;overflow:hidden;position:relative;}
 .hub-hero::after{background:linear-gradient(to bottom,transparent 0%,var(--color-scrim-6) 100%);content:"";inset:0;pointer-events:none;position:absolute;}
 .hub-hero__inner{padding-block:clamp(2.4rem,5vw,4.2rem) var(--space-lg);position:relative;z-index:1;}
 .hub-hero h1{color:var(--color-ink);font-size:clamp(2.9rem,5.2vw,4.6rem);letter-spacing:.01em;line-height:.95;margin:var(--space-xs) 0 0;text-shadow:0 2px 24px var(--color-scrim-1);text-wrap:balance;}
