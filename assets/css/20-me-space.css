@@ -49,6 +49,13 @@
   padding: var(--space-sm) var(--space-md);
   color: inherit;
   text-decoration: none;
+  cursor: pointer;
+}
+
+.mrow__body:focus-visible,
+.mrow__fwd-link:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 .mrow__text {
@@ -108,6 +115,7 @@
   display: block;
   color: inherit;
   text-decoration: none;
+  cursor: pointer;
 }
 
 .mrow__fwd-video {

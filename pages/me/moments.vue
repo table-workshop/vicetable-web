@@ -38,33 +38,14 @@
 
 <script setup lang="ts">
 /** 我的动态。对齐 App `pages/space/mySpace.vue`（待审核/已发布/已锁定 + 删除）。 */
-import { collectMentionUids } from '~/utils/mention'
 definePageMeta({ middleware: 'auth' })
 
 const { type, tabs, list, busyId, remove, note: actionNote } = useMySpaces()
 const { items, loading, done, loaded, note, more } = list
-const badges = useUserBadges()
-const mentionNames = ref<Record<string, string>>({})
-
-/** 列表里的正文也要走 @[uid] → 昵称，不能只靠详情页 */
-async function hydrateMentions() {
-  const uids = collectMentionUids(
-    items.value.flatMap((space) => [space.text, space.forwardJson?.text])
-  )
-  if (!uids.length) {
-    mentionNames.value = {}
-    return
-  }
-  await badges.ensure(uids)
-  mentionNames.value = Object.fromEntries(uids.map((uid) => [String(uid), badges.displayName(uid)]))
-}
+const { names: mentionNames, hydrate: hydrateMentions } = useSpaceMentionNames(() => items.value)
 
 await list.reload()
 await hydrateMentions()
-watch(
-  () => items.value.map((space) => `${space.text || ''}|${space.forwardJson?.text || ''}`).join('||'),
-  () => void hydrateMentions()
-)
 
 useHead({ title: '我的动态 · ViceTable' })
 </script>

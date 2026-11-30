@@ -78,8 +78,6 @@
 .sib-row__tag { border: var(--rule-hair) solid var(--color-accent); border-radius: var(--radius-pill); color: var(--color-accent-2); font-size: var(--text-xs); line-height: 1.7; padding-inline: var(--space-xs); }
 /* 称号与 VIP 徽标改描边色，形状跟系统/财务标签一致 */
 .sib-row__tag--custom { border-color: var(--color-rule); color: var(--color-muted); }
-.sib-row__tag--vip { border-color: var(--color-accent-2); color: var(--color-accent); }
-.sib-row__tag--vip-gold { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-paper); }
 .sib-row__text { color: var(--color-ink-2); font-size: var(--text-md); line-height: 1.7; overflow-wrap: anywhere; }
 .sib-row__text--link { text-decoration-color: transparent; text-underline-offset: 3px; transition: color var(--dur-micro) var(--ease-out); }
 .sib-row__text--link:hover { color: var(--color-ink); text-decoration: underline; text-decoration-color: var(--color-accent); }

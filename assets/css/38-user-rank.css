@@ -83,19 +83,6 @@
   font-size: var(--text-md);
 }
 
-/* App 用 rz 图标压在头像右下；网页没有那张图，用同位置的小字签 */
-.ur-rz {
-  background-color: var(--color-accent);
-  border: 2px solid var(--color-paper);
-  border-radius: var(--radius-pill);
-  bottom: -0.15rem;
-  color: var(--color-accent-ink);
-  font-size: 10px;
-  line-height: 1;
-  padding: var(--space-3xs) var(--space-2xs);
-  position: absolute;
-  right: -0.35rem;
-}
 
 .ur-body {
   display: grid;

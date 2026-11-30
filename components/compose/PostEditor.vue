@@ -6,7 +6,7 @@
  * `sanitizeRichHtml`，写入时保留 App 认识的结构（strong/b/i/u/s、h1-h4、
  * ul/ol/li、blockquote、hr、img、[link]/[music]/[file]/[hide]/[vip] 文本块）。
  */
-import { collectMentionUids, type MentionUser } from '~/utils/mention'
+import { collectMentionUids, MENTION_RE, type MentionUser } from '~/utils/mention'
 import { OWO_GROUPS, owoItems, type OwoGroupKey } from '~/utils/owo'
 import { blockHtml, countEditorImages, countEditorVideos, escapeAttr, trimEmptyParagraphs } from '~/utils/postEditor'
 
@@ -112,7 +112,10 @@ function hydrateEmoji() {
   const nodes: Text[] = []
   while (walker.nextNode()) {
     const node = walker.currentNode as Text
-    if (!node.nodeValue || !re.test(node.nodeValue)) continue
+    if (!node.nodeValue) continue
+    const matched = re.test(node.nodeValue)
+    re.lastIndex = 0
+    if (!matched) continue
     const parent = node.parentElement
     if (!parent || parent.closest('.ce-emoji,script,style')) continue
     nodes.push(node)
@@ -162,15 +165,15 @@ async function hydrateMentions() {
   const nodes: Text[] = []
   while (walker.nextNode()) {
     const node = walker.currentNode as Text
-    if (node.nodeValue && /(?:@\[\d+\]|(?<![\w@])@\d{1,10}(?!\d))/.test(node.nodeValue)) nodes.push(node)
+    if (node.nodeValue && node.nodeValue.includes('@[')) nodes.push(node)
   }
   for (const node of nodes) {
     const frag = document.createDocumentFragment()
     let last = 0
     const text = node.nodeValue || ''
-    text.replace(ANY_MENTION_RE, (whole, token: string, legacy: string, offset: number) => {
+    text.replace(MENTION_RE, (whole, token: string, offset: number) => {
       if (offset > last) frag.appendChild(document.createTextNode(text.slice(last, offset)))
-      const uid = Number(token || legacy)
+      const uid = Number(token)
       const chip = document.createElement('span')
       chip.className = 'ce-mention'
       chip.contentEditable = 'false'
@@ -294,10 +297,7 @@ function addImageTag(url: string) {
   insertHtml(`<p><img src="${escapeAttr(url)}" alt="" /></p>`)
 }
 
-async function onImages(ev: Event) {
-  const input = ev.target as HTMLInputElement
-  const files = Array.from(input.files || [])
-  input.value = ''
+async function uploadImages(files: File[]) {
   if (!files.length || uploading.value) return
   const room = props.maxImages - countEditorImages(serialize())
   if (room <= 0) {
@@ -323,6 +323,13 @@ async function onImages(ev: Event) {
   } finally {
     uploading.value = false
   }
+}
+
+function onImages(ev: Event) {
+  const input = ev.target as HTMLInputElement
+  const files = Array.from(input.files || [])
+  input.value = ''
+  void uploadImages(files)
 }
 
 async function onVideoFile(ev: Event) {
@@ -587,12 +594,7 @@ function onDrop(ev: DragEvent) {
   const files = Array.from(ev.dataTransfer?.files || []).filter((file) => file.type.startsWith('image/'))
   if (!files.length) return
   ev.preventDefault()
-  const dt = new DataTransfer()
-  files.forEach((file) => dt.items.add(file))
-  const input = imageInput.value
-  if (!input) return
-  input.files = dt.files
-  void onImages({ target: input } as unknown as Event)
+  void uploadImages(files)
 }
 
 function onKeydown(ev: KeyboardEvent) {

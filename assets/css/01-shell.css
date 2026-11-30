@@ -200,7 +200,6 @@
 .pill--fill:hover { background: var(--color-accent-2); border-color: var(--color-accent-2); color: var(--color-accent-ink); }
 .pill--quiet { background: var(--color-paper-2); border-color: var(--color-rule); color: var(--color-ink-2); }
 .pill--quiet:hover { color: var(--color-ink); }
-.pill--nav { font-size: var(--text-xs); padding: 6px 12px; }
 .pill:disabled, .pill:disabled:hover {
   background: var(--color-paper-2);
   border-color: var(--color-rule-soft);

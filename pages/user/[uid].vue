@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { userReportTo } from '~/utils/reportLink'
-import { collectMentionUids } from '~/utils/mention'
 
 /* 用户主页互跳时组件实例会被复用：按路径重建，否则列表仍是上一个用户 */
 definePageMeta({ key: route => route.path })
@@ -12,9 +11,6 @@ if (!Number.isFinite(uid) || uid <= 0) {
 }
 
 const space = await useUserSpace(uid)
-const badges = useUserBadges()
-const spaceNames = ref<Record<string, string>>({})
-const postNames = ref<Record<string, string>>({})
 
 const {
   profile,
@@ -47,32 +43,9 @@ const {
   copyUid
 } = space
 
-async function hydrateSpaceNames() {
-  const uids = collectMentionUids(spaces.value.flatMap((item) => [item.text, item.forwardJson?.text]))
-  if (!uids.length) {
-    spaceNames.value = {}
-    return
-  }
-  await badges.ensure(uids)
-  spaceNames.value = Object.fromEntries(uids.map((id) => [String(id), badges.displayName(id)]))
-}
-await hydrateSpaceNames()
-watch(
-  () => spaces.value.map((item) => `${item.text || ''}|${item.forwardJson?.text || ''}`).join('||'),
-  () => void hydrateSpaceNames()
-)
-
-async function hydratePostNames() {
-  const uids = collectMentionUids(posts.value.map((item) => item.text))
-  if (!uids.length) {
-    postNames.value = {}
-    return
-  }
-  await badges.ensure(uids)
-  postNames.value = Object.fromEntries(uids.map((id) => [String(id), badges.displayName(id)]))
-}
-await hydratePostNames()
-watch(() => posts.value.map((item) => item.text).join('|'), () => void hydratePostNames())
+const { names: spaceNames, hydrate: hydrateSpaceNames } = useSpaceMentionNames(() => spaces.value)
+const { names: postNames, hydrate: hydratePostNames } = usePostMentionNames(() => posts.value)
+await Promise.all([hydrateSpaceNames(), hydratePostNames()])
 
 if (!profile.value && space.error.value) {
   throw createError({ statusCode: 502, statusMessage: '这个用户取不到' })

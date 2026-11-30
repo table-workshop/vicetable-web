@@ -3,7 +3,7 @@
  * 动态正文编辑器：textarea 的可见替代。
  * 显示层把 `@[uid]` 渲染成名字 chip，提交时仍还原成 App 的提及协议。
  */
-import { ANY_MENTION_RE, collectMentionUids, type MentionUser } from '~/utils/mention'
+import { collectMentionUids, MENTION_RE, type MentionUser } from '~/utils/mention'
 
 const props = withDefaults(
   defineProps<{ modelValue: string; placeholder?: string; maxlength?: number }>(),
@@ -40,9 +40,9 @@ function chipNode(uid: number, label: string) {
 function htmlOf(text: string): string {
   const out: string[] = []
   let last = 0
-  String(text || '').replace(ANY_MENTION_RE, (whole, token: string, legacy: string, offset: number) => {
+  String(text || '').replace(MENTION_RE, (whole, token: string, offset: number) => {
     if (offset > last) out.push(escapeHtml(text.slice(last, offset)))
-    const uid = Number(token || legacy)
+    const uid = Number(token)
     out.push(chip(uid, labelOf(uid)))
     last = offset + whole.length
     return whole

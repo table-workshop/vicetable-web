@@ -79,25 +79,9 @@
   right: 6px;
 }
 
-/* 推流广告：和主题行同节奏，但整体降一级 */
-.pc--ads {
-  align-items: center;
-  border-bottom: 1px solid var(--color-rule-soft);
-  color: var(--color-ink);
-  display: grid;
-  gap: var(--space-md);
-  grid-template-columns: 8.5rem minmax(0, 1fr);
-  padding: var(--space-md) var(--space-sm);
-  text-decoration: none;
-}
-.pc--ads:hover { background: var(--color-paper-2); }
-.pc__adsimg { aspect-ratio: 4 / 3; border: 1px solid var(--color-rule); border-radius: 6px; display: block; object-fit: cover; width: 100%; }
-.pc__adstag { color: var(--color-muted); font-size: 10px; letter-spacing: 0.14em; margin: 0; text-transform: uppercase; }
-.pc__adstag::before { background: var(--color-accent); border-radius: 2px; content: ""; display: inline-block; height: 6px; margin-right: 5px; vertical-align: middle; width: 6px; }
-
 @media (max-width: 40rem) {
   .pc { padding-inline: 2px; }
-  .pc--list.pc--thumb, .pc--ads { grid-template-columns: 6rem minmax(0, 1fr); }
+  .pc--list.pc--thumb { grid-template-columns: 6rem minmax(0, 1fr); }
   .pc__thumb { width: 6rem; }
   .pc__strip { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pc__shot:nth-child(3) { display: none; }

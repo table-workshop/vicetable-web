@@ -97,17 +97,16 @@ const spaceNames = computed(() => {
 const replyTitle = computed(() => `评论 ${formatNumber(space.value?.reply)}`)
 const forwardTitle = computed(() => `转发 ${formatNumber(space.value?.forward)}`)
 
-const html = computed(() =>
-  space.value
-    ? renderRich(space.value.text || '', {
-        isComment: false,
-        isVip: false,
-        isAuthor: false,
-        purview: 0,
-        names: spaceNames.value
-      })
-    : ''
-)
+function renderSpaceRich(text: string) {
+  return renderRich(text, {
+    isComment: false,
+    isVip: false,
+    isAuthor: false,
+    purview: 0,
+    names: spaceNames.value
+  })
+}
+const html = computed(() => (space.value ? renderSpaceRich(space.value.text || '') : ''))
 const pics = computed(() => spaceImagePics(space.value?.type, space.value?.pic))
 const shownPics = computed(() => pics.value.slice(0, 9))
 const video = computed(() => spaceVideo(space.value))
@@ -115,8 +114,18 @@ const fwd = computed(() => {
   const f = space.value?.forwardJson
   if (!f) return null
   const media = spaceForwardMedia(f)
-  return { id: Number(f.id || 0), name: f.username || 'TA', text: f.text || '', ...media }
+  return {
+    id: Number(f.id || 0),
+    name: f.username || 'TA',
+    text: f.text || '',
+    html: renderSpaceRich(f.text || ''),
+    ...media
+  }
 })
+function openForward() {
+  const target = fwd.value
+  if (target?.id) void navigateTo(`/space/${target.id}`)
+}
 const article = computed(() => {
   if (Number(space.value?.type) !== 1) return null
   const c = space.value?.contentJson
@@ -287,13 +296,19 @@ useHead({ title: '动态 · ViceTable' })
             <p class="sp__fwdtext">该动态已被删除！</p>
           </template>
           <template v-else>
-            <NuxtLink class="sp__fwd-link" :to="`/space/${fwd.id}`">
+            <div
+              class="sp__fwd-link"
+              role="link"
+              tabindex="0"
+              @click="openForward"
+              @keydown.enter.prevent="openForward"
+            >
               <p class="sp__fwdwho">@{{ fwd.name }}：</p>
-              <p class="sp__fwdtext">{{ fwd.text }}</p>
+              <div class="sp__fwdtext" v-html="fwd.html"></div>
               <div v-if="fwd.pics.length" class="sp__fwd-pics">
                 <img v-for="(src, i) in fwd.pics.slice(0, 9)" :key="src + i" :src="src" alt="转发配图" loading="lazy" decoding="async">
               </div>
-            </NuxtLink>
+            </div>
             <video
               v-if="fwd.video"
               class="sp__fwd-video"

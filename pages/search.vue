@@ -84,42 +84,12 @@
 </template>
 
 <script setup lang="ts">
-import { collectMentionUids } from '~/utils/mention'
-
 const router = useRouter()
 
 const { q, tab, posts, spaces, users } = useSearch()
-const badges = useUserBadges()
-const spaceNames = ref<Record<string, string>>({})
-const postNames = ref<Record<string, string>>({})
-
-async function hydrateSpaceNames() {
-  const uids = collectMentionUids(
-    spaces.items.value.flatMap((item) => [item.text, item.forwardJson?.text])
-  )
-  if (!uids.length) {
-    spaceNames.value = {}
-    return
-  }
-  await badges.ensure(uids)
-  spaceNames.value = Object.fromEntries(uids.map((id) => [String(id), badges.displayName(id)]))
-}
-watch(
-  () => spaces.items.value.map((item) => `${item.text || ''}|${item.forwardJson?.text || ''}`).join('||'),
-  () => void hydrateSpaceNames(),
-  { immediate: true }
-)
-
-async function hydratePostNames() {
-  const uids = collectMentionUids(posts.items.value.map((item) => item.text))
-  if (!uids.length) {
-    postNames.value = {}
-    return
-  }
-  await badges.ensure(uids)
-  postNames.value = Object.fromEntries(uids.map((id) => [String(id), badges.displayName(id)]))
-}
-watch(() => posts.items.value.map((item) => item.text).join('|'), () => void hydratePostNames(), { immediate: true })
+const { names: spaceNames, hydrate: hydrateSpaceNames } = useSpaceMentionNames(() => spaces.items.value)
+const { names: postNames, hydrate: hydratePostNames } = usePostMentionNames(() => posts.items.value)
+await Promise.all([hydrateSpaceNames(), hydratePostNames()])
 const history = useSearchHistory()
 const keyword = ref(q.value)
 

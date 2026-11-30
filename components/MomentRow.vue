@@ -84,6 +84,17 @@ const shop = computed(() => {
     num: Number(s.num ?? 0)
   }
 })
+
+function openSpace(ev: MouseEvent | KeyboardEvent) {
+  if ((ev.target as HTMLElement).closest('a')) return
+  navigateTo(`/space/${props.item.id}`)
+}
+
+function openForward(ev: MouseEvent | KeyboardEvent) {
+  if ((ev.target as HTMLElement).closest('a')) return
+  const id = Number(props.item.forwardJson?.id || 0)
+  if (id) navigateTo(`/space/${id}`)
+}
 </script>
 
 <template>
@@ -97,7 +108,7 @@ const shop = computed(() => {
       <time class="mrow__when">{{ when }}</time>
     </header>
 
-    <NuxtLink class="mrow__body" :to="`/space/${item.id}`">
+    <div class="mrow__body" role="link" tabindex="0" @click="openSpace" @keydown.enter.prevent="openSpace">
       <p class="mrow__text">
         <span v-if="kind === 3" class="mrow__kind">[动态评论]</span>
         <span v-html="html" />
@@ -106,7 +117,7 @@ const shop = computed(() => {
       <div v-if="kind === 0 && pics.length" class="mrow__pics">
         <img v-for="(src, i) in pics" :key="src + i" :src="src" alt="动态配图" loading="lazy" decoding="async" />
       </div>
-    </NuxtLink>
+    </div>
 
     <div v-if="video.url" class="mrow__video">
       <video :src="video.url" :poster="video.poster || undefined" controls preload="metadata" playsinline />
@@ -130,13 +141,13 @@ const shop = computed(() => {
         <p class="mrow__card-note">该动态已被删除或数据缺失！</p>
       </template>
       <template v-else>
-        <NuxtLink class="mrow__fwd-link" :to="`/space/${item.forwardJson?.id}`">
+        <div class="mrow__fwd-link" role="link" tabindex="0" @click="openForward" @keydown.enter.prevent="openForward">
           <p class="mrow__fwd-who">@{{ forward.name }}：</p>
           <p class="mrow__fwd-text" v-html="forward.text" />
           <div v-if="forward.pics.length" class="mrow__pics">
             <img v-for="(src, i) in forward.pics" :key="src + i" :src="src" alt="" loading="lazy" decoding="async" />
           </div>
-        </NuxtLink>
+        </div>
         <video
           v-if="forward.video"
           class="mrow__fwd-video"

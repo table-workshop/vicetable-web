@@ -575,3 +575,25 @@ mysql -e "select count(*) from tb.typecho_shoptype; select count(*) from tb.type
 **影响**：客户端按普通编辑协议传 `type` 会被拒绝，必须知道「type6 要省略 type」这一隐式规则；这是接口参数契约不一致，不是网页端可自行修复的逻辑。
 
 **建议**：`editSpace` 接受显式 `type=6`，或在接口文档中明确 type6 编辑必须省略 `type`，并统一返回错误码/提示。
+
+## ⚠️ 33. `SProForum/postList` 把 `@[uid]` 摘要成裸 `@uid`，与 `postInfo` 不一致
+
+**现状**（2026-12-01 生产实测）：
+
+```bash
+curl -s 'https://web.tbwork.cn/api/SProForum/postInfo?id=21'
+# data.text = "@[19]"；data.mentions = [{uid:19, displayName:"3898930545", ...}]
+
+curl -s 'https://web.tbwork.cn/api/SProForum/postList?page=1&limit=100'
+# 同一篇 id=21 的元素 text = "@19"，string 里没有任何 "@["，也没有 mentions 字段
+```
+
+把同一篇帖子改成 `@[19]` 再 `SProForum/edit`（code=1）后，`postInfo` 仍是 `@[19]`，
+`postList` 仍回 `@19`。可见不是内容没保存，而是 **列表接口在生成摘要时把提及协议剥成了裸 uid**。
+
+**影响**：任何按 App `@[UID]` 协议渲染列表的客户端都会把 `@19` 当普通文本显示（网页首页「最新主题」、
+用户主页帖子 tab 都能复现）；详情页正常。客户端若要修，只能重新加裸 ID 兼容正则，正好是把协议错误
+转嫁给每个读 `postList` 的端。
+
+**建议**：`postList` 的摘要保留 `@[uid]` 原文，或像 `postInfo` 一样下发 `mentions`，
+不要把协议降级成裸数字；如果摘要必须截断，也应在截断后保持 token 完整。

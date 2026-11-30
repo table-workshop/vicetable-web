@@ -21,14 +21,12 @@
 .us-face { position: relative; width: 9rem; height: 9rem; border-radius: var(--radius-pill); overflow: visible; }
 .us-face img { width: 9rem; height: 9rem; border-radius: var(--radius-pill); border: 3px solid var(--color-paper); object-fit: cover; background: var(--color-paper-3); }
 .us-face__initial { display: grid; place-items: center; width: 9rem; height: 9rem; border-radius: var(--radius-pill); border: 3px solid var(--color-paper); background: var(--color-paper-3); color: var(--color-ink); font-family: var(--font-display); font-size: 3rem; }
-.us-face__badge { position: absolute; right: 0.25rem; bottom: 0.25rem; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: var(--radius-pill); background: var(--color-accent); color: var(--color-accent-ink); font-size: var(--text-sm); }
 
 .us-name { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-sm); font-family: var(--font-display); font-size: clamp(3rem,4.4vw,4rem); font-weight: var(--display-weight); letter-spacing: var(--tracking-display); line-height: 1; color: var(--color-ink); }
 .us-cover.is-vip .us-name { color: var(--color-accent-2); }
 .us-name__btn { padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; }
 .us-name__gender { width: auto; height: 1.35rem; border-radius: 0; object-fit: contain; }
 .us-name__btn:hover { text-decoration: underline; text-underline-offset: .18em; }
-.us-name__vip { padding: var(--space-3xs) var(--space-xs); border-radius: var(--radius-pill); background: var(--color-accent); color: var(--color-accent-ink); font-family: var(--font-body); font-size: var(--text-xs); letter-spacing: normal; }
 
 .us-meta { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); color: var(--color-ink-2); font-size: var(--text-sm); }
 .us-meta__uid { color: var(--color-ink-2); }
@@ -41,7 +39,6 @@
 
 .us-chips { margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-xs); }
 .us-chip { padding: var(--space-3xs) var(--space-sm); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-pill); color: var(--color-ink-2); font-size: var(--text-xs); }
-.us-chip--vip { border-color: var(--color-accent); color: var(--color-accent-2); }
 .us-chip--ok { border-color: var(--color-muted); color: var(--color-muted); }
 
 .us-stats { margin: 0; padding: var(--space-md) var(--space-lg); display: flex; gap: 0; list-style: none; border: 1px solid var(--color-rule); border-radius: var(--radius-card); background: var(--color-paper-2); width: 100%; }
@@ -89,7 +86,8 @@
 .us-note { margin: 0; color: var(--color-accent-2); font-size: var(--text-sm); }
 
 .us-space { display: grid; gap: var(--space-sm); padding: var(--space-lg); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); background: var(--color-paper-2); }
-.us-space__body { display: grid; gap: var(--space-sm); color: inherit; text-decoration: none; }
+.us-space__body { display: grid; gap: var(--space-sm); color: inherit; text-decoration: none; cursor: pointer; }
+.us-space__body:focus-visible, .us-space__fwd-link:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .us-space__private { margin: 0; color: var(--color-accent-2); font-size: var(--text-xs); }
 .us-space__text { margin: 0; color: var(--color-ink); line-height: 1.75; }
 .us-space__text img { max-width: 100%; height: auto; border-radius: 6px; }
@@ -100,7 +98,7 @@
 .us-space__pic img { width: 100%; height: 100%; object-fit: cover; }
 .us-space__more { position: absolute; inset: 0; display: grid; place-items: center; background: var(--color-scrim-4); color: var(--color-ink); font-size: var(--text-lg); }
 .us-space__fwd { margin: 0; padding: var(--space-sm) var(--space-md); background: var(--color-paper-2); border-radius: 6px; }
-.us-space__fwd-link { display: block; color: inherit; text-decoration: none; }
+.us-space__fwd-link { display: block; color: inherit; text-decoration: none; cursor: pointer; }
 .us-space__fwd-who { margin: 0 0 var(--space-2xs); color: var(--color-accent-2); font-size: var(--text-xs); }
 .us-space__fwd-text { margin: 0; color: var(--color-ink-2); font-size: var(--text-sm); line-height: 1.65; }
 .us-space__fwd-pics { margin-top: var(--space-2xs); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2xs); }

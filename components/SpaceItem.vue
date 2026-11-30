@@ -42,13 +42,24 @@ const counts = computed(() => [
 ])
 const onlyMe = computed(() => Number(props.item.onlyMe || 0) === 1)
 const land = computed(() => localOf(props.item.userJson?.local))
+
+function openSpace(ev: MouseEvent | KeyboardEvent) {
+  if ((ev.target as HTMLElement).closest('a')) return
+  navigateTo(href.value)
+}
+
+function openForward(ev: MouseEvent | KeyboardEvent) {
+  if ((ev.target as HTMLElement).closest('a')) return
+  const id = fwd.value?.id
+  if (id) navigateTo(`/space/${id}`)
+}
 </script>
 
 <template>
   <article class="us-space">
     <p v-if="onlyMe" class="us-space__private">[私密]</p>
 
-    <NuxtLink class="us-space__body" :to="href">
+    <div class="us-space__body" role="link" tabindex="0" @click="openSpace" @keydown.enter.prevent="openSpace">
       <p class="us-space__text" v-html="html" />
       <div v-if="shown.length" class="us-space__pics" :class="`us-space__pics--${Math.min(shown.length, 9)}`">
         <div v-for="(src, i) in shown" :key="src + i" class="us-space__pic">
@@ -56,7 +67,7 @@ const land = computed(() => localOf(props.item.userJson?.local))
           <span v-if="i === 8 && restNum > 0" class="us-space__more">+{{ restNum }}</span>
         </div>
       </div>
-    </NuxtLink>
+    </div>
 
     <div v-if="video.url" class="us-space__video">
       <video :src="video.url" :poster="video.poster || undefined" controls preload="metadata" playsinline />
@@ -67,13 +78,13 @@ const land = computed(() => localOf(props.item.userJson?.local))
         <p class="us-space__fwd-text">该动态已被删除！</p>
       </template>
       <template v-else>
-        <NuxtLink class="us-space__fwd-link" :to="`/space/${fwd.id}`">
+        <div class="us-space__fwd-link" role="link" tabindex="0" @click="openForward" @keydown.enter.prevent="openForward">
           <p class="us-space__fwd-who">@{{ fwd.name }}：</p>
           <p class="us-space__fwd-text" v-html="fwd.text" />
           <div v-if="fwd.pics.length" class="us-space__fwd-pics">
             <img v-for="(src, i) in fwd.pics" :key="src + i" :src="src" alt="转发配图" loading="lazy" decoding="async" />
           </div>
-        </NuxtLink>
+        </div>
         <video
           v-if="fwd.video"
           class="us-space__fwd-video"
