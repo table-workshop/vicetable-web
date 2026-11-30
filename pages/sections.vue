@@ -113,17 +113,33 @@
                   </span>
                 </NuxtLink>
                 <div class="board__side">
-                  <button
-                    class="pill board__join nowrap"
-                    :class="Number(section.isFollow || 0) === 1 ? 'pill--quiet' : 'pill--fill'"
-                    type="button"
-                    :disabled="busyId === section.id"
-                    @click="toggleFollow(section)"
+                  <NuxtLink
+                    v-if="latestOf(section)"
+                    class="board__latest"
+                    :to="`/post/${latestOf(section)?.id}`"
                   >
-                    {{ Number(section.isFollow || 0) === 1 ? '已加入' : '加入' }}
-                  </button>
-                  <NuxtLink class="board__open" :to="`/section/${section.id}`">
-                    进入
+                    <span class="board__latest-face">
+                      <span class="board__latest-glyph">{{ firstGlyph(latestOf(section)?.userName || '匿', '匿') }}</span>
+                      <img
+                        v-if="latestOf(section)?.avatar"
+                        :src="latestOf(section)?.avatar"
+                        alt=""
+                        loading="lazy"
+                        @error="hideBrokenAvatar"
+                      >
+                    </span>
+                    <span class="board__latest-copy">
+                      <span class="board__latest-label">最新帖子</span>
+                      <span class="board__latest-title">{{ latestOf(section)?.title }}</span>
+                      <span class="board__latest-meta">
+                        {{ latestOf(section)?.userName || '匿名' }} ·
+                        {{ shanghaiMinute(Number(latestOf(section)?.replyTime) || Number(latestOf(section)?.created) || 0) }}
+                      </span>
+                    </span>
+                  </NuxtLink>
+                  <NuxtLink v-else class="board__latest board__latest--empty" :to="`/section/${section.id}`">
+                    <span>暂无帖子</span>
+                    <span>去发第一帖</span>
                   </NuxtLink>
                 </div>
               </li>
@@ -201,9 +217,10 @@
 import { cutText } from '~/utils/richText'
 import { formatNumber } from '~/utils/formatApp'
 import { firstGlyph } from '~/utils/text'
-import type { StarSection } from '~/types/starpro'
+import { shanghaiMinute } from '~/utils/time'
+import type { StarList, StarPost, StarSection } from '~/types/starpro'
 
-const { groups, pending, busyId, note, load, toggleFollow } = useSectionList()
+const { groups, pending, note, load } = useSectionList()
 
 await load()
 
@@ -214,6 +231,54 @@ const { data: totalUsers } = await useAsyncData('sections-user-total', async () 
   return Number.isFinite(total) ? total : 0
 })
 
+/** 一次取全站最新主题，按 section 取每个圈子的第一条，避免每个 board 各发一次请求 */
+interface LatestPostRow {
+  id: number
+  title: string
+  section: number
+  created: number
+  replyTime: number
+  userName: string
+  avatar: string
+}
+
+const { data: latestPosts } = await useAsyncData('sections-latest-posts', async () => {
+  const res = await bff.get<StarList<StarPost>>('/SProForum/postList', {
+    searchParams: JSON.stringify({ status: '1' }),
+    limit: 100,
+    page: 1,
+    order: 'replyTime'
+  })
+  if (res?.code !== 1) return []
+  // 只把 board 行需要的字段带进 SSR payload，避免把 100 篇正文/图片全序列化进 HTML
+  return res.data.map((post): LatestPostRow => ({
+    id: Number(post.id),
+    title: post.title,
+    section: Number(post.section),
+    created: Number(post.created || 0),
+    replyTime: Number(post.replyTime || 0),
+    userName: post.userJson?.name || '匿名',
+    avatar: post.userJson?.avatar || ''
+  }))
+})
+
+const latestBySection = computed(() => {
+  const map = new Map<number, LatestPostRow>()
+  for (const post of latestPosts.value || []) {
+    if (!map.has(post.section)) map.set(post.section, post)
+  }
+  return map
+})
+
+function latestOf(section: StarSection): LatestPostRow | undefined {
+  return latestBySection.value.get(Number(section.id))
+}
+
+function hideBrokenAvatar(event: Event) {
+  const img = event.target as HTMLImageElement
+  img.style.display = 'none'
+}
+
 const MODES = [
   { key: 'all', label: '全部圈子' },
   { key: 'joined', label: '我加入的' },
@@ -221,7 +286,7 @@ const MODES = [
 ] as const
 
 const FAQ = [
-  { q: '怎么加入一个圈子？', a: '在圈子行右侧点「加入」。加入后，这个圈子的新主题会出现在你的关注动态里。' },
+  { q: '怎么加入一个圈子？', a: '进入圈子后点「加入」。加入后，这个圈子的新主题会出现在你的关注动态里。' },
   { q: '加入圈子要审核吗？', a: '公开圈子直接加入；如果圈子有特殊限制，会在加入时给出提示。' },
   { q: '怎么在圈子里发帖？', a: '进入圈子后点「发主题」，或者在发帖页选择对应圈子。帖子的标题和正文会同时出现在圈子与全站。' },
   { q: '圈子由谁管理？', a: '每个圈子有圈主。圈主可以置顶主题、维护秩序；遇到问题可以在圈子详情页查看圈主并联系。' }

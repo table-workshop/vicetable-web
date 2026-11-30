@@ -2969,3 +2969,24 @@ Open objectives: 对 `D:\Table Workshop GTA6 APP\web` 做新一轮全项目审�
 
 ### 部署
 - tar 2,801,871 B，sha256 前16 `e7ce3617eb9ca132` → 远端 `.output.prev` 备份后解包 → `docker compose up -d --build --force-recreate web`；线上 `/sections` / `/section/1` / `/` 全 200，SSR 含新 hero 标记。
+
+
+## 80. 圈子 board 改为展示最新帖子（2026-12-01）
+
+### 改动
+- `pages/sections.vue`：board 右侧不再放「加入 / 进入」，改为参考站 `LAST POST` 结构：1.8rem 作者头像（失败时露首字）+「最新帖子」标签 + 帖子标题（单行省略）+ `作者 · 月-日 时:分`。
+- 最新帖子来源：`SProForum/postList{status:1}`，`limit=100`、`order=replyTime`，一次取全站，按 `section` 取第一条；只把 `id/title/section/created/replyTime/userName/avatar` 带进 SSR payload，避免 100 篇正文/图片全量序列化。
+- 没有帖子的 board 显示「暂无帖子 / 去发第一帖」，链接到圈子详情；整行主链接仍进圈子，最新帖子链接直接进 `/post/{id}`。
+- `composables/useSectionList.ts`：页面不再需要加入按钮，删除未使用的 `busyId`、`toggleFollow`、`useAuth/useRoute` 与 `sectionFollow` 注释；只保留 `groups/pending/note/load`。
+- FAQ「怎么加入一个圈子？」改为进入圈子后点「加入」。
+- `assets/css/10-pages-detail.css`：`.board` 第二列固定 `minmax(13rem,16rem)`；新增 `.board__latest*` 样式；移动端改为上下两段，最新帖子行 `border-top`；删除 `.board__join/.board__open`。
+
+### 验证
+- `vue-tsc --noEmit -p .nuxt/tsconfig.json --noUnusedLocals --noUnusedParameters` → 0。
+- `nuxt build` → Σ 3.78 MB / 914 kB gzip。
+- sloplint（`pages/sections.vue`、`assets/css/10-pages-detail.css`）→ 0 FAIL / 30 REFLEX / 2 WARN；WARN 为 hero/board 粉光与长按钮文案。
+- 本机 production preview：`/ /sections /section/1 /post/1 /login` 全 200；`/sections` SSR 含 `board__latest`、`最新帖子`、`TableWork · 11-30 00:35`；1440/390 `scrollWidth` 均等于视口，无横向溢出。
+- 线上 `https://web.tbwork.cn/sections` 1912/390 均显示最新帖子块，`scrollWidth` 1912/390。
+
+### 部署
+- tar 2,804,507 B，sha256 `0fa63f3f60d8e7c9134a0456fdcc3798120a95040c4ad6cb1821b460dfe58ac6`（前16 `0fa63f3f60d8e7c9`）→ `/www/wwwroot/web.tbwork.cn`；`.output → .output.prev`、`.output.new` 解包、`docker compose up -d --build --force-recreate web`，容器 `vicetable-web` 正常。
