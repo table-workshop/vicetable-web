@@ -25,25 +25,36 @@
 
 .search {
   display:flex;
-  gap:var(--space-sm);
-  margin-top:var(--space-xl);
-  max-width:34rem;
+  gap:10px;
+  margin-top:var(--space-lg);
+  max-width:42rem;
 }
 
 .search input {
-  background:var(--color-paper);
-  border:1.5px solid var(--color-ink-2);
-  border-radius:var(--radius-pill);
+  background:var(--color-paper-2);
+  border:1px solid var(--color-rule);
+  border-radius:10px;
   color:var(--color-ink);
   flex:1;
   font:inherit;
+  min-height:50px;
   min-width:0;
-  padding:var(--space-sm) var(--space-md);
+  padding:0 var(--space-md);
   white-space:nowrap;
 }
 
+.search input:focus-visible {
+  border-color:var(--color-focus);
+  outline:2px solid var(--color-focus);
+  outline-offset:1px;
+}
+
+.search .pill {
+  min-width:5.5rem;
+}
+
 .search-tabs {
-  border-bottom:var(--rule-hair) solid var(--color-rule);
+  border-bottom:1px solid var(--color-rule);
   display:flex;
   flex-wrap:wrap;
   gap:var(--space-2xs);

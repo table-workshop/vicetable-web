@@ -54,9 +54,9 @@
 
     <section class="section section--tight">
       <div class="container">
-        <p v-if="loading && !loaded" class="empty">正在取商品…</p>
-        <p v-else-if="!items.length && note" class="empty">{{ note }}</p>
-        <p v-else-if="!items.length" class="empty">暂时没有商品</p>
+        <p v-if="loading && !loaded" class="empty empty--panel">正在取商品…</p>
+        <p v-else-if="!items.length && note" class="empty empty--panel">{{ note }}</p>
+        <p v-else-if="!items.length" class="empty empty--panel">暂时没有商品</p>
 
         <div v-else class="shopgrid">
           <ShopCard

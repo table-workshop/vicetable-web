@@ -18,7 +18,7 @@
   .pd-c__write{order:2;margin-left:auto}
   .pd__bar{gap:var(--space-2xs)}
   .pd__act{font-size:var(--text-xs);padding:var(--space-2xs) var(--space-xs)}
-  .pd__title{font-size:var(--text-2xl);max-width:20ch}
+  .pd__title{font-size:clamp(2rem,8.5vw,2.8rem);max-width:20ch;overflow-wrap:anywhere;text-wrap:balance;word-break:normal}
   .pd__follow{margin-left:0}
   .pd__views{margin-left:0}
   .pd-cm{grid-template-columns:28px minmax(0,1fr)}

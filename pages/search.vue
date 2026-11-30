@@ -6,8 +6,8 @@
         <h1>{{ q ? '搜「' + q + '」' : '搜索' }}</h1>
         <form class="search" @submit.prevent="go">
           <label class="visually-hidden" for="q">关键词</label>
-          <input id="q" v-model="keyword" name="q" type="search" placeholder="搜索一下" />
-          <button class="pill pill--fill" type="submit">找</button>
+          <input id="q" v-model="keyword" name="q" type="search" placeholder="搜索主题、圈子或用户" />
+          <button class="pill pill--fill" type="submit">搜索</button>
         </form>
         <nav v-if="q" class="search-tabs" aria-label="搜索范围">
           <button
@@ -77,7 +77,7 @@
             <button v-if="history.hasMore.value" class="sh__item sh__item--more" type="button" @click="history.expand()">展开</button>
           </div>
         </section>
-        <p v-else class="empty">输入关键词开始搜索</p>
+        <p v-else class="empty empty--panel">输入关键词开始搜索</p>
       </div>
     </section>
   </main>

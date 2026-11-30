@@ -2880,3 +2880,42 @@ Open objectives: 对 `D:\Table Workshop GTA6 APP\web` 做新一轮全项目审�
 ### 清理与未偿
 - 删除探针 `probeaudit3` uid=9015；`typecho_users` 仅剩 uid 2/19；删除 `.archify-audit`、`.hallmark`、临时脚本/Cookie/日志/预览进程、本地 tar 与远端 `.output.prev`/`/tmp/vt-web.tgz`。
 - App `setup` 的收货地址、提现、切换账号、外观（网页固定深色）仍为 App 渠道或上游限制；`pages/user/userlist.vue` 全站用户页未新增；文章收藏受后台 `switchArticle=0` 关闭影响。真实 API 问题仍只记录不修：联系我们三个接口 302/404、收货地址接口死链（见 `_analysis/API_ISSUES.md`）。
+
+## 77. 全站界面重构：桌面优先的 GTA6 论坛风（2026-11-30）
+
+### 背景
+用户要求重构整个网页端界面/UI/样式/设计/排版，参考 `https://gta6cartel.com/forum`；旧站沿用 App 移动端结构，桌面信息密度低。确定视觉方向「Vice City Dispatch」：深炭黑 + 霓虹粉 + 青色辅助，`Barlow Condensed` 标题 + `Inter` 正文，1280 容器 / 32px gutter，桌面两栏。
+
+### 设计系统与外壳
+- `assets/css/00-tokens.css`：重写色板（paper/ink/accent/状态色/scrim/阴影）、间距、字号、`--container:1280px`、`--gutter:32px`、`--side-panel:20rem`、圆角与字体 token。
+- `assets/css/00-base.css`：暗色径向背景、标题/正文基线、`.container`、`.eyebrow`、`.panel`、移动端断点与 reduced-motion。
+- `nuxt.config.ts`：`theme-color` 改 `#0b0a10`；Google Fonts 改 Barlow Condensed 500/600/700 + Inter 400/500/600/700。
+- `layouts/default.vue`：72px 毛玻璃 `.topbar`、VT 品牌块、首页/圈子/榜单/商城/关注导航、全站搜索（`/` 聚焦）、登录/发帖、消息徽标、用户 chip；移动端底栏；页脚改品牌/社区/站点/条款四列。删除网页不存在的「注册」假入口。
+- `assets/css/01-shell.css`：同步外壳/按钮/搜索/消息/用户 chip/页脚/移动底栏；`.btn` 统一透明底，消除原生按钮灰底。
+
+### 首页与列表
+- `pages/index.vue` + `assets/css/02-home.css`：桌面双栏首屏（左大标题「罪恶城 / 玩家社区」、数据条；右焦点主题大卡），主体 `.home-wrap` 两栏：公告、三联焦点图、最新主题 `PostCard` 流、精选圈子 + 右侧热议/最多赞/加入 CTA。
+- `assets/css/09-cards.css`：`.pc` 改为论坛主题行（标题、作者/时间/阅读/赞、两行摘要、缩略图），grid 封面卡与广告行同步。
+- `pages/sections.vue` + `assets/css/10-pages-detail.css`：圈子索引改页头 + 两栏，左 group/圈子行，右社区数据/用法/发帖 CTA；`/section/1` 英雄区从 86svh 压成紧凑横幅，帖子流正常。
+
+### 内页
+- 登录 `assets/css/11-login.css`：左标题/说明/特性，右登录卡，桌面双栏、移动单栏。
+- 帖子 `assets/css/03-post.css` + `07-post-responsive.css`：详情从 App 大首屏改为紧凑页头；标题 clamp + 桌面平衡换行；移动端取消 `keep-all`，避免单字孤行。
+- 「我的」`assets/css/12-me.css`：资料面板、头像/等级/统计、常用入口卡片网格；`assets/css/18-me-lists.css`：我的帖子/收藏/动态/粉丝等列表统一 56rem 页头 + pill tabs + 面板状态。
+- 用户主页 `assets/css/13-user.css`：72rem 宽、18rem 封面、9rem 头像、名字 clamp、统计面板化；动态详情 `pages/space/[id].vue` 内容列放宽到 56rem。
+- 搜索/商城：`pages/search.vue`、`pages/shop/index.vue` 改用新页头与面板空态；`assets/css/08-pages.css` 输入框/筛选条重做。
+- 新增 `error.vue` + `assets/css/43-error.css`：全站暗色 404/错误页，标题双行、返回首页/重试、隐藏技术信息；`index.css` 末尾引入 43。
+
+### 移动端与验证
+- Chrome `--window-size=390` 的实际 viewport 是 500，移动端必须用 CDP `Emulation.setDeviceMetricsOverride(390×844)`；由此定位并修复首页 `.like-list`/`.hot-list` 自动 grid track 被 `white-space:nowrap` 撑宽的横向溢出。
+- `vue-tsc --noEmit --noUnusedLocals --noUnusedParameters` → 0；`nuxt build` → Σ 3.74 MB / 908 kB gzip。
+- 本机匿名 56 条路由：21×200 / 33×302 / 2×404，0 个 5xx；390 与 1440 下首页/圈子/帖子/404/用户/登录均 `document/body scrollWidth` 等于视口、超宽元素 0。
+- 全量 sloplint 仍报告既有规则性告警（旧页面标签字体、间距 token、渐变等），未逐条清零；不阻断本轮视觉重构。
+
+### 部署
+- tar 2,783,385 B，sha256 `143f30f4cbcf27ebf6eb5979e2d631a8305d748bd09d0b695dc61dca2218945b`（前16 `143f30f4cbcf27eb`）→ `/www/wwwroot/web.tbwork.cn`；远端 `.output→.output.prev`、`.output.new` 解包、`docker compose up -d --build --force-recreate web`，容器 `vicetable-web` 启动。
+- 线上 `/ /sections /section/1 /post/6 /login /rank /search /shop /user/2 /settings/about /settings/faq /settings/agreement /settings/privacy-policy /settings/disclaimer /compose /space/compose` 全部 200，`/no-such` 404，0 个 5xx；线上首页已加载新外壳与暗色样式。
+
+### 未偿
+- 本轮以用户侧页面为主；聊天/设置/投稿等内页沿用新 token，但个别旧组件仍可能出现旧间距/标签样式，后续可逐页清理。
+- 没有创建测试账号或测试数据；登录态页面本轮只用类型/构建/匿名路由验证，未做全量登录态浏览器回归。

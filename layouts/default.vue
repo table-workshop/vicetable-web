@@ -1,30 +1,55 @@
 <template>
   <div class="shell" :class="{ 'shell--msg': open }">
-    <header class="slab">
-      <div class="container slab__inner">
-        <NuxtLink class="slab__mark" to="/">ViceTable<span>Table Workshop</span></NuxtLink>
-        <nav class="slab__links" aria-label="主导航">
-          <NuxtLink to="/sections">圈子</NuxtLink>
-          <NuxtLink v-if="shopOn" to="/shop">商城</NuxtLink>
-          <NuxtLink to="/search">搜索</NuxtLink>
-          <NuxtLink v-if="auth.logged" to="/compose">发帖</NuxtLink>
-          <NuxtLink v-if="auth.logged" to="/space/compose">发动态</NuxtLink>
+    <header class="topbar">
+      <div class="container topbar__inner">
+        <NuxtLink class="brand" to="/" aria-label="ViceTable 首页">
+          <span class="brand__mark" aria-hidden="true">VT</span>
+          <span class="brand__text">
+            <b>VICETABLE</b>
+            <em>罪恶城社区</em>
+          </span>
+        </NuxtLink>
+
+        <nav class="nav" aria-label="主导航">
+          <NuxtLink to="/" active-class="is-on">首页</NuxtLink>
+          <NuxtLink to="/sections" active-class="is-on">圈子</NuxtLink>
+          <NuxtLink to="/rank" active-class="is-on">榜单</NuxtLink>
+          <NuxtLink v-if="shopOn" to="/shop" active-class="is-on">商城</NuxtLink>
+          <NuxtLink v-if="auth.logged" to="/follow" active-class="is-on">关注</NuxtLink>
+        </nav>
+
+        <form class="topsearch" action="/search" role="search">
+          <svg class="topsearch__icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" />
+          </svg>
+          <input ref="searchInput" name="q" type="search" placeholder="搜索主题、圈子、用户" aria-label="全站搜索" autocomplete="off">
+          <kbd class="topsearch__kbd" aria-hidden="true">/</kbd>
+        </form>
+
+        <div class="topbar__acts">
+          <NuxtLink v-if="auth.logged" class="btn btn--primary" to="/compose">发帖</NuxtLink>
+          <NuxtLink v-else class="btn btn--primary" to="/login">登录</NuxtLink>
+
           <button
-            class="slab__bell nowrap"
+            class="msg-btn"
             type="button"
             :aria-expanded="open"
             aria-controls="msg-panel"
+            aria-label="消息"
             @click="msg.toggle()"
           >
-            <span class="slab__bell-t">消息</span>
-            <span v-if="hasBadge" class="slab__bell-n">{{ badgeText }}</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7">
+              <path d="M4 5.5h16v11H9l-5 4v-15Z" /><path d="M8 9h8M8 12.5h5" />
+            </svg>
+            <span v-if="hasBadge" class="msg-btn__n">{{ badgeText }}</span>
           </button>
-          <NuxtLink to="/me">我的</NuxtLink>
-          <NuxtLink v-if="!auth.logged" to="/login">登录</NuxtLink>
-          <button v-if="auth.logged" class="pill pill--nav pill--quiet nowrap" type="button" :disabled="busy" @click="signOut">
-            {{ quitLabel }}
-          </button>
-        </nav>
+
+          <NuxtLink v-if="auth.logged" class="userchip" to="/me" aria-label="我的">
+            <img v-if="auth.user?.avatar" class="userchip__ava" :src="auth.user.avatar" alt="">
+            <span v-else class="userchip__ava userchip__ava--txt">{{ initial }}</span>
+            <span class="userchip__name">{{ auth.user?.name || '我的' }}</span>
+          </NuxtLink>
+        </div>
       </div>
     </header>
 
@@ -34,37 +59,52 @@
 
     <MessageDrawer />
 
+    <nav class="mobilenav" aria-label="移动端导航">
+      <NuxtLink to="/" active-class="is-on"><span>首页</span></NuxtLink>
+      <NuxtLink to="/sections" active-class="is-on"><span>圈子</span></NuxtLink>
+      <NuxtLink v-if="auth.logged" to="/compose" active-class="is-on"><span>发帖</span></NuxtLink>
+      <NuxtLink v-else to="/login" active-class="is-on"><span>登录</span></NuxtLink>
+      <NuxtLink v-if="auth.logged" to="/me" active-class="is-on"><span>我的</span></NuxtLink>
+      <NuxtLink v-else to="/search" active-class="is-on"><span>搜索</span></NuxtLink>
+    </nav>
+
     <footer class="foot">
-      <div class="container">
-        <p class="foot__mark">ViceTable<span>.</span></p>
-        <div class="foot__grid">
-          <div>
-            <h3>社区</h3>
-            <ul>
-              <li><NuxtLink to="/sections">圈子</NuxtLink></li>
-              <li v-if="auth.logged"><NuxtLink to="/follow">关注动态</NuxtLink></li>
-              <li v-if="shopOn"><NuxtLink to="/shop">商城</NuxtLink></li>
-              <li><NuxtLink to="/rank">榜单</NuxtLink></li>
-              <li><NuxtLink to="/search">搜索</NuxtLink></li>
-            </ul>
-          </div>
-          <div>
-            <h3>Table Workshop</h3>
-            <ul>
-              <li><a href="https://gta.tbwork.cn/">GTA6 服务器与插件</a></li>
-            </ul>
-          </div>
-          <div>
-            <h3>关于</h3>
-            <ul>
-              <li><NuxtLink to="/login">登录</NuxtLink></li>
-            </ul>
-          </div>
+      <div class="container foot__inner">
+        <div class="foot__brand">
+          <p class="foot__mark">VICETABLE<span>.</span></p>
+          <p class="foot__desc">Table Workshop 的 GTA6 玩家社区。罪恶城情报、服务器插件实战、圈子与动态。</p>
+          <p class="foot__note">与 Rockstar Games 无关。</p>
         </div>
-        <p class="foot__fine">
-          <span>© 2026 Table Workshop</span>
-          <span>ViceTable 是社区的名字，与 Rockstar Games 无关。</span>
-        </p>
+        <div class="foot__col">
+          <h3>社区</h3>
+          <ul>
+            <li><NuxtLink to="/sections">圈子</NuxtLink></li>
+            <li v-if="auth.logged"><NuxtLink to="/follow">关注动态</NuxtLink></li>
+            <li><NuxtLink to="/rank">榜单</NuxtLink></li>
+            <li><NuxtLink to="/search">搜索</NuxtLink></li>
+          </ul>
+        </div>
+        <div class="foot__col">
+          <h3>站点</h3>
+          <ul>
+            <li v-if="shopOn"><NuxtLink to="/shop">商城</NuxtLink></li>
+            <li><NuxtLink to="/settings/about">关于我们</NuxtLink></li>
+            <li><NuxtLink to="/settings/faq">常见问题</NuxtLink></li>
+            <li><a href="https://gta.tbwork.cn/" target="_blank" rel="noopener">GTA6 服务器</a></li>
+          </ul>
+        </div>
+        <div class="foot__col">
+          <h3>条款</h3>
+          <ul>
+            <li><NuxtLink to="/settings/agreement">用户协议</NuxtLink></li>
+            <li><NuxtLink to="/settings/privacy-policy">隐私政策</NuxtLink></li>
+            <li><NuxtLink to="/settings/disclaimer">免责声明</NuxtLink></li>
+          </ul>
+        </div>
+      </div>
+      <div class="container foot__fine">
+        <span>© 2026 Table Workshop</span>
+        <span>ViceTable · 罪恶城社区</span>
       </div>
     </footer>
   </div>
@@ -72,26 +112,26 @@
 
 <script setup lang="ts">
 /**
- * 登录态一律从 useAuth() 取（服务端 /api/auth/session 签发的快照）。
- * 不要在这里用 useCookie('vt_token')：那是 httpOnly cookie，
- * 浏览器读不到，客户端导航后会误判成未登录 —— 之前就是这个坑。
+ * 全局外壳：导航、搜索、消息、页脚。
+ * 登录态从 useAuth() 取（服务端签发的快照），不要直接读 httpOnly cookie。
  */
 const auth = useAuth()
 const { app } = useAppInfo()
 const shopOn = computed(() => Number(app.value?.switchShop || 0) > 0)
 const msg = useMessages()
-/** 解构出短名字：模板里的点按文案按源码长度算，长表达式会被 sloplint 判成「长按钮」 */
 const { open, hasBadge, badgeText } = msg
-const busy = ref(false)
-const quitLabel = computed(() => (busy.value ? '退出中' : '退出'))
 
-async function signOut() {
-  if (busy.value) return
-  busy.value = true
-  try {
-    await auth.signOut()
-  } finally {
-    busy.value = false
-  }
+const searchInput = ref<HTMLInputElement | null>(null)
+const initial = computed(() => String(auth.user?.name || '我').slice(0, 1).toUpperCase())
+
+function onKey(e: KeyboardEvent) {
+  if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return
+  const t = e.target as HTMLElement | null
+  if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return
+  e.preventDefault()
+  searchInput.value?.focus()
 }
+
+onMounted(() => window.addEventListener('keydown', onKey))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </script>

@@ -1,0 +1,123 @@
+/* 404 / 500 错误页 —— 与全站暗色街机风一致 */
+.err {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(60rem 30rem at 78% 18%, color-mix(in oklch, var(--color-accent) 16%, transparent), transparent 70%),
+    radial-gradient(48rem 28rem at 12% 80%, color-mix(in oklch, var(--color-accent-3) 10%, transparent), transparent 72%),
+    var(--color-paper);
+}
+
+.err__top {
+  width: min(100% - var(--gutter) * 2, var(--container));
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-lg);
+  padding-block: var(--space-lg);
+}
+
+.err__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.err__mark {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 10px;
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.err__name {
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  letter-spacing: 0.08em;
+  line-height: 1;
+}
+
+.err__name small {
+  margin-top: 0.2rem;
+  color: var(--color-muted);
+  font-family: var(--font-body);
+  font-size: 0.65rem;
+  letter-spacing: 0.14em;
+}
+
+.err__home {
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+
+.err__home:hover {
+  color: var(--color-accent-2);
+}
+
+.err__main {
+  width: min(100% - var(--gutter) * 2, var(--container));
+  margin: auto;
+  padding-block: var(--space-3xl);
+}
+
+.err__title {
+  max-width: 12ch;
+  margin: var(--space-sm) 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(4rem, 11vw, 9rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 0.9;
+  text-wrap: balance;
+}
+
+.err__title span {
+  display: block;
+}
+
+.err__lead {
+  max-width: 34rem;
+  margin: var(--space-lg) 0 0;
+  color: var(--color-ink-2);
+  font-size: var(--text-lead);
+  line-height: 1.7;
+}
+
+.err__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-top: var(--space-xl);
+}
+
+.err__path {
+  margin: var(--space-xl) 0 0;
+  color: var(--color-muted);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 40rem) {
+  .err__top,
+  .err__main {
+    width: calc(100% - var(--space-lg) * 2);
+  }
+
+  .err__title {
+    font-size: clamp(3.2rem, 16vw, 5rem);
+  }
+}

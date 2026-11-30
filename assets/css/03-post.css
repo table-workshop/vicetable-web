@@ -6,7 +6,7 @@
 
 /* —— 帖子详情 */
 .pd {
-  padding-block:var(--space-xl) var(--section-gap);
+  padding-block:var(--space-lg) var(--space-3xl);
 }
 
 .pd__inner {
@@ -16,20 +16,25 @@
 
 .pd__main {
   border-top:var(--rule-hair) solid var(--color-rule);
-  padding-top:var(--space-xl);
+  padding-top:var(--space-lg);
 }
 
 .pd__head {
-  align-content:center;
+  align-content:start;
   display:grid;
   gap:var(--space-md);
-  min-height:calc(86svh - 64px);
+  min-height:0;
+  padding-block:var(--space-md) var(--space-xs);
 }
 
 .pd__title {
-  font-size:var(--text-display-s);
+  font-size:clamp(2.2rem,4.2vw,3.2rem);
+  line-height:1.08;
   margin:0;
-  max-width:26ch;
+  max-width:30ch;
+  overflow-wrap:anywhere;
+  text-wrap:balance;
+  word-break:keep-all;
 }
 
 .pd__byline {
@@ -121,7 +126,7 @@
   color:var(--color-ink-2);
   font-size:var(--text-md);
   line-height:1.8;
-  margin-top:var(--space-2xl);
+  margin-top:var(--space-xl);
 }
 
 .pd__body > * + * {
