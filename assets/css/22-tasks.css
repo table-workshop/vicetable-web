@@ -34,6 +34,14 @@
   font-weight: 600;
 }
 
+.ub-level.tk-summary__lv {
+  display: inline-block;
+  height: 1.2rem;
+  margin-bottom: 1px;
+  vertical-align: middle;
+  width: auto;
+}
+
 .tk-summary__label {
   display: block;
   margin-top: var(--space-3xs);

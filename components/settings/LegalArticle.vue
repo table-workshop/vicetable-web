@@ -1,7 +1,7 @@
 <template>
   <main class="mlist legal">
     <header class="mlist__head">
-      <NuxtLink class="mlist__back" to="/settings/about">←</NuxtLink>
+      <NuxtLink class="mlist__back" to="/settings/about"><AppIcon name="back" :size="15" /></NuxtLink>
       <h1 class="mlist__title">{{ title }}</h1>
     </header>
 

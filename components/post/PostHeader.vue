@@ -6,6 +6,7 @@
       <NuxtLink class="pd__ava" :to="authorHref">
         <img v-if="post.userJson?.avatar" :src="post.userJson.avatar" :alt="post.userJson?.name || '作者'" />
         <span v-else class="pd__ava-t" aria-hidden="true">{{ initial }}</span>
+        <UserVerifyBadge v-if="verified" :verified-name="post.userJson?.lvrzName" />
       </NuxtLink>
       <NuxtLink
         class="pd__who"
@@ -14,8 +15,7 @@
       >
         {{ post.userJson?.name || '用户已注销' }}
       </NuxtLink>
-      <span class="pd__lv">Lv.{{ levelOf(post.userJson?.experience) }}</span>
-      <span v-if="Number(post.userJson?.lvrz || post.lvrz || 0) === 1" class="pd__badge">认证</span>
+      <UserBadges :level="level" :vip="post.userJson?.isvip" />
       <span v-if="Number(post.isrecommend || 0) === 1" class="pd__badge pd__badge--hot">精华</span>
       <span class="pd__meta">{{ formatDate(post.created) }}</span>
       <span v-if="localOf(post.userJson?.local)" class="pd__meta">{{ localOf(post.userJson?.local) }}</span>
@@ -26,6 +26,7 @@
         :disabled="busy"
         @click="emit('follow')"
       >
+        <AppIcon :name="followLabel.includes('已') ? 'check' : 'plus'" :size="14" />
         {{ followLabel }}
       </button>
     </div>
@@ -54,4 +55,6 @@ const emit = defineEmits<{ follow: [] }>()
 const authorHref = computed(() => `/user/${props.post.userJson?.uid || props.post.authorId || 0}`)
 /** 首字母占位：大写放在数据里（样式表不再用 text-transform，标题级字号下会被当成标签大写） */
 const initial = computed(() => initialUpper(props.post.userJson?.name))
+const level = computed(() => levelOf(props.post.userJson?.experience))
+const verified = computed(() => Number(props.post.userJson?.lvrz || props.post.lvrz || 0) === 1)
 </script>

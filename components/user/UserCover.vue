@@ -51,12 +51,12 @@ const facts = computed(() => [props.groupLabel, props.gender, props.local].filte
       <div class="us-face">
         <img v-if="face" :src="face" :alt="name + ' 的头像'" width="160" height="160" fetchpriority="high" decoding="async" @error="broken = true" />
         <span v-else class="us-face__initial">{{ initial }}</span>
-        <span v-if="verified" class="us-face__badge" :title="verifiedName || '已认证'">✓</span>
+        <UserVerifyBadge v-if="verified" :verified-name="verifiedName" />
       </div>
 
       <h1 class="us-name">
         <button class="us-name__btn" type="button" :title="`复制昵称 ${name}`" @click="emit('copyName')">{{ name }}</button>
-        <span v-if="vipOn" class="us-name__vip">VIP</span>
+        <UserBadges :level="level" :vip="vipOn" />
       </h1>
 
       <p class="us-meta">
@@ -67,9 +67,7 @@ const facts = computed(() => [props.groupLabel, props.gender, props.local].filte
 
       <p v-if="intro" class="us-intro">{{ intro }}</p>
 
-      <p class="us-chips">
-        <span v-if="vipOn" class="us-chip us-chip--vip">VIP 会员</span>
-        <span class="us-chip">Lv.{{ level }}</span>
+      <p v-if="realName || customize" class="us-chips">
         <span v-if="realName" class="us-chip us-chip--ok">已实名</span>
         <span v-if="customize" class="us-chip">{{ customize }}</span>
       </p>

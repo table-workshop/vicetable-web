@@ -96,20 +96,21 @@ async function onMarkRead() {
             </div>
 
             <div class="sib-row__rail" aria-hidden="true">
-              <img v-if="row.avatar" class="sib-row__av" :src="row.avatar" alt="" loading="lazy" />
-              <span v-else class="sib-row__bell">{{ firstGlyph(row.name) }}</span>
+              <span class="sib-row__avwrap">
+                <img v-if="row.avatar" class="sib-row__av" :src="row.avatar" alt="" loading="lazy" />
+                <span v-else class="sib-row__bell">{{ firstGlyph(row.name) }}</span>
+                <UserVerifyBadge v-if="Number(row.item.userJson?.lvrz || 0) === 1" :verified-name="row.item.userJson?.lvrzName" />
+              </span>
             </div>
 
             <div class="sib-row__body">
               <div class="sib-row__top">
                 <span v-if="row.name" class="sib-row__name">{{ row.name }}</span>
                 <span v-if="row.tag" class="sib-row__tag">{{ row.tag }}</span>
-                <span
-                  v-for="t in row.tags"
-                  :key="t.text"
-                  class="sib-row__tag"
-                  :class="`sib-row__tag--${t.kind}`"
-                >{{ t.text }}</span>
+                <template v-for="t in row.tags" :key="t.text">
+                  <UserVipBadge v-if="t.kind === 'vip' || t.kind === 'vip-gold'" />
+                  <span v-else class="sib-row__tag" :class="`sib-row__tag--${t.kind}`">{{ t.text }}</span>
+                </template>
               </div>
 
               <NuxtLink

@@ -70,10 +70,10 @@
               :disabled="busy || !canSubmit"
               @click="submit(true)"
             >
-              存草稿
+              <AppIcon name="bookmark" :size="15" />存草稿
             </button>
             <button type="submit" class="pill pill--fill" :disabled="busy || !canSubmit">
-              {{ submitLabel }}
+              <AppIcon name="send" :size="15" />{{ submitLabel }}
             </button>
           </div>
         </form>

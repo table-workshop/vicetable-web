@@ -64,7 +64,7 @@ onBeforeUnmount(stopPolling)
 <template>
   <div class="msgchat">
     <div class="msgchat__bar">
-      <button class="msgchat__back nowrap" type="button" @click="leave">← 返回</button>
+      <button class="msgchat__back nowrap" type="button" @click="leave"><AppIcon name="back" :size="15" /> 返回</button>
       <span class="msgchat__who">{{ peerName }}</span>
       <NuxtLink class="msgchat__full nowrap" :to="fullLink" @click="inbox.close()">全屏</NuxtLink>
     </div>

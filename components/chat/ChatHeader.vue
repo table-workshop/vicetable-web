@@ -41,7 +41,7 @@ function onBack(e: MouseEvent) {
 
 <template>
   <section class="ct-head">
-    <NuxtLink class="ct-back" to="/messages/inbox" aria-label="返回会话列表" @click="onBack">←</NuxtLink>
+    <NuxtLink class="ct-back" to="/messages/inbox" aria-label="返回会话列表" @click="onBack"><AppIcon name="back" :size="15" /></NuxtLink>
     <NuxtLink v-if="peerUid && !group" class="ct-who" :to="'/user/' + peerUid">
       <ChatFace :avatar="avatar" :initial="initial" :name="name" />
       <span class="ct-who__text">

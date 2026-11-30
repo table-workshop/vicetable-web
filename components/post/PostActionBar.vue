@@ -1,17 +1,25 @@
 <template>
   <div class="pd__bar">
     <button class="pd__act nowrap" type="button" :class="{ 'is-on': liked }" :disabled="busy" @click="emit('like')">
+      <AppIcon name="heart" :size="16" :filled="liked" />
       <span>{{ likeLabel }}</span>
     </button>
     <button class="pd__act nowrap" type="button" :class="{ 'is-on': marked }" :disabled="busy" @click="emit('mark')">
+      <AppIcon name="bookmark" :size="16" :filled="marked" />
       <span>{{ markLabel }}</span>
     </button>
-    <button v-if="tippingOn" class="pd__act" type="button" @click="emit('reward')">打赏</button>
-    <button v-if="shareOn" class="pd__act" type="button" @click="emit('share')">分享</button>
-    <NuxtLink class="pd__act" :to="`/section/${sectionId}`">圈子</NuxtLink>
-    <span class="pd__views">{{ viewsText }}</span>
+    <button v-if="tippingOn" class="pd__act" type="button" @click="emit('reward')">
+      <AppIcon name="gift" :size="16" /><span>打赏</span>
+    </button>
+    <button v-if="shareOn" class="pd__act" type="button" @click="emit('share')">
+      <AppIcon name="share" :size="16" /><span>分享</span>
+    </button>
+    <NuxtLink class="pd__act" :to="`/section/${sectionId}`">
+      <AppIcon name="grid" :size="16" /><span>圈子</span>
+    </NuxtLink>
+    <span class="pd__views"><AppIcon name="eye" :size="15" />{{ viewsText }}</span>
     <button v-if="menuCount" class="pill pill--quiet pd__admin" type="button" @click="emit('menu')">
-      {{ menuLabel }}
+      <AppIcon name="settings" :size="15" /><span>{{ menuLabel }}</span>
     </button>
   </div>
 </template>

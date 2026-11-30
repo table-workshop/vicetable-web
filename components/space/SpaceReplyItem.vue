@@ -2,7 +2,7 @@
 import type { StarSpace } from '~/types/starpro'
 import type { SheetAction } from '~/utils/postPermissions'
 import { initialUpper } from '~/utils/text'
-import { localOf } from '~/utils/formatApp'
+import { localOf, levelOf } from '~/utils/formatApp'
 import { userDisplayName } from '~/utils/mention'
 import { shanghaiMinute } from '~/utils/time'
 import {
@@ -44,6 +44,8 @@ const uid = computed(() => commentUid(props.item))
 const name = computed(() => userDisplayName(props.item.userJson) || '用户已注销')
 const initial = computed(() => initialUpper(name.value))
 const isVip = computed(() => Number(props.item.userJson?.isvip || 0) > 0)
+const level = computed(() => levelOf(props.item.userJson?.experience))
+const verified = computed(() => Number(props.item.userJson?.lvrz || 0) === 1)
 const land = computed(() => localOf(props.item.userJson?.local))
 /** App `v-if="item.text!='[图片]'"`：纯图评论的正文是占位符，不渲染文字 */
 const bodyHtml = computed(() => (props.item.text === '[图片]' ? '' : commentHtml(props.item, names.value)))
@@ -84,15 +86,18 @@ onBeforeUnmount(() => {
 <template>
   <li class="sp__reply">
     <NuxtLink v-if="uid" class="sp__who" :to="`/user/${uid}`">
-      <img
-        v-if="item.userJson?.avatar"
-        class="sp__avatar sp__avatar--sm"
-        :src="item.userJson.avatar"
-        :alt="`${name} 的头像`"
-      >
-      <span v-else class="sp__ava-t" aria-hidden="true">{{ initial }}</span>
+      <span class="sp__avawrap">
+        <img
+          v-if="item.userJson?.avatar"
+          class="sp__avatar sp__avatar--sm"
+          :src="item.userJson.avatar"
+          :alt="`${name} 的头像`"
+        >
+        <span v-else class="sp__ava-t" aria-hidden="true">{{ initial }}</span>
+        <UserVerifyBadge v-if="verified" :verified-name="item.userJson?.lvrzName" />
+      </span>
       <span>{{ name }}</span>
-      <span v-if="isVip" class="sp__vip">会员</span>
+      <UserBadges :level="level" :vip="isVip" :show-level="false" />
     </NuxtLink>
     <p v-else class="sp__who">{{ name }}</p>
 
@@ -137,17 +142,17 @@ onBeforeUnmount(() => {
         {{ shanghaiMinute(item.created) }}<span v-if="land" class="sp__land">{{ land }}</span>
       </span>
       <span class="sp__replyacts">
-        <button class="sp__zbtn nowrap" type="button" @click="emit('reply')">回复</button>
+        <button class="sp__zbtn nowrap" type="button" @click="emit('reply')"><AppIcon name="reply" :size="14" />回复</button>
         <button
           class="sp__zbtn nowrap"
           type="button"
           :class="{ 'is-on': Number(item.isLikes || 0) === 1 }"
           @click="emit('like')"
         >
-          {{ likeLabel }}
+          <AppIcon name="heart" :size="14" />{{ likeLabel }}
         </button>
         <span v-if="actions.length" class="sp__more">
-          <button class="sp__zbtn nowrap" type="button" @click="moreOpen = !moreOpen">更多</button>
+          <button class="sp__zbtn nowrap" type="button" @click="moreOpen = !moreOpen"><AppIcon name="more" :size="14" />更多</button>
           <ul v-if="moreOpen" class="sp__sheet">
             <li v-for="a in actions" :key="a.key">
               <button

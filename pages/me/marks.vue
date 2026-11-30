@@ -1,7 +1,7 @@
 <template>
   <main class="mlist">
     <header class="mlist__head">
-      <NuxtLink class="mlist__back" to="/me">← 我的</NuxtLink>
+      <NuxtLink class="mlist__back" to="/me"><AppIcon name="back" :size="15" /> 我的</NuxtLink>
       <h1 class="mlist__title">我的收藏</h1>
       <NuxtLink class="mlist__act" to="/search" aria-label="搜索">搜索</NuxtLink>
     </header>

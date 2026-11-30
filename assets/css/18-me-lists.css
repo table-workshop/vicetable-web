@@ -16,8 +16,11 @@
 }
 
 .mlist__back {
+  align-items: center;
   color: var(--color-muted);
+  display: inline-flex;
   font-size: var(--text-lg);
+  gap: var(--space-3xs);
 }
 
 .mlist__back:hover {

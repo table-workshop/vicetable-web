@@ -1,14 +1,14 @@
 <template>
   <main class="mlist signin">
     <header class="mlist__head">
-      <NuxtLink class="mlist__back" to="/me">← 我的</NuxtLink>
+      <NuxtLink class="mlist__back" to="/me"><AppIcon name="back" :size="15" /> 我的</NuxtLink>
       <h1 class="mlist__title">签到</h1>
       <NuxtLink class="mlist__act" to="/me/task">任务</NuxtLink>
     </header>
 
     <section class="si-card si-level" aria-label="等级进度">
       <div class="si-level__row">
-        <span class="si-level__lv">Lv.{{ level.level }}</span>
+        <UserLevelBadge class="si-level__lv" :level="level.level" />
         <span class="si-level__exp">经验 {{ experience }}</span>
       </div>
       <div class="si-level__bar" role="progressbar" :aria-valuenow="level.percent" aria-valuemin="0" aria-valuemax="100">

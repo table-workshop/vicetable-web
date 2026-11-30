@@ -1,7 +1,7 @@
 <template>
   <main class="mlist shop-edit">
     <header class="mlist__head">
-      <NuxtLink class="mlist__back" :to="editing ? `/shop/${editing}` : '/me/shop'">←</NuxtLink>
+      <NuxtLink class="mlist__back" :to="editing ? `/shop/${editing}` : '/me/shop'"><AppIcon name="back" :size="15" /></NuxtLink>
       <h1 class="mlist__title">{{ editing ? '修改商品' : '发布商品' }}</h1>
     </header>
 

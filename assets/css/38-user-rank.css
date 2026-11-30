@@ -103,6 +103,13 @@
   min-width: 0;
 }
 
+.ur-nameline {
+  align-items: center;
+  display: flex;
+  gap: var(--space-2xs);
+  min-width: 0;
+}
+
 .ur-name {
   font-size: var(--text-md);
   overflow: hidden;

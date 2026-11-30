@@ -68,9 +68,11 @@
             </button>
           </div>
           <label v-if="boardsMode" class="hub-search">
-            <span class="hub-search__glass" aria-hidden="true" />
+            <AppIcon class="hub-search__icon" name="search" :size="16" />
             <input v-model="q" type="search" placeholder="搜索圈子" aria-label="搜索圈子" />
-            <button v-if="q" class="hub-search__clear" type="button" aria-label="清空搜索" @click="q = ''">×</button>
+            <button v-if="q" class="hub-search__clear" type="button" aria-label="清空搜索" @click="q = ''">
+              <AppIcon name="close" :size="15" />
+            </button>
           </label>
         </div>
 
@@ -156,7 +158,7 @@
           </div>
           <div class="hub-faq__list">
             <details v-for="item in FAQ" :key="item.q" class="hub-faq__item">
-              <summary>{{ item.q }}</summary>
+              <summary><span>{{ item.q }}</span><AppIcon class="hub-faq__plus" name="plus" :size="17" /></summary>
               <p>{{ item.a }}</p>
             </details>
           </div>
@@ -290,8 +292,8 @@
           <p>圈子是长期话题的落脚点。加入一个，或者先在帖子里认识几个人。</p>
         </div>
         <div class="hub-cta__acts">
-          <NuxtLink class="btn btn--primary" to="/compose">发第一帖</NuxtLink>
-          <NuxtLink class="btn" to="/">回首页看看</NuxtLink>
+          <NuxtLink class="btn btn--primary" to="/compose"><AppIcon name="plus" :size="16" />发第一帖</NuxtLink>
+          <NuxtLink class="btn" to="/"><AppIcon name="home" :size="16" />回首页看看</NuxtLink>
         </div>
       </div>
     </section>

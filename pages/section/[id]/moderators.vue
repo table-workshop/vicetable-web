@@ -1,7 +1,7 @@
 <template>
   <main class="mlist">
     <header class="mlist__head">
-      <NuxtLink class="mlist__back" :to="`/section/${id}`">← 圈子</NuxtLink>
+      <NuxtLink class="mlist__back" :to="`/section/${id}`"><AppIcon name="back" :size="15" /> 圈子</NuxtLink>
       <h1 class="mlist__title">圈主列表</h1>
     </header>
 

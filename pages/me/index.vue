@@ -10,6 +10,8 @@
       :logged="logged"
       :label="signLabel"
       :note="signNote"
+      :verified="Number(auth.user?.lvrz || 0) === 1"
+      :verified-name="auth.user?.lvrzName"
     />
 
     <MeVipBar v-if="logged" :is-vip="isVip" />

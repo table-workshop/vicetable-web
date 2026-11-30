@@ -1,0 +1,10 @@
+<template>
+  <img
+    class="ub-vip"
+    src="/app/badges/vip.gif"
+    alt="VIP会员"
+    title="VIP会员"
+    loading="lazy"
+    decoding="async"
+  >
+</template>

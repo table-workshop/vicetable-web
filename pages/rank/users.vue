@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { USER_RANK_TABS } from '~/composables/useUserRank'
+import { levelOf } from '~/utils/formatApp'
 
 /** 数据与状态在 useUserRank，这里只排版（同 /rank 与 useRankBoard 的分工） */
 const rank = await useUserRank()
@@ -102,10 +103,13 @@ useHead({ title: '排行榜 · ViceTable' })
                   <img v-if="user.avatar" :src="user.avatar" :alt="displayName(user) + '的头像'" loading="lazy" />
                   <span v-else class="ur-face__initial">{{ initialOf(user) }}</span>
                 </span>
-                <span v-if="Number(user.lvrz || 0) === 1" class="ur-rz" :title="user.lvrzName || '已认证'">认证</span>
+                <UserVerifyBadge v-if="Number(user.lvrz || 0) === 1" :verified-name="user.lvrzName" />
               </span>
               <span class="ur-body">
-                <span class="ur-name" :class="{ 'ur-name--vip': isVip(user) }">{{ displayName(user) }}</span>
+                <span class="ur-nameline">
+                  <span class="ur-name" :class="{ 'ur-name--vip': isVip(user) }">{{ displayName(user) }}</span>
+                  <UserBadges :level="levelOf(user.experience)" :vip="isVip(user)" />
+                </span>
                 <span class="ur-sub">{{ subTextOf(user) }}</span>
               </span>
               <span class="ur-score">

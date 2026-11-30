@@ -1,7 +1,7 @@
 <template>
   <main class="mlist">
     <header class="mlist__head">
-      <NuxtLink class="mlist__back" to="/compose">← 写帖</NuxtLink>
+      <NuxtLink class="mlist__back" to="/compose"><AppIcon name="back" :size="15" /> 写帖</NuxtLink>
       <h1 class="mlist__title">帖子草稿箱</h1>
       <NuxtLink class="mlist__act" to="/me/posts">我的帖子</NuxtLink>
     </header>

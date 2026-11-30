@@ -52,15 +52,21 @@
 /* —— 主导航 —— */
 .nav { align-items: center; display: flex; gap: 2px; margin-left: var(--space-sm); }
 .nav a {
+  align-items: center;
   border-radius: 8px;
   color: var(--color-ink-2);
+  display: inline-flex;
   font-size: var(--text-sm);
   font-weight: 500;
+  gap: 6px;
   padding: 8px 12px;
   text-decoration: none;
   transition: color var(--dur-micro) var(--ease-out), background var(--dur-micro) var(--ease-out);
   white-space: nowrap;
 }
+.nav a .icon { color: var(--color-muted); transition: color var(--dur-micro) var(--ease-out); }
+.nav a:hover .icon,
+.nav a.is-on .icon { color: currentColor; }
 .nav a:hover { background: var(--color-paper-3); color: var(--color-ink); }
 .nav a.is-on { background: color-mix(in oklab, var(--color-accent) 14%, transparent); color: var(--color-accent-2); }
 
@@ -142,6 +148,8 @@
   width: 38px;
 }
 .msg-btn svg { width: 20px; height: 20px; }
+.btn .icon { flex: none; }
+.msg-btn .icon { position: relative; z-index: 1; }
 .msg-btn:hover { background: var(--color-paper-3); color: var(--color-ink); }
 .msg-btn__n {
   background: var(--color-accent);
@@ -247,7 +255,8 @@
     z-index: var(--z-sticky-nav);
     backdrop-filter: blur(16px);
   }
-  .mobilenav a { color: var(--color-muted); font-size: 11px; padding: 7px 2px; text-align: center; text-decoration: none; }
+  .mobilenav a { align-items: center; color: var(--color-muted); display: grid; font-size: 11px; gap: 2px; justify-items: center; padding: 5px 2px; text-align: center; text-decoration: none; }
+  .mobilenav a .icon { width: 19px; height: 19px; }
   .mobilenav a.is-on { color: var(--color-accent-2); }
   .foot__inner { grid-template-columns: 1fr 1fr; }
   .foot__brand { grid-column: 1 / -1; }

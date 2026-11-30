@@ -605,7 +605,7 @@ defineExpose({ serialize, focus: () => host.value?.focus() })
       <button type="button" class="ce__t" aria-label="右对齐" @mousedown.prevent="rememberSelection" @click="exec('justifyRight')">右</button>
       <button type="button" class="ce__t" :class="{ 'is-on': active.ul }" aria-label="无序列表" @mousedown.prevent="rememberSelection" @click="exec('insertUnorderedList')">• 列表</button>
       <button type="button" class="ce__t" :class="{ 'is-on': active.ol }" aria-label="有序列表" @mousedown.prevent="rememberSelection" @click="exec('insertOrderedList')">1. 列表</button>
-      <button type="button" class="ce__t" aria-label="减少缩进" @mousedown.prevent="rememberSelection" @click="exec('outdent')">← 缩进</button>
+      <button type="button" class="ce__t" aria-label="减少缩进" @mousedown.prevent="rememberSelection" @click="exec('outdent')"><AppIcon name="back" :size="15" /> 缩进</button>
       <button type="button" class="ce__t" aria-label="增加缩进" @mousedown.prevent="rememberSelection" @click="exec('indent')">缩进 →</button>
       <select class="ce__select" aria-label="行高" @mousedown="rememberSelection" @change="applyLineHeight(($event.target as HTMLSelectElement).value)">
         <option value="1.5">行高 1.5</option>

@@ -90,7 +90,8 @@
   margin-top: var(--space-xl);
   text-shadow: 0 2px 18px var(--color-shadow-word);
 }
-.home-hero__fmeta { color: var(--color-ink-2); font-size: var(--text-xs); margin-top: 8px; }
+.home-hero__fmeta { align-items: center; color: var(--color-ink-2); display: flex; flex-wrap: wrap; font-size: var(--text-xs); gap: 10px; margin-top: 8px; }
+.home-hero__fstat { align-items: center; display: inline-flex; gap: 4px; }
 
 /* —— 主体两栏 —— */
 .home-wrap {
@@ -113,12 +114,15 @@
   padding: 10px 14px;
 }
 .notice__tag {
+  align-items: center;
   background: var(--color-accent);
   border-radius: 3px;
   color: var(--color-accent-ink);
+  display: inline-flex;
   flex: none;
   font-size: 10px;
   font-weight: 700;
+  gap: 3px;
   letter-spacing: 0.08em;
   padding: 3px 6px;
 }

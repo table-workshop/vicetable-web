@@ -11,24 +11,22 @@
         </NuxtLink>
 
         <nav class="nav" aria-label="主导航">
-          <NuxtLink to="/" active-class="is-on">首页</NuxtLink>
-          <NuxtLink to="/sections" active-class="is-on">圈子</NuxtLink>
-          <NuxtLink to="/rank" active-class="is-on">榜单</NuxtLink>
-          <NuxtLink v-if="shopOn" to="/shop" active-class="is-on">商城</NuxtLink>
-          <NuxtLink v-if="auth.logged" to="/follow" active-class="is-on">关注</NuxtLink>
+          <NuxtLink to="/" active-class="is-on"><AppIcon name="home" :size="16" /><span>首页</span></NuxtLink>
+          <NuxtLink to="/sections" active-class="is-on"><AppIcon name="grid" :size="16" /><span>圈子</span></NuxtLink>
+          <NuxtLink to="/rank" active-class="is-on"><AppIcon name="trophy" :size="16" /><span>榜单</span></NuxtLink>
+          <NuxtLink v-if="shopOn" to="/shop" active-class="is-on"><AppIcon name="bag" :size="16" /><span>商城</span></NuxtLink>
+          <NuxtLink v-if="auth.logged" to="/follow" active-class="is-on"><AppIcon name="heart" :size="16" /><span>关注</span></NuxtLink>
         </nav>
 
         <form class="topsearch" action="/search" role="search">
-          <svg class="topsearch__icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8">
-            <circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" />
-          </svg>
+          <AppIcon class="topsearch__icon" name="search" :size="16" />
           <input ref="searchInput" name="q" type="search" placeholder="搜索主题、圈子、用户" aria-label="全站搜索" autocomplete="off">
           <kbd class="topsearch__kbd" aria-hidden="true">/</kbd>
         </form>
 
         <div class="topbar__acts">
-          <NuxtLink v-if="auth.logged" class="btn btn--primary" to="/compose">发帖</NuxtLink>
-          <NuxtLink v-else class="btn btn--primary" to="/login">登录</NuxtLink>
+          <NuxtLink v-if="auth.logged" class="btn btn--primary" to="/compose"><AppIcon name="plus" :size="16" /><span>发帖</span></NuxtLink>
+          <NuxtLink v-else class="btn btn--primary" to="/login"><AppIcon name="user" :size="16" /><span>登录</span></NuxtLink>
 
           <button
             class="msg-btn"
@@ -38,9 +36,7 @@
             aria-label="消息"
             @click="msg.toggle()"
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7">
-              <path d="M4 5.5h16v11H9l-5 4v-15Z" /><path d="M8 9h8M8 12.5h5" />
-            </svg>
+            <AppIcon name="message" :size="20" />
             <span v-if="hasBadge" class="msg-btn__n">{{ badgeText }}</span>
           </button>
 
@@ -60,12 +56,12 @@
     <MessageDrawer />
 
     <nav class="mobilenav" aria-label="移动端导航">
-      <NuxtLink to="/" active-class="is-on"><span>首页</span></NuxtLink>
-      <NuxtLink to="/sections" active-class="is-on"><span>圈子</span></NuxtLink>
-      <NuxtLink v-if="auth.logged" to="/compose" active-class="is-on"><span>发帖</span></NuxtLink>
-      <NuxtLink v-else to="/login" active-class="is-on"><span>登录</span></NuxtLink>
-      <NuxtLink v-if="auth.logged" to="/me" active-class="is-on"><span>我的</span></NuxtLink>
-      <NuxtLink v-else to="/search" active-class="is-on"><span>搜索</span></NuxtLink>
+      <NuxtLink to="/" active-class="is-on"><AppIcon name="home" :size="19" /><span>首页</span></NuxtLink>
+      <NuxtLink to="/sections" active-class="is-on"><AppIcon name="grid" :size="19" /><span>圈子</span></NuxtLink>
+      <NuxtLink v-if="auth.logged" to="/compose" active-class="is-on"><AppIcon name="plus" :size="19" /><span>发帖</span></NuxtLink>
+      <NuxtLink v-else to="/login" active-class="is-on"><AppIcon name="user" :size="19" /><span>登录</span></NuxtLink>
+      <NuxtLink v-if="auth.logged" to="/me" active-class="is-on"><AppIcon name="user" :size="19" /><span>我的</span></NuxtLink>
+      <NuxtLink v-else to="/search" active-class="is-on"><AppIcon name="search" :size="19" /><span>搜索</span></NuxtLink>
     </nav>
 
     <footer class="foot">

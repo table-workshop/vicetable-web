@@ -3,7 +3,7 @@
     <img v-if="user.avatar" class="mlist__avatar" :src="user.avatar" alt="" loading="lazy" decoding="async" />
     <span v-else class="mlist__avatar mlist__avatar--text">{{ initial }}</span>
     <div class="mlist__body">
-      <p class="mlist__name">{{ name }}<span v-if="vip" class="mlist__vip">会员</span></p>
+      <p class="mlist__name">{{ name }}<UserBadges :level="level" :vip="vip" /></p>
       <p v-if="sub" class="mlist__intro">{{ sub }}</p>
     </div>
   </NuxtLink>
@@ -11,6 +11,7 @@
 
 <script setup lang="ts">
 import type { StarUser } from '~/types/starpro'
+import { levelOf } from '~/utils/formatApp'
 import { firstGlyph } from '~/utils/text'
 
 /**
@@ -29,6 +30,7 @@ const name = computed(() => {
 const initial = computed(() => firstGlyph(name.value))
 /** App 关注/粉丝行在昵称后挂 VIP 标（`isVIP`），这里同判据 */
 const vip = computed(() => Number(props.user?.isvip || 0) > 0)
+const level = computed(() => levelOf(props.user?.experience))
 /** 传了 meta 就只显示 meta（邀请记录时间可能为空，此时留白，不回落到签名） */
 const sub = computed(() => (props.meta !== undefined ? props.meta : props.user?.introduce || ''))
 </script>

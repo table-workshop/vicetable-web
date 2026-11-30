@@ -1,7 +1,7 @@
 <template>
   <main class="mlist">
     <header class="mlist__head">
-      <NuxtLink class="mlist__back" :to="`/chat/${chatid}/info`">← 返回</NuxtLink>
+      <NuxtLink class="mlist__back" :to="`/chat/${chatid}/info`"><AppIcon name="back" :size="15" /> 返回</NuxtLink>
       <h1 class="mlist__title">历史聊天消息</h1>
     </header>
 

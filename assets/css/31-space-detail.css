@@ -29,7 +29,7 @@
 .sp__mode { min-height: 36px; padding: 0 var(--space-md); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-pill); background: transparent; color: var(--color-ink-2); font-size: var(--text-sm); }
 .sp__mode.is-on { border-color: var(--color-accent); color: var(--color-accent-2); }
 .sp__replyfoot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
-.sp__zbtn { min-height: 32px; padding: 0 var(--space-sm); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-pill); background: transparent; color: var(--color-muted); font-size: var(--text-xs); }
+.sp__zbtn { align-items: center; display: inline-flex; gap: 4px; min-height: 32px; padding: 0 var(--space-sm); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-pill); background: transparent; color: var(--color-muted); font-size: var(--text-xs); }
 .sp__zbtn:hover { border-color: var(--color-accent); color: var(--color-accent-2); }
 .sp__form { margin: var(--space-lg) 0; display: flex; flex-direction: column; gap: var(--space-sm); }
 /* 输入框边框必须比底色亮出 3:1（与 .pe-input 同口径），--color-rule 太暗 */

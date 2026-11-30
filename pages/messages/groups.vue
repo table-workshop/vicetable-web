@@ -1,7 +1,7 @@
 <template>
   <main class="mlist">
     <header class="mlist__head">
-      <NuxtLink class="mlist__back" to="/">←</NuxtLink>
+      <NuxtLink class="mlist__back" to="/"><AppIcon name="back" :size="15" /></NuxtLink>
       <h1 class="mlist__title">群聊助手</h1>
     </header>
 

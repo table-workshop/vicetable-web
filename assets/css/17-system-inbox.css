@@ -59,6 +59,8 @@
 }
 .sib-row__bell svg { height: 1rem; width: 1rem; }
 .sib-row.is-audit .sib-row__bell { color: var(--color-muted); }
+.sib-row__avwrap { display: grid; place-items: center; position: relative; z-index: 1; }
+.sib-row__avwrap .ub-verify { bottom: -0.1rem; height: 1rem; right: -0.12rem; width: 1rem; z-index: 2; }
 /* 有头像就用头像，没有才回落到首字铃铛 */
 .sib-row__av {
   border: var(--rule-hair) solid var(--color-rule);

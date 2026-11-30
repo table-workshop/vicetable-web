@@ -13,11 +13,14 @@
           @error="broken = true"
         />
         <span v-else class="me-hero__initial" aria-hidden="true">{{ initial }}</span>
+        <UserVerifyBadge v-if="verified" :verified-name="verifiedName" />
       </div>
       <div class="me-hero__text">
-        <h1 class="me-hero__name" :class="{ 'is-vip': isVip }">{{ name }}</h1>
+        <div class="me-hero__nameline">
+          <h1 class="me-hero__name" :class="{ 'is-vip': isVip }">{{ name }}</h1>
+          <UserBadges v-if="logged" :level="level" :vip="isVip" />
+        </div>
         <p v-if="intro" class="me-hero__intro">{{ intro }}</p>
-        <p v-if="logged" class="me-hero__lv">Lv.{{ level }}<span v-if="isVip"> · 会员</span></p>
       </div>
       <div class="me-hero__signbox">
         <NuxtLink class="me-hero__sign" :to="logged ? '/me/signin' : '/login?from=/me'">
@@ -41,6 +44,8 @@ const props = defineProps<{
   logged: boolean
   label: string
   note: string
+  verified?: boolean
+  verifiedName?: string
 }>()
 
 /** 头像加载失败就退回首字母，别留一个空圆 */

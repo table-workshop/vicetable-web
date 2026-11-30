@@ -8,11 +8,12 @@
         fetchpriority="high"
       />
       <span v-else class="pd-cm__ava-t" aria-hidden="true">{{ initial }}</span>
+      <UserVerifyBadge v-if="verified" :verified-name="comment.userJson?.lvrzName" />
     </NuxtLink>
     <div class="pd-cm__body">
       <p class="pd-cm__head">
         <NuxtLink class="pd-cm__who" :to="`/user/${uid}`">{{ comment.userJson?.name || '用户已注销' }}</NuxtLink>
-        <span v-if="Number(comment.userJson?.isvip || 0) > 0" class="pd-cm__vip">会员</span>
+        <UserBadges :level="0" :vip="comment.userJson?.isvip" :show-level="false" />
         <span class="pd-cm__date">{{ formatDate(comment.created) }}</span>
       </p>
 
@@ -60,11 +61,16 @@
           :class="{ 'is-on': Number(comment.isLikes || 0) === 1 }"
           @click="emit('like')"
         >
+          <AppIcon name="heart" :size="15" :filled="Number(comment.isLikes || 0) === 1" />
           <span>{{ likeLabel }}</span>
         </button>
-        <button class="pd-cm__act" type="button" @click="emit('reply')">回复</button>
+        <button class="pd-cm__act" type="button" @click="emit('reply')">
+          <AppIcon name="reply" :size="15" /><span>回复</span>
+        </button>
         <div v-if="actions.length" class="pd-cm__more">
-          <button class="pd-cm__act" type="button" @click="moreOpen = !moreOpen">更多</button>
+          <button class="pd-cm__act" type="button" @click="moreOpen = !moreOpen">
+            <AppIcon name="more" :size="15" /><span>更多</span>
+          </button>
           <ul v-if="moreOpen" class="pd-cm__sheet">
             <li v-for="a in actions" :key="a.key">
               <button
@@ -120,6 +126,7 @@ const quoteOver = ref(false)
 const uid = computed(() => commentUid(props.comment))
 /** 首字母占位：大写放在数据里（样式表不再用 text-transform） */
 const initial = computed(() => initialUpper(props.comment.userJson?.name))
+const verified = computed(() => Number(props.comment.userJson?.lvrz || 0) === 1)
 const html = computed(() => commentHtml(props.comment, props.names))
 const pics = computed(() => commentPics(props.comment))
 const quote = computed(() => hasParent(props.comment))

@@ -3,7 +3,10 @@
     <p class="me-vip__text">
       {{ isVip ? '已开通尊贵VIP' : '开通VIP享受十余项尊贵特权' }}
     </p>
-    <p class="me-vip__mark" aria-hidden="true">VIP</p>
+    <span class="me-vip__assets">
+      <img class="me-vip__crown" src="/app/badges/vip01.png" alt="" aria-hidden="true">
+      <img class="me-vip__tag" src="/app/badges/vip03.png" alt="V会员">
+    </span>
   </NuxtLink>
 </template>
 

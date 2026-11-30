@@ -1,7 +1,7 @@
 <template>
   <main class="mlist">
     <header class="mlist__head">
-      <NuxtLink class="mlist__back" :to="backTo">←</NuxtLink>
+      <NuxtLink class="mlist__back" :to="backTo"><AppIcon name="back" :size="15" /></NuxtLink>
       <h1 class="mlist__title">{{ isFeedback ? '意见反馈' : '举报 / 帮助' }}</h1>
     </header>
 

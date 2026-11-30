@@ -1,7 +1,7 @@
 <template>
   <main class="mlist">
     <header class="mlist__head">
-      <NuxtLink class="mlist__back" to="/me">← 我的</NuxtLink>
+      <NuxtLink class="mlist__back" to="/me"><AppIcon name="back" :size="15" /> 我的</NuxtLink>
       <h1 class="mlist__title">任务中心</h1>
       <div class="tk-nav">
         <NuxtLink class="mlist__act" to="/me/signin">签到</NuxtLink>
@@ -15,7 +15,7 @@
         <span class="tk-summary__label">经验</span>
       </div>
       <div class="tk-summary__item">
-        <span class="tk-summary__num">Lv.{{ level }}</span>
+        <UserLevelBadge class="tk-summary__lv" :level="level" />
         <span class="tk-summary__label">等级</span>
       </div>
     </section>

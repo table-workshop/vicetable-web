@@ -1,7 +1,7 @@
 <template>
   <main class="mlist">
     <header class="mlist__head">
-      <NuxtLink class="mlist__back" :to="backTo">← {{ backLabel }}</NuxtLink>
+      <NuxtLink class="mlist__back" :to="backTo"><AppIcon name="back" :size="15" /> {{ backLabel }}</NuxtLink>
       <h1 class="mlist__title">粉丝列表</h1>
     </header>
 

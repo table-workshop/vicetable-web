@@ -185,7 +185,7 @@ useHead({ title: '动态 · ViceTable' })
 <template>
   <main class="mlist sp">
     <header class="mlist__head">
-      <NuxtLink class="mlist__back" to="/me/moments">←</NuxtLink>
+      <NuxtLink class="mlist__back" to="/me/moments"><AppIcon name="back" :size="15" /></NuxtLink>
       <h1 class="mlist__title">动态</h1>
     </header>
 

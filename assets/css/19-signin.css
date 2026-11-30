@@ -29,16 +29,15 @@
 
 /* —— 等级 —— */
 .si-level__row {
-  align-items: baseline;
+  align-items: center;
   display: flex;
   gap: var(--space-sm);
   justify-content: space-between;
 }
-.si-level__lv {
-  color: var(--color-accent-2);
-  font-family: var(--font-display);
-  font-size: var(--text-2xl);
-  font-weight: var(--display-weight);
+.ub-level.si-level__lv {
+  display: block;
+  height: 1.75rem;
+  width: auto;
 }
 .si-level__exp {
   color: var(--color-muted);

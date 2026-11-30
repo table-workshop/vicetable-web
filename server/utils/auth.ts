@@ -28,6 +28,8 @@ export async function fetchMe(token: string): Promise<FetchMeResult> {
       isvip: Number(d.isvip ?? 0) || 0,
       vip: Number(d.vip ?? 0) || 0,
       experience: Number(d.experience ?? 0) || 0,
+      lvrz: Number(d.lvrz ?? 0) || 0,
+      lvrzName: String(d.lvrzName ?? ''),
       assets: Number(d.assets ?? 0) || 0,
       fanNum: Number(d.fanNum ?? 0) || 0,
       followNum: Number(d.followNum ?? 0) || 0,

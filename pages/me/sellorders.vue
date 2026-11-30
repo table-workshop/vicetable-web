@@ -1,7 +1,7 @@
 <template>
   <main class="mlist">
     <header class="mlist__head">
-      <NuxtLink class="mlist__back" to="/me/shop">←</NuxtLink>
+      <NuxtLink class="mlist__back" to="/me/shop"><AppIcon name="back" :size="15" /></NuxtLink>
       <h1 class="mlist__title">售出的订单</h1>
     </header>
 

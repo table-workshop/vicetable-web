@@ -6,7 +6,7 @@
       </p>
       <p class="me-wallet__hint">{{ hint }}</p>
     </div>
-    <NuxtLink class="me-wallet__link" to="/me/wallet">钱包</NuxtLink>
+    <NuxtLink class="me-wallet__link" to="/me/wallet"><AppIcon name="wallet" :size="15" />钱包</NuxtLink>
   </section>
 </template>
 

@@ -72,10 +72,10 @@ useHead(() => ({
             <p class="lead sch__lead">{{ cutText(info?.text, 110) || '这个圈子的帖子都在下面。' }}</p>
           </div>
           <div class="sch__act">
-            <NuxtLink class="btn btn--primary nowrap" :to="`/compose?section=${id}`">发主题</NuxtLink>
-            <button v-if="!joined" class="pill nowrap" type="button" :disabled="busy" @click="toggleFollow">加入</button>
-            <button v-else class="pill pill--quiet nowrap" type="button" :disabled="busy" @click="toggleFollow">已加入</button>
-            <button v-if="signinOpen && !signed" class="pill nowrap" type="button" :disabled="busy" @click="doSignin">签到</button>
+            <NuxtLink class="btn btn--primary nowrap" :to="`/compose?section=${id}`"><AppIcon name="plus" :size="16" />发主题</NuxtLink>
+            <button v-if="!joined" class="pill nowrap" type="button" :disabled="busy" @click="toggleFollow"><AppIcon name="user" :size="15" />加入</button>
+            <button v-else class="pill pill--quiet nowrap" type="button" :disabled="busy" @click="toggleFollow"><AppIcon name="check" :size="15" />已加入</button>
+            <button v-if="signinOpen && !signed" class="pill nowrap" type="button" :disabled="busy" @click="doSignin"><AppIcon name="check" :size="15" />签到</button>
             <button v-else-if="signinOpen" class="pill pill--quiet nowrap" type="button" disabled>已签到</button>
           </div>
         </div>
@@ -183,7 +183,7 @@ useHead(() => ({
         </div>
         <div v-else class="empty empty--panel">
           <p>这个圈子还没有主题。</p>
-          <NuxtLink class="pill pill--fill" :to="`/compose?section=${id}`">发第一帖</NuxtLink>
+          <NuxtLink class="pill pill--fill" :to="`/compose?section=${id}`"><AppIcon name="plus" :size="15" />发第一帖</NuxtLink>
         </div>
 
         <div v-if="posts.length && !done" class="more-row">
@@ -196,8 +196,8 @@ useHead(() => ({
             <p>这个圈子的主题由成员一起写。开一帖，把问题、发现或者一句吐槽留在这里。</p>
           </div>
           <div class="sec-end__acts">
-            <NuxtLink class="btn btn--primary" :to="`/compose?section=${id}`">发主题</NuxtLink>
-            <NuxtLink class="btn" to="/sections">换个圈子</NuxtLink>
+            <NuxtLink class="btn btn--primary" :to="`/compose?section=${id}`"><AppIcon name="plus" :size="16" />发主题</NuxtLink>
+            <NuxtLink class="btn" to="/sections"><AppIcon name="grid" :size="16" />换个圈子</NuxtLink>
           </div>
         </div>
       </div>

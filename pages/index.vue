@@ -10,9 +10,9 @@
             开服情报、插件实战、圈子里的人和事。发帖、讨论、交易，都在这里。
           </p>
           <div class="home-hero__acts">
-            <NuxtLink v-if="auth.logged" class="btn btn--primary" to="/compose">发布主题</NuxtLink>
-            <NuxtLink v-else class="btn btn--primary" to="/login">加入社区</NuxtLink>
-            <NuxtLink class="btn" to="/sections">浏览圈子</NuxtLink>
+            <NuxtLink v-if="auth.logged" class="btn btn--primary" to="/compose"><AppIcon name="plus" :size="17" /><span>发布主题</span></NuxtLink>
+            <NuxtLink v-else class="btn btn--primary" to="/login"><AppIcon name="user" :size="17" /><span>加入社区</span></NuxtLink>
+            <NuxtLink class="btn" to="/sections"><AppIcon name="grid" :size="17" /><span>浏览圈子</span></NuxtLink>
           </div>
         </div>
 
@@ -22,7 +22,9 @@
           <span class="home-hero__tag">{{ feature.sectionJson?.name || '焦点主题' }}</span>
           <strong class="home-hero__ftitle">{{ clipText(feature.title, 54) }}</strong>
           <span class="home-hero__fmeta">
-            {{ feature.userJson?.name || '匿名' }} · {{ formatNumber(feature.views) }} 阅读 · {{ formatNumber(feature.likes) }} 赞
+            {{ feature.userJson?.name || '匿名' }}
+            <span class="home-hero__fstat"><AppIcon name="eye" :size="13" />{{ formatNumber(feature.views) }}</span>
+            <span class="home-hero__fstat"><AppIcon name="heart" :size="13" />{{ formatNumber(feature.likes) }}</span>
           </span>
         </NuxtLink>
         <div v-else class="home-hero__feature home-hero__feature--empty">
@@ -36,7 +38,7 @@
     <div class="container home-wrap">
       <div class="home-main">
         <p v-if="notice" class="notice">
-          <span class="notice__tag">公告</span>
+          <span class="notice__tag"><AppIcon name="bell" :size="14" />公告</span>
           <span class="notice__text" :title="notice">{{ notice }}</span>
         </p>
 
@@ -80,7 +82,7 @@
 
           <div class="more-row">
             <button v-if="hasMore" class="pill" type="button" :disabled="busy" @click="loadMore">
-              {{ busy ? '加载中' : '加载更多主题' }}
+              <AppIcon name="plus" :size="15" />{{ busy ? '加载中' : '加载更多主题' }}
             </button>
             <span v-else>没有更多主题了</span>
             <span v-if="note" class="more-row__note">{{ note }}</span>

@@ -7,7 +7,7 @@
         <form class="search" @submit.prevent="go">
           <label class="visually-hidden" for="q">关键词</label>
           <input id="q" v-model="keyword" name="q" type="search" placeholder="搜索主题、圈子或用户" />
-          <button class="pill pill--fill" type="submit">搜索</button>
+          <button class="pill pill--fill" type="submit"><AppIcon name="search" :size="16" />搜索</button>
         </form>
         <nav v-if="q" class="search-tabs" aria-label="搜索范围">
           <button

@@ -129,6 +129,7 @@
   padding-bottom: var(--space-sm); border-bottom: var(--rule-hair) solid var(--color-rule);
 }
 .msgchat__back, .msgchat__full {
+  align-items: center; display: inline-flex; gap: 4px;
   padding: 0; border: 0; background: none; color: var(--color-muted);
   font-family: var(--font-body); font-size: var(--text-sm); cursor: pointer; text-decoration: none;
 }

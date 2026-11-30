@@ -1,0 +1,97 @@
+/* App 原素材徽章：等级图 / VIP 动图 / 蓝V角标
+   素材路径与 App `localpic/lv0..9.png`、`vip.gif`、`rz.png` 一一对应。 */
+.icon {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+}
+
+.ubadges {
+  align-items: center;
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 4px;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+.ub-level {
+  display: block;
+  height: 15px;
+  object-fit: contain;
+  width: auto;
+}
+
+.ub-vip {
+  display: block;
+  height: 13px;
+  object-fit: contain;
+  width: auto;
+}
+
+.ub-verify {
+  background: var(--color-paper);
+  border-radius: 50%;
+  bottom: -0.12rem;
+  display: block;
+  height: 1.05rem;
+  object-fit: contain;
+  position: absolute;
+  right: -0.12rem;
+  width: 1.05rem;
+  z-index: 1;
+}
+
+/* 头像容器统一给蓝V一个定位上下文 */
+.pd__ava,
+.pd-cm__ava,
+.sp__avawrap,
+.us-face,
+.me-hero__face {
+  position: relative;
+}
+
+.pd__ava,
+.pd-cm__ava,
+.sp__avawrap {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.pd__ava > .ub-verify,
+.pd-cm__ava > .ub-verify {
+  border: 1px solid var(--color-paper);
+  border-radius: 50%;
+  bottom: -0.15rem;
+  height: 0.95rem;
+  right: -0.15rem;
+  width: 0.95rem;
+}
+
+.us-face > .ub-verify {
+  bottom: 0.15rem;
+  height: 2rem;
+  right: 0.15rem;
+  width: 2rem;
+}
+
+.me-hero__face > .ub-verify {
+  bottom: 0.1rem;
+  height: 1.6rem;
+  right: 0.1rem;
+  width: 1.6rem;
+}
+
+.sp__avawrap > .ub-verify {
+  height: 0.9rem;
+  right: -0.04rem;
+  bottom: -0.04rem;
+  width: 0.9rem;
+}
+
+@media (max-width: 46rem) {
+  .us-face > .ub-verify {
+    height: 1.6rem;
+    width: 1.6rem;
+  }
+}

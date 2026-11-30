@@ -51,11 +51,9 @@
 }
 
 .vip-user__mark {
-  margin: 0;
-  color: var(--color-accent-2);
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
-  letter-spacing: normal;
+  display: block;
+  height: auto;
+  width: 5.5rem;
 }
 
 .vip-plans {

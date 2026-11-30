@@ -20,9 +20,13 @@
               <span class="lg-card__face" aria-hidden="true">
                 <img v-if="auth.user?.avatar" :src="auth.user.avatar" alt="" fetchpriority="high" />
                 <span v-else>{{ initial }}</span>
+                <UserVerifyBadge v-if="Number(auth.user?.lvrz || 0) === 1" :verified-name="auth.user?.lvrzName" />
               </span>
               <div>
-                <p class="lg-card__name">{{ auth.user?.screenName || auth.user?.name }}</p>
+                <p class="lg-card__nameline">
+                  <span class="lg-card__name">{{ auth.user?.screenName || auth.user?.name }}</span>
+                  <UserBadges :level="levelOf(auth.user?.experience ?? 0)" :vip="auth.user?.isvip" />
+                </p>
                 <p class="lg-card__meta">{{ roleText }}</p>
               </div>
             </div>
@@ -95,7 +99,7 @@
             <p v-if="error" class="lg-error" role="alert">{{ error }}</p>
 
             <button class="pill pill--fill lg-submit" type="submit" :disabled="busy" :aria-busy="busy">
-              {{ submitLabel }}
+              <AppIcon name="lock" :size="16" />{{ submitLabel }}
             </button>
 
             <p class="lg-note">
@@ -156,8 +160,7 @@ const roleText = computed(() => {
     subscriber: '成员'
   }
   const role = roleMap[g] || '社区成员'
-  const vip = (auth.user?.isvip ?? 0) > 0 ? ' · 会员' : ''
-  return `Lv.${levelOf(auth.user?.experience ?? 0)} · ${role}${vip}`
+  return role
 })
 
 /** 登录成功后回哪儿：`?from=` 优先，其次 referrer（规则在 utils/loginTarget.ts） */

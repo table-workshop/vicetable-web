@@ -446,6 +446,9 @@ export interface AuthUser {
   isvip: number
   vip: number
   experience: number
+  /** 蓝V认证（userStatus 可能不返回，缺省按未认证） */
+  lvrz?: number
+  lvrzName?: string
   assets: number
   fanNum: number
   followNum: number

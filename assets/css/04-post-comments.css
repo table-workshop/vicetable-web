@@ -181,13 +181,16 @@
 }
 
 .pd-cm__act {
+  align-items:center;
   background:none;
   border:1px solid transparent;
   border-radius:8px;
   color:var(--color-muted);
   cursor:pointer;
+  display:inline-flex;
   font:inherit;
   font-size:var(--text-xs);
+  gap:4px;
   min-height:44px;
   padding:var(--space-2xs) var(--space-2xs);
   transition:border-color var(--dur-micro) var(--ease-out),color var(--dur-micro) var(--ease-out);

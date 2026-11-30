@@ -1,7 +1,7 @@
 <template>
   <main class="mlist">
     <header class="mlist__head">
-      <NuxtLink class="mlist__back" to="/me">← 我的</NuxtLink>
+      <NuxtLink class="mlist__back" to="/me"><AppIcon name="back" :size="15" /> 我的</NuxtLink>
       <h1 class="mlist__title">VIP 特权</h1>
     </header>
 
@@ -12,7 +12,7 @@
         <p class="vip-user__name">{{ name }}</p>
         <p class="vip-user__state">{{ stateText }}</p>
       </div>
-      <p class="vip-user__mark" aria-hidden="true">VIP</p>
+      <img class="vip-user__mark" src="/app/badges/vip03.png" alt="V会员">
     </section>
 
     <p v-if="note" class="mlist__note" role="status">{{ note }}</p>
