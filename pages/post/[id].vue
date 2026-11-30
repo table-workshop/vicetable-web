@@ -8,6 +8,7 @@
 import type { StarSectionDetail } from '~/types/starpro'
 import { REWARD_TIERS } from '~/composables/usePostReward'
 import { richToText } from '~/utils/richText'
+import { collectMentionUids } from '~/utils/mention'
 import { bodyHtmlOf, leadImageOf, mentionNamesOf, pageGate, purviewOf } from '~/utils/postView'
 import { postReportTo } from '~/utils/reportLink'
 
@@ -42,7 +43,25 @@ const group = computed(() => String(me.value?.groupKey || ''))
 /** 站点管理员在 effectivePurview 里直接算 5，所以 purview 要带上 group */
 const purview = computed(() => purviewOf(purviews.value, post.value?.section, group.value))
 
-const names = computed(() => mentionNamesOf(comments.value, post.value, me.value))
+const badges = useUserBadges()
+const mentionNames = ref<Record<string, string>>({})
+/** 帖子和评论里被 @ 的人不一定出现在评论作者里，按 uid 补 userInfo */
+const mentionUids = computed(() =>
+  collectMentionUids([post.value?.text, ...comments.value.map((comment) => comment.text)])
+)
+async function hydrateMentionNames() {
+  const uids = mentionUids.value
+  if (!uids.length) {
+    mentionNames.value = {}
+    return
+  }
+  await badges.ensure(uids)
+  mentionNames.value = Object.fromEntries(uids.map((uid) => [String(uid), badges.displayName(uid)]))
+}
+await hydrateMentionNames()
+watch(() => mentionUids.value.join(','), () => void hydrateMentionNames())
+
+const names = computed(() => ({ ...mentionNamesOf(comments.value, post.value, me.value), ...mentionNames.value }))
 const lead = computed(() => leadImageOf(post.value))
 /** 刚在本页发过评论：立刻解锁 [hide]，不必整页重取十来个接口 */
 const commentedLocally = ref(false)

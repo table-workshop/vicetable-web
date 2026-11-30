@@ -43,8 +43,7 @@ const names = computed(() => props.names || {})
 const uid = computed(() => commentUid(props.item))
 const name = computed(() => {
   const label = userDisplayName(props.item.userJson)
-  if (label && !/^\d+$/.test(label)) return label
-  return uid.value ? `用户${uid.value}` : '用户已注销'
+  return label || (uid.value ? `用户${uid.value}` : '用户已注销')
 })
 const initial = computed(() => initialUpper(name.value))
 const isVip = computed(() => Number(props.item.userJson?.isvip || 0) > 0)

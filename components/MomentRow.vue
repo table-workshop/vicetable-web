@@ -32,7 +32,7 @@ const video = computed(() => (kind.value === 4 ? spaceVideo(props.item) : { url:
 function personName(user: { uid?: number; name?: string; screenName?: string } | null | undefined, fallback = '用户已注销') {
   const uid = Number(user?.uid || 0)
   const label = String(user?.screenName || user?.name || fallback || '').trim()
-  if (label && !/^\d+$/.test(label)) return label
+  if (label) return label
   return uid ? `用户${uid}` : 'TA'
 }
 
@@ -44,7 +44,13 @@ const forward = computed(() => {
   return {
     gone: false,
     name: personName({ uid: f.uid, name: f.username }, f.username || 'TA'),
-    text: cutText(f.text, 120),
+    text: renderRich(cutText(f.text, 120), {
+      isComment: false,
+      isVip: false,
+      isAuthor: false,
+      purview: 0,
+      names: props.names || {}
+    }),
     pics: media.pics.slice(0, 9),
     video: media.video,
     poster: media.poster
@@ -125,7 +131,7 @@ const shop = computed(() => {
       <template v-else>
         <NuxtLink class="mrow__fwd-link" :to="`/space/${item.forwardJson?.id}`">
           <p class="mrow__fwd-who">@{{ forward.name }}：</p>
-          <p class="mrow__fwd-text">{{ forward.text }}</p>
+          <p class="mrow__fwd-text" v-html="forward.text" />
           <div v-if="forward.pics.length" class="mrow__pics">
             <img v-for="(src, i) in forward.pics" :key="src + i" :src="src" alt="" loading="lazy" decoding="async" />
           </div>

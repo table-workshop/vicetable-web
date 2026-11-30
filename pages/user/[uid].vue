@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { userReportTo } from '~/utils/reportLink'
+import { collectMentionUids } from '~/utils/mention'
 
 /* 用户主页互跳时组件实例会被复用：按路径重建，否则列表仍是上一个用户 */
 definePageMeta({ key: route => route.path })
@@ -11,6 +12,8 @@ if (!Number.isFinite(uid) || uid <= 0) {
 }
 
 const space = await useUserSpace(uid)
+const badges = useUserBadges()
+const spaceNames = ref<Record<string, string>>({})
 
 const {
   profile,
@@ -42,6 +45,18 @@ const {
   copyName,
   copyUid
 } = space
+
+async function hydrateSpaceNames() {
+  const uids = collectMentionUids(spaces.value.map((item) => item.text))
+  if (!uids.length) {
+    spaceNames.value = {}
+    return
+  }
+  await badges.ensure(uids)
+  spaceNames.value = Object.fromEntries(uids.map((id) => [String(id), badges.displayName(id)]))
+}
+await hydrateSpaceNames()
+watch(() => spaces.value.map((item) => item.text).join('|'), () => void hydrateSpaceNames())
 
 if (!profile.value && space.error.value) {
   throw createError({ statusCode: 502, statusMessage: '这个用户取不到' })
@@ -104,7 +119,7 @@ useHead(() => ({ title: displayName.value + ' · ViceTable' }))
         <PostCard v-for="p in posts" :key="'p' + p.id" :post="p" />
       </div>
       <div v-else-if="tab === 'space' && spaces.length" class="us-spaces">
-        <SpaceItem v-for="s in spaces" :key="'s' + s.id" :item="s" />
+        <SpaceItem v-for="s in spaces" :key="'s' + s.id" :item="s" :names="spaceNames" />
       </div>
       <p v-else class="empty">{{ emptyText }}</p>
 

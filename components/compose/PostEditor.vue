@@ -6,7 +6,7 @@
  * `sanitizeRichHtml`，写入时保留 App 认识的结构（strong/b/i/u/s、h1-h4、
  * ul/ol/li、blockquote、hr、img、[link]/[music]/[file]/[hide]/[vip] 文本块）。
  */
-import type { MentionUser } from '~/utils/mention'
+import { collectMentionUids, type MentionUser } from '~/utils/mention'
 import { OWO_GROUPS, owoItems, type OwoGroupKey } from '~/utils/owo'
 import { blockHtml, countEditorImages, countEditorVideos, escapeAttr, trimEmptyParagraphs } from '~/utils/postEditor'
 
@@ -20,6 +20,7 @@ const props = withDefaults(
 const emit = defineEmits<{ update: [html: string]; note: [text: string] }>()
 
 const media = useMediaUpload()
+const badges = useUserBadges()
 const host = ref<HTMLElement | null>(null)
 const imageInput = ref<HTMLInputElement | null>(null)
 const videoInput = ref<HTMLInputElement | null>(null)
@@ -146,6 +147,42 @@ function mountSource() {
   if (!el) return
   el.innerHTML = props.initial || ''
   hydrateEmoji()
+  void hydrateMentions()
+}
+
+/** 把正文里的 @[uid] 换成可读 chip；发出去仍是 @[uid] */
+async function hydrateMentions() {
+  const el = host.value
+  if (!el) return
+  const uids = collectMentionUids([el.textContent || ''])
+  if (!uids.length) return
+  await badges.ensure(uids)
+  const labels = new Map(uids.map((uid) => [uid, badges.displayName(uid)]))
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+  const nodes: Text[] = []
+  while (walker.nextNode()) {
+    const node = walker.currentNode as Text
+    if (node.nodeValue && /@\[\d+\]/.test(node.nodeValue)) nodes.push(node)
+  }
+  for (const node of nodes) {
+    const frag = document.createDocumentFragment()
+    let last = 0
+    const text = node.nodeValue || ''
+    text.replace(/@\[(\d+)\]/g, (whole, raw: string, offset: number) => {
+      if (offset > last) frag.appendChild(document.createTextNode(text.slice(last, offset)))
+      const uid = Number(raw)
+      const chip = document.createElement('span')
+      chip.className = 'ce-mention'
+      chip.contentEditable = 'false'
+      chip.dataset.uid = String(uid)
+      chip.textContent = `@${labels.get(uid) || `用户${uid}`}`
+      frag.appendChild(chip)
+      last = offset + whole.length
+      return whole
+    })
+    if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)))
+    node.replaceWith(frag)
+  }
 }
 
 function serialize(): string {
@@ -155,6 +192,10 @@ function serialize(): string {
   clone.querySelectorAll('img.ce-emoji').forEach((img) => {
     const node = img as HTMLImageElement
     node.replaceWith(document.createTextNode(node.dataset.code || ''))
+  })
+  clone.querySelectorAll('span.ce-mention[data-uid]').forEach((node) => {
+    const chip = node as HTMLElement
+    chip.replaceWith(document.createTextNode(`@[${chip.dataset.uid || '0'}]`))
   })
   clone.querySelectorAll('[contenteditable]').forEach((node) => node.removeAttribute('contenteditable'))
   clone.querySelectorAll('.ce-placeholder').forEach((node) => node.remove())
@@ -514,8 +555,16 @@ function insertEmoji(item: { code: string; icon: string; text: string }) {
 }
 
 function onMention(users: MentionUser[]) {
-  const text = users.map((user) => `@[${user.uid}]`).join(' ') + ' '
-  insertText(text)
+  restoreSelection()
+  const html = users
+    .map((user) => {
+      const label = user.name || `用户${user.uid}`
+      return `<span class="ce-mention" contenteditable="false" data-uid="${user.uid}">@${escapeAttr(label)}</span>`
+    })
+    .join('&nbsp;')
+  document.execCommand('insertHTML', false, html + '&nbsp;')
+  sync()
+  rememberSelection()
   panel.value = 'none'
 }
 
@@ -570,6 +619,7 @@ watch(
       if (!el) return
       el.innerHTML = next || ''
       hydrateEmoji()
+      void hydrateMentions()
       sync()
     })
   }

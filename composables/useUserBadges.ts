@@ -46,15 +46,15 @@ export function useUserBadges() {
   }
 
   /**
-   * @ 提及的展示名：screenName 优先；纯数字说明对方没设昵称，
-   * 退回「用户{uid}」，不再把账号数字当成昵称。
+   * @ 提及的展示名：screenName（用户设置的名字）优先，其次 name（账号）。
+   * 两者都没有才退回「用户{uid}」，绝不能让 uid 顶替有名字的人。
    */
   function displayName(uid: number | string | null | undefined) {
     const id = Number(uid) || 0
     if (!id) return ''
     const info = cache.value[String(id)]
     const label = String(info?.screenName || info?.name || '').trim()
-    return label && !/^\d+$/.test(label) ? label : `用户${id}`
+    return label || `用户${id}`
   }
 
   return { ensure, info, displayName }

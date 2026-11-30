@@ -144,7 +144,7 @@ const post = computed(() => {
 /** 纯数字 name 是账号；有 uid 时退回「用户{uid}」 */
 function personName(user: { uid?: number; name?: string; screenName?: string } | null | undefined) {
   const label = userDisplayName(user)
-  if (label && !/^\d+$/.test(label)) return label
+  if (label) return label
   const uid = Number(user?.uid || 0)
   return uid ? `用户${uid}` : '用户已注销'
 }

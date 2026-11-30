@@ -4,12 +4,12 @@ import { formatDate, formatNumber, localOf } from '~/utils/formatApp'
 import { cutText, renderRich } from '~/utils/richText'
 import { spaceForwardMedia, spaceImagePics, spaceVideo } from '~/utils/spaceMedia'
 
-const props = defineProps<{ item: StarSpace }>()
+const props = defineProps<{ item: StarSpace; names?: Record<string, string> }>()
 
 const kind = computed(() => Number(props.item.type || 0))
 const href = computed(() => `/space/${props.item.id}`)
 const html = computed(() =>
-  renderRich(props.item.text || '', { isComment: false, isVip: false, isAuthor: false, purview: 0 })
+  renderRich(props.item.text || '', { isComment: false, isVip: false, isAuthor: false, purview: 0, names: props.names || {} })
 )
 /** type=4 的 pic 是 `视频___封面`，不能当图片切 */
 const pics = computed(() => (kind.value === 0 ? spaceImagePics(kind.value, props.item.pic) : []))
@@ -28,7 +28,7 @@ const fwd = computed(() => {
     gone: false,
     id: Number(f.id),
     name: f.username || 'TA',
-    text: cutText(f.text, 120),
+    text: renderRich(cutText(f.text, 120), { isComment: false, isVip: false, isAuthor: false, purview: 0, names: props.names || {} }),
     pics: media.pics.slice(0, 9),
     video: media.video,
     poster: media.poster
@@ -68,7 +68,7 @@ const land = computed(() => localOf(props.item.userJson?.local))
       <template v-else>
         <NuxtLink class="us-space__fwd-link" :to="`/space/${fwd.id}`">
           <p class="us-space__fwd-who">@{{ fwd.name }}：</p>
-          <p class="us-space__fwd-text">{{ fwd.text }}</p>
+          <p class="us-space__fwd-text" v-html="fwd.text" />
           <div v-if="fwd.pics.length" class="us-space__fwd-pics">
             <img v-for="(src, i) in fwd.pics" :key="src + i" :src="src" alt="转发配图" loading="lazy" decoding="async" />
           </div>

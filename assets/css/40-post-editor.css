@@ -87,6 +87,15 @@
   margin:.4em 0;
 }
 
+.ce-mention {
+  background:color-mix(in oklch, var(--color-accent) 16%, transparent);
+  border-radius:4px;
+  color:var(--color-accent-2);
+  font-weight:600;
+  padding:.05em .3em;
+  white-space:nowrap;
+}
+
 .ce__body h1,
 .ce__body h2,
 .ce__body h3,

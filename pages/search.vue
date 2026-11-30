@@ -37,7 +37,7 @@
 
         <template v-else-if="tab === 'space'">
           <div v-if="spaces.items.value.length" class="us-list">
-            <SpaceItem v-for="s in spaces.items.value" :key="'s' + s.id" :item="s" />
+            <SpaceItem v-for="s in spaces.items.value" :key="'s' + s.id" :item="s" :names="spaceNames" />
           </div>
           <p v-else class="empty">暂时没有动态</p>
         </template>
@@ -84,9 +84,24 @@
 </template>
 
 <script setup lang="ts">
+import { collectMentionUids } from '~/utils/mention'
+
 const router = useRouter()
 
 const { q, tab, posts, spaces, users } = useSearch()
+const badges = useUserBadges()
+const spaceNames = ref<Record<string, string>>({})
+
+async function hydrateSpaceNames() {
+  const uids = collectMentionUids(spaces.items.value.map((item) => item.text))
+  if (!uids.length) {
+    spaceNames.value = {}
+    return
+  }
+  await badges.ensure(uids)
+  spaceNames.value = Object.fromEntries(uids.map((id) => [String(id), badges.displayName(id)]))
+}
+watch(() => spaces.items.value.map((item) => item.text).join('|'), () => void hydrateSpaceNames(), { immediate: true })
 const history = useSearchHistory()
 const keyword = ref(q.value)
 
