@@ -205,7 +205,7 @@ export interface StarComment {
   status?: number
   pic?: string
   mentions?: string
-  postJson?: { id: number; title?: string }
+  postJson?: { id: number; title?: string; section?: number; sectionJson?: StarSection }
   parentJson?: string | StarComment | null
 }
 

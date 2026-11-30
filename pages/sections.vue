@@ -48,7 +48,7 @@
       </div>
     </section>
 
-    <div class="container hub-shell">
+    <div class="container hub-shell" :class="{ 'hub-shell--single': !boardsMode }">
       <div class="hub-main">
         <div class="hub-bar">
           <div class="hub-tabs" role="tablist" aria-label="圈子筛选">
@@ -67,18 +67,19 @@
               <span v-else-if="item.key === 'joined'">{{ joinedCount }}</span>
             </button>
           </div>
-          <label class="hub-search">
+          <label v-if="boardsMode" class="hub-search">
             <span class="hub-search__glass" aria-hidden="true" />
             <input v-model="q" type="search" placeholder="搜索圈子" aria-label="搜索圈子" />
             <button v-if="q" class="hub-search__clear" type="button" aria-label="清空搜索" @click="q = ''">×</button>
           </label>
         </div>
 
-        <p v-if="pending && !groups.length" class="hub__state">正在取圈子…</p>
-        <p v-else-if="!visibleGroups.length" class="hub__state">
+        <p v-if="boardsMode && pending && !groups.length" class="hub__state">正在取圈子…</p>
+        <p v-else-if="boardsMode && !visibleGroups.length" class="hub__state">
           {{ q ? '没有匹配的圈子，换个词试试。' : mode === 'joined' ? '你还没有加入任何圈子。' : '暂时没有圈子。' }}
         </p>
 
+        <template v-if="boardsMode">
         <template v-for="group in visibleGroups" :key="group.parent.id">
           <section v-if="group.list.length" class="hub__group">
             <header v-if="!group.standalone" class="hub__grouphead">
@@ -160,9 +161,67 @@
             </details>
           </div>
         </section>
+        </template>
+
+        <section v-else-if="mode === 'replies'" class="feed">
+          <header class="feed__head">
+            <h2>近期回复</h2>
+            <p>全站最新的回复，按时间倒序。</p>
+          </header>
+          <p v-if="repliesPending" class="hub__state">正在取回复…</p>
+          <p v-else-if="!recentReplies?.length" class="hub__state">暂时没有回复。</p>
+          <div v-else class="feed-list">
+            <NuxtLink v-for="reply in recentReplies" :key="reply.id" class="reply-row" :to="`/post/${reply.topicId}`">
+              <span class="feed__face">
+                <span class="feed__glyph">{{ firstGlyph(reply.userName, '用') }}</span>
+                <img v-if="reply.avatar" :src="reply.avatar" alt="" loading="lazy" @error="hideBrokenAvatar">
+              </span>
+              <span class="reply-row__body">
+                <span class="reply-row__line">
+                  <span class="reply-row__author">{{ reply.userName }}</span>
+                  <span class="reply-row__in">在</span>
+                  <span class="reply-row__topic">{{ reply.topicTitle }}</span>
+                </span>
+                <span class="reply-row__text">{{ reply.text }}</span>
+                <span class="reply-row__meta feed-meta">
+                  <span>{{ sectionForReply(reply) }}</span>
+                  <span>{{ shanghaiMinute(reply.created) }}</span>
+                </span>
+              </span>
+            </NuxtLink>
+          </div>
+        </section>
+
+        <section v-else class="feed">
+          <header class="feed__head">
+            <h2>最新帖子</h2>
+            <p>所有圈子的最新发布，按时间倒序。</p>
+          </header>
+          <p v-if="!recentTopics.length" class="hub__state">暂时没有帖子。</p>
+          <div v-else class="feed-list">
+            <NuxtLink v-for="topic in recentTopics" :key="topic.id" class="topic-row" :to="`/post/${topic.id}`">
+              <span class="feed__face">
+                <span class="feed__glyph">{{ firstGlyph(topic.userName, '用') }}</span>
+                <img v-if="topic.avatar" :src="topic.avatar" alt="" loading="lazy" @error="hideBrokenAvatar">
+              </span>
+              <span class="topic-row__body">
+                <span class="topic-row__title">{{ topic.title }}</span>
+                <span class="topic-row__meta feed-meta">
+                  <span class="topic-row__section">{{ topic.sectionLabel || sectionName(topic.section) }}</span>
+                  <span>{{ topic.userName }}</span>
+                  <span>{{ shanghaiMinute(topic.created) }}</span>
+                </span>
+              </span>
+              <span class="topic-row__stats">
+                <span><b>{{ formatNumber(topic.commentsNum) }}</b><small>回复</small></span>
+                <span><b>{{ formatNumber(topic.views) }}</b><small>浏览</small></span>
+              </span>
+            </NuxtLink>
+          </div>
+        </section>
       </div>
 
-      <aside class="hub-aside">
+      <aside v-if="boardsMode" class="hub-aside">
         <section v-if="hotSections.length" class="side-card">
           <div class="side-card__head"><h3>活跃圈子</h3><NuxtLink to="/rank">榜单</NuxtLink></div>
           <ol class="hub-hot">
@@ -193,7 +252,7 @@
       </aside>
     </div>
 
-    <section class="hub-cta">
+    <section v-if="boardsMode" class="hub-cta">
       <div class="container hub-cta__inner">
         <div>
           <h2>在罪恶城，找到同好</h2>
@@ -218,7 +277,7 @@ import { cutText } from '~/utils/richText'
 import { formatNumber } from '~/utils/formatApp'
 import { firstGlyph } from '~/utils/text'
 import { shanghaiMinute } from '~/utils/time'
-import type { StarList, StarPost, StarSection } from '~/types/starpro'
+import type { StarComment, StarList, StarPost, StarSection } from '~/types/starpro'
 
 const { groups, pending, note, load } = useSectionList()
 
@@ -236,7 +295,10 @@ interface LatestPostRow {
   id: number
   title: string
   section: number
+  sectionLabel: string
   created: number
+  commentsNum: number
+  views: number
   userName: string
   avatar: string
 }
@@ -254,11 +316,57 @@ const { data: latestPosts } = await useAsyncData('sections-latest-posts', async 
     id: Number(post.id),
     title: post.title,
     section: Number(post.section),
+    sectionLabel: post.sectionJson?.name || '',
     created: Number(post.created || 0),
+    commentsNum: Number(post.commentsNum || 0),
+    views: Number(post.views || 0),
     userName: post.userJson?.name || '匿名',
     avatar: post.userJson?.avatar || ''
   }))
 })
+
+const recentTopics = computed(() => (latestPosts.value || []).slice(0, 10))
+
+interface ReplyRow {
+  id: number
+  text: string
+  created: number
+  topicId: number
+  topicTitle: string
+  section: number
+  sectionLabel: string
+  userName: string
+  avatar: string
+}
+
+const { data: recentReplies, pending: repliesPending } = await useAsyncData('sections-recent-replies', async () => {
+  const res = await bff.get<StarList<StarComment>>('/SProForum/postCommentList', {
+    searchParams: JSON.stringify({ status: '1' }),
+    limit: 10,
+    page: 1,
+    order: 'created'
+  })
+  if (res?.code !== 1) return []
+  return res.data
+    .filter((row) => Number(row.postJson?.id || 0) > 0)
+    .map((row): ReplyRow => ({
+      id: Number(row.id),
+      text: String(row.text || '').replace(/@\[\d+\]/g, '').replace(/\s+/g, ' ').trim() || '[图片]',
+      created: Number(row.created || 0),
+      topicId: Number(row.postJson?.id || 0),
+      topicTitle: String(row.postJson?.title || '原帖'),
+      section: Number(row.postJson?.section || row.forumid || 0),
+      sectionLabel: row.postJson?.sectionJson?.name || '',
+      userName: row.userJson?.name || '匿名',
+      avatar: row.userJson?.avatar || ''
+    }))
+})
+
+const latestById = computed(() => new Map((latestPosts.value || []).map(post => [post.id, post])))
+
+function sectionForReply(reply: ReplyRow): string {
+  return reply.sectionLabel || latestById.value.get(reply.topicId)?.sectionLabel || sectionName(reply.section)
+}
 
 const latestBySection = computed(() => {
   const map = new Map<number, LatestPostRow>()
@@ -280,7 +388,8 @@ function hideBrokenAvatar(event: Event) {
 const MODES = [
   { key: 'all', label: '全部圈子' },
   { key: 'joined', label: '我加入的' },
-  { key: 'hot', label: '最活跃' }
+  { key: 'replies', label: '近期回复' },
+  { key: 'topics', label: '最新帖子' }
 ] as const
 
 const FAQ = [
@@ -302,6 +411,19 @@ const allSections = computed(() => groups.value.flatMap(boardsOf))
 const joinedCount = computed(() => allSections.value.filter(s => Number(s.isFollow || 0) === 1).length)
 const totalSections = computed(() => allSections.value.length)
 const totalPosts = computed(() => allSections.value.reduce((n, s) => n + Number(s.postNum || 0), 0))
+const boardsMode = computed(() => mode.value === 'all' || mode.value === 'joined')
+const sectionNames = computed(() => {
+  const map = new Map<number, string>()
+  for (const group of groups.value) {
+    map.set(Number(group.parent.id), group.parent.name)
+    for (const sub of group.subList) map.set(Number(sub.id), sub.name)
+  }
+  return map
+})
+
+function sectionName(id: number): string {
+  return sectionNames.value.get(Number(id)) || '圈子'
+}
 
 const hotSections = computed(() =>
   [...allSections.value]
@@ -321,9 +443,6 @@ function filtered(group: (typeof groups.value)[number]): StarSection[] {
   let list = boardsOf(group)
   if (needle && !matches(group.parent)) list = list.filter(matches)
   if (mode.value === 'joined') list = list.filter(s => Number(s.isFollow || 0) === 1)
-  if (mode.value === 'hot') {
-    list = [...list].sort((a, b) => Number(b.postNum || 0) - Number(a.postNum || 0))
-  }
   return list
 }
 
@@ -333,12 +452,6 @@ const visibleGroups = computed(() => {
     list: filtered(group),
     standalone: group.subList.length === 0
   })).filter(group => group.list.length)
-  if (mode.value === 'hot') {
-    rows.sort((a, b) => {
-      const sum = (g: typeof a) => g.list.reduce((n, s) => n + Number(s.postNum || 0), 0)
-      return sum(b) - sum(a)
-    })
-  }
   return rows
 })
 
