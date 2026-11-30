@@ -293,7 +293,8 @@
   text-underline-offset:3px;
 }
 
-.pd-form textarea {
+.pd-form textarea,
+.pd-form .spc-editor {
   background:var(--color-paper);
   border:1.5px solid var(--color-ink-2);
   border-radius:var(--radius-card);

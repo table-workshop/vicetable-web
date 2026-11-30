@@ -14,6 +14,7 @@ if (!Number.isFinite(uid) || uid <= 0) {
 const space = await useUserSpace(uid)
 const badges = useUserBadges()
 const spaceNames = ref<Record<string, string>>({})
+const postNames = ref<Record<string, string>>({})
 
 const {
   profile,
@@ -57,6 +58,18 @@ async function hydrateSpaceNames() {
 }
 await hydrateSpaceNames()
 watch(() => spaces.value.map((item) => item.text).join('|'), () => void hydrateSpaceNames())
+
+async function hydratePostNames() {
+  const uids = collectMentionUids(posts.value.map((item) => item.text))
+  if (!uids.length) {
+    postNames.value = {}
+    return
+  }
+  await badges.ensure(uids)
+  postNames.value = Object.fromEntries(uids.map((id) => [String(id), badges.displayName(id)]))
+}
+await hydratePostNames()
+watch(() => posts.value.map((item) => item.text).join('|'), () => void hydratePostNames())
 
 if (!profile.value && space.error.value) {
   throw createError({ statusCode: 502, statusMessage: '这个用户取不到' })
@@ -116,7 +129,7 @@ useHead(() => ({ title: displayName.value + ' · ViceTable' }))
       <UserTabs :tabs="tabs" :active="tab" @pick="pickTab" />
 
       <div v-if="tab === 'post' && posts.length" class="pcs">
-        <PostCard v-for="p in posts" :key="'p' + p.id" :post="p" />
+        <PostCard v-for="p in posts" :key="'p' + p.id" :post="p" :names="postNames" />
       </div>
       <div v-else-if="tab === 'space' && spaces.length" class="us-spaces">
         <SpaceItem v-for="s in spaces" :key="'s' + s.id" :item="s" :names="spaceNames" />

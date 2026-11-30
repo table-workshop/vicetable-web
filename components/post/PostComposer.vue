@@ -5,14 +5,14 @@
       <button class="pd-form__close" type="button" @click="emit('close')">收起</button>
     </p>
     <label class="visually-hidden" for="pd-draft">评论内容</label>
-    <textarea
+    <SpaceTextEditor
       id="pd-draft"
-      :value="draft"
-      rows="4"
-      maxlength="5000"
+      ref="editor"
+      :model-value="draft"
+      :maxlength="5000"
       placeholder="善语结善缘，恶言伤人心"
-      @input="emit('update:draft', ($event.target as HTMLTextAreaElement).value)"
-      />
+      @update:model-value="emit('update:draft', $event)"
+    />
 
     <div v-if="pics.length" class="pd-form__pics">
       <span v-for="(p, i) in pics" :key="'u' + i" class="pd-form__pic">
@@ -79,6 +79,8 @@
 import { OWO_GROUPS, type OwoGroupKey, type OwoItem } from '~/utils/owo'
 import type { MentionUser } from '~/utils/mention'
 
+const editor = ref<{ insertMentions: (users: MentionUser[]) => void } | null>(null)
+
 const props = defineProps<{
   draft: string
   replyName: string
@@ -107,7 +109,7 @@ const emit = defineEmits<{
 const toText = computed(() => (props.replyName ? `回复：@${props.replyName}` : '写评论'))
 
 function onMentions(users: MentionUser[]) {
-  emit('mentions', users)
+  editor.value?.insertMentions(users)
   emit('at', false)
 }
 

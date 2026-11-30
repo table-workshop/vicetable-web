@@ -11,6 +11,8 @@ export interface MentionUser {
 }
 
 export const MENTION_RE = /@\[(\d+)\]/g
+export const LEGACY_MENTION_RE = /(?<![\w@])@(\d{1,10})(?!\d)/g
+export const ANY_MENTION_RE = /@\[(\d+)\]|(?<![\w@])@(\d{1,10})(?!\d)/g
 
 /** 昵称缓存：App 的 `mentionAtNameCache` 在网页端用同一个键名，换端登录也能复用 */
 const CACHE_KEY = 'vt-mention-names'
@@ -24,8 +26,9 @@ function formatMention(uid: number): string {
 function extractMentionUids(text: string | undefined): number[] {
   const out: number[] = []
   const seen = new Set<number>()
-  String(text || '').replace(MENTION_RE, (_, raw: string) => {
-    const id = Number(raw)
+  const source = String(text || '')
+  source.replace(ANY_MENTION_RE, (_, token: string, legacy: string) => {
+    const id = Number(token || legacy)
     if (id && !seen.has(id)) {
       seen.add(id)
       out.push(id)

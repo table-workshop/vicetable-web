@@ -52,7 +52,6 @@
       @emoji="composer.addEmoji"
       @group="(k) => (composer.emojiGroup.value = k)"
       @at="(v) => (composer.mentionOpen.value = v)"
-      @mentions="composer.insertMentions"
       @files="composer.pickFiles"
     />
     <p v-else-if="!logged" class="pd-form__gate">想评论得先<NuxtLink to="/login">登录</NuxtLink>。账号还是 App 那个。</p>

@@ -162,15 +162,15 @@ async function hydrateMentions() {
   const nodes: Text[] = []
   while (walker.nextNode()) {
     const node = walker.currentNode as Text
-    if (node.nodeValue && /@\[\d+\]/.test(node.nodeValue)) nodes.push(node)
+    if (node.nodeValue && /(?:@\[\d+\]|(?<![\w@])@\d{1,10}(?!\d))/.test(node.nodeValue)) nodes.push(node)
   }
   for (const node of nodes) {
     const frag = document.createDocumentFragment()
     let last = 0
     const text = node.nodeValue || ''
-    text.replace(/@\[(\d+)\]/g, (whole, raw: string, offset: number) => {
+    text.replace(ANY_MENTION_RE, (whole, token: string, legacy: string, offset: number) => {
       if (offset > last) frag.appendChild(document.createTextNode(text.slice(last, offset)))
-      const uid = Number(raw)
+      const uid = Number(token || legacy)
       const chip = document.createElement('span')
       chip.className = 'ce-mention'
       chip.contentEditable = 'false'

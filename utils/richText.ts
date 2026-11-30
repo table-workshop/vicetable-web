@@ -10,7 +10,7 @@
 import { owoAll } from '~/utils/owo'
 import { renderMarkdown } from '~/utils/markdown'
 import { clipText } from '~/utils/text'
-import { MENTION_RE } from '~/utils/mention'
+import { LEGACY_MENTION_RE, MENTION_RE } from '~/utils/mention'
 
 export type RichCtx = {
   /** 我是否已经评论过（解锁 [hide]） */
@@ -228,10 +228,15 @@ function linkify(html: string): string {
 /** @[uid] → 深蓝 @昵称（App renderMentionsInHtml，色值 #1565c0） */
 function mentions(html: string, names: Record<string, string> = {}): string {
   return mapTextNodes(html, (text) =>
-    text.replace(MENTION_RE, (_, id: string) => {
-      const label = names[id] || `用户${id}`
-      return `<a class="rt-mention" href="/user/${id}">@${escapeHtml(label)}</a>`
-    })
+    text
+      .replace(LEGACY_MENTION_RE, (whole, id: string) => {
+        const label = names[id]
+        return label ? `<a class="rt-mention" href="/user/${id}">@${escapeHtml(label)}</a>` : whole
+      })
+      .replace(MENTION_RE, (_, id: string) => {
+        const label = names[id] || `用户${id}`
+        return `<a class="rt-mention" href="/user/${id}">@${escapeHtml(label)}</a>`
+      })
   )
 }
 
@@ -348,10 +353,13 @@ export function renderRich(raw: string, ctx: RichCtx): string {
 }
 
 /** 正文纯文本（用于 SEO / 摘要） */
-export function richToText(raw: string): string {
-  return decodeBlockText(
-    decodeNewlines(String(raw || '').replace(/\[(hide|vip)\]/gi, '').replace(/\[\/(hide|vip)\]/gi, ''))
-  )
+export function richToText(raw: string, names: Record<string, string> = {}): string {
+  const text = String(raw || '')
+    .replace(/\[(hide|vip)\]/gi, '')
+    .replace(/\[\/(hide|vip)\]/gi, '')
+    .replace(LEGACY_MENTION_RE, (whole, id: string) => (names[id] ? `@${names[id]}` : whole))
+    .replace(MENTION_RE, (_, id: string) => `@${names[id] || `用户${id}`}`)
+  return decodeBlockText(decodeNewlines(text))
 }
 
 /**

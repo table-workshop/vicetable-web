@@ -30,7 +30,7 @@
 
         <template v-else-if="tab === 'post'">
           <div v-if="posts.items.value.length" class="pcs">
-            <PostCard v-for="p in posts.items.value" :key="'p' + p.id" :post="p" />
+            <PostCard v-for="p in posts.items.value" :key="'p' + p.id" :post="p" :names="postNames" />
           </div>
           <p v-else class="empty">暂时没有数据</p>
         </template>
@@ -91,6 +91,7 @@ const router = useRouter()
 const { q, tab, posts, spaces, users } = useSearch()
 const badges = useUserBadges()
 const spaceNames = ref<Record<string, string>>({})
+const postNames = ref<Record<string, string>>({})
 
 async function hydrateSpaceNames() {
   const uids = collectMentionUids(spaces.items.value.map((item) => item.text))
@@ -102,6 +103,17 @@ async function hydrateSpaceNames() {
   spaceNames.value = Object.fromEntries(uids.map((id) => [String(id), badges.displayName(id)]))
 }
 watch(() => spaces.items.value.map((item) => item.text).join('|'), () => void hydrateSpaceNames(), { immediate: true })
+
+async function hydratePostNames() {
+  const uids = collectMentionUids(posts.items.value.map((item) => item.text))
+  if (!uids.length) {
+    postNames.value = {}
+    return
+  }
+  await badges.ensure(uids)
+  postNames.value = Object.fromEntries(uids.map((id) => [String(id), badges.displayName(id)]))
+}
+watch(() => posts.items.value.map((item) => item.text).join('|'), () => void hydratePostNames(), { immediate: true })
 const history = useSearchHistory()
 const keyword = ref(q.value)
 

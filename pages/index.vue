@@ -76,7 +76,7 @@
                   <p class="topic__title">{{ r.ad.name || '推广位' }}</p>
                 </div>
               </a>
-              <PostCard v-else :post="r.post" />
+              <PostCard v-else :post="r.post" :names="postNames" />
             </template>
           </div>
 
@@ -160,12 +160,27 @@
 import { formatNumber } from '~/utils/formatApp'
 import { clipText, firstGlyph } from '~/utils/text'
 import { postImages } from '~/utils/postMedia'
+import { collectMentionUids } from '~/utils/mention'
 import type { StarPost } from '~/types/starpro'
 
 /** 首页取数与翻页在 useHomeFeed，这里只排版 */
 const feed = await useHomeFeed()
 const auth = useAuth()
 const { swiper, notice, top, grid, hot, sections, rows, busy, note, hasMore, loadMore } = feed
+const badges = useUserBadges()
+const postNames = ref<Record<string, string>>({})
+
+async function hydratePostNames() {
+  const uids = collectMentionUids(rows.value.filter((row) => !row.ad).map((row) => row.post?.text))
+  if (!uids.length) {
+    postNames.value = {}
+    return
+  }
+  await badges.ensure(uids)
+  postNames.value = Object.fromEntries(uids.map((id) => [String(id), badges.displayName(id)]))
+}
+await hydratePostNames()
+watch(() => rows.value.filter((row) => !row.ad).map((row) => row.post?.text || '').join('|'), () => void hydratePostNames())
 
 const img = (p: StarPost) => postImages(p)[0] || ''
 /** 焦点主题：优先轮播，其次置顶，最后取最新第一条 */

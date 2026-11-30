@@ -11,7 +11,7 @@
 
     <ul v-if="items.length" class="mlist__rows">
       <li v-for="post in items" :key="post.id" class="mlist__row">
-        <PostCard :post="post" />
+        <PostCard :post="post" :names="postNames" />
       </li>
     </ul>
 
@@ -28,8 +28,10 @@ definePageMeta({ middleware: 'auth' })
 
 const { list } = usePostMarks()
 const { items, loading, done, loaded, note, more } = list
+const { names: postNames, hydrate: hydratePostNames } = usePostMentionNames(() => items.value)
 
 await list.reload()
+await hydratePostNames()
 
 useHead({ title: '我的收藏 · ViceTable' })
 </script>

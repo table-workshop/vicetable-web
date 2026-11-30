@@ -28,7 +28,7 @@
 
     <ul v-if="items.length" class="mlist__rows">
       <li v-for="post in items" :key="post.id" class="mlist__row">
-        <PostCard :post="post" />
+        <PostCard :post="post" :names="postNames" />
         <div class="mlist__acts">
           <button class="pill pill--quiet" type="button" :disabled="busyId === post.id" @click="remove(post)">
             {{ busyId === post.id ? '删除中' : '删除' }}
@@ -54,8 +54,10 @@ definePageMeta({ middleware: 'auth' })
 
 const { status, search, tabs, list, busyId, remove, note: actionNote } = useMyPosts()
 const { items, loading, done, loaded, note, more } = list
+const { names: postNames, hydrate: hydratePostNames } = usePostMentionNames(() => items.value)
 
 await list.reload()
+await hydratePostNames()
 
 useHead({ title: '我的帖子 · ViceTable' })
 </script>
