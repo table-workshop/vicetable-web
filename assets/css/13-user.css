@@ -21,9 +21,10 @@
 .us-face__initial { display: grid; place-items: center; width: 9rem; height: 9rem; border-radius: var(--radius-pill); border: 3px solid var(--color-paper); background: var(--color-paper-3); color: var(--color-ink); font-family: var(--font-display); font-size: 3rem; }
 .us-face__badge { position: absolute; right: 0.25rem; bottom: 0.25rem; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: var(--radius-pill); background: var(--color-accent); color: var(--color-accent-ink); font-size: var(--text-sm); }
 
-.us-name { margin: 0; display: flex; align-items: baseline; gap: var(--space-sm); font-family: var(--font-display); font-size: clamp(3rem,4.4vw,4rem); font-weight: var(--display-weight); letter-spacing: var(--tracking-display); line-height: 1; color: var(--color-ink); }
+.us-name { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-sm); font-family: var(--font-display); font-size: clamp(3rem,4.4vw,4rem); font-weight: var(--display-weight); letter-spacing: var(--tracking-display); line-height: 1; color: var(--color-ink); }
 .us-cover.is-vip .us-name { color: var(--color-accent-2); }
 .us-name__btn { padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; }
+.us-name__gender { width: auto; height: 1.35rem; border-radius: 0; object-fit: contain; }
 .us-name__btn:hover { text-decoration: underline; text-underline-offset: .18em; }
 .us-name__vip { padding: var(--space-3xs) var(--space-xs); border-radius: var(--radius-pill); background: var(--color-accent); color: var(--color-accent-ink); font-family: var(--font-body); font-size: var(--text-xs); letter-spacing: normal; }
 

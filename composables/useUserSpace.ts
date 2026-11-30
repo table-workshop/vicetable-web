@@ -95,9 +95,10 @@ export async function useUserSpace(uid: number) {
     if (g === 'editor') return '编辑'
     return ''
   })
+  /** App `userinfo.vue` 把 `url` 直接当性别图名：man / woman */
   const gender = computed(() => {
     const v = String(profile.value?.url || '')
-    return v === 'man' ? '男' : v === 'woman' ? '女' : ''
+    return v === 'man' || v === 'woman' ? v : ''
   })
   const local = computed(() => localOf(profile.value?.local))
   /** 页签只有名字：App `userinfo.vue` 不显示条数，别处也没有「共 N 条」 */

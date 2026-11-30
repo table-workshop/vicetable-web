@@ -36,7 +36,8 @@ const stats = computed(() => [
   { key: 'follow', label: '关注', value: formatNumber(props.followNum), to: `/me/follows?uid=${props.uid}` },
   { key: 'like', label: '获赞', value: formatNumber(props.likeNum), to: '' }
 ])
-const facts = computed(() => [props.groupLabel, props.gender, props.local].filter(Boolean))
+const facts = computed(() => [props.groupLabel, props.local].filter(Boolean))
+const genderIcon = computed(() => (props.gender === 'man' || props.gender === 'woman' ? props.gender : ''))
 </script>
 
 <template>
@@ -56,6 +57,14 @@ const facts = computed(() => [props.groupLabel, props.gender, props.local].filte
 
       <h1 class="us-name">
         <button class="us-name__btn" type="button" :title="`复制昵称 ${name}`" @click="emit('copyName')">{{ name }}</button>
+        <img
+          v-if="genderIcon"
+          class="us-name__gender"
+          :src="`/app/badges/${genderIcon}.png`"
+          :alt="genderIcon === 'man' ? '男' : '女'"
+          width="24"
+          height="24"
+        />
         <UserBadges :level="level" :vip="vipOn" />
       </h1>
 
