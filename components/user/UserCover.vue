@@ -55,44 +55,48 @@ const genderIcon = computed(() => (props.gender === 'man' || props.gender === 'w
         <UserVerifyBadge v-if="verified" :verified-name="verifiedName" />
       </div>
 
-      <h1 class="us-name">
-        <button class="us-name__btn" type="button" :title="`复制昵称 ${name}`" @click="emit('copyName')">{{ name }}</button>
-        <img
-          v-if="genderIcon"
-          class="us-name__gender"
-          :src="`/app/badges/${genderIcon}.png`"
-          :alt="genderIcon === 'man' ? '男' : '女'"
-          width="24"
-          height="24"
-        />
-        <UserBadges :level="level" :vip="vipOn" />
-      </h1>
+      <div class="us-cover__lower">
+        <div class="us-cover__bio">
+          <h1 class="us-name">
+            <button class="us-name__btn" type="button" :title="`复制昵称 ${name}`" @click="emit('copyName')">{{ name }}</button>
+            <img
+              v-if="genderIcon"
+              class="us-name__gender"
+              :src="`/app/badges/${genderIcon}.png`"
+              :alt="genderIcon === 'man' ? '男' : '女'"
+              width="24"
+              height="24"
+            />
+            <UserBadges :level="level" :vip="vipOn" />
+          </h1>
 
-      <p class="us-meta">
-        <span class="us-meta__uid">UID: {{ uid }}</span>
-        <button class="us-copy" type="button" @click="emit('copy')">复制</button>
-        <span v-for="f in facts" :key="f" class="us-meta__tag">{{ f }}</span>
-      </p>
+          <p class="us-meta">
+            <span class="us-meta__uid">UID: {{ uid }}</span>
+            <button class="us-copy" type="button" @click="emit('copy')">复制</button>
+            <span v-for="f in facts" :key="f" class="us-meta__tag">{{ f }}</span>
+          </p>
 
-      <p v-if="intro" class="us-intro">{{ intro }}</p>
+          <p v-if="intro" class="us-intro">{{ intro }}</p>
 
-      <p v-if="realName || customize" class="us-chips">
-        <span v-if="realName" class="us-chip us-chip--ok">已实名</span>
-        <span v-if="customize" class="us-chip">{{ customize }}</span>
-      </p>
+          <p v-if="realName || customize" class="us-chips">
+            <span v-if="realName" class="us-chip us-chip--ok">已实名</span>
+            <span v-if="customize" class="us-chip">{{ customize }}</span>
+          </p>
+        </div>
 
-      <ul class="us-stats">
-        <li v-for="s in stats" :key="s.key">
-          <NuxtLink v-if="s.to" :to="s.to">
-            <b>{{ s.value }}</b>
-            <span>{{ s.label }}</span>
-          </NuxtLink>
-          <span v-else>
-            <b>{{ s.value }}</b>
-            <span>{{ s.label }}</span>
-          </span>
-        </li>
-      </ul>
+        <ul class="us-stats">
+          <li v-for="s in stats" :key="s.key">
+            <NuxtLink v-if="s.to" :to="s.to">
+              <b>{{ s.value }}</b>
+              <span>{{ s.label }}</span>
+            </NuxtLink>
+            <span v-else>
+              <b>{{ s.value }}</b>
+              <span>{{ s.label }}</span>
+            </span>
+          </li>
+        </ul>
+      </div>
     </div>
   </section>
 </template>
