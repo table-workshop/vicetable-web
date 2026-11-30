@@ -517,6 +517,7 @@ export interface StarSpace {
   userJson?: StarUser
   forwardJson?: {
     id: number
+    uid?: number
     username?: string
     text?: string
     pic?: string

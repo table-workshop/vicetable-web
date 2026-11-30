@@ -2,7 +2,7 @@
 import type { StarSpace } from '~/types/starpro'
 import { useSpaceDetail } from '~/composables/useSpaceDetail'
 import { formatNumber, localOf } from '~/utils/formatApp'
-import { cachedMentionNames, userDisplayName } from '~/utils/mention'
+import { cachedMentionNames, collectMentionUids, userDisplayName } from '~/utils/mention'
 import { renderRich, commentToText } from '~/utils/richText'
 import { shanghaiMinute } from '~/utils/time'
 import { spaceCommentReportTo, spaceReportTo } from '~/utils/reportLink'
@@ -50,14 +50,40 @@ const {
 } = forwards
 const feedback = useFeedback()
 const auth = useAuth()
+const badges = useUserBadges()
+const mentionNames = ref<Record<string, string>>({})
+
+/** 动态正文/评论/转发里被 @ 的人：commentItem 不返回昵称字段，按 uid 补查 userInfo */
+const mentionUids = computed(() =>
+  collectMentionUids([
+    space.value?.text,
+    ...replyList.value.map((row) => row.text),
+    ...forwardList.value.map((row) => row.text)
+  ])
+)
+async function hydrateMentionNames() {
+  const uids = mentionUids.value
+  if (!uids.length) {
+    mentionNames.value = {}
+    return
+  }
+  await badges.ensure(uids)
+  mentionNames.value = Object.fromEntries(uids.map((uid) => [String(uid), badges.displayName(uid)]))
+}
+await hydrateMentionNames()
+watch(() => mentionUids.value.join(','), () => void hydrateMentionNames())
 
 /** 动态、评论、转发、当前用户里出现的人：@[uid] 用它显示昵称，而不是 uid */
 const spaceNames = computed(() => {
-  const map: Record<string, string> = { ...cachedMentionNames() }
+  const map: Record<string, string> = { ...cachedMentionNames(), ...mentionNames.value }
   const add = (user: { uid?: number; name?: string; screenName?: string } | null | undefined) => {
     const uid = Number(user?.uid || 0)
     const name = userDisplayName(user)
-    if (uid && name) map[String(uid)] = name
+    if (!uid || !name) return
+    const current = map[String(uid)]
+    /** 纯数字是账号，不要盖掉已解析出来的「用户{uid}」 */
+    if (/^\d+$/.test(name) && current && !/^\d+$/.test(current)) return
+    map[String(uid)] = name
   }
   add(space.value?.userJson)
   add(auth.user)
@@ -115,7 +141,15 @@ const post = computed(() => {
   return { gone: false, id: Number(p.id), title: p.title || '' }
 })
 /** App `pages/components/spaceItem.vue:27` 缺省「用户已注销」 */
-const authorName = computed(() => userDisplayName(space.value?.userJson) || '用户已注销')
+/** 纯数字 name 是账号；有 uid 时退回「用户{uid}」 */
+function personName(user: { uid?: number; name?: string; screenName?: string } | null | undefined) {
+  const label = userDisplayName(user)
+  if (label && !/^\d+$/.test(label)) return label
+  const uid = Number(user?.uid || 0)
+  return uid ? `用户${uid}` : '用户已注销'
+}
+
+const authorName = computed(() => personName(space.value?.userJson))
 const authorUid = computed(() => Number(space.value?.userJson?.uid || space.value?.uid || 0))
 const land = computed(() => localOf(space.value?.userJson?.local))
 const reportTo = computed(() => spaceReportTo(id, space.value))
@@ -126,7 +160,7 @@ const inputEl = ref<HTMLTextAreaElement | null>(null)
 const mode = ref<'reply' | 'forward'>('reply')
 /** 被回复的那条评论；`toid` 换成它，App `space/reply.vue:231-233` */
 const answerTo = ref<StarSpace | null>(null)
-const answerName = computed(() => userDisplayName(answerTo.value?.userJson) || '用户已注销')
+const answerName = computed(() => personName(answerTo.value?.userJson))
 const placeholder = computed(() => {
   if (mode.value === 'forward') return '说点什么，再转发这条动态…'
   if (answerTo.value) return `回复 ${answerName.value}…`

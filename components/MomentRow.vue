@@ -5,14 +5,20 @@ import { formatDate } from '~/utils/formatApp'
 import { cutText, renderRich } from '~/utils/richText'
 import { spaceForwardMedia, spaceImagePics, spaceVideo } from '~/utils/spaceMedia'
 
-const props = defineProps<{ item: StarSpace; busy?: boolean }>()
+const props = defineProps<{ item: StarSpace; busy?: boolean; names?: Record<string, string> }>()
 const emit = defineEmits<{ remove: [] }>()
 
 const { currencyName } = useAppInfo()
 
 const kind = computed(() => Number(props.item.type || 0))
 const html = computed(() =>
-  renderRich(props.item.text || '', { isComment: false, isVip: false, isAuthor: false, purview: 0 })
+  renderRich(props.item.text || '', {
+    isComment: false,
+    isVip: false,
+    isAuthor: false,
+    purview: 0,
+    names: props.names || {}
+  })
 )
 const pics = computed(() => {
   if (kind.value !== 0) return []
@@ -22,6 +28,14 @@ const pics = computed(() => {
 const when = computed(() => formatDate(props.item.created))
 const video = computed(() => (kind.value === 4 ? spaceVideo(props.item) : { url: '', poster: '' }))
 
+/** 纯数字 name 是账号；有 uid 时退回「用户{uid}」，避免把账号当昵称 */
+function personName(user: { uid?: number; name?: string; screenName?: string } | null | undefined, fallback = '用户已注销') {
+  const uid = Number(user?.uid || 0)
+  const label = String(user?.screenName || user?.name || fallback || '').trim()
+  if (label && !/^\d+$/.test(label)) return label
+  return uid ? `用户${uid}` : 'TA'
+}
+
 const forward = computed(() => {
   if (kind.value !== 2) return null
   const f = props.item.forwardJson
@@ -29,7 +43,7 @@ const forward = computed(() => {
   const media = spaceForwardMedia(f)
   return {
     gone: false,
-    name: f.username || 'TA',
+    name: personName({ uid: f.uid, name: f.username }, f.username || 'TA'),
     text: cutText(f.text, 120),
     pics: media.pics.slice(0, 9),
     video: media.video,
@@ -70,7 +84,7 @@ const shop = computed(() => {
     <header class="mrow__head">
       <NuxtLink v-if="item.userJson?.uid" class="mrow__who" :to="`/user/${item.userJson.uid}`">
         <img v-if="item.userJson?.avatar" class="mrow__avatar" :src="item.userJson.avatar" alt="" loading="lazy" decoding="async" />
-        <span class="mrow__name">{{ item.userJson?.name || '用户已注销' }}</span>
+        <span class="mrow__name">{{ personName(item.userJson) }}</span>
       </NuxtLink>
       <span v-else class="mrow__name">用户已注销</span>
       <time class="mrow__when">{{ when }}</time>

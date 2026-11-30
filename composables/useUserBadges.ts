@@ -5,6 +5,8 @@
 interface UserBadgeInfo {
   lvrz: number
   lvrzName: string
+  name: string
+  screenName: string
 }
 
 export function useUserBadges() {
@@ -13,14 +15,16 @@ export function useUserBadges() {
   const pending = new Map<number, Promise<void>>()
 
   async function fetchOne(uid: number) {
-    const res = await bff.get<{ code?: number; data?: { lvrz?: number; lvrzName?: string } }>(
-      '/SProUsers/userInfo',
-      { key: uid }
-    )
+    const res = await bff.get<{
+      code?: number
+      data?: { lvrz?: number; lvrzName?: string; name?: string; screenName?: string }
+    }>('/SProUsers/userInfo', { key: uid })
     if (res?.code !== 1) return
     cache.value[String(uid)] = {
       lvrz: Number(res.data?.lvrz || 0),
-      lvrzName: String(res.data?.lvrzName || '')
+      lvrzName: String(res.data?.lvrzName || ''),
+      name: String(res.data?.name || ''),
+      screenName: String(res.data?.screenName || '')
     }
   }
 
@@ -41,5 +45,17 @@ export function useUserBadges() {
     return cache.value[String(Number(uid) || 0)] || null
   }
 
-  return { ensure, info }
+  /**
+   * @ 提及的展示名：screenName 优先；纯数字说明对方没设昵称，
+   * 退回「用户{uid}」，不再把账号数字当成昵称。
+   */
+  function displayName(uid: number | string | null | undefined) {
+    const id = Number(uid) || 0
+    if (!id) return ''
+    const info = cache.value[String(id)]
+    const label = String(info?.screenName || info?.name || '').trim()
+    return label && !/^\d+$/.test(label) ? label : `用户${id}`
+  }
+
+  return { ensure, info, displayName }
 }

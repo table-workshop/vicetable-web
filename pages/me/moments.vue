@@ -24,7 +24,7 @@
 
     <ul v-if="items.length" class="mlist__rows">
       <li v-for="space in items" :key="space.id">
-        <MomentRow :item="space" :busy="busyId === Number(space.id)" @remove="remove(space)" />
+        <MomentRow :item="space" :names="mentionNames" :busy="busyId === Number(space.id)" @remove="remove(space)" />
       </li>
     </ul>
 
@@ -38,12 +38,28 @@
 
 <script setup lang="ts">
 /** 我的动态。对齐 App `pages/space/mySpace.vue`（待审核/已发布/已锁定 + 删除）。 */
+import { collectMentionUids } from '~/utils/mention'
 definePageMeta({ middleware: 'auth' })
 
 const { type, tabs, list, busyId, remove, note: actionNote } = useMySpaces()
 const { items, loading, done, loaded, note, more } = list
+const badges = useUserBadges()
+const mentionNames = ref<Record<string, string>>({})
+
+/** 列表里的正文也要走 @[uid] → 昵称，不能只靠详情页 */
+async function hydrateMentions() {
+  const uids = collectMentionUids(items.value.map((space) => space.text))
+  if (!uids.length) {
+    mentionNames.value = {}
+    return
+  }
+  await badges.ensure(uids)
+  mentionNames.value = Object.fromEntries(uids.map((uid) => [String(uid), badges.displayName(uid)]))
+}
 
 await list.reload()
+await hydrateMentions()
+watch(items, () => void hydrateMentions())
 
 useHead({ title: '我的动态 · ViceTable' })
 </script>
