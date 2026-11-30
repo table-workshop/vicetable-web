@@ -2952,3 +2952,19 @@ Open objectives: 对 `D:\Table Workshop GTA6 APP\web` 做新一轮全项目审�
 - 当前库只有 1 个父圈子「罪恶城 GTA6」+ 1 个子圈子「官方公告」，页面数据很空；分组/board 的完整密度需等后台增加真实圈子。
 - `sectionList` 没有最后回复字段，主题表「最后活跃」用 `replyTime || created` 代替参考站的最后回复作者/时间；不做假数据。
 - 成员统计是各圈子 `followNum` 求和，跨圈子会重复计人；当前只有 0 成员，不改 API。
+
+## 79. 圈子页 hero 改为参考站论坛式（2026-11-30）
+
+### 改动
+- `pages/sections.vue`：删除原「超大 `圈子` + 说明 + 右侧统计卡」hero，改为参考站 `/forum` 的城市图 hero：
+  `罪恶城圈子` 标题 + 五星 + 一句说明；hero 底部横向三格统计带（圈子/主题/成员），带图层/主题/成员线性图标。
+- `assets/css/10-pages-detail.css`：`.hub-hero` 用 `/vice/hero.jpg` + 左深右透遮罩；标题 `clamp(2.9rem,5.2vw,4.6rem)`；统计带全宽、半透明、上边框 + 三列分隔线；移动端标题/图标/数字缩一档。删除旧的抽象网格 hero 与 `hub-metrics` 侧栏重复统计卡。
+
+### 验证
+- `vue-tsc --noEmit -p .nuxt/tsconfig.json --noUnusedLocals --noUnusedParameters` → 0。
+- `npx nuxt build` → Σ 3.77 MB / 913 kB gzip；本机 3041 preview `/sections` SSR 命中 `hub-hero__stats`、`罪恶城圈子`、`★★★★★`、`/vice/hero.jpg`。
+- 1440/390 Playwright：`scrollWidth` 均为 1440/390，无横向溢出；统计带 3 格、移动端标题与五星同一行。
+- sloplint（`pages/sections.vue`、`assets/css/10-pages-detail.css`）→ 0 FAIL / 30 REFLEX / 3 WARN。
+
+### 部署
+- tar 2,801,871 B，sha256 前16 `e7ce3617eb9ca132` → 远端 `.output.prev` 备份后解包 → `docker compose up -d --build --force-recreate web`；线上 `/sections` / `/section/1` / `/` 全 200，SSR 含新 hero 标记。

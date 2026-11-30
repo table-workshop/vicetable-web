@@ -2,15 +2,48 @@
   <main class="hub">
     <section class="hub-hero">
       <div class="container hub-hero__inner">
-        <div class="hub-hero__copy">
-          <p class="crumb"><NuxtLink to="/">首页</NuxtLink> / 圈子</p>
-          <h1>圈子</h1>
-          <p class="hub-hero__lead">按兴趣分组。加入圈子，关注它的新主题；在圈子里发帖，让同好找到你。</p>
+        <p class="crumb"><NuxtLink to="/">首页</NuxtLink> / 圈子</p>
+        <div class="hub-hero__title-row">
+          <h1>罪恶城圈子</h1>
+          <span class="hub-hero__stars" aria-label="五星社区">★★★★★</span>
         </div>
-        <dl class="hub-hero__stats">
-          <div><dt>圈子</dt><dd>{{ formatNumber(totalSections) }}</dd></div>
-          <div><dt>主题</dt><dd>{{ formatNumber(totalPosts) }}</dd></div>
-          <div><dt>成员</dt><dd>{{ formatNumber(totalMembers) }}</dd></div>
+        <p class="hub-hero__lead">按兴趣分组。加入圈子，关注它的新主题；在圈子里发帖，让同好找到你。</p>
+      </div>
+      <div class="hub-hero__band">
+        <dl class="container hub-hero__stats">
+          <div class="hub-stat">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <path d="M4 7.5 12 3l8 4.5-8 4.5-8-4.5Z" />
+              <path d="m4 12 8 4.5 8-4.5" />
+              <path d="m4 16.5 8 4.5 8-4.5" />
+            </svg>
+            <div class="hub-stat__text">
+              <dt>圈子</dt>
+              <dd>{{ formatNumber(totalSections) }}</dd>
+            </div>
+          </div>
+          <div class="hub-stat">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <path d="M4 5.5h16v10H9l-5 4v-14Z" />
+              <path d="M8 9h8M8 12h5" />
+            </svg>
+            <div class="hub-stat__text">
+              <dt>主题</dt>
+              <dd>{{ formatNumber(totalPosts) }}</dd>
+            </div>
+          </div>
+          <div class="hub-stat">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <circle cx="9" cy="8" r="3" />
+              <path d="M3.5 19c.6-3 2.7-4.5 5.5-4.5s4.9 1.5 5.5 4.5" />
+              <circle cx="17" cy="9" r="2.2" />
+              <path d="M16 14.5c2.4.1 4 1.4 4.5 4" />
+            </svg>
+            <div class="hub-stat__text">
+              <dt>成员</dt>
+              <dd>{{ formatNumber(totalMembers) }}</dd>
+            </div>
+          </div>
         </dl>
       </div>
     </section>
@@ -114,15 +147,6 @@
       </div>
 
       <aside class="hub-aside">
-        <section class="side-card">
-          <div class="side-card__head"><h3>社区数据</h3><span>LIVE</span></div>
-          <dl class="hub-metrics">
-            <div><dt>圈子</dt><dd>{{ formatNumber(totalSections) }}</dd></div>
-            <div><dt>主题</dt><dd>{{ formatNumber(totalPosts) }}</dd></div>
-            <div><dt>成员</dt><dd>{{ formatNumber(totalMembers) }}</dd></div>
-          </dl>
-        </section>
-
         <section v-if="hotSections.length" class="side-card">
           <div class="side-card__head"><h3>活跃圈子</h3><NuxtLink to="/rank">榜单</NuxtLink></div>
           <ol class="hub-hot">
