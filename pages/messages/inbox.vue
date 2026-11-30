@@ -5,6 +5,7 @@
  * 行内跳转按 `utils/systemInbox.ts:inboxTarget`（文章版块网页端没有，mention 回落发件人主页）。
  */
 import { useInboxFeed } from '~/composables/useInboxFeed'
+import { collectMentionUids } from '~/utils/mention'
 import { firstGlyph } from '~/utils/text'
 import {
   inboxPics,
@@ -26,11 +27,32 @@ const { items, loading, marking, loaded, hasMore, note, readDone, more, markRead
 
 await feed.load()
 
+const badges = useUserBadges()
+const mentionNames = ref<Record<string, string>>({})
+const mentionTextKey = computed(() =>
+  items.value.map((item) => `${item.text || ''}|${item.spaceJson?.text || ''}`).join('||')
+)
+
+/** 互动消息里的 @[uid] 同样要按 userInfo 补齐，不能显示「用户2」 */
+async function hydrateMentionNames() {
+  const uids = collectMentionUids(
+    items.value.flatMap((item) => [item.text, item.spaceJson?.text])
+  )
+  if (!uids.length) {
+    mentionNames.value = {}
+    return
+  }
+  await badges.ensure(uids)
+  mentionNames.value = Object.fromEntries(uids.map((uid) => [String(uid), badges.displayName(uid)]))
+}
+await hydrateMentionNames()
+watch(mentionTextKey, () => void hydrateMentionNames())
+
 const title = computed(() => (kind.value === 'finance' ? '资产消息' : '互动消息'))
 const lead = computed(() =>
   kind.value === 'finance'
     ? '充值、购买、收益这些账目变动都在这里，点一行直接去钱包。'
-    : '评论、回复和 @ 你 的消息按时间倒序，点开就是对应的帖子。'
+    : '评论、回复和 @ 你 的消息按时间倒序，点开就是对应的帖子或动态。'
 )
 useHead(() => ({ title: `${title.value} · ViceTable` }))
 
@@ -45,7 +67,7 @@ const rows = computed(() =>
       avatar: item.userJson?.avatar || '',
       tags: inboxUserTags(item),
       tag,
-      html: inboxTextHtml(item),
+      html: inboxTextHtml(item, mentionNames.value),
       pics: inboxPics(item),
       refTitle: inboxRefTitle(item),
       target: inboxTarget(item)
@@ -59,6 +81,18 @@ onMounted(() => {
 
 async function onMarkRead() {
   await markRead(false)
+}
+
+/** 正文里的 @ 本身是链接，点它时不要再触发整行跳转 */
+function onTextClick(event: MouseEvent, target: string) {
+  const node = event.target as HTMLElement | null
+  if (node?.closest('a')) return
+  void navigateTo(target)
+}
+
+function targetLabel(target: string): string {
+  if (kind.value === 'finance') return '去钱包'
+  return target.startsWith('/space/') ? '看原动态' : '看原帖'
 }
 </script>
 
@@ -113,13 +147,16 @@ async function onMarkRead() {
                 </template>
               </div>
 
-              <NuxtLink
+              <div
                 v-if="row.target && row.html"
                 class="sib-row__text sib-row__text--link"
-                :to="row.target"
+                role="link"
+                tabindex="0"
+                @click="onTextClick($event, row.target)"
+                @keydown.enter="navigateTo(row.target)"
               >
                 <span v-html="row.html"></span>
-              </NuxtLink>
+              </div>
               <p v-else-if="row.html" class="sib-row__text" v-html="row.html"></p>
 
               <div v-if="row.pics.length" class="sib-row__pics">
@@ -130,7 +167,7 @@ async function onMarkRead() {
 
               <div class="sib-row__foot">
                 <NuxtLink v-if="row.target" class="sib-row__go" :to="row.target">
-                  {{ kind === 'finance' ? '去钱包' : '看原帖' }}
+                  {{ targetLabel(row.target) }}
                 </NuxtLink>
                 <span class="sib-row__stamp num">{{ row.time.full }}</span>
               </div>

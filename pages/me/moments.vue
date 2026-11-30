@@ -48,7 +48,9 @@ const mentionNames = ref<Record<string, string>>({})
 
 /** 列表里的正文也要走 @[uid] → 昵称，不能只靠详情页 */
 async function hydrateMentions() {
-  const uids = collectMentionUids(items.value.map((space) => space.text))
+  const uids = collectMentionUids(
+    items.value.flatMap((space) => [space.text, space.forwardJson?.text])
+  )
   if (!uids.length) {
     mentionNames.value = {}
     return
@@ -59,7 +61,10 @@ async function hydrateMentions() {
 
 await list.reload()
 await hydrateMentions()
-watch(items, () => void hydrateMentions())
+watch(
+  () => items.value.map((space) => `${space.text || ''}|${space.forwardJson?.text || ''}`).join('||'),
+  () => void hydrateMentions()
+)
 
 useHead({ title: '我的动态 · ViceTable' })
 </script>

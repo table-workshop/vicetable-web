@@ -17,14 +17,12 @@ function isSystemInboxSender(item: StarInboxItem | null | undefined): boolean {
   return Number(item.uid) === 0
 }
 
-/** 系统通知的显示名：优先后端拼的 userJson.name，否则「系统消息」 */
+/** 发送人显示名：设置名 screenName 优先，其次账号 name，最后系统消息兜底 */
 export function systemSenderName(item: StarInboxItem | null | undefined): string {
   if (!item) return ''
-  if (isSystemInboxSender(item)) {
-    if (item.userJson?.name) return item.userJson.name
-    return '系统消息'
-  }
-  return item.userJson?.name || ''
+  const label = String(item.userJson?.screenName || item.userJson?.name || '').trim()
+  if (isSystemInboxSender(item)) return label || '系统消息'
+  return label
 }
 
 /** 底部「操作人：xxx」，仅系统通知且 operatorJson 有名字时显示 */
@@ -54,13 +52,16 @@ export function inboxRefTitle(item: StarInboxItem | null | undefined): string {
  * 正文 HTML。App `showCommentText`：互动通知一律显示正文，
  * 其余类型在正文不是占位串 `[图片]` 时才显示。
  */
-export function inboxTextHtml(item: StarInboxItem | null | undefined): string {
+export function inboxTextHtml(
+  item: StarInboxItem | null | undefined,
+  names: Record<string, string> = {}
+): string {
   if (!item) return ''
   const text = String(item.text || '')
   if (!text) return ''
   const atType = AT_TYPES.includes(item.type)
   if (!atType && text === '[图片]') return ''
-  return renderComment(text)
+  return renderComment(text, names)
 }
 
 /**
@@ -131,11 +132,12 @@ const AT_TYPES = ['mention', 'at_mention', 'at', 'atRemind']
 const POSITIVE_ID = /^[1-9]\d*$/
 
 /**
- * 互动/资产消息要跳的帖子 id，对齐 App `utils/inboxActionRoute.js:pickInboxPostId`：
+ * 互动消息要跳的帖子 id，对齐 App `utils/inboxActionRoute.js:pickInboxPostId`：
  * 优先 postJson.id；postComment 用 value；mention 只认纯数字 value。
  */
 function inboxPostId(item: StarInboxItem | null | undefined): string {
   if (!item) return ''
+  if (item.bizType === 'space') return ''
   const post = String(item.postJson?.id ?? '').trim()
   if (POSITIVE_ID.test(post)) return post
   if (item.type !== 'postComment' && !AT_TYPES.includes(item.type)) return ''
@@ -143,9 +145,20 @@ function inboxPostId(item: StarInboxItem | null | undefined): string {
   return POSITIVE_ID.test(value) ? value : ''
 }
 
+/** 动态提醒的详情 id：spaceJson.id 优先，老数据用 bizType=space + value */
+function inboxSpaceId(item: StarInboxItem | null | undefined): string {
+  if (!item) return ''
+  const json = String(item.spaceJson?.id ?? '').trim()
+  if (POSITIVE_ID.test(json)) return json
+  if (item.bizType !== 'space' && item.type !== 'space') return ''
+  const value = String(item.value ?? '').trim()
+  return POSITIVE_ID.test(value) ? value : ''
+}
+
 /**
  * 一行消息点开后的网页端去处；空串表示不可点。
- * 文章版块网页端没有，mention 回落到发件人主页（App 也是回落到用户页）。
+ * 动态提醒必须回 /space/{id}，帖子提醒才回 /post/{id}；
+ * 文章版块网页端没有，mention 没有目标时回落到发件人主页。
  */
 export function inboxTarget(item: StarInboxItem | null | undefined): string {
   if (!item) return ''
@@ -154,6 +167,8 @@ export function inboxTarget(item: StarInboxItem | null | undefined): string {
     return postId ? `/post/${postId}` : ''
   }
   if (item.type === 'finance') return '/me/wallet'
+  const spaceId = inboxSpaceId(item)
+  if (spaceId) return `/space/${spaceId}`
   const postId = inboxPostId(item)
   if (postId) return `/post/${postId}`
   const uid = Number(item.userJson?.uid || item.uid || 0)

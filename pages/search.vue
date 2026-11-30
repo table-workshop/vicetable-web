@@ -94,7 +94,9 @@ const spaceNames = ref<Record<string, string>>({})
 const postNames = ref<Record<string, string>>({})
 
 async function hydrateSpaceNames() {
-  const uids = collectMentionUids(spaces.items.value.map((item) => item.text))
+  const uids = collectMentionUids(
+    spaces.items.value.flatMap((item) => [item.text, item.forwardJson?.text])
+  )
   if (!uids.length) {
     spaceNames.value = {}
     return
@@ -102,7 +104,11 @@ async function hydrateSpaceNames() {
   await badges.ensure(uids)
   spaceNames.value = Object.fromEntries(uids.map((id) => [String(id), badges.displayName(id)]))
 }
-watch(() => spaces.items.value.map((item) => item.text).join('|'), () => void hydrateSpaceNames(), { immediate: true })
+watch(
+  () => spaces.items.value.map((item) => `${item.text || ''}|${item.forwardJson?.text || ''}`).join('||'),
+  () => void hydrateSpaceNames(),
+  { immediate: true }
+)
 
 async function hydratePostNames() {
   const uids = collectMentionUids(posts.items.value.map((item) => item.text))

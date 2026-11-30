@@ -617,6 +617,10 @@ export interface StarInboxItem {
   /** 部分互动通知把图片挂在评论摘要上（App `getCommentPics` 的兜底顺序） */
   commentsInfo?: { pic?: string }
   commentJson?: { pic?: string }
+  /** 互动通知落在动态还是帖子：动态提醒回 `space`，帖子提醒回 `post` */
+  bizType?: string
+  /** 动态提醒带的动态摘要，id 是动态详情 id */
+  spaceJson?: { id?: number; text?: string }
   /** 1 = 视频帖 */
   isVideo?: number
   userJson?: StarUser

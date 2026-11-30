@@ -57,6 +57,7 @@ const mentionNames = ref<Record<string, string>>({})
 const mentionUids = computed(() =>
   collectMentionUids([
     space.value?.text,
+    space.value?.forwardJson?.text,
     ...replyList.value.map((row) => row.text),
     ...forwardList.value.map((row) => row.text)
   ])
