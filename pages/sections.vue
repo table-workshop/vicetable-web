@@ -129,11 +129,11 @@
                       >
                     </span>
                     <span class="board__latest-copy">
-                      <span class="board__latest-label">最新帖子</span>
+                      <span class="board__latest-label">最新发布</span>
                       <span class="board__latest-title">{{ latestOf(section)?.title }}</span>
                       <span class="board__latest-meta">
                         {{ latestOf(section)?.userName || '匿名' }} ·
-                        {{ shanghaiMinute(Number(latestOf(section)?.replyTime) || Number(latestOf(section)?.created) || 0) }}
+                        {{ shanghaiMinute(Number(latestOf(section)?.created) || 0) }}
                       </span>
                     </span>
                   </NuxtLink>
@@ -237,7 +237,6 @@ interface LatestPostRow {
   title: string
   section: number
   created: number
-  replyTime: number
   userName: string
   avatar: string
 }
@@ -247,7 +246,7 @@ const { data: latestPosts } = await useAsyncData('sections-latest-posts', async 
     searchParams: JSON.stringify({ status: '1' }),
     limit: 100,
     page: 1,
-    order: 'replyTime'
+    order: 'created'
   })
   if (res?.code !== 1) return []
   // 只把 board 行需要的字段带进 SSR payload，避免把 100 篇正文/图片全序列化进 HTML
@@ -256,7 +255,6 @@ const { data: latestPosts } = await useAsyncData('sections-latest-posts', async 
     title: post.title,
     section: Number(post.section),
     created: Number(post.created || 0),
-    replyTime: Number(post.replyTime || 0),
     userName: post.userJson?.name || '匿名',
     avatar: post.userJson?.avatar || ''
   }))
