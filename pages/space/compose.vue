@@ -51,11 +51,11 @@
 
           <div class="compose__row">
             <label class="compose__label" for="sp-text">内容</label>
-            <textarea
+            <SpaceTextEditor
               id="sp-text"
+              ref="spaceEditor"
               v-model="text"
-              class="compose__field compose__text"
-              maxlength="1000"
+              :maxlength="1000"
               :placeholder="placeholder"
             />
           </div>
@@ -256,7 +256,6 @@
 <script setup lang="ts">
 import type { MentionUser } from '~/utils/mention'
 import type { OwoGroupKey } from '~/utils/owo'
-import { appendMentions } from '~/utils/mention'
 import { OWO_GROUPS, owoItems } from '~/utils/owo'
 import type { SpaceMode } from '~/composables/useSpaceComposer'
 
@@ -333,6 +332,10 @@ const hint = computed(() => {
   return '单张图片不超过 10MB；换行会原样保留。'
 })
 
+const spaceEditor = ref<{
+  insertMentions: (users: MentionUser[]) => void
+  insertEmoji: (code: string) => void
+} | null>(null)
 const emojiOpen = ref(false)
 const mentionOpen = ref(false)
 const emojiGroup = ref<OwoGroupKey>('paopao')
@@ -351,14 +354,18 @@ function toggleMention() {
 
 /** App `setOwO()`：表情代号直接追加在正文末尾，保存后由详情页渲染 */
 function insertEmoji(code: string) {
-  text.value += code
+  spaceEditor.value?.insertEmoji(code)
   emojiOpen.value = false
 }
 
-/** App `mentionAtPickerMixin`：确认后追加 `@[uid] `，跳过自己 */
+/** App `mentionAtPickerMixin`：确认后插入提及 chip（保存仍是 `@[uid]`），跳过自己 */
 function addMentions(users: MentionUser[]) {
-  if (!users.length) return
-  text.value = appendMentions(text.value, users, myUid.value)
+  const picked = users.filter((user) => Number(user.uid) !== myUid.value)
+  if (!picked.length) {
+    mentionOpen.value = false
+    return
+  }
+  spaceEditor.value?.insertMentions(picked)
   mentionOpen.value = false
 }
 
