@@ -190,7 +190,7 @@
 .hub-hero__stars{color:var(--color-wait);font-size:.8rem;letter-spacing:.28em;line-height:1.2;margin-bottom:.45rem;text-shadow:0 2px 16px var(--color-scrim-1);}
 .hub-hero__lead{color:var(--color-ink-2);font-size:var(--text-lead);line-height:1.6;margin:var(--space-sm) 0 0;max-width:52ch;text-shadow:0 1px 16px var(--color-scrim-1);}
 .hub-hero__band{background:color-mix(in oklab,var(--color-paper) 58%,transparent);border-top:1px solid color-mix(in oklab,var(--color-ink) 16%,transparent);backdrop-filter:blur(8px);position:relative;z-index:1;}
-.hub-hero__stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;}
+.hub-hero__stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 auto;}
 .hub-hero__stats .hub-stat{align-items:center;border-left:1px solid var(--color-rule-inverse);display:flex;gap:var(--space-md);justify-content:center;padding:var(--space-md) var(--space-lg);}
 .hub-hero__stats .hub-stat:first-child{border-left:0;}
 .hub-hero__stats svg{color:var(--color-accent-3);flex:0 0 auto;height:22px;width:22px;}
