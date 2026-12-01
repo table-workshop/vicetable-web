@@ -117,12 +117,63 @@ function cleanupPending() {
   resetPending()
 }
 
+function pendingLineLimit(span: HTMLElement): { end: Node; offset: number } | null {
+  const hostEl = host.value
+  if (!hostEl) return null
+  let block = nodeEl(span)?.closest('h1,h2,h3,h4,p,li,blockquote,div') as HTMLElement | null
+  if (block === hostEl) block = null
+  if (block && hostEl.contains(block)) return { end: block, offset: block.childNodes.length }
+  let root: Node = span
+  while (root.parentNode && root.parentNode !== hostEl) root = root.parentNode
+  let next = root.nextSibling
+  while (next) {
+    const el = next.nodeType === Node.ELEMENT_NODE ? (next as HTMLElement) : null
+    if (el && (el.tagName === 'BR' || /^(DIV|P|LI|BLOCKQUOTE|H[1-4])$/.test(el.tagName))) break
+    next = next.nextSibling
+  }
+  return { end: hostEl, offset: next ? Array.prototype.indexOf.call(hostEl.childNodes, next) : hostEl.childNodes.length }
+}
+
+function caretInPending(span: HTMLElement, range: Range): boolean {
+  if (span.contains(range.startContainer)) return true
+  const parent = span.parentNode
+  const limit = pendingLineLimit(span)
+  if (!parent || !limit) return false
+  const tail = document.createRange()
+  tail.setStartAfter(span)
+  tail.setEnd(limit.end, limit.offset)
+  if (tail.toString().replace(/[\s\u200b]/g, '')) return false
+  const index = Array.prototype.indexOf.call(parent.childNodes, span)
+  if (range.startContainer === parent && range.startOffset >= index + 1) return true
+  try {
+    const gap = document.createRange()
+    gap.setStart(range.startContainer, range.startOffset)
+    gap.setEnd(parent, index)
+    return !gap.toString().replace(/[\s\u200b]/g, '')
+  } catch {
+    return false
+  }
+}
+
+function focusPending(span: HTMLElement) {
+  const marker = span.firstChild
+  if (!marker) return
+  const sel = window.getSelection()
+  if (!sel) return
+  const after = document.createRange()
+  after.setStart(marker, 1)
+  after.collapse(true)
+  sel.removeAllRanges()
+  sel.addRange(after)
+}
+
 function ensurePendingSpan(): HTMLElement | null {
-  if (pendingSpan?.isConnected) return pendingSpan
+  const sel = window.getSelection()
+  const current = sel?.rangeCount ? sel.getRangeAt(0) : null
+  if (pendingSpan?.isConnected && current && pendingSpan.contains(current.startContainer)) return pendingSpan
   cleanupPending()
   const el = host.value
   if (!el) return null
-  const sel = window.getSelection()
   if (!sel) return null
   if (!sel.rangeCount || !insideHost(sel.getRangeAt(0).commonAncestorContainer)) {
     el.focus()
@@ -150,14 +201,7 @@ function ensurePendingSpan(): HTMLElement | null {
   const block = span.parentElement?.closest('p,div,li,blockquote')
   if (block && !(block.textContent || '').replace(/\u200b/g, '').trim()) block.querySelector('br')?.remove()
 
-  const marker = span.firstChild
-  if (marker) {
-    const after = document.createRange()
-    after.setStart(marker, 1)
-    after.collapse(true)
-    sel.removeAllRanges()
-    sel.addRange(after)
-  }
+  focusPending(span)
   pendingSpan = span
   return span
 }
@@ -211,11 +255,20 @@ function updateActive() {
     resetActive()
     return
   }
-  const caretPending = nodeEl(sel.getRangeAt(0).startContainer)?.closest('[data-ce-pending]')
+  const range = sel.getRangeAt(0)
+  const caretPending = nodeEl(range.startContainer)?.closest('[data-ce-pending]')
   if (caretPending instanceof HTMLElement) {
     pendingSpan = caretPending
     readPendingSpan(caretPending)
     updateActivePosition(caretPending)
+    return
+  }
+  const livePending = pendingSpan?.isConnected ? pendingSpan : (host.value?.querySelector('[data-ce-pending]') as HTMLElement | null)
+  if (range.collapsed && livePending && caretInPending(livePending, range)) {
+    pendingSpan = livePending
+    focusPending(livePending)
+    readPendingSpan(livePending)
+    updateActivePosition(livePending)
     return
   }
   if (pendingSpan?.isConnected) cleanupPending()
