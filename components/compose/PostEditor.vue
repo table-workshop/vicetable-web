@@ -60,6 +60,7 @@ const form = reactive({
 })
 const savedRange = shallowRef<Range | null>(null)
 let activeFrame = 0
+let activeTimer = 0
 const emojiList = computed(() => owoItems(emojiGroup.value))
 
 const EMOJI = [...owoItems('paopao'), ...owoItems('adai'), ...owoItems('alu'), ...owoItems('quyinniang')]
@@ -572,8 +573,12 @@ function scheduleActive() {
   activeFrame = requestAnimationFrame(() => {
     activeFrame = 0
     updateActive()
-    // 某些浏览器的 selectionchange 早于鼠标默认动作，下一轮事件循环再对齐一次。
-    window.setTimeout(updateActive, 0)
+    if (activeTimer) window.clearTimeout(activeTimer)
+    // 鼠标默认动作/浏览器选区落点可能晚于 selectionchange；再对齐一次稳定后的位置。
+    activeTimer = window.setTimeout(() => {
+      activeTimer = 0
+      updateActive()
+    }, 90)
   })
 }
 
@@ -598,6 +603,13 @@ function previousInlineText(node: Text): Text | null {
   return null
 }
 
+function hasFormatting(node: Node | null): boolean {
+  if (!node) return false
+  const inline = inlineState(node)
+  const mark = decorationState(node)
+  return Boolean(inline.bold || inline.italic || mark.underline || mark.strike || explicitColor(node) || explicitFontSize(node))
+}
+
 /** 少数浏览器会把“格式文字末尾”的点击落成后一个文本节点的 offset 0，主动归一到前一段格式文字末尾 */
 function normalizeCaretBoundary() {
   const sel = window.getSelection()
@@ -605,14 +617,13 @@ function normalizeCaretBoundary() {
   const range = sel.getRangeAt(0)
   if (!range.collapsed || !insideHost(range.startContainer)) return
   const start = range.startContainer
-  if (!(start instanceof Text) || range.startOffset !== 0) return
-  const prev = previousInlineText(start)
-  if (!prev || prev === start) return
-  const inline = inlineState(prev)
-  const mark = decorationState(prev)
-  const color = explicitColor(prev)
-  const size = explicitFontSize(prev)
-  if (!inline.bold && !inline.italic && !mark.underline && !mark.strike && !color && !size) return
+  let prev: Text | null = null
+  if (start instanceof Text && range.startOffset === 0) {
+    prev = previousInlineText(start)
+  } else if (start instanceof Element && range.startOffset > 0) {
+    prev = edgeText(start.childNodes[range.startOffset - 1], true)
+  }
+  if (!prev || prev === start || !hasFormatting(prev)) return
   const target = document.createRange()
   target.setStart(prev, prev.length)
   target.collapse(true)
@@ -1443,6 +1454,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   document.removeEventListener('selectionchange', scheduleActive)
   if (activeFrame) cancelAnimationFrame(activeFrame)
+  if (activeTimer) window.clearTimeout(activeTimer)
 })
 
 watch(
@@ -1563,6 +1575,7 @@ defineExpose({ serialize, focus: () => host.value?.focus() })
         @keydown="onKeydown"
         @keyup="rememberSelection"
         @mouseup="onHostMouseUp"
+        @pointerup="onHostMouseUp"
         @focus="rememberSelection"
         @blur="rememberSelection"
         @click="onHostClick"
