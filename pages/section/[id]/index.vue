@@ -156,7 +156,17 @@ useHead(() => ({
                     <span class="thread__tag">{{ Number(p.isTop) === 2 ? '全局置顶' : '置顶' }}</span>
                     {{ p.title }}
                   </span>
-                  <span class="thread__meta"><span>{{ p.userJson?.name || '匿名' }}</span><span>{{ lastActive(p) }}</span></span>
+                  <span class="thread__meta">
+                    <span class="thread__author">
+                      {{ p.userJson?.name || '匿名' }}
+                      <UserVerifyBadge
+                        v-if="Number(p.userJson?.lvrz || p.lvrz || 0) === 1"
+                        class="thread__verify"
+                        :verified-name="p.userJson?.lvrzName"
+                      />
+                    </span>
+                    <span>{{ lastActive(p) }}</span>
+                  </span>
                 </span>
               </span>
               <span class="thread__num thread__num--reply">{{ formatNumber(Number(p.commentsNum || 0)) }}</span>
@@ -177,7 +187,17 @@ useHead(() => ({
                 </span>
                 <span class="thread__copy">
                   <span class="thread__title">{{ p.title }}</span>
-                  <span class="thread__meta"><span>{{ p.userJson?.name || '匿名' }}</span><span>{{ lastActive(p) }}</span></span>
+                  <span class="thread__meta">
+                    <span class="thread__author">
+                      {{ p.userJson?.name || '匿名' }}
+                      <UserVerifyBadge
+                        v-if="Number(p.userJson?.lvrz || p.lvrz || 0) === 1"
+                        class="thread__verify"
+                        :verified-name="p.userJson?.lvrzName"
+                      />
+                    </span>
+                    <span>{{ lastActive(p) }}</span>
+                  </span>
                 </span>
               </span>
               <span class="thread__num thread__num--reply">{{ formatNumber(Number(p.commentsNum || 0)) }}</span>
