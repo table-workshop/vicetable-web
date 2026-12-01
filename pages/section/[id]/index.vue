@@ -24,7 +24,6 @@ const {
   posts,
   visiblePosts,
   total,
-  shownTotal,
   topList,
   done,
   joined,
@@ -125,7 +124,7 @@ useHead(() => ({
             </button>
           </div>
           <div class="sch-tabs__side">
-            <span>{{ formatNumber(shownTotal) }} 个主题</span>
+            <span>{{ formatNumber(total) }} 个主题</span>
             <NuxtLink v-if="SECTION_ORDERS[tab].key === 'recommend'" class="sch-tabs__rank" :to="`/rank?period=week&section=${id}`">圈子榜单</NuxtLink>
           </div>
         </div>
@@ -185,7 +184,7 @@ useHead(() => ({
           </div>
         </div>
         <div v-else class="empty empty--panel">
-          <p>{{ SECTION_ORDERS[tab].key === 'replyTime' ? '这个圈子还没有人回复。' : '这个圈子还没有主题。' }}</p>
+          <p>这个圈子还没有主题。</p>
           <NuxtLink class="pill pill--fill" :to="`/compose?section=${id}`"><AppIcon name="plus" :size="15" />发第一帖</NuxtLink>
         </div>
 

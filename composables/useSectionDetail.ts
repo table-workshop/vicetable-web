@@ -105,18 +105,22 @@ export async function useSectionDetail(sectionId: number) {
   const done = computed(() => posts.value.length >= total.value)
 
   /**
-   * 「回复」只看真正有评论的主题。
-   * 上游按 replyTime 倒序时会把 commentsNum=0 的帖子也带进来：最后一条评论删除后
-   * replyTime 没有回退，帖子仍然排在最前。页签语义是回复，这里按评论数过滤；
-   * 排序仍沿用接口的 replyTime 倒序。
+   * 「回复」保留全部主题，但把真正有评论的排前面、按 replyTime 倒序。
+   * 上游会把 commentsNum=0 的帖子也按 replyTime 排进来：最后一条评论删除后
+   * replyTime 没有回退，这类帖子会跑到最前。页签语义是回复，所以零评论主题
+   * 统一沉底，组内再按创建时间倒序；不隐藏任何主题。
    */
   const replyTab = computed(() => SECTION_ORDERS[tab.value].key === 'replyTime')
-  const visiblePosts = computed(() =>
-    replyTab.value ? posts.value.filter(post => Number(post.commentsNum || 0) > 0) : posts.value
-  )
-  const shownTotal = computed(() =>
-    replyTab.value && done.value ? visiblePosts.value.length : total.value
-  )
+  const visiblePosts = computed(() => {
+    if (!replyTab.value) return posts.value
+    return posts.value.slice().sort((a, b) => {
+      const aReplied = Number(a.commentsNum || 0) > 0
+      const bReplied = Number(b.commentsNum || 0) > 0
+      if (aReplied !== bReplied) return aReplied ? -1 : 1
+      if (!aReplied) return Number(b.created || 0) - Number(a.created || 0)
+      return Number(b.replyTime || 0) - Number(a.replyTime || 0)
+    })
+  })
 
   const topList = ref<StarPost[]>(tops.value ?? [])
   // 登录态变了会重取置顶（refresh 只刷 main，不刷 topsTask）：本地 ref 要同步跟上
@@ -252,7 +256,6 @@ export async function useSectionDetail(sectionId: number) {
     posts,
     visiblePosts,
     total,
-    shownTotal,
     signin,
     topList,
     done,

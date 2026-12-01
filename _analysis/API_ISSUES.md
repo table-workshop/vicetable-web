@@ -619,8 +619,9 @@ curl -sG 'https://web.tbwork.cn/api/SProForum/postList' \
 接口也没有 `commentsNum>0` 的过滤参数（`commentsNum=1` 是精确匹配，不是范围）。
 
 **影响**：圈子「回复」页签会出现从未被评论、或评论已删光的帖子，并且可能排在有回复的帖子前面。
-网页端已按 `commentsNum > 0` 过滤显示，但这会带来分页/总数偏差；根治仍需后端在返回 `replyTime`
-排序时排除 `commentsNum=0`，或在最后一条评论删除时把 `replyTime` 重置为 `created`。
+网页端仍显示全部主题，但把零评论主题统一沉底（组内按创建时间倒序）；这只能修正视觉顺序，
+分页边界上仍依赖接口顺序。根治仍需后端在返回 `replyTime` 排序时把 `commentsNum=0` 的主题排到后面，
+或在最后一条评论删除时把 `replyTime` 重置为 `created`。
 
 **建议**：
 1. `postList` 在 `order=replyTime` 时只返回 `commentsNum > 0` 的主题，并让 `total` 与实际列表一致；
