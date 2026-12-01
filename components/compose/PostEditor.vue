@@ -13,7 +13,11 @@ import { blockHtml, countEditorImages, countEditorVideos, escapeAttr, trimEmptyP
 type Panel = 'none' | 'image' | 'video' | 'music' | 'file' | 'link' | 'hide' | 'vip' | 'emoji' | 'mention' | 'color'
 type VisibilityKind = 'hide' | 'vip'
 type InlineKey = 'bold' | 'italic' | 'underline' | 'strike'
-type Active = { bold: boolean; italic: boolean; underline: boolean; strike: boolean; ul: boolean; ol: boolean; block: string; size: string; lineHeight: string; align: '' | 'center' | 'right' }
+type Pending = Record<InlineKey, boolean> & { size: string; color: string }
+type Active = { bold: boolean; italic: boolean; underline: boolean; strike: boolean; ul: boolean; ol: boolean; block: string; size: string; color: string; lineHeight: string; align: '' | 'center' | 'right' }
+
+const SIZE_CSS: Record<string, string> = { '2': '12px', '4': '18px', '5': '24px' }
+const SIZE_KEY: Record<string, string> = { '12px': '2', '18px': '4', '24px': '5' }
 
 const props = withDefaults(
   defineProps<{ initial?: string; placeholder?: string; maxImages?: number }>(),
@@ -35,8 +39,8 @@ const panel = ref<Panel>('none')
 const note = ref('')
 const uploading = ref(false)
 const emojiGroup = ref<OwoGroupKey>('paopao')
-const active = reactive<Active>({ bold: false, italic: false, underline: false, strike: false, ul: false, ol: false, block: 'p', size: '3', lineHeight: '1.5', align: '' })
-const pending = reactive<Record<InlineKey, boolean>>({ bold: false, italic: false, underline: false, strike: false })
+const active = reactive<Active>({ bold: false, italic: false, underline: false, strike: false, ul: false, ol: false, block: 'p', size: '3', color: '', lineHeight: '1.5', align: '' })
+const pending = reactive<Pending>({ bold: false, italic: false, underline: false, strike: false, size: '3', color: '' })
 let pendingSpan: HTMLElement | null = null
 const form = reactive({
   imageText: '',
@@ -79,6 +83,94 @@ function resetPending() {
   pending.italic = false
   pending.underline = false
   pending.strike = false
+  pending.size = active.size || '3'
+  pending.color = active.color || ''
+}
+
+function defaultColor(): string {
+  return normalizeColor(host.value ? getComputedStyle(host.value).color : '') || 'rgb(232, 230, 240)'
+}
+
+function defaultFontSize(): string {
+  return host.value ? getComputedStyle(host.value).fontSize : '16px'
+}
+
+const colorCache = new Map<string, string>()
+
+/** 用 canvas 把 #hex / rgb() / oklch() / 颜色名统一成可比较、可入库的 sRGB */
+function normalizeColor(value: string): string {
+  if (!value) return ''
+  const cached = colorCache.get(value)
+  if (cached) return cached
+  const canvas = document.createElement('canvas')
+  canvas.width = 1
+  canvas.height = 1
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
+  if (!ctx) return value
+  ctx.fillStyle = '#000'
+  ctx.fillStyle = value
+  ctx.fillRect(0, 0, 1, 1)
+  const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data
+  const normalized = a === 255 ? `rgb(${r}, ${g}, ${b})` : `rgba(${r}, ${g}, ${b}, ${(a / 255).toFixed(2)})`
+  if (colorCache.size > 256) colorCache.clear()
+  colorCache.set(value, normalized)
+  return normalized
+}
+
+function sameColor(a: string, b: string): boolean {
+  return Boolean(a && b && normalizeColor(a) === normalizeColor(b))
+}
+
+function sizeKey(value: string): string {
+  const px = Math.round(Number.parseFloat(value))
+  if (!Number.isFinite(px)) return '3'
+  return SIZE_KEY[`${px}px`] || '3'
+}
+
+/** 选区起点可能落在元素边界；取选区里的第一个文本节点做样式探针 */
+function selectionProbe(range: Range): Node | null {
+  if (!range.collapsed) {
+    const el = host.value
+    if (el) {
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
+        acceptNode(node) {
+          if (!range.intersectsNode(node)) return NodeFilter.FILTER_REJECT
+          if (node.parentElement?.closest('[contenteditable="false"]')) return NodeFilter.FILTER_REJECT
+          return NodeFilter.FILTER_ACCEPT
+        }
+      })
+      if (walker.nextNode()) return walker.currentNode
+    }
+  }
+  let node: Node | null = range.startContainer
+  if (node?.nodeType === Node.ELEMENT_NODE) {
+    const el = node as Element
+    node = el.childNodes[Math.min(range.startOffset, Math.max(el.childNodes.length - 1, 0))] || el
+  }
+  return node
+}
+
+function explicitColor(node: Node | null): string {
+  let el = nodeEl(node)
+  while (el && el !== host.value) {
+    if (el instanceof HTMLElement) {
+      if (el.style.color) return getComputedStyle(el).color
+      const attr = el.tagName === 'FONT' ? el.getAttribute('color') : ''
+      if (attr) return getComputedStyle(el).color
+    }
+    el = el.parentElement
+  }
+  return ''
+}
+
+function explicitFontSize(node: Node | null): string {
+  let el = nodeEl(node)
+  while (el && el !== host.value) {
+    if (el instanceof HTMLElement && el.style.fontSize) return getComputedStyle(el).fontSize
+    if (el instanceof HTMLElement && el.tagName === 'FONT' && el.getAttribute('size')) return getComputedStyle(el).fontSize
+    el = el.parentElement
+  }
+  return ''
 }
 
 function ownDecorations(el: HTMLElement): { underline: boolean; strike: boolean } {
@@ -123,6 +215,8 @@ function stylePendingSpan(span: HTMLElement) {
   span.classList.toggle('ce-s', pending.strike)
   span.style.removeProperty('text-decoration')
   span.style.removeProperty('text-decoration-line')
+  span.style.fontSize = pending.size === '3' ? defaultFontSize() : (SIZE_CSS[pending.size] || defaultFontSize())
+  span.style.color = pending.color || defaultColor()
 }
 
 function readPendingSpan(span: HTMLElement) {
@@ -131,6 +225,8 @@ function readPendingSpan(span: HTMLElement) {
   active.italic = span.style.fontStyle === 'italic'
   active.underline = span.classList.contains('ce-u')
   active.strike = span.classList.contains('ce-s')
+  active.size = sizeKey(getComputedStyle(span).fontSize)
+  active.color = sameColor(span.style.color, defaultColor()) ? '' : span.style.color
 }
 
 function hasPendingPayload(span: HTMLElement): boolean {
@@ -263,6 +359,8 @@ function ensurePendingSpan(): HTMLElement | null {
   pending.italic = active.italic
   pending.underline = active.underline
   pending.strike = active.strike
+  pending.size = active.size
+  pending.color = active.color
 
   const span = document.createElement('span')
   span.className = 'ce-pending'
@@ -301,8 +399,8 @@ function toggleInline(key: InlineKey) {
 function updateActivePosition(span: HTMLElement) {
   const block = span.parentElement?.closest('h1,h2,h3,h4,p,li,blockquote,div')
   active.block = /^H[1-4]$/.test(block?.tagName || '') ? (block as HTMLElement).tagName.toLowerCase() : 'p'
-  const size = String(document.queryCommandValue('fontSize') || '3')
-  active.size = ['2', '3', '4', '5'].includes(size) ? size : '3'
+  active.size = pending.size
+  active.color = pending.color || ''
   let lineNode: HTMLElement | null = block instanceof HTMLElement ? block : null
   while (lineNode && host.value?.contains(lineNode) && !lineNode.style.lineHeight) lineNode = lineNode.parentElement
   active.lineHeight = lineNode?.style.lineHeight || '1.5'
@@ -318,6 +416,7 @@ function resetActive() {
   active.ol = false
   active.block = 'p'
   active.size = '3'
+  active.color = ''
   active.lineHeight = '1.5'
   active.align = ''
 }
@@ -346,17 +445,19 @@ function updateActive() {
     return
   }
   if (pendingSpan?.isConnected) cleanupPending()
+  const probe = selectionProbe(range)
   active.bold = document.queryCommandState('bold')
   active.italic = document.queryCommandState('italic')
-  const markNode = nodeEl(sel.getRangeAt(0).startContainer)?.closest('.ce-u,.ce-s,u,s,strike,del')
+  const markNode = nodeEl(probe)?.closest('.ce-u,.ce-s,u,s,strike,del')
   active.underline = Boolean(markNode?.classList.contains('ce-u') || markNode?.tagName === 'U')
   active.strike = Boolean(markNode?.classList.contains('ce-s') || /^(S|STRIKE|DEL)$/.test(markNode?.tagName || ''))
   active.ul = document.queryCommandState('insertUnorderedList')
   active.ol = document.queryCommandState('insertOrderedList')
-  const block = nodeEl(sel.getRangeAt(0).startContainer)?.closest('h1,h2,h3,h4,p,li,blockquote,div')
+  const block = nodeEl(probe)?.closest('h1,h2,h3,h4,p,li,blockquote,div')
   active.block = /^H[1-4]$/.test(block?.tagName || '') ? (block as HTMLElement).tagName.toLowerCase() : 'p'
-  const size = String(document.queryCommandValue('fontSize') || '3')
-  active.size = ['2', '3', '4', '5'].includes(size) ? size : '3'
+  active.size = sizeKey(explicitFontSize(probe))
+  const color = explicitColor(probe)
+  active.color = sameColor(color, defaultColor()) ? '' : color
   let lineNode: HTMLElement | null = block instanceof HTMLElement ? block : null
   while (lineNode && host.value?.contains(lineNode) && !lineNode.style.lineHeight) lineNode = lineNode.parentElement
   active.lineHeight = lineNode?.style.lineHeight || '1.5'
@@ -701,12 +802,96 @@ function applyBlock(tag: string) {
   exec('formatBlock', `<${tag}>`)
 }
 
+type TextStylePatch = { size?: string; color?: string }
+
+type TextSegment = { node: Text; start: number; end: number }
+
+function selectedTextSegments(range: Range): TextSegment[] {
+  const el = host.value
+  if (!el) return []
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
+    acceptNode(node) {
+      if (!range.intersectsNode(node)) return NodeFilter.FILTER_REJECT
+      if (node.parentElement?.closest('[contenteditable="false"]')) return NodeFilter.FILTER_REJECT
+      return NodeFilter.FILTER_ACCEPT
+    }
+  })
+  const segments: TextSegment[] = []
+  while (walker.nextNode()) {
+    const node = walker.currentNode as Text
+    const start = node === range.startContainer ? range.startOffset : 0
+    const end = node === range.endContainer ? range.endOffset : node.length
+    if (start < end) segments.push({ node, start, end })
+  }
+  return segments
+}
+
+/** 选中文字按字符包一层样式，避免原生 fontSize/foreColor 改整行或留下旧字号 */
+function applySelectionStyle(patch: TextStylePatch): boolean {
+  restoreSelection()
+  const sel = window.getSelection()
+  if (!sel?.rangeCount) return false
+  const range = sel.getRangeAt(0)
+  if (range.collapsed || !insideHost(range.commonAncestorContainer)) return false
+  cleanupPending()
+  const live = window.getSelection()?.rangeCount ? window.getSelection()!.getRangeAt(0) : range
+  const segments = selectedTextSegments(live)
+  if (!segments.length) return false
+  const wrapped: HTMLElement[] = []
+  for (const segment of segments) {
+    const span = document.createElement('span')
+    if (patch.size !== undefined) {
+      span.style.fontSize = patch.size === '3' ? defaultFontSize() : (SIZE_CSS[patch.size] || defaultFontSize())
+    }
+    if (patch.color !== undefined) span.style.color = patch.color || defaultColor()
+    const piece = document.createRange()
+    piece.setStart(segment.node, segment.start)
+    piece.setEnd(segment.node, segment.end)
+    piece.surroundContents(span)
+    wrapped.push(span)
+  }
+  // surroundContents 会把选区丢到边界；重新选中刚包好的内容，继续输入才会替换原选区。
+  if (wrapped.length) {
+    const after = document.createRange()
+    after.setStartBefore(wrapped[0])
+    after.setEndAfter(wrapped[wrapped.length - 1])
+    sel.removeAllRanges()
+    sel.addRange(after)
+    savedRange.value = after.cloneRange()
+  }
+  sync()
+  updateActive()
+  return true
+}
+
+function applyPendingStyle(patch: TextStylePatch) {
+  const span = ensurePendingSpan()
+  if (!span) return
+  if (patch.size !== undefined) pending.size = patch.size
+  if (patch.color !== undefined) pending.color = patch.color
+  stylePendingSpan(span)
+  active.size = pending.size
+  active.color = sameColor(pending.color, defaultColor()) ? '' : pending.color
+  updateActivePosition(span)
+  sync()
+}
+
 function applySize(value: string) {
-  exec('fontSize', value)
+  if (applySelectionStyle({ size: value })) return
+  applyPendingStyle({ size: value })
 }
 
 function applyColor(color: string, background = false) {
-  exec(background ? 'hiliteColor' : 'foreColor', color)
+  if (background) {
+    exec('hiliteColor', color)
+    return
+  }
+  if (applySelectionStyle({ color })) return
+  applyPendingStyle({ color })
+}
+
+function colorActive(color: string): boolean {
+  return Boolean(active.color && sameColor(active.color, color))
 }
 
 /** 行高只作用于当前块；跨块选区取起点所在块，和 App 的块级行高一致 */
@@ -1148,8 +1333,8 @@ defineExpose({ serialize, focus: () => host.value?.focus() })
           <select class="ce__select ce__select--icon" aria-label="字号" :value="active.size" @mousedown="rememberSelection" @change="applySize(($event.target as HTMLSelectElement).value)">
             <option value="3">默认字号</option>
             <option value="2">12px</option>
-            <option value="4">16px</option>
-            <option value="5">18px</option>
+            <option value="4">18px</option>
+            <option value="5">24px</option>
           </select><AppIcon name="down" :size="12" class="ce__selectarrow" />
         </span>
       </div>
@@ -1315,12 +1500,13 @@ defineExpose({ serialize, focus: () => host.value?.focus() })
 
       <template v-else-if="panel === 'color'">
         <div class="ce__colors">
-          <button v-for="color in ['#1a1a1a', '#1565c0', '#c62828', '#2e7d32', '#ef6c00', '#6a1b9a']" :key="color" type="button" class="ce__color" :style="{ background: color }" :aria-label="`文字颜色 ${color}`" @mousedown.prevent="rememberSelection" @click="applyColor(color)" />
+          <button type="button" class="ce__color ce__color--auto" :class="{ 'is-on': !active.color }" title="默认颜色" aria-label="默认颜色" @mousedown.prevent="rememberSelection" @click="applyColor('')" />
+          <button v-for="color in ['#1a1a1a', '#1565c0', '#c62828', '#2e7d32', '#ef6c00', '#6a1b9a']" :key="color" type="button" class="ce__color" :class="{ 'is-on': colorActive(color) }" :style="{ background: color }" :aria-label="`文字颜色 ${color}`" @mousedown.prevent="rememberSelection" @click="applyColor(color)" />
         </div>
         <div class="ce__colors">
           <button v-for="color in ['#fff59d', '#b3e5fc', '#ffcdd2', '#c8e6c9', '#ffe0b2', '#e1bee7']" :key="color" type="button" class="ce__color" :style="{ background: color }" :aria-label="`背景颜色 ${color}`" @mousedown.prevent="rememberSelection" @click="applyColor(color, true)" />
         </div>
-        <p class="ce__hint">上排改文字颜色，下排加背景色；作用于当前选区。</p>
+        <p class="ce__hint">第一个是默认颜色；上排改文字颜色，下排加背景色，均作用于当前选区。</p>
       </template>
 
       <template v-else-if="panel === 'emoji'">
