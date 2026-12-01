@@ -106,7 +106,8 @@
 /* —— 面板里的内嵌会话（列表点一行就地打开，不跳页） ——
    会话本体是 ChatBubble / ChatComposer，气泡与输入区的样式在 16-chat.css；
    这里只管面板这层壳：顶栏、滚动区、窄抽屉下的单列行。 */
-.msg__body--chat { display: flex; min-height: 0; padding: 0; overflow: hidden; }
+/* 会话区用更深一层：面板本身是 paper-2，与收到的气泡同色会看不见 */
+.msg__body--chat { display: flex; min-height: 0; padding: 0; overflow: hidden; background: var(--color-paper); }
 .msgchat {
   display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--space-xs); min-height: 0;
 }
