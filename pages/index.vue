@@ -52,16 +52,16 @@
           </div>
         </section>
 
-        <section class="block">
+        <section id="topics" class="block">
           <div class="block-head">
             <h2>最新主题</h2>
             <div class="block-head__side">
-              <span>{{ rows.length }} 条</span>
+              <span>{{ formatNumber(total) }} 个主题</span>
               <NuxtLink to="/search">全部主题</NuxtLink>
             </div>
           </div>
 
-          <div class="topic-list">
+          <div v-if="rows.length" class="topic-list" :class="{ 'is-pending': pending }" :aria-busy="pending">
             <template v-for="r in rows" :key="r.key">
               <a
                 v-if="r.ad"
@@ -79,14 +79,21 @@
               <PostCard v-else :post="r.post" :names="postNames" />
             </template>
           </div>
-
-          <div class="more-row">
-            <button v-if="hasMore" class="pill" type="button" :disabled="busy" @click="loadMore">
-              <AppIcon name="plus" :size="15" />{{ busy ? '加载中' : '加载更多主题' }}
-            </button>
-            <span v-else>没有更多主题了</span>
-            <span v-if="note" class="more-row__note">{{ note }}</span>
+          <div v-else class="empty">
+            <template v-if="pending">正在加载主题…</template>
+            <template v-else>
+              这一页还没有主题。
+              <NuxtLink to="/">回到第一页</NuxtLink>
+            </template>
           </div>
+
+          <Pager
+            v-if="rows.length"
+            :page="page"
+            :total-pages="totalPages"
+            :to-page="pageTo"
+          />
+          <p v-if="note" class="pager__note">{{ note }}</p>
         </section>
 
         <section id="circles" class="block">
@@ -165,11 +172,19 @@ import type { StarPost } from '~/types/starpro'
 /** 首页取数与翻页在 useHomeFeed，这里只排版 */
 const feed = await useHomeFeed()
 const auth = useAuth()
-const { swiper, notice, top, grid, hot, sections, rows, busy, note, hasMore, loadMore } = feed
+const { swiper, notice, top, grid, hot, sections, rows, page, total, totalPages, pending, note } = feed
 const { names: postNames, hydrate: hydratePostNames } = usePostMentionNames(() =>
   rows.value.flatMap((row) => (row.post ? [row.post] : []))
 )
 await hydratePostNames()
+
+function pageTo(n: number) {
+  return {
+    path: '/',
+    query: n > 1 ? { page: String(n) } : {},
+    hash: '#topics'
+  }
+}
 
 const img = (p: StarPost) => postImages(p)[0] || ''
 /** 焦点主题：优先轮播，其次置顶，最后取最新第一条 */

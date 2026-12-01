@@ -15,13 +15,20 @@ interface HomeAdRow {
   ad?: { img: string; url?: string; name?: string }
 }
 
-/** App homeDataConfig.dataLimits.bottomLoadPageSize = 6（pages/tabPage/home.vue:341） */
-const HOME_PAGE_SIZE = 6
+/** 每页主题数；分页由首页的 Pager 控制 */
+const HOME_PAGE_SIZE = 10
 
 export async function useHomeFeed() {
   const api = useBff()
   const auth = useAuth()
+  const route = useRoute()
   const appKey = String(useRuntimeConfig().public.multiAppKey)
+
+  const requestedPage = computed(() => {
+    const raw = Array.isArray(route.query.page) ? route.query.page[0] : route.query.page
+    const n = Number(raw)
+    return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 1
+  })
 
   const cover = (p: StarPost) => postImages(p)[0] || ''
 
@@ -37,8 +44,28 @@ export async function useHomeFeed() {
   const adIndex = ref(-1)
   onMounted(rollAd)
 
+  // 主题列表单独取数：翻页只刷新这一块，轮播/公告/侧栏不跟着重取。
+  // 必须在任何 await 之前启动，否则 SSR 会丢掉 Nuxt 实例上下文。
+  const latestTask = useAsyncData(
+    'home-latest',
+    async () => {
+      const res = await api.get<StarList<StarPost>>('/SProForum/postList', {
+        searchParams: JSON.stringify({ status: '1' }),
+        limit: HOME_PAGE_SIZE,
+        page: requestedPage.value,
+        order: 'created'
+      })
+      return {
+        posts: res?.code === 1 ? res.data : [],
+        total: res?.total ?? 0,
+        msg: res?.code === 1 ? '' : (res?.msg || '加载失败，稍后再试')
+      }
+    },
+    { watch: [requestedPage] }
+  )
+
   const { data } = await useAsyncData('home', async () => {
-    const [swiper, top, grid, hot, recent, sect, latest, adImage, appInfo, ads] = await Promise.all([
+    const [swiper, top, grid, hot, recent, sect, adImage, appInfo, ads] = await Promise.all([
       api.get<StarList<StarPost>>('/SProForum/postList', {
         searchParams: JSON.stringify({ isswiper: '1' }),
         limit: 5,
@@ -57,7 +84,6 @@ export async function useHomeFeed() {
         limit: 8,
         page: 1
       }),
-      list('created', HOME_PAGE_SIZE),
       // 代理路由与 apiGet 都自带失败分支（返回 code:0），这里不再叠一层 catch
       $fetch<{ code: number; data: { img: string; url: string }[] }>('/api/ads/image'),
       api.get<{ code: number; data?: Record<string, unknown> }>('/SProMultiApp/info', { key: appKey }),
@@ -86,8 +112,6 @@ export async function useHomeFeed() {
       hot: hot?.code === 1 ? hot.data : [],
       recent: recent?.code === 1 ? recent.data : [],
       sections: sect?.code === 1 ? sect.data : [],
-      latest: latest?.code === 1 ? latest.data : [],
-      latestTotal: latest?.total ?? 0,
       // App pages/tabPage/home.vue:1872-1884：swiperTzList = swiper.concat(swiperAdList)，
       // 广告图排在帖子后面；adimage_sl 为 0 时这里天然是空数组。
       swiperAd: (adImage?.code === 1 ? adImage.data : []).map(a => ({ ...a, cap: '广告' })),
@@ -97,6 +121,8 @@ export async function useHomeFeed() {
       isVip: Number(auth.user?.isvip ?? 0) || 0
     }
   }, { watch: [() => Number(auth.user?.uid || 0)] })
+
+  const { data: latestPage, pending: latestPending } = await latestTask
 
   const swiper = computed(() => data.value?.swiper ?? [])
   const swiperAd = computed(() => data.value?.swiperAd ?? [])
@@ -108,27 +134,11 @@ export async function useHomeFeed() {
   const sections = computed(() => data.value?.sections ?? [])
   const pushAds = computed(() => data.value?.pushAds ?? [])
 
-  const page = ref(1)
-  const extra = ref<StarPost[]>([])
-  // 用后端返回的 total 判到底，不用「刚好 6 条」猜（API 已给 total）
-  const total = computed(() => data.value?.latestTotal ?? 0)
-  const busy = ref(false)
-  const note = ref('')
-  const done = ref(false)
-
-  const all = computed(() => {
-    const first = data.value?.latest ?? []
-    const seen = new Set<number>()
-    return [...first, ...extra.value].filter(p => {
-      if (seen.has(p.id)) return false
-      seen.add(p.id)
-      return true
-    })
-  })
-
-  const hasMore = computed(() =>
-    !done.value && (total.value ? all.value.length < total.value : all.value.length >= HOME_PAGE_SIZE)
-  )
+  const page = requestedPage
+  const latest = computed(() => latestPage.value?.posts ?? [])
+  const total = computed(() => latestPage.value?.total ?? 0)
+  const totalPages = computed(() => Math.max(1, Math.ceil(total.value / HOME_PAGE_SIZE)))
+  const note = computed(() => latestPage.value?.msg || '')
 
   /**
    * 列表里随机插一条推流广告。
@@ -138,7 +148,7 @@ export async function useHomeFeed() {
    * 所以整条链路放到 onMounted 里算一次。
    */
   const rows = computed<HomeAdRow[]>(() => {
-    const source = all.value
+    const source = latest.value
     const out: HomeAdRow[] = []
     const ad = pushAds.value[0]
     for (let i = 0; i < source.length; i++) {
@@ -159,47 +169,14 @@ export async function useHomeFeed() {
   function rollAd() {
     adIndex.value = -1
     const vip = Number(data.value?.isVip ?? 0) || 0
-    if (vip === 0 && pushAds.value.length && all.value.length) {
-      adIndex.value = Math.floor(Math.random() * all.value.length)
+    if (vip === 0 && pushAds.value.length && latest.value.length) {
+      adIndex.value = Math.floor(Math.random() * latest.value.length)
     }
   }
 
-  // 登录/退出后 data 会重取：清掉另一个身份的翻页结果，再按新身份重摇推流广告位置
-  watch(data, () => {
-    extra.value = []
-    page.value = 1
-    done.value = false
-    rollAd()
-  })
-
-  async function loadMore() {
-    if (busy.value || done.value) return
-    busy.value = true
-    note.value = ''
-    try {
-      const next = page.value + 1
-      const real = await api.get<StarList<StarPost>>('/SProForum/postList', {
-        searchParams: JSON.stringify({ status: '1' }),
-        limit: HOME_PAGE_SIZE,
-        page: next,
-        order: 'created'
-      })
-      if (real?.code !== 1) {
-        note.value = real?.msg || '加载失败，稍后再试'
-        return
-      }
-      const got = real.data ?? []
-      if (!got.length) {
-        done.value = true
-        return
-      }
-      extra.value = [...extra.value, ...got]
-      page.value = next
-      if (total.value && all.value.length >= total.value) done.value = true
-    } finally {
-      busy.value = false
-    }
-  }
+  // 登录/退出或翻页后，按当前页重新摇推流广告位置
+  watch(data, rollAd)
+  watch(latestPage, rollAd)
 
   // 交回 refs（不是 reactive）：页面解构后用 ref 才能保住响应性，模板里自动解包。
   return {
@@ -212,10 +189,11 @@ export async function useHomeFeed() {
     recent,
     sections,
     rows,
-    all,
-    busy,
-    note,
-    hasMore,
-    loadMore
+    latest,
+    page,
+    total,
+    totalPages,
+    pending: latestPending,
+    note
   }
 }
