@@ -81,22 +81,56 @@ function resetPending() {
   pending.strike = false
 }
 
+function ownDecorations(el: HTMLElement): { underline: boolean; strike: boolean } {
+  const tag = el.tagName
+  const style = el.getAttribute('style') || ''
+  return {
+    underline: tag === 'U' || /text-decoration(?:-line)?\s*:[^;]*underline/i.test(style),
+    strike: /^(S|STRIKE|DEL)$/.test(tag) || /text-decoration(?:-line)?\s*:[^;]*line-through/i.test(style)
+  }
+}
+
+// 浏览器会把整行的 text-decoration 画成一整条线，行内普通文字也会被连上。
+// 编辑器内改用边框/背景绘制，避免关闭格式后同一行仍被下划线或删除线覆盖。
+function normalizeMarks(root: HTMLElement) {
+  root.querySelectorAll<HTMLElement>('u,s,strike,del,[style*="text-decoration"]').forEach((el) => {
+    const marks = ownDecorations(el)
+    if (!marks.underline && !marks.strike) return
+    el.classList.toggle('ce-u', marks.underline)
+    el.classList.toggle('ce-s', marks.strike)
+    el.classList.remove('rt-u', 'rt-s')
+    el.style.removeProperty('text-decoration')
+    el.style.removeProperty('text-decoration-line')
+    if (!el.getAttribute('style')) el.removeAttribute('style')
+  })
+}
+
+function denormalizeMarks(root: HTMLElement | DocumentFragment) {
+  root.querySelectorAll<HTMLElement>('.ce-u,.ce-s').forEach((el) => {
+    const decoration: string[] = []
+    if (el.classList.contains('ce-u')) decoration.push('underline')
+    if (el.classList.contains('ce-s')) decoration.push('line-through')
+    el.style.textDecoration = decoration.join(' ')
+    el.classList.remove('ce-u', 'ce-s')
+    if (!el.getAttribute('style')) el.removeAttribute('style')
+  })
+}
+
 function stylePendingSpan(span: HTMLElement) {
   span.style.fontWeight = pending.bold ? 'bold' : 'normal'
   span.style.fontStyle = pending.italic ? 'italic' : 'normal'
-  const decoration: string[] = []
-  if (pending.underline) decoration.push('underline')
-  if (pending.strike) decoration.push('line-through')
-  span.style.textDecoration = decoration.length ? decoration.join(' ') : 'none'
+  span.classList.toggle('ce-u', pending.underline)
+  span.classList.toggle('ce-s', pending.strike)
+  span.style.removeProperty('text-decoration')
+  span.style.removeProperty('text-decoration-line')
 }
 
 function readPendingSpan(span: HTMLElement) {
   const weight = span.style.fontWeight
   active.bold = weight === 'bold' || Number(weight) >= 600
   active.italic = span.style.fontStyle === 'italic'
-  const decoration = span.style.textDecoration || span.style.textDecorationLine || ''
-  active.underline = decoration.includes('underline')
-  active.strike = decoration.includes('line-through')
+  active.underline = span.classList.contains('ce-u')
+  active.strike = span.classList.contains('ce-s')
 }
 
 function hasPendingPayload(span: HTMLElement): boolean {
@@ -167,6 +201,45 @@ function focusPending(span: HTMLElement) {
   sel.addRange(after)
 }
 
+function decoratedAncestor(node: Node): HTMLElement | null {
+  const hostEl = host.value
+  let el = node.parentElement
+  while (el && el !== hostEl) {
+    const style = el.getAttribute('style') || ''
+    if (
+      el.classList.contains('ce-u')
+      || el.classList.contains('ce-s')
+      || /text-decoration[^;]*(underline|line-through)/i.test(style)
+      || /^(U|S|STRIKE|DEL)$/.test(el.tagName)
+    ) {
+      return el
+    }
+    el = el.parentElement
+  }
+  return null
+}
+
+// text-decoration 会向子元素传播，嵌套的 pending 无法用 none 取消祖先的下划线/删除线。
+// 把 pending 拆到装饰元素外面，确保关闭后新输入的文字真的是普通文本。
+function splitPendingOutOfDecorations(span: HTMLElement) {
+  let guard = 0
+  let deco = decoratedAncestor(span)
+  while (deco && guard++ < 6) {
+    const parent = deco.parentNode
+    if (!parent) return
+    const tail = deco.cloneNode(false) as HTMLElement
+    const after = document.createRange()
+    after.setStartAfter(span)
+    after.setEnd(deco, deco.childNodes.length)
+    tail.appendChild(after.extractContents())
+    parent.insertBefore(tail, deco.nextSibling)
+    parent.insertBefore(span, tail)
+    if (!tail.textContent && !tail.querySelector('img,hr,video,audio,iframe')) tail.remove()
+    if (!deco.textContent && !deco.querySelector('img,hr,video,audio,iframe')) deco.remove()
+    deco = decoratedAncestor(span)
+  }
+}
+
 function ensurePendingSpan(): HTMLElement | null {
   const sel = window.getSelection()
   const current = sel?.rangeCount ? sel.getRangeAt(0) : null
@@ -197,6 +270,7 @@ function ensurePendingSpan(): HTMLElement | null {
   span.textContent = '\u200b'
   stylePendingSpan(span)
   range.insertNode(span)
+  splitPendingOutOfDecorations(span)
 
   const block = span.parentElement?.closest('p,div,li,blockquote')
   if (block && !(block.textContent || '').replace(/\u200b/g, '').trim()) block.querySelector('br')?.remove()
@@ -274,8 +348,9 @@ function updateActive() {
   if (pendingSpan?.isConnected) cleanupPending()
   active.bold = document.queryCommandState('bold')
   active.italic = document.queryCommandState('italic')
-  active.underline = document.queryCommandState('underline')
-  active.strike = document.queryCommandState('strikeThrough')
+  const markNode = nodeEl(sel.getRangeAt(0).startContainer)?.closest('.ce-u,.ce-s,u,s,strike,del')
+  active.underline = Boolean(markNode?.classList.contains('ce-u') || markNode?.tagName === 'U')
+  active.strike = Boolean(markNode?.classList.contains('ce-s') || /^(S|STRIKE|DEL)$/.test(markNode?.tagName || ''))
   active.ul = document.queryCommandState('insertUnorderedList')
   active.ol = document.queryCommandState('insertOrderedList')
   const block = nodeEl(sel.getRangeAt(0).startContainer)?.closest('h1,h2,h3,h4,p,li,blockquote,div')
@@ -361,6 +436,7 @@ function mountSource() {
   if (!el) return
   el.innerHTML = props.initial || ''
   try { hydrateVisibility() } catch (error) { console.error('[visibility hydrate]', error) }
+  normalizeMarks(el)
   hydrateEmoji()
   void hydrateMentions()
 }
@@ -522,6 +598,7 @@ function serialize(): string {
   const el = host.value
   if (!el) return ''
   const clone = el.cloneNode(true) as HTMLElement
+  denormalizeMarks(clone)
   clone.querySelectorAll<HTMLElement>('.ce-visibility[data-ce-visibility]').forEach((block) => {
     const kind = block.dataset.ceVisibility === 'vip' ? 'vip' : 'hide'
     const body = block.querySelector('.ce-visibility__body')
@@ -589,8 +666,10 @@ function sync() {
 
 function exec(command: string, value?: string) {
   restoreSelection()
+  if (host.value) denormalizeMarks(host.value)
   document.execCommand('styleWithCSS', false, 'true')
   document.execCommand(command, false, value)
+  if (host.value) normalizeMarks(host.value)
   sync()
   rememberSelection()
 }
@@ -598,7 +677,9 @@ function exec(command: string, value?: string) {
 function clearFormat() {
   cleanupPending()
   restoreSelection()
+  if (host.value) denormalizeMarks(host.value)
   document.execCommand('removeFormat')
+  if (host.value) normalizeMarks(host.value)
   const sel = window.getSelection()
   const block = sel && sel.rangeCount
     ? nodeEl(sel.getRangeAt(0).startContainer)?.closest('h1,h2,h3,h4,blockquote')
@@ -1028,6 +1109,7 @@ watch(
       if (!el) return
       el.innerHTML = next || ''
       try { hydrateVisibility() } catch (error) { console.error('[visibility hydrate]', error) }
+      normalizeMarks(el)
       hydrateEmoji()
       void hydrateMentions()
       sync()

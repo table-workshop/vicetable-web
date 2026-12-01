@@ -157,6 +157,26 @@
   pointer-events:none;
 }
 
+/* 下划线/删除线按字符绘制，避免整行装饰线连到相邻普通文字 */
+.ce__body .ce-u,
+.ce__body u.ce-u {
+  border-bottom:1px solid currentColor;
+  text-decoration:none !important;
+}
+
+.ce__body .ce-s,
+.ce__body s.ce-s,
+.ce__body strike.ce-s,
+.ce__body del.ce-s {
+  background-image:linear-gradient(currentColor, currentColor);
+  background-position:0 55%;
+  background-repeat:no-repeat;
+  background-size:100% 1px;
+  text-decoration:none !important;
+  -webkit-box-decoration-break:clone;
+  box-decoration-break:clone;
+}
+
 .ce__body p,
 .ce__body div {
   margin:.4em 0;

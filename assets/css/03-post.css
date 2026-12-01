@@ -372,6 +372,22 @@
   text-decoration:none;
 }
 
+/* 原生 text-decoration 会横跨整行；正文里的下划线/删除线逐字绘制 */
+.rt-u {
+  border-bottom:1px solid currentColor;
+  text-decoration:none !important;
+}
+
+.rt-s {
+  background-image:linear-gradient(currentColor,currentColor);
+  background-position:0 55%;
+  background-repeat:no-repeat;
+  background-size:100% 1px;
+  box-decoration-break:clone;
+  -webkit-box-decoration-break:clone;
+  text-decoration:none !important;
+}
+
 .pd__tip {
   align-items:center;
   border-top:var(--rule-hair) solid var(--color-rule);

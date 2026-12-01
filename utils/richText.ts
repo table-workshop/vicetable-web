@@ -82,6 +82,23 @@ function safeStyle(raw: string): string {
   return out.join('; ')
 }
 
+/**
+ * 原生 text-decoration 会横跨整个 line box：同一行后输入的普通文字也会被划线。
+ * 给带下划线/删除线的标签补一个受控 class，网页端改用 border/background 逐字绘制。
+ */
+function decorationClasses(tag: string, style: string): string[] {
+  const classes: string[] = []
+  const lines: string[] = []
+  for (const m of style.matchAll(/text-decoration(?:-line)?\s*:\s*([^;]+)/gi)) lines.push(m[1])
+  const explicit = lines.length > 0
+  const value = lines.join(' ').toLowerCase()
+  const underline = explicit ? /\bunderline\b/.test(value) : tag === 'u'
+  const strike = explicit ? /\bline-through\b/.test(value) : tag === 's' || tag === 'strike' || tag === 'del'
+  if (underline) classes.push('rt-u')
+  if (strike) classes.push('rt-s')
+  return classes
+}
+
 function escapeHtml(s: string): string {
   return String(s ?? '')
     .replace(/&/g, '&amp;')
@@ -114,11 +131,13 @@ export function sanitizeRichHtml(html: string): string {
     if (isClose) return `</${tag}>`
     const selfClose = VOID.has(tag)
     const attrs: string[] = []
+    let styleValue = ''
     for (const key of ATTR_OK[tag] || []) {
       const found = match.match(new RegExp(`\\s${key}\\s*=\\s*("([^"]*)"|'([^']*)')`, 'i'))
       if (!found) continue
       const value = found[2] ?? found[3] ?? ''
       if (key === 'style') {
+        styleValue = value
         const clean = escapeHtml(safeStyle(value))
         if (clean) attrs.push(`style="${clean}"`)
         continue
@@ -127,6 +146,8 @@ export function sanitizeRichHtml(html: string): string {
       if (!clean) continue
       attrs.push(`${key}="${clean}"`)
     }
+    const marks = decorationClasses(tag, styleValue)
+    if (marks.length) attrs.push(`class="${marks.join(' ')}"`)
     if (tag === 'img' && !attrs.some((a) => a.startsWith('src='))) return ''
     return `<${tag}${attrs.length ? ' ' + attrs.join(' ') : ''}${selfClose ? ' />' : '>'}`
   })
