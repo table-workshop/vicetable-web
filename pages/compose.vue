@@ -29,8 +29,11 @@
             <label class="compose__label" for="c-section">圈子</label>
             <select id="c-section" v-model.number="section" class="compose__field">
               <option :value="0" disabled>选一个圈子</option>
-              <option v-for="s in sections" :key="s.id" :value="s.id">{{ s.name }}</option>
+              <optgroup v-for="group in sectionGroups" :key="group.parent.id" :label="group.parent.name">
+                <option v-for="s in group.subList" :key="s.id" :value="s.id">{{ s.name }}</option>
+              </optgroup>
             </select>
+            <p class="compose__note">{{ sectionPath || '选择类型下的具体圈子。' }}</p>
           </div>
 
           <div class="compose__row">
@@ -87,6 +90,24 @@ const auth = useAuth()
 const logged = computed(() => auth.logged)
 const { editId, sections, section, title, html, initialHtml, loadNote, msg, busy, loading, editedSectionName, canSubmit, submitLabel, load, submit } =
   usePostComposer()
+
+/** sectionList 是扁平数组：page 记录类型，子项 parent 指向它；只把子项作为可发布的圈子。 */
+const sectionGroups = computed(() =>
+  sections.value
+    .filter((s) => Number(s.parent) === 0)
+    .map((parent) => ({
+      parent,
+      subList: sections.value.filter((s) => Number(s.parent) === parent.id)
+    }))
+    .filter((group) => group.subList.length > 0)
+)
+
+const sectionPath = computed(() => {
+  const current = sections.value.find((s) => s.id === section.value)
+  if (!current) return ''
+  const parent = sections.value.find((s) => s.id === Number(current.parent))
+  return parent ? `${parent.name} / ${current.name}` : current.name
+})
 
 await load()
 
