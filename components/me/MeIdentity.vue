@@ -20,7 +20,6 @@
           <span v-else class="me-hero__initial" aria-hidden="true">{{ initial }}</span>
           <UserVerifyBadge v-if="logged && verified" :verified-name="verifiedName" />
         </div>
-        <span class="me-hero__level">LV.{{ level }}</span>
       </div>
 
       <div class="me-hero__copy">
