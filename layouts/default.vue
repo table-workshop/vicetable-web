@@ -11,11 +11,16 @@
         </NuxtLink>
 
         <nav class="nav" aria-label="主导航">
-          <NuxtLink to="/" active-class="is-on"><AppIcon name="home" :size="16" /><span>首页</span></NuxtLink>
-          <NuxtLink to="/sections" active-class="is-on"><AppIcon name="grid" :size="16" /><span>圈子</span></NuxtLink>
-          <NuxtLink to="/rank" active-class="is-on"><AppIcon name="trophy" :size="16" /><span>榜单</span></NuxtLink>
-          <NuxtLink v-if="shopOn" to="/shop" active-class="is-on"><AppIcon name="bag" :size="16" /><span>商城</span></NuxtLink>
-          <NuxtLink v-if="auth.logged" to="/follow" active-class="is-on"><AppIcon name="heart" :size="16" /><span>关注</span></NuxtLink>
+          <NuxtLink
+            v-for="item in navItems"
+            :key="item.to"
+            :to="item.to"
+            active-class="is-on"
+          >
+            <img v-if="item.img" class="nav__img" :src="item.img" alt="" width="16" height="16">
+            <AppIcon v-else :name="item.icon" :size="16" />
+            <span>{{ item.label }}</span>
+          </NuxtLink>
         </nav>
 
         <form class="topsearch" action="/search" role="search">
@@ -25,8 +30,12 @@
         </form>
 
         <div class="topbar__acts">
-          <NuxtLink v-if="auth.logged" class="btn btn--primary" to="/compose"><AppIcon name="plus" :size="16" /><span>发帖</span></NuxtLink>
-          <NuxtLink v-else class="btn btn--primary" to="/login"><AppIcon name="user" :size="16" /><span>登录</span></NuxtLink>
+          <NuxtLink v-if="auth.logged" class="btn btn--primary topbar__post" to="/compose"><AppIcon name="plus" :size="16" /><span>发帖</span></NuxtLink>
+          <NuxtLink v-else class="btn btn--primary topbar__post" to="/login"><AppIcon name="user" :size="16" /><span>登录</span></NuxtLink>
+
+          <NuxtLink class="iconbtn topbar__searchm" to="/search" aria-label="搜索">
+            <AppIcon name="search" :size="20" />
+          </NuxtLink>
 
           <button
             class="msg-btn"
@@ -41,9 +50,27 @@
           </button>
 
           <UserMenu v-if="auth.logged" />
+          <NavDrawer :items="drawerItems" />
         </div>
       </div>
     </header>
+
+    <nav class="subnav" aria-label="快捷导航">
+      <div class="container subnav__inner">
+        <span class="subnav__label">SERVICES</span>
+        <NuxtLink
+          v-for="item in serviceItems"
+          :key="item.to"
+          :to="item.to"
+          class="subnav__item"
+          active-class="is-on"
+        >
+          <img v-if="item.img" class="subnav__img" :src="item.img" alt="" width="16" height="16">
+          <AppIcon v-else :name="item.icon" :size="15" />
+          <span>{{ item.label }}</span>
+        </NuxtLink>
+      </div>
+    </nav>
 
     <div class="page">
       <slot />
@@ -112,6 +139,49 @@ const { app } = useAppInfo()
 const shopOn = computed(() => Number(app.value?.switchShop || 0) > 0)
 const msg = useMessages()
 const { open, hasBadge, badgeText } = msg
+const { iconFor } = useNavIcons()
+
+interface NavLink {
+  label: string
+  to: string
+  icon: string
+  img?: string
+}
+
+function withIcon(item: NavLink): NavLink {
+  return { ...item, img: iconFor(item.label) }
+}
+
+const navItems = computed<NavLink[]>(() => {
+  const items: NavLink[] = [
+    { label: '首页', to: '/', icon: 'home' },
+    { label: '圈子', to: '/sections', icon: 'grid' },
+    { label: '榜单', to: '/rank', icon: 'trophy' }
+  ]
+  if (shopOn.value) items.push({ label: '商城', to: '/shop', icon: 'bag' })
+  if (auth.logged) items.push({ label: '关注', to: '/follow', icon: 'heart' })
+  return items.map(withIcon)
+})
+
+const serviceItems = computed<NavLink[]>(() => {
+  const items: NavLink[] = [
+    { label: '商城', to: '/shop', icon: 'bag' },
+    { label: '签到', to: '/me/signin', icon: 'check' },
+    { label: '任务', to: '/me/task', icon: 'flame' },
+    { label: '认证', to: '/me/identify', icon: 'shield' },
+    { label: '圈子', to: '/sections', icon: 'grid' },
+    { label: '会员', to: '/me/buyvip', icon: 'crown' },
+    { label: '客服', to: '/settings/faq', icon: 'message' }
+  ]
+  return items
+    .filter((item) => item.to !== '/shop' || shopOn.value)
+    .map(withIcon)
+})
+
+const drawerItems = computed<NavLink[]>(() => {
+  const seen = new Set(navItems.value.map((item) => item.to))
+  return [...navItems.value, ...serviceItems.value.filter((item) => !seen.has(item.to))]
+})
 
 const searchInput = ref<HTMLInputElement | null>(null)
 

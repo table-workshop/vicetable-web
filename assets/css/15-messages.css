@@ -8,7 +8,7 @@
 .shell--msg .page { padding-right: var(--side-panel); }
 
 .msg {
-  position: fixed; top: 73px; bottom: 0; inset-inline-end: 0; z-index: var(--z-modal);
+  position: fixed; top: 108px; bottom: 0; inset-inline-end: 0; z-index: var(--z-modal);
   display: flex; flex-direction: column; gap: var(--space-md);
   width: var(--side-panel); max-width: 100vw; height: auto;
   padding: var(--space-lg);
@@ -95,8 +95,12 @@
   .msg { width: 100%; max-width: none; }
 }
 
+@media (max-width: 58rem) {
+  .msg { top: 59px; }
+}
+
 @media (max-width: 40rem) {
-  .msg { top: 61px; padding: var(--space-md); }
+  .msg { padding: var(--space-md); }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -35,6 +35,8 @@ export default defineNuxtConfig({
     // 签到/领奖签名密钥：只在服务端使用，绝不能透给浏览器。
     // 默认值等于 App 与后台当前配置；后台轮换时用 NUXT_CLAIM_SECRET 覆盖即可。
     claimSecret: process.env.NUXT_CLAIM_SECRET || '55wkHXpW8QsG6AVXN5T4',
+    // 后台站点根地址：只给服务端代理取导航图标，不暴露给浏览器。
+    starAdminUrl: process.env.NUXT_STAR_ADMIN_URL || 'https://gtaadmin.tbwork.cn',
     public: {
       multiAppKey: 'NrhhpE5P'
     }
