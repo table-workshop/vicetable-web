@@ -12,7 +12,7 @@ import { blockHtml, countEditorImages, countEditorVideos, escapeAttr, trimEmptyP
 
 type Panel = 'none' | 'image' | 'video' | 'music' | 'file' | 'link' | 'hide' | 'vip' | 'emoji' | 'mention' | 'color'
 type VisibilityKind = 'hide' | 'vip'
-type Active = { bold: boolean; italic: boolean; underline: boolean; strike: boolean; ul: boolean; ol: boolean }
+type Active = { bold: boolean; italic: boolean; underline: boolean; strike: boolean; ul: boolean; ol: boolean; block: string; size: string; lineHeight: string; align: '' | 'center' | 'right' }
 
 const props = withDefaults(
   defineProps<{ initial?: string; placeholder?: string; maxImages?: number }>(),
@@ -34,7 +34,7 @@ const panel = ref<Panel>('none')
 const note = ref('')
 const uploading = ref(false)
 const emojiGroup = ref<OwoGroupKey>('paopao')
-const active = reactive<Active>({ bold: false, italic: false, underline: false, strike: false, ul: false, ol: false })
+const active = reactive<Active>({ bold: false, italic: false, underline: false, strike: false, ul: false, ol: false, block: 'p', size: '3', lineHeight: '1.5', align: '' })
 const form = reactive({
   imageText: '',
   videoUrl: '',
@@ -71,15 +71,43 @@ function insideHost(node: Node | null): boolean {
   return Boolean(host.value && node && host.value.contains(node))
 }
 
+function resetActive() {
+  active.bold = false
+  active.italic = false
+  active.underline = false
+  active.strike = false
+  active.ul = false
+  active.ol = false
+  active.block = 'p'
+  active.size = '3'
+  active.lineHeight = '1.5'
+  active.align = ''
+}
+
 function updateActive() {
   const sel = window.getSelection()
-  if (!sel || !sel.rangeCount || !insideHost(sel.getRangeAt(0).commonAncestorContainer)) return
+  if (!sel || !sel.rangeCount || !insideHost(sel.getRangeAt(0).commonAncestorContainer)) {
+    resetActive()
+    return
+  }
   active.bold = document.queryCommandState('bold')
   active.italic = document.queryCommandState('italic')
   active.underline = document.queryCommandState('underline')
   active.strike = document.queryCommandState('strikeThrough')
   active.ul = document.queryCommandState('insertUnorderedList')
   active.ol = document.queryCommandState('insertOrderedList')
+  const block = nodeEl(sel.getRangeAt(0).startContainer)?.closest('h1,h2,h3,h4,p,li,blockquote,div')
+  active.block = /^H[1-4]$/.test(block?.tagName || '') ? (block as HTMLElement).tagName.toLowerCase() : 'p'
+  const size = String(document.queryCommandValue('fontSize') || '3')
+  active.size = ['2', '3', '4', '5'].includes(size) ? size : '3'
+  let lineNode: HTMLElement | null = block instanceof HTMLElement ? block : null
+  while (lineNode && host.value?.contains(lineNode) && !lineNode.style.lineHeight) lineNode = lineNode.parentElement
+  active.lineHeight = lineNode?.style.lineHeight || '1.5'
+  active.align = document.queryCommandState('justifyCenter')
+    ? 'center'
+    : document.queryCommandState('justifyRight')
+      ? 'right'
+      : ''
 }
 
 function rememberSelection() {
@@ -347,6 +375,26 @@ function exec(command: string, value?: string) {
   restoreSelection()
   document.execCommand('styleWithCSS', false, 'true')
   document.execCommand(command, false, value)
+  sync()
+  rememberSelection()
+}
+
+function clearFormat() {
+  restoreSelection()
+  document.execCommand('removeFormat')
+  const sel = window.getSelection()
+  const block = sel && sel.rangeCount
+    ? nodeEl(sel.getRangeAt(0).startContainer)?.closest('h1,h2,h3,h4,blockquote')
+    : null
+  if (block && /^H[1-4]$/.test(block.tagName)) document.execCommand('formatBlock', false, 'p')
+  let styleNode = nodeEl(sel?.getRangeAt(0).startContainer || null)?.closest('h1,h2,h3,h4,p,li,blockquote,div')
+  while (styleNode && styleNode !== host.value) {
+    if (styleNode instanceof HTMLElement) {
+      styleNode.style.lineHeight = ''
+      styleNode.style.textAlign = ''
+    }
+    styleNode = styleNode.parentElement?.closest('h1,h2,h3,h4,p,li,blockquote,div') || null
+  }
   sync()
   rememberSelection()
 }
@@ -788,7 +836,7 @@ defineExpose({ serialize, focus: () => host.value?.focus() })
       <div class="ce__tgroup">
         <span class="ce__selectwrap">
           <AppIcon name="heading" :size="14" class="ce__selecticon" />
-          <select class="ce__select ce__select--icon" aria-label="标题级别" @mousedown="rememberSelection" @change="applyBlock(($event.target as HTMLSelectElement).value)">
+          <select class="ce__select ce__select--icon" aria-label="标题级别" :value="active.block" @mousedown="rememberSelection" @change="applyBlock(($event.target as HTMLSelectElement).value)">
             <option value="p">正文</option>
             <option value="h1">标题 1</option>
             <option value="h2">标题 2</option>
@@ -798,7 +846,7 @@ defineExpose({ serialize, focus: () => host.value?.focus() })
         </span>
         <span class="ce__selectwrap">
           <AppIcon name="text-size" :size="14" class="ce__selecticon" />
-          <select class="ce__select ce__select--icon" aria-label="字号" @mousedown="rememberSelection" @change="applySize(($event.target as HTMLSelectElement).value)">
+          <select class="ce__select ce__select--icon" aria-label="字号" :value="active.size" @mousedown="rememberSelection" @change="applySize(($event.target as HTMLSelectElement).value)">
             <option value="3">默认字号</option>
             <option value="2">12px</option>
             <option value="4">16px</option>
@@ -812,8 +860,8 @@ defineExpose({ serialize, focus: () => host.value?.focus() })
       <div class="ce__tgroup">
         <button type="button" class="ce__t" title="文字颜色" aria-label="文字颜色" @mousedown.prevent="rememberSelection" @click="openPanel('color')"><AppIcon name="palette" :size="16" /></button>
         <button type="button" class="ce__t" title="左对齐" aria-label="左对齐" @mousedown.prevent="rememberSelection" @click="exec('justifyLeft')"><AppIcon name="align-left" :size="16" /></button>
-        <button type="button" class="ce__t" title="居中" aria-label="居中" @mousedown.prevent="rememberSelection" @click="exec('justifyCenter')"><AppIcon name="align-center" :size="16" /></button>
-        <button type="button" class="ce__t" title="右对齐" aria-label="右对齐" @mousedown.prevent="rememberSelection" @click="exec('justifyRight')"><AppIcon name="align-right" :size="16" /></button>
+        <button type="button" class="ce__t" :class="{ 'is-on': active.align === 'center' }" title="居中" aria-label="居中" @mousedown.prevent="rememberSelection" @click="exec('justifyCenter')"><AppIcon name="align-center" :size="16" /></button>
+        <button type="button" class="ce__t" :class="{ 'is-on': active.align === 'right' }" title="右对齐" aria-label="右对齐" @mousedown.prevent="rememberSelection" @click="exec('justifyRight')"><AppIcon name="align-right" :size="16" /></button>
       </div>
 
       <span class="ce__sep" aria-hidden="true" />
@@ -825,7 +873,7 @@ defineExpose({ serialize, focus: () => host.value?.focus() })
         <button type="button" class="ce__t" title="增加缩进" aria-label="增加缩进" @mousedown.prevent="rememberSelection" @click="exec('indent')"><AppIcon name="indent" :size="16" /></button>
         <span class="ce__selectwrap">
           <AppIcon name="line-height" :size="14" class="ce__selecticon" />
-          <select class="ce__select ce__select--icon" aria-label="行高" @mousedown="rememberSelection" @change="applyLineHeight(($event.target as HTMLSelectElement).value)">
+          <select class="ce__select ce__select--icon" aria-label="行高" :value="active.lineHeight" @mousedown="rememberSelection" @change="applyLineHeight(($event.target as HTMLSelectElement).value)">
             <option value="1.5">行高 1.5</option>
             <option value="1.8">行高 1.8</option>
             <option value="2">行高 2</option>
@@ -839,7 +887,7 @@ defineExpose({ serialize, focus: () => host.value?.focus() })
       <div class="ce__tgroup">
         <button type="button" class="ce__t" title="撤销" aria-label="撤销" @mousedown.prevent="rememberSelection" @click="exec('undo')"><AppIcon name="undo" :size="16" /></button>
         <button type="button" class="ce__t" title="重做" aria-label="重做" @mousedown.prevent="rememberSelection" @click="exec('redo')"><AppIcon name="redo" :size="16" /></button>
-        <button type="button" class="ce__t" title="清除格式" aria-label="清除格式" @mousedown.prevent="rememberSelection" @click="exec('removeFormat')"><AppIcon name="eraser" :size="16" /></button>
+        <button type="button" class="ce__t" title="清除格式" aria-label="清除格式" @mousedown.prevent="rememberSelection" @click="clearFormat"><AppIcon name="eraser" :size="16" /></button>
       </div>
 
       <div class="ce__tgroup ce__tgroup--insert">
