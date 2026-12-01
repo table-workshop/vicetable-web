@@ -1,12 +1,13 @@
 <template>
-  <NuxtLink class="me-vip" to="/me/buyvip">
-    <p class="me-vip__text">
-      {{ isVip ? '已开通尊贵VIP' : '开通VIP享受十余项尊贵特权' }}
-    </p>
-    <span class="me-vip__assets">
-      <img class="me-vip__crown" src="/app/badges/vip01.png" alt="" aria-hidden="true">
-      <img class="me-vip__tag" src="/app/badges/vip03.png" alt="V会员">
+  <NuxtLink class="me-card me-vip" to="/me/buyvip">
+    <span class="me-vip__crown"><img src="/app/badges/vip01.png" alt="" aria-hidden="true"></span>
+    <span class="me-vip__copy">
+      <span class="me-kicker">MEMBERSHIP</span>
+      <strong class="me-vip__title">{{ isVip ? 'VIP 会员已激活' : '开通 VIP 会员' }}</strong>
+      <span class="me-vip__hint">{{ isVip ? '尊享社区全部会员权益' : '解锁专属身份与全部特权' }}</span>
     </span>
+    <img class="me-vip__tag" src="/app/badges/vip03.png" alt="V会员">
+    <AppIcon class="me-vip__arrow" name="chevron" :size="14" />
   </NuxtLink>
 </template>
 

@@ -1,6 +1,6 @@
 import type { StarMeData, StarSigninConfig, StarUser } from '~/types/starpro'
 import { cutText } from '~/utils/richText'
-import { levelOf } from '~/utils/formatApp'
+import { levelOf, stampDate } from '~/utils/formatApp'
 import { isSigninEnabled } from '~/utils/appSwitch'
 import { useAppInfo } from '~/composables/useAppInfo'
 
@@ -21,6 +21,18 @@ export interface MeEntry {
   label: string
   /** 站内页面路径：每个入口都必须落到真实页面 */
   to: string
+  /** 站内统一线性图标名 */
+  icon: string
+}
+
+export interface MeStat {
+  key: string
+  label: string
+  code: string
+  value: number
+  icon: string
+  tone: 'pink' | 'cyan' | 'gold' | 'violet'
+  to?: string
 }
 
 interface MeCenterData {
@@ -89,6 +101,18 @@ export async function useMeCenter() {
   /** 钱包卡只认 `SProUsers/userData.assets`（App 同款，未取到就是 0），不拿登录快照的旧余额充数 */
   const assets = computed(() => Number(me.value?.assets ?? 0))
 
+  /** 账号名与注册日期：顶部个人卡只展示 API 已有的字段，不猜字段 */
+  const handle = computed(() => profile.value?.name || auth.user?.name || '')
+  const memberSince = computed(() => stampDate(Number(me.value?.created || 0)))
+
+  const stats = computed<MeStat[]>(() => [
+    { key: 'assets', label: '金币', code: 'WALLET', value: assets.value, icon: 'wallet', tone: 'pink', to: '/me/wallet' },
+    { key: 'post', label: '主题', code: 'THREADS', value: Number(me.value?.postNum || 0), icon: 'edit', tone: 'cyan', to: '/me/posts' },
+    { key: 'like', label: '获赞', code: 'LIKES', value: Number(me.value?.likeNum || 0), icon: 'heart', tone: 'violet' },
+    { key: 'fan', label: '粉丝', code: 'FOLLOWERS', value: Number(me.value?.fanNum || 0), icon: 'user', tone: 'gold', to: '/me/fans' },
+    { key: 'follow', label: '关注', code: 'FOLLOWING', value: Number(me.value?.followNum || 0), icon: 'link', tone: 'cyan', to: '/me/follows' }
+  ])
+
   /** 站标，未登录时替头像（App 未登录用占位头像，网页端用站点 logo 更像一页封面） */
   const logo = computed(() => String(app.value?.logo || ''))
 
@@ -116,17 +140,17 @@ export async function useMeCenter() {
     const shopof = Number(app.value?.switchShop ?? 0)
     const list: MeEntry[] = []
     if (tzof === 1) {
-      list.push({ key: 'post', label: '我的帖子', to: '/me/posts' })
-      list.push({ key: 'feed', label: '关注动态', to: '/follow' })
+      list.push({ key: 'post', label: '我的帖子', to: '/me/posts', icon: 'edit' })
+      list.push({ key: 'feed', label: '关注动态', to: '/follow', icon: 'flame' })
     }
-    if (tzof === 2 || wzof === 2) list.push({ key: 'follow', label: '我的关注', to: '/me/follows' })
-    if (wzof === 1 || wzof === 2) list.push({ key: 'mark', label: '我的收藏', to: '/me/marks' })
-    list.push({ key: 'moment', label: '我的动态', to: '/me/moments' })
-    list.push({ key: 'invite', label: '我的邀请', to: '/me/invite' })
-    if (shopof === 2) list.push({ key: 'order', label: '我的订单', to: '/me/orders' })
-    if (shopof === 1) list.push({ key: 'shop', label: '我的店铺', to: '/me/shop' })
-    list.push({ key: 'blue', label: '蓝V申请', to: '/me/identify' })
-    list.push({ key: 'task', label: '每日任务', to: '/me/task' })
+    if (tzof === 2 || wzof === 2) list.push({ key: 'follow', label: '我的关注', to: '/me/follows', icon: 'user' })
+    if (wzof === 1 || wzof === 2) list.push({ key: 'mark', label: '我的收藏', to: '/me/marks', icon: 'bookmark' })
+    list.push({ key: 'moment', label: '我的动态', to: '/me/moments', icon: 'grid' })
+    list.push({ key: 'invite', label: '我的邀请', to: '/me/invite', icon: 'gift' })
+    if (shopof === 2) list.push({ key: 'order', label: '我的订单', to: '/me/orders', icon: 'bag' })
+    if (shopof === 1) list.push({ key: 'shop', label: '我的店铺', to: '/me/shop', icon: 'bag' })
+    list.push({ key: 'blue', label: '蓝V申请', to: '/me/identify', icon: 'shield' })
+    list.push({ key: 'task', label: '每日任务', to: '/me/task', icon: 'trophy' })
     return list
   })
 
@@ -139,11 +163,11 @@ export async function useMeCenter() {
   const rows = computed<MeEntry[]>(() => {
     const shopof = Number(app.value?.switchShop ?? 0)
     const list: MeEntry[] = []
-    if (shopof === 1) list.push({ key: 'order', label: '我的订单', to: '/me/orders' })
-    list.push({ key: 'profile', label: '个人资料', to: '/settings/profile' })
-    list.push({ key: 'identify', label: '实名认证', to: '/me/identify' })
-    if (shopof === 2) list.push({ key: 'safe', label: '账号安全', to: '/settings/security' })
-    list.push({ key: 'settings', label: '系统设置', to: '/settings' })
+    if (shopof === 1) list.push({ key: 'order', label: '我的订单', to: '/me/orders', icon: 'bag' })
+    list.push({ key: 'profile', label: '个人资料', to: '/settings/profile', icon: 'user' })
+    list.push({ key: 'identify', label: '实名认证', to: '/me/identify', icon: 'shield' })
+    if (shopof === 2) list.push({ key: 'safe', label: '账号安全', to: '/settings/security', icon: 'lock' })
+    list.push({ key: 'settings', label: '系统设置', to: '/settings', icon: 'settings' })
     return list
   })
 
@@ -151,6 +175,7 @@ export async function useMeCenter() {
     logged,
     uid,
     name,
+    handle,
     avatar,
     intro,
     level,
@@ -159,6 +184,8 @@ export async function useMeCenter() {
     inviteHint,
     assets,
     logo,
+    memberSince,
+    stats,
     signLabel,
     signNote,
     grid,

@@ -1,21 +1,27 @@
 <template>
-  <section class="me-wallet">
-    <div class="me-wallet__main">
-      <p class="me-wallet__num">
-        {{ amount }}<span class="me-wallet__unit">{{ currency }}</span>
-      </p>
-      <p class="me-wallet__hint">{{ hint }}</p>
-    </div>
-    <NuxtLink class="me-wallet__link" to="/me/wallet"><AppIcon name="wallet" :size="15" />钱包</NuxtLink>
+  <section class="me-card me-wallet">
+    <div class="me-wallet__scan" aria-hidden="true" />
+    <header class="me-wallet__head">
+      <span class="me-wallet__mark"><AppIcon name="wallet" :size="18" /></span>
+      <div>
+        <p class="me-kicker">WALLET / 资产</p>
+        <h2 class="me-wallet__title">我的钱包</h2>
+      </div>
+      <span class="me-wallet__pulse" aria-hidden="true" />
+    </header>
+
+    <p class="me-wallet__num">
+      {{ amount }}<span class="me-wallet__unit">{{ currency }}</span>
+    </p>
+    <p class="me-wallet__hint">{{ hint }}</p>
+
+    <NuxtLink class="me-wallet__link" to="/me/wallet">
+      查看收支明细<AppIcon name="chevron" :size="13" />
+    </NuxtLink>
   </section>
 </template>
 
 <script setup lang="ts">
-/**
- * 对齐 App `pages/tabPage/user.vue:101-121` 的深色资产卡：
- * 左边 {assets}{currencyName} + 「邀请好友赚取更多{currencyName}」，右边「钱包」。
- * 钱包进 `/me/wallet`（收支明细，取 `pay/payLogList`）。
- */
 const props = defineProps<{ assets: number; currency: string; hint: string }>()
 
 const amount = computed(() => new Intl.NumberFormat('zh-CN').format(props.assets))

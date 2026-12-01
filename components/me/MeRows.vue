@@ -1,14 +1,26 @@
 <template>
-  <section class="me-rows">
-    <h2 class="me-h">账号</h2>
-    <ul class="me-rows__list">
+  <section class="me-panel me-card">
+    <header class="me-panel__head">
+      <div>
+        <p class="me-kicker"><span class="me-kicker__dot" aria-hidden="true" />ACCOUNT</p>
+        <h2 class="me-panel__title">账号与安全</h2>
+      </div>
+      <span class="me-panel__count">{{ entries.length }} 项</span>
+    </header>
+
+    <ul class="me-rows">
       <li v-for="entry in entries" :key="entry.key" class="me-row">
-        <span class="me-row__label">{{ entry.label }}</span>
-        <NuxtLink class="me-row__go" :to="entry.to">去改<AppIcon name="chevron" :size="14" /></NuxtLink>
+        <NuxtLink class="me-row__link" :to="entry.to">
+          <span class="me-row__icon"><AppIcon :name="entry.icon" :size="16" /></span>
+          <span class="me-row__label">{{ entry.label }}</span>
+          <span class="me-row__go">管理<AppIcon name="chevron" :size="13" /></span>
+        </NuxtLink>
       </li>
       <li class="me-row">
-        <button class="me-row__btn" type="button" :disabled="busy" @click="$emit('logout')">
-          {{ quitLabel }}
+        <button class="me-row__link me-row__link--danger" type="button" :disabled="busy" @click="$emit('logout')">
+          <span class="me-row__icon"><AppIcon name="logout" :size="16" /></span>
+          <span class="me-row__label">{{ quitLabel }}</span>
+          <span class="me-row__go">退出<AppIcon name="chevron" :size="13" /></span>
         </button>
       </li>
     </ul>
@@ -18,11 +30,6 @@
 <script setup lang="ts">
 import type { MeEntry } from '~/composables/useMeCenter'
 
-/**
- * 竖排入口。App 里第一行是「管理中心 / 圈子管理中心」，网页端不做（用户明确不要）。
- * 订单/实名都已接真页面；最后一行是网页端自己的退出登录
- * （App 的退出在 setup 页里，网页端没有该页）。
- */
 defineProps<{ entries: MeEntry[]; busy: boolean; quitLabel: string }>()
 
 defineEmits<{ logout: [] }>()
