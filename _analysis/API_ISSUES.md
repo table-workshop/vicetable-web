@@ -600,3 +600,29 @@ curl -s 'https://web.tbwork.cn/api/SProForum/postList?page=1&limit=100'
 
 **网页侧临时处置**：`server/utils/mentionSummary.ts` 仅在 BFF 对 `postList` 响应恢复协议，
 不进入页面组件；后端修复后应删除该适配器。
+
+## ⚠️ 34. `postList?order=replyTime` 把无评论帖子按 `replyTime` 排进「回复」，最后一条评论删除后时间不回退
+
+**现状**（2026-12-01 生产实测，圈子 2）：
+
+```bash
+curl -sG 'https://web.tbwork.cn/api/SProForum/postList' \
+  --data-urlencode 'searchParams={"section":2,"status":"1","isTop":"0","order":"replyTime"}' \
+  --data-urlencode 'limit=10' --data-urlencode 'page=1' --data-urlencode 'order=replyTime'
+# data[0] = id 21「@测试」: commentsNum=0, replyTime=1796074228, created=1796071494
+# data[1] = id 1: commentsNum=1, replyTime=1795970146
+# data[2] = id 6: commentsNum=3, replyTime=1795620685
+```
+
+`postInfo?id=21` 同时返回 `commentsNum=0`，确认没有现存评论。`replyTime` 比 `created` 晚 45 分钟，
+说明它记录的是最后一次评论时间；评论被删除后没有回退，帖子仍以旧 `replyTime` 排在「回复」页签第一。
+接口也没有 `commentsNum>0` 的过滤参数（`commentsNum=1` 是精确匹配，不是范围）。
+
+**影响**：圈子「回复」页签会出现从未被评论、或评论已删光的帖子，并且可能排在有回复的帖子前面。
+网页端已按 `commentsNum > 0` 过滤显示，但这会带来分页/总数偏差；根治仍需后端在返回 `replyTime`
+排序时排除 `commentsNum=0`，或在最后一条评论删除时把 `replyTime` 重置为 `created`。
+
+**建议**：
+1. `postList` 在 `order=replyTime` 时只返回 `commentsNum > 0` 的主题，并让 `total` 与实际列表一致；
+2. 删除评论的事务里同步重算 `replyTime`（没有评论则回落到 `created`）；
+3. 若产品确实要展示「最后活跃」，请把页签改名为「最后活跃」，不要叫「回复」。

@@ -104,6 +104,20 @@ export async function useSectionDetail(sectionId: number) {
   watch(data, syncMain, { immediate: true })
   const done = computed(() => posts.value.length >= total.value)
 
+  /**
+   * 「回复」只看真正有评论的主题。
+   * 上游按 replyTime 倒序时会把 commentsNum=0 的帖子也带进来：最后一条评论删除后
+   * replyTime 没有回退，帖子仍然排在最前。页签语义是回复，这里按评论数过滤；
+   * 排序仍沿用接口的 replyTime 倒序。
+   */
+  const replyTab = computed(() => SECTION_ORDERS[tab.value].key === 'replyTime')
+  const visiblePosts = computed(() =>
+    replyTab.value ? posts.value.filter(post => Number(post.commentsNum || 0) > 0) : posts.value
+  )
+  const shownTotal = computed(() =>
+    replyTab.value && done.value ? visiblePosts.value.length : total.value
+  )
+
   const topList = ref<StarPost[]>(tops.value ?? [])
   // 登录态变了会重取置顶（refresh 只刷 main，不刷 topsTask）：本地 ref 要同步跟上
   watch(tops, (next) => {
@@ -236,7 +250,9 @@ export async function useSectionDetail(sectionId: number) {
     note,
     info,
     posts,
+    visiblePosts,
     total,
+    shownTotal,
     signin,
     topList,
     done,

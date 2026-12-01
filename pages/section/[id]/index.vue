@@ -22,7 +22,9 @@ const {
   note,
   info,
   posts,
+  visiblePosts,
   total,
+  shownTotal,
   topList,
   done,
   joined,
@@ -42,7 +44,8 @@ function onAvatarError(event: Event) {
   img.style.display = 'none'
 }
 
-function lastActive(post: { replyTime?: number; created: number }) {  const ts = Number(post.replyTime || post.created || 0)
+function lastActive(post: { replyTime?: number; created: number }) {
+  const ts = Number(post.replyTime || post.created || 0)
   return ts ? shanghaiMinute(ts) : '—'
 }
 
@@ -122,12 +125,12 @@ useHead(() => ({
             </button>
           </div>
           <div class="sch-tabs__side">
-            <span>{{ formatNumber(total) }} 个主题</span>
+            <span>{{ formatNumber(shownTotal) }} 个主题</span>
             <NuxtLink v-if="SECTION_ORDERS[tab].key === 'recommend'" class="sch-tabs__rank" :to="`/rank?period=week&section=${id}`">圈子榜单</NuxtLink>
           </div>
         </div>
 
-        <div v-if="topList.length || posts.length" class="threads">
+        <div v-if="topList.length || visiblePosts.length" class="threads">
           <div class="threads__head" aria-hidden="true">
             <span>主题</span>
             <span>回复</span>
@@ -160,7 +163,7 @@ useHead(() => ({
             </NuxtLink>
 
             <NuxtLink
-              v-for="p in posts"
+              v-for="p in visiblePosts"
               :key="'p' + p.id"
               class="thread"
               :to="`/post/${p.id}`"
@@ -182,7 +185,7 @@ useHead(() => ({
           </div>
         </div>
         <div v-else class="empty empty--panel">
-          <p>这个圈子还没有主题。</p>
+          <p>{{ SECTION_ORDERS[tab].key === 'replyTime' ? '这个圈子还没有人回复。' : '这个圈子还没有主题。' }}</p>
           <NuxtLink class="pill pill--fill" :to="`/compose?section=${id}`"><AppIcon name="plus" :size="15" />发第一帖</NuxtLink>
         </div>
 
