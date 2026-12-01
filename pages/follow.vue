@@ -1,18 +1,24 @@
 <template>
-  <main class="mlist">
+  <main class="mlist mlist--follow">
     <header class="mlist__head">
       <NuxtLink class="mlist__back" to="/"><AppIcon name="back" :size="15" /> 首页</NuxtLink>
       <h1 class="mlist__title">关注动态</h1>
       <NuxtLink class="mlist__act" to="/sections">找圈子</NuxtLink>
     </header>
 
+    <p class="ff-lead">你关注的人发布的主题、动态和回复，按时间倒序。</p>
+
     <p v-if="loading && !loaded" class="mlist__state">正在取…</p>
     <p v-else-if="!items.length && note" class="mlist__state">{{ note }}</p>
-    <p v-else-if="loaded && !items.length" class="mlist__state">暂时没有数据</p>
+    <p v-else-if="loaded && !items.length" class="mlist__state">
+      {{ following ? '你关注的人还没有发布内容' : '你还没有关注任何人' }}
+    </p>
 
-    <ul v-if="items.length" class="mlist__rows">
-      <li v-for="post in items" :key="post.id" class="mlist__row">
-        <PostCard :post="post" :names="postNames" />
+    <ul v-if="items.length" class="ff-list">
+      <li v-for="item in items" :key="item.key" class="ff-card" :class="`ff-card--${item.kind}`">
+        <PostCard v-if="item.kind === 'post'" :post="item.post" :names="names" />
+        <FollowSpace v-else-if="item.kind === 'space'" :item="item" :names="names" />
+        <FollowComment v-else :item="item" :names="names" />
       </li>
     </ul>
 
@@ -24,17 +30,35 @@
 </template>
 
 <script setup lang="ts">
-/**
- * 关注动态。对齐 App `pages/forum/followPost.vue`：当前账号关注的人按发布时间倒序。
- * 取数在 `useFollowFeed`，分页在 `usePagedList`，这里只排版。
- */
+import type { FollowFeedItem } from '~/types/follow'
+import { collectMentionUids } from '~/utils/mention'
+
 definePageMeta({ middleware: 'auth' })
 
-const { items, loading, done, loaded, note, more, reload } = useFollowFeed()
-const { names: postNames, hydrate: hydratePostNames } = usePostMentionNames(() => items.value)
+const { items, loading, done, loaded, note, more, reload, following } = useFollowFeed()
+const badges = useUserBadges()
+const names = ref<Record<string, string>>({})
+
+function textOf(item: FollowFeedItem): string {
+  if (item.kind === 'post') return item.post.text || ''
+  if (item.kind === 'space') return [item.space.text, item.space.forwardJson?.text].filter(Boolean).join(' ')
+  return [item.comment.text, item.comment.parentJson && typeof item.comment.parentJson === 'object' ? item.comment.parentJson.text : ''].filter(Boolean).join(' ')
+}
+
+async function hydrateNames() {
+  const uids = collectMentionUids(items.value.map(textOf))
+  if (!uids.length) {
+    names.value = {}
+    return
+  }
+  await badges.ensure(uids)
+  names.value = Object.fromEntries(uids.map((uid) => [String(uid), badges.displayName(uid)]))
+}
+
+watch(() => items.value.map(textOf).join('|'), () => void hydrateNames())
 
 await reload()
-await hydratePostNames()
+await hydrateNames()
 
 useHead({ title: '关注动态 · ViceTable' })
 </script>
