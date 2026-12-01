@@ -572,7 +572,53 @@ function scheduleActive() {
   activeFrame = requestAnimationFrame(() => {
     activeFrame = 0
     updateActive()
+    // 某些浏览器的 selectionchange 早于鼠标默认动作，下一轮事件循环再对齐一次。
+    window.setTimeout(updateActive, 0)
   })
+}
+
+function previousInlineText(node: Text): Text | null {
+  let prev: Node | null = node.previousSibling
+  while (prev) {
+    const text = edgeText(prev, true)
+    if (text) return text
+    prev = prev.previousSibling
+  }
+  let box: HTMLElement | null = node.parentElement
+  while (box && box !== host.value) {
+    let sibling: Node | null = box.previousSibling
+    while (sibling) {
+      const text = edgeText(sibling, true)
+      if (text) return text
+      sibling = sibling.previousSibling
+    }
+    if (BLOCK_TAGS.test(box.tagName)) return null
+    box = box.parentElement
+  }
+  return null
+}
+
+/** 少数浏览器会把“格式文字末尾”的点击落成后一个文本节点的 offset 0，主动归一到前一段格式文字末尾 */
+function normalizeCaretBoundary() {
+  const sel = window.getSelection()
+  if (!sel?.rangeCount) return
+  const range = sel.getRangeAt(0)
+  if (!range.collapsed || !insideHost(range.startContainer)) return
+  const start = range.startContainer
+  if (!(start instanceof Text) || range.startOffset !== 0) return
+  const prev = previousInlineText(start)
+  if (!prev || prev === start) return
+  const inline = inlineState(prev)
+  const mark = decorationState(prev)
+  const color = explicitColor(prev)
+  const size = explicitFontSize(prev)
+  if (!inline.bold && !inline.italic && !mark.underline && !mark.strike && !color && !size) return
+  const target = document.createRange()
+  target.setStart(prev, prev.length)
+  target.collapse(true)
+  sel.removeAllRanges()
+  sel.addRange(target)
+  savedRange.value = target.cloneRange()
 }
 
 function rememberSelection() {
@@ -582,6 +628,11 @@ function rememberSelection() {
   if (!insideHost(range.commonAncestorContainer)) return
   savedRange.value = range.cloneRange()
   scheduleActive()
+}
+
+function onHostMouseUp() {
+  normalizeCaretBoundary()
+  rememberSelection()
 }
 
 function restoreSelection() {
@@ -1511,7 +1562,7 @@ defineExpose({ serialize, focus: () => host.value?.focus() })
         @input="onInput"
         @keydown="onKeydown"
         @keyup="rememberSelection"
-        @mouseup="rememberSelection"
+        @mouseup="onHostMouseUp"
         @focus="rememberSelection"
         @blur="rememberSelection"
         @click="onHostClick"
