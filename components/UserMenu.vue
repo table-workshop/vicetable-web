@@ -69,14 +69,11 @@ const busy = ref(false)
 const displayName = computed(() => String(auth.user?.screenName || auth.user?.name || '我的'))
 const handle = computed(() => String(auth.user?.name || auth.user?.screenName || ''))
 const initial = computed(() => displayName.value.slice(0, 1).toUpperCase())
-const items = computed(() => {
-  const uid = Number(auth.user?.uid || 0)
-  return [
-    { label: '个人主页', note: '你的主页与资料', icon: 'user', to: uid ? `/user/${uid}` : '/me' },
-    { label: '发布帖子', note: '写一篇社区主题', icon: 'edit', to: '/compose' },
-    { label: '发布动态', note: '分享一条短动态', icon: 'flame', to: '/space/compose' }
-  ]
-})
+const items = computed(() => [
+  { label: '个人主页', note: '个人中心与资料', icon: 'user', to: '/me' },
+  { label: '发布帖子', note: '写一篇社区主题', icon: 'edit', to: '/compose' },
+  { label: '发布动态', note: '分享一条短动态', icon: 'flame', to: '/space/compose' }
+])
 
 function toggle() {
   open.value = !open.value
