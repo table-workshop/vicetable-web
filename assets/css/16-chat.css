@@ -178,8 +178,12 @@
   align-content: start;
 }
 
-.ct-bubble {
+.ct-stack {
+  display: grid;
   grid-area: bubble;
+  gap: var(--space-3xs);
+  min-width: 0;
+  max-width: 34rem;
 }
 
 .ct-row--mine {
@@ -224,10 +228,15 @@
 .ct-bubble {
   display: grid;
   gap: var(--space-3xs);
+  width: fit-content;
   max-width: 34rem;
   padding: var(--space-sm) var(--space-md);
   border-radius: 12px;
   background: var(--color-paper-2);
+}
+
+.ct-row--mine .ct-stack {
+  justify-items: end;
 }
 
 .ct-row--mine .ct-bubble {
@@ -257,23 +266,33 @@
   color: var(--color-accent-2);
 }
 
+.ct-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 1.1rem;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  line-height: 1.2;
+}
+
+.ct-row--mine .ct-meta {
+  justify-content: flex-end;
+}
+
 .ct-time {
-  justify-self: end;
   font-size: var(--text-xs);
   color: var(--color-muted);
 }
 
-/* 长按复制的结果：贴着时间出一下，1.6s 自己收 */
+/* 长按复制的结果：和时间同排，1.6s 自己收 */
 .ct-copy {
-  justify-self: end;
-  font-size: var(--text-xs);
   color: var(--color-accent-2);
 }
 
-/* 管理员每条消息的「删除」：跟着时间同侧，纯文字按钮，不给它第二行气泡的体量 */
+/* 管理员删除：放在气泡和时间之外，纯文字按钮 */
 .ct-mod {
-  justify-self: end;
-  min-height: 44px;
+  min-height: 1.25rem;
   padding: 0 var(--space-3xs);
   border: 0;
   background: none;

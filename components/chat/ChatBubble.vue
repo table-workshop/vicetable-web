@@ -112,63 +112,67 @@ onBeforeUnmount(() => {
     <template v-else>
       <span class="ct-face-slot"><slot name="face" /></span>
       <span v-if="sender" class="ct-sender">{{ sender }}</span>
-      <div
-        class="ct-bubble"
-        :class="{ 'ct-bubble--wide': kind === 1 }"
-        @pointerdown="pressStart"
-        @pointerup="clearPress"
-        @pointerleave="clearPress"
-        @pointercancel="clearPress"
-      >
-        <template v-if="kind === 0">
-          <div class="ct-text" v-html="html" />
-        </template>
-        <template v-else-if="kind === 1">
-          <a class="ct-shot" :href="msg.url" target="_blank" rel="noopener noreferrer">
-            <img :src="msg.url" alt="图片消息" loading="lazy" />
-          </a>
-        </template>
-        <template v-else-if="kind === 2">
-          <span class="ct-voice">
-            <span class="ct-voice__dur">{{ Number(msg.duration || 0) }}″</span>
-            <audio v-if="playable" :src="msg.url" controls preload="none" />
-            <span v-else class="ct-voice__no">这条语音暂时听不了</span>
-          </span>
-        </template>
-        <template v-else-if="kind === 5">
-          <button
-            type="button"
-            class="ct-pay"
-            :class="'ct-pay--' + payState"
-            :disabled="!transfer.transferId"
-            :aria-label="claimable ? '点一下领取这笔转账' : '查看这笔转账的状态'"
-            @click="onTransferTap"
-          >
-            <span class="ct-pay__head">
-              <span class="ct-pay__k">转账</span>
-              <span class="ct-pay__v">{{ transfer.amount || '—' }} {{ currencyName }}</span>
-            </span>
-            <span v-if="transfer.remark" class="ct-pay__note">{{ transfer.remark }}</span>
-            <span class="ct-pay__foot">
-              <span class="ct-pay__status" :class="{ 'is-claim': claimable }">{{ statusText }}</span>
-              <span v-if="expireText" class="ct-pay__expire">{{ expireText }}</span>
-            </span>
-          </button>
-        </template>
-        <template v-else>
-          <span class="ct-unsupported">暂不支持的消息</span>
-        </template>
-        <span class="ct-time">{{ stamp }}</span>
-        <span v-if="copied" class="ct-copy" role="status">{{ copied }}</span>
-        <button
-          v-if="moderate && msg.id"
-          type="button"
-          class="ct-mod"
-          :aria-label="`删除这条消息（编号 ${msg.id}）`"
-          @click="emit('remove')"
+      <div class="ct-stack">
+        <div
+          class="ct-bubble"
+          :class="{ 'ct-bubble--wide': kind === 1 }"
+          @pointerdown="pressStart"
+          @pointerup="clearPress"
+          @pointerleave="clearPress"
+          @pointercancel="clearPress"
         >
-          删除
-        </button>
+          <template v-if="kind === 0">
+            <div class="ct-text" v-html="html" />
+          </template>
+          <template v-else-if="kind === 1">
+            <a class="ct-shot" :href="msg.url" target="_blank" rel="noopener noreferrer">
+              <img :src="msg.url" alt="图片消息" loading="lazy" />
+            </a>
+          </template>
+          <template v-else-if="kind === 2">
+            <span class="ct-voice">
+              <span class="ct-voice__dur">{{ Number(msg.duration || 0) }}″</span>
+              <audio v-if="playable" :src="msg.url" controls preload="none" />
+              <span v-else class="ct-voice__no">这条语音暂时听不了</span>
+            </span>
+          </template>
+          <template v-else-if="kind === 5">
+            <button
+              type="button"
+              class="ct-pay"
+              :class="'ct-pay--' + payState"
+              :disabled="!transfer.transferId"
+              :aria-label="claimable ? '点一下领取这笔转账' : '查看这笔转账的状态'"
+              @click="onTransferTap"
+            >
+              <span class="ct-pay__head">
+                <span class="ct-pay__k">转账</span>
+                <span class="ct-pay__v">{{ transfer.amount || '—' }} {{ currencyName }}</span>
+              </span>
+              <span v-if="transfer.remark" class="ct-pay__note">{{ transfer.remark }}</span>
+              <span class="ct-pay__foot">
+                <span class="ct-pay__status" :class="{ 'is-claim': claimable }">{{ statusText }}</span>
+                <span v-if="expireText" class="ct-pay__expire">{{ expireText }}</span>
+              </span>
+            </button>
+          </template>
+          <template v-else>
+            <span class="ct-unsupported">暂不支持的消息</span>
+          </template>
+        </div>
+        <div class="ct-meta">
+          <span v-if="copied" class="ct-copy" role="status">{{ copied }}</span>
+          <span class="ct-time">{{ stamp }}</span>
+          <button
+            v-if="moderate && msg.id"
+            type="button"
+            class="ct-mod"
+            :aria-label="`删除这条消息（编号 ${msg.id}）`"
+            @click="emit('remove')"
+          >
+            删除
+          </button>
+        </div>
       </div>
     </template>
   </li>
