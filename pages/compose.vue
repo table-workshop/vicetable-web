@@ -1,17 +1,17 @@
 <template>
   <main>
-    <section class="page-head">
+    <section class="page-head page-head--editor">
       <div class="container">
         <PageCrumb :items="[{ label: '首页', to: '/' }, { label: editId ? '改帖' : '发帖' }]" />
         <h1>{{ editId ? '改这一帖' : '起一帖' }}</h1>
         <p class="page-head__lead">
-          {{ editId ? '改标题和正文，保存后回去。' : '标题写清这一帖在讲什么，正文可以放图片、视频、音乐、附件和隐藏内容。' }}
+          {{ editId ? '改标题和正文，保存后回去。' : '把想法写清楚。标题、正文和附件都在这一页完成。' }}
         </p>
       </div>
     </section>
 
     <section class="section">
-      <div class="container compose">
+      <div class="container compose-page">
         <div v-if="!logged" class="reply__gate">
           先<NuxtLink to="/login">登录</NuxtLink>，回来再写。
         </div>
@@ -19,66 +19,88 @@
         <p v-else-if="loading" class="compose__msg">正在取帖子…</p>
         <p v-else-if="loadNote" class="compose__msg">{{ loadNote }}</p>
 
-        <form v-else class="compose__card" @submit.prevent="submit(false)">
-          <div v-if="editId" class="compose__row">
-            <span class="compose__label">圈子</span>
-            <p class="compose__note">{{ editedSectionName }}（发布后不改圈子）</p>
+        <form v-else class="compose-layout" @submit.prevent="submit(false)">
+          <div class="compose-main">
+            <section class="compose-titlecard">
+              <label class="compose-eyebrow" for="c-title">标题</label>
+              <input
+                id="c-title"
+                v-model="title"
+                class="compose-titleinput"
+                maxlength="80"
+                :placeholder="editId ? '改一个更准确的标题' : '一句话说清这帖在讲什么'"
+              />
+              <p class="compose-titlehint">标题会显示在主题列表和圈子首页，尽量具体。</p>
+            </section>
+
+            <section class="compose-pane">
+              <header class="compose-pane__head">
+                <div class="compose-pane__heading">
+                  <span class="compose-eyebrow">正文</span>
+                  <span class="compose-pane__desc">支持格式、图片、视频、音乐、附件与可见性</span>
+                </div>
+                <span class="compose-pane__meta">鼠标选中文字后使用工具栏</span>
+              </header>
+              <ComposePostEditor
+                :initial="initialHtml"
+                placeholder="写点具体的：情报、经验、问题都行。"
+                @update="html = $event"
+                @note="msg = $event"
+              />
+            </section>
+
           </div>
 
-          <div v-else class="compose__row">
-            <label class="compose__label" for="c-section">圈子</label>
-            <select id="c-section" v-model.number="section" class="compose__field">
-              <option :value="0" disabled>选一个圈子</option>
-              <optgroup v-for="group in sectionGroups" :key="group.parent.id" :label="group.parent.name">
-                <option v-for="s in group.subList" :key="s.id" :value="s.id">{{ s.name }}</option>
-              </optgroup>
-            </select>
-            <p class="compose__note">{{ sectionPath || '选择类型下的具体圈子。' }}</p>
-          </div>
+          <aside class="compose-side">
+            <section class="compose-sidecard">
+              <h2 class="compose-sidecard__title">发布设置</h2>
+              <div v-if="editId" class="compose-sidecard__body">
+                <p class="compose-sidelabel">圈子</p>
+                <p class="compose-sectionname">{{ editedSectionName }}</p>
+                <p class="compose-sidehint">发布后不能改圈子。</p>
+              </div>
+              <div v-else class="compose-sidecard__body">
+                <label class="compose-sidelabel" for="c-section">发布到</label>
+                <select id="c-section" v-model.number="section" class="compose-select">
+                  <option :value="0" disabled>选择类型下的圈子</option>
+                  <optgroup v-for="group in sectionGroups" :key="group.parent.id" :label="group.parent.name">
+                    <option v-for="s in group.subList" :key="s.id" :value="s.id">{{ s.name }}</option>
+                  </optgroup>
+                </select>
+                <p class="compose-sectionpath" :class="{ 'is-empty': !sectionPath }">
+                  {{ sectionPath || '先选类型，再选类型下的圈子。' }}
+                </p>
+              </div>
+            </section>
 
-          <div class="compose__row">
-            <label class="compose__label" for="c-title">标题</label>
-            <input
-              id="c-title"
-              v-model="title"
-              class="compose__field"
-              maxlength="80"
-              :placeholder="editId ? '改一个更准确的标题' : '一句话说清这帖在讲什么'"
-            />
-          </div>
+            <section class="compose-sidecard compose-sidecard--tips">
+              <h2 class="compose-sidecard__title">发帖提示</h2>
+              <ul class="compose-tips">
+                <li>标题写清主题，正文可以分点、加图和引用。</li>
+                <li>图片、视频、音乐和附件从正文工具栏插入。</li>
+                <li>回复可见、会员可见会作为正文块插入。</li>
+              </ul>
+              <NuxtLink v-if="!editId" class="compose-sidecard__link" to="/me/drafts">
+                去草稿箱看看已保存的内容
+              </NuxtLink>
+            </section>
 
-          <div class="compose__row">
-            <span class="compose__label">正文</span>
-            <ComposePostEditor
-              :initial="initialHtml"
-              placeholder="写点具体的：情报、经验、问题都行。"
-              @update="html = $event"
-              @note="msg = $event"
-            />
-          </div>
-
-          <p class="compose__hint">
-            工具栏可加粗、改字号/颜色、对齐、列表、缩进、行高与分割线；插入图片、视频、音乐、附件、链接、回复可见、会员可见；支持 @ 与表情。
-          </p>
-
-          <div class="compose__foot">
-            <span class="compose__left">
-              <NuxtLink v-if="!editId" class="compose__draftlink" to="/me/drafts">草稿箱</NuxtLink>
-              <span v-if="msg" class="compose__msg">{{ msg }}</span>
-            </span>
-            <button
-              v-if="!editId"
-              type="button"
-              class="pill pill--quiet"
-              :disabled="busy || !canSubmit"
-              @click="submit(true)"
-            >
-              <AppIcon name="bookmark" :size="15" />存草稿
-            </button>
-            <button type="submit" class="pill pill--fill" :disabled="busy || !canSubmit">
-              <AppIcon name="send" :size="15" />{{ submitLabel }}
-            </button>
-          </div>
+            <div class="compose-publish">
+              <p v-if="msg" class="compose-publish__msg">{{ msg }}</p>
+              <button type="submit" class="pill pill--fill compose-publish__main" :disabled="busy || !canSubmit">
+                <AppIcon name="send" :size="15" />{{ submitLabel }}
+              </button>
+              <button
+                v-if="!editId"
+                type="button"
+                class="pill pill--quiet compose-publish__draft"
+                :disabled="busy || !canSubmit"
+                @click="submit(true)"
+              >
+                <AppIcon name="bookmark" :size="15" />存草稿
+              </button>
+            </div>
+          </aside>
         </form>
       </div>
     </section>

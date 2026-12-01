@@ -1,48 +1,84 @@
 /* 发帖富文本编辑器：工具栏、正文、插入面板。样式值全部走 00-tokens.css。 */
 .ce {
   background:var(--color-paper);
-  border:1.5px solid var(--color-ink-2);
+  border:var(--rule-hair) solid var(--color-rule);
   border-radius:var(--radius-card);
   overflow:hidden;
 }
 
 .ce__tools {
   align-items:center;
-  background:var(--color-paper-3);
+  background:color-mix(in oklab, var(--color-paper-2) 82%, var(--color-paper));
   border-bottom:var(--rule-hair) solid var(--color-rule);
   display:flex;
   flex-wrap:wrap;
-  gap:.25rem;
-  padding:var(--space-sm);
+  gap:.4rem;
+  padding:.55rem .7rem;
+}
+
+.ce__tgroup {
+  align-items:center;
+  display:flex;
+  gap:.15rem;
+  min-height:2rem;
+}
+
+.ce__tgroup--insert {
+  border-top:var(--rule-hair) solid var(--color-rule);
+  flex:1 1 100%;
+  flex-wrap:wrap;
+  gap:.2rem;
+  margin-top:.1rem;
+  padding-top:.45rem;
+}
+
+.ce__grouplabel {
+  color:var(--color-muted);
+  font-family:var(--font-mono);
+  font-size:.66rem;
+  letter-spacing:.1em;
+  margin-right:.2rem;
+}
+
+.ce__glyph {
+  font-size:1rem;
+  font-weight:650;
+  line-height:1;
 }
 
 .ce__t {
-  background:var(--color-paper);
-  border:var(--rule-hair) solid var(--color-rule);
+  align-items:center;
+  background:transparent;
+  border:1px solid transparent;
   border-radius:var(--radius-sm);
   color:var(--color-ink-2);
   cursor:pointer;
+  display:inline-flex;
   font:inherit;
   font-size:var(--text-xs);
-  line-height:1;
-  min-height:1.9rem;
-  min-width:1.9rem;
-  padding:0 .45rem;
+  gap:.32rem;
+  height:2rem;
+  justify-content:center;
+  min-width:2rem;
+  padding:0 .35rem;
+  transition:background .15s ease, border-color .15s ease, color .15s ease;
 }
 
-.ce__t:hover,
-.ce__t.is-on {
-  border-color:var(--color-accent);
-  color:var(--color-accent);
+.ce__t--label {
+  padding:0 .55rem;
+  width:auto;
 }
 
-.ce__t.is-on {
-  background:var(--color-paper-2);
-}
-
-.ce__t--insert {
-  background:var(--color-paper-2);
+.ce__t:hover {
+  background:var(--color-paper);
+  border-color:var(--color-rule);
   color:var(--color-ink);
+}
+
+.ce__t.is-on {
+  background:color-mix(in oklab, var(--color-accent) 14%, transparent);
+  border-color:color-mix(in oklab, var(--color-accent) 55%, transparent);
+  color:var(--color-accent);
 }
 
 .ce__sep {
@@ -51,16 +87,55 @@
   width:1px;
 }
 
+.ce__selectwrap {
+  align-items:center;
+  display:inline-flex;
+  position:relative;
+}
+
+.ce__selecticon {
+  color:var(--color-muted);
+  left:.45rem;
+  pointer-events:none;
+  position:absolute;
+  z-index:1;
+}
+
+.ce__selectarrow {
+  color:var(--color-muted);
+  pointer-events:none;
+  position:absolute;
+  right:.5rem;
+  z-index:1;
+}
+
 .ce__select {
+  appearance:none;
   background:var(--color-paper);
-  border:var(--rule-hair) solid var(--color-rule);
+  border:1px solid var(--color-rule);
   border-radius:var(--radius-sm);
   color:var(--color-ink-2);
+  cursor:pointer;
   font:inherit;
   font-size:var(--text-xs);
-  height:1.9rem;
+  height:2rem;
   max-width:9rem;
-  padding:0 .35rem;
+  padding:0 1.55rem 0 .45rem;
+}
+
+.ce__select--icon {
+  padding-left:1.75rem;
+}
+
+.ce__select:hover {
+  border-color:var(--color-ink-2);
+  color:var(--color-ink);
+}
+
+.ce__select:focus-visible {
+  border-color:var(--color-focus);
+  outline:2px solid var(--color-focus);
+  outline-offset:1px;
 }
 
 .ce__stage {
@@ -314,7 +389,32 @@
 
 @media (max-width: 640px) {
   .ce__tools {
-    gap:.2rem;
+    flex-wrap:nowrap;
+    gap:.25rem;
+    overflow-x:auto;
+    padding:.4rem .55rem;
+    scrollbar-width:none;
+  }
+
+  .ce__tools::-webkit-scrollbar {
+    display:none;
+  }
+
+  .ce__tgroup {
+    flex-shrink:0;
+    flex-wrap:nowrap;
+    gap:.15rem;
+  }
+
+  .ce__tgroup--insert {
+    border-top:0;
+    flex:0 0 auto;
+    margin:0;
+    padding:0;
+  }
+
+  .ce__grouplabel {
+    display:none;
   }
 
   .ce__body {

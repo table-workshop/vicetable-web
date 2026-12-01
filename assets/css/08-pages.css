@@ -4,6 +4,18 @@
 /* 08-pages —— 通用页头：面包屑、搜索、个人主页
    顺序敏感：由 assets/css/index.css 按编号引入，改动先后会改变层叠结果。 */
 
+.page-head--editor {
+  padding-block:var(--space-xl) var(--space-lg);
+}
+
+.page-head--editor h1 {
+  font-size:clamp(2rem, 3.4vw, 3rem);
+}
+
+.page-head--editor .page-head__lead {
+  max-width:46ch;
+}
+
 .crumb {
   color:var(--color-muted);
   font-size:var(--text-xs);
@@ -170,8 +182,289 @@ a.page-crumb__item:focus-visible {
   color:var(--color-ink);
 }
 
-.compose {
-  max-width:46rem;
+.compose-page {
+  max-width:76rem;
+}
+
+.compose-layout {
+  align-items:start;
+  display:grid;
+  gap:1.5rem;
+  grid-template-columns:minmax(0,1fr) 19rem;
+}
+
+.compose-main {
+  display:grid;
+  gap:1rem;
+  min-width:0;
+}
+
+.compose-titlecard,
+.compose-pane {
+  background:var(--color-paper-2);
+  border:var(--rule-hair) solid var(--color-rule);
+  border-radius:var(--radius-card);
+}
+
+.compose-titlecard {
+  padding:1.05rem 1.25rem 1rem;
+}
+
+.compose-eyebrow {
+  color:var(--color-muted);
+  display:block;
+  font-family:var(--font-mono);
+  font-size:.7rem;
+  font-weight:600;
+  letter-spacing:.12em;
+  margin-bottom:.35rem;
+}
+
+.compose-titleinput {
+  background:transparent;
+  border:0;
+  border-bottom:1px solid transparent;
+  color:var(--color-ink);
+  font-family:var(--font-display);
+  font-size:clamp(1.35rem, 2.5vw, 1.8rem);
+  font-weight:650;
+  letter-spacing:-.02em;
+  line-height:1.25;
+  outline:none;
+  padding:.2rem 0 .45rem;
+  transition:border-color .15s ease;
+  width:100%;
+}
+
+.compose-titleinput::placeholder {
+  color:color-mix(in oklab, var(--color-muted) 75%, transparent);
+  font-weight:550;
+}
+
+.compose-titleinput:focus-visible {
+  border-bottom-color:var(--color-accent);
+}
+
+.compose-titlehint {
+  color:var(--color-muted);
+  font-size:var(--text-xs);
+  margin:.45rem 0 0;
+}
+
+.compose-pane {
+  overflow:hidden;
+}
+
+.compose-pane__head {
+  align-items:center;
+  background:color-mix(in oklab, var(--color-paper-3) 60%, var(--color-paper-2));
+  border-bottom:var(--rule-hair) solid var(--color-rule);
+  display:flex;
+  gap:1rem;
+  justify-content:space-between;
+  padding:.85rem 1.25rem;
+}
+
+.compose-pane__heading {
+  display:grid;
+  gap:.2rem;
+  min-width:0;
+}
+
+.compose-pane__heading .compose-eyebrow {
+  margin:0;
+}
+
+.compose-pane__desc {
+  color:var(--color-muted);
+  font-size:var(--text-xs);
+}
+
+.compose-pane__meta {
+  color:var(--color-muted);
+  flex:0 0 auto;
+  font-size:var(--text-xs);
+}
+
+.compose-pane .ce {
+  background:transparent;
+  border:0;
+  border-radius:0;
+}
+
+.compose-pane .ce__tools {
+  background:color-mix(in oklab, var(--color-paper-3) 55%, var(--color-paper-2));
+  padding:.6rem 1.1rem;
+}
+
+.compose-pane .ce__body {
+  min-height:24rem;
+  padding:1.15rem 1.25rem;
+}
+
+
+.compose-side {
+  align-self:start;
+  display:grid;
+  gap:1rem;
+  position:sticky;
+  top:5.2rem;
+}
+
+.compose-sidecard {
+  background:var(--color-paper-2);
+  border:var(--rule-hair) solid var(--color-rule);
+  border-radius:var(--radius-card);
+  padding:1rem;
+}
+
+.compose-sidecard__title {
+  color:var(--color-ink);
+  font-size:.9rem;
+  font-weight:650;
+  margin:0 0 .85rem;
+}
+
+.compose-sidecard__body {
+  display:grid;
+  gap:.5rem;
+}
+
+.compose-sidelabel {
+  color:var(--color-muted);
+  font-size:var(--text-xs);
+  margin:0;
+}
+
+.compose-sectionname {
+  color:var(--color-ink);
+  font-size:var(--text-md);
+  font-weight:600;
+  margin:0;
+}
+
+.compose-sectionpath {
+  background:var(--color-paper);
+  border:1px solid var(--color-rule);
+  border-radius:var(--radius-sm);
+  color:var(--color-ink-2);
+  font-size:var(--text-xs);
+  margin:0;
+  padding:.5rem .6rem;
+}
+
+.compose-sectionpath.is-empty {
+  color:var(--color-muted);
+}
+
+.compose-sidehint {
+  color:var(--color-muted);
+  font-size:var(--text-xs);
+  margin:0;
+}
+
+.compose-select {
+  background:var(--color-paper);
+  border:1px solid var(--color-rule);
+  border-radius:var(--radius-sm);
+  color:var(--color-ink);
+  cursor:pointer;
+  font:inherit;
+  font-size:var(--text-sm);
+  min-height:2.5rem;
+  padding:.45rem .6rem;
+  width:100%;
+}
+
+.compose-select:focus-visible {
+  border-color:var(--color-focus);
+  outline:2px solid var(--color-focus);
+  outline-offset:1px;
+}
+
+.compose-tips {
+  color:var(--color-muted);
+  display:grid;
+  font-size:var(--text-sm);
+  gap:.5rem;
+  line-height:1.7;
+  margin:0;
+  padding-left:1.1rem;
+}
+
+.compose-sidecard__link {
+  color:var(--color-accent);
+  display:inline-block;
+  font-size:var(--text-sm);
+  margin-top:.85rem;
+}
+
+.compose-sidecard__link:hover {
+  color:var(--color-accent-2);
+}
+
+.compose-publish {
+  display:grid;
+  gap:.55rem;
+}
+
+.compose-publish__main {
+  justify-content:center;
+  width:100%;
+}
+
+.compose-publish__draft {
+  justify-content:center;
+  width:100%;
+}
+
+.compose-publish__msg {
+  color:var(--color-muted);
+  font-size:var(--text-xs);
+  margin:0;
+}
+
+
+@media (max-width:64rem) {
+  .compose-layout {
+    grid-template-columns:minmax(0,1fr);
+  }
+
+  .compose-side {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    position:static;
+  }
+
+  .compose-publish {
+    grid-column:1 / -1;
+  }
+}
+
+@media (max-width:40rem) {
+  .compose-titlecard {
+    padding:.9rem 1rem .85rem;
+  }
+
+  .compose-pane__head {
+    padding:.75rem 1rem;
+  }
+
+  .compose-pane__meta {
+    display:none;
+  }
+
+  .compose-pane .ce__body {
+    min-height:17rem;
+    padding:1rem;
+  }
+
+  .compose-pane .ce__tools {
+    padding:.5rem .6rem;
+  }
+
+  .compose-side {
+    grid-template-columns:minmax(0,1fr);
+  }
 }
 
 .compose__card {
