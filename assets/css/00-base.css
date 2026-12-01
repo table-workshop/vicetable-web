@@ -67,10 +67,10 @@ hr { border: 0; border-top: var(--rule-hair) solid var(--color-rule); margin: va
 }
 
 @media (max-width: 60rem) {
-  :root { --gutter: 20px; --section-gap-s: 48px; --section-gap: 64px; --section-gap-l: 80px; --side-panel: 100%; }
+  :root { --gutter: 20px; --section-gap-s: 48px; --side-panel: 100%; }
 }
 @media (max-width: 40rem) {
-  :root { --gutter: 16px; --gap-columns: 16px; --text-display: clamp(2.5rem, 11vw, 4rem); }
+  :root { --gutter: 16px; --text-display: clamp(2.5rem, 11vw, 4rem); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }

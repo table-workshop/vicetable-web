@@ -1,6 +1,3 @@
-/* Hallmark · shape: Split Studio · genre: atmospheric · theme: Spore (deal 3/3, seed gta6-gaming-community-web-b732·949dc48f·2026-11-23·r0) · job: join · draw: 03b3d0 · axes: photo × split × join · contrast: dark ground, one pink · fold: headline + live thread · v2.0.0
-   pre-emit critique (P_H_E_S_R_V_): P 用户榜只读 · H 名次与头像先于名字 · E 主数值右对齐一档重 · S 行高沿用 .rr · R 每行等距、无卡片嵌套 · V 文案照 App rank.vue；_ weakest: 认证角标用文字代替 App 的 rz 图标
-*/
 /* 用户排行榜（/rank/users）：对齐 App `pages/user/rank.vue` 的行结构——名次、头像、昵称+简介、主/副数值。
    骨架（.rank / .rank-bar / .tag-chip / .empty--panel / .modal）在 10-pages-detail.css，这里只加行与周期选择。 */
 

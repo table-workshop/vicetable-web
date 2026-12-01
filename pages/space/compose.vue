@@ -234,7 +234,7 @@
               </div>
             </section>
 
-            <p v-if="msg" class="compose__msg space-msg">{{ msg }}</p>
+            <p v-if="msg" class="compose-msg space-msg">{{ msg }}</p>
           </div>
 
           <aside class="compose-side">

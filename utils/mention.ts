@@ -76,6 +76,17 @@ export function userDisplayName(user: { name?: string; screenName?: string } | n
   return String(user?.name || '').trim()
 }
 
+/** 展示名 + 注销/UID 兜底；App 的 spaceItem/comment 都走同一口径 */
+export function userDisplayNameOr(
+  user: { uid?: number; name?: string; screenName?: string } | null | undefined,
+  fallback = '用户已注销'
+): string {
+  const label = userDisplayName(user)
+  if (label) return label
+  const uid = Number(user?.uid || 0)
+  return uid ? `用户${uid}` : fallback
+}
+
 function readCache(): Record<string, string> {
   if (typeof window === 'undefined') return {}
   try {

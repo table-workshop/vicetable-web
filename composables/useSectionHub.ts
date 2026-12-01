@@ -2,7 +2,7 @@ import type { StarComment, StarList, StarPost, StarSection, StarUser } from '~/t
 import type { StarSectionGroup } from '~/composables/useSectionList'
 
 /** `SProForum/postList` 的一行；只保留 board 摘要需要的字段，避免整篇正文进 SSR payload */
-export interface LatestPostRow {
+interface LatestPostRow {
   id: number
   title: string
   section: number
@@ -15,7 +15,7 @@ export interface LatestPostRow {
 }
 
 /** `SProForum/postCommentList` 的一行 */
-export interface ReplyRow {
+interface ReplyRow {
   id: number
   text: string
   created: number

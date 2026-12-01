@@ -36,7 +36,6 @@ export function trimEmptyParagraphs(html: string): string {
 export function isEditorEmpty(html: string): boolean {
   const src = String(html || '')
   if (/<(img|video|audio|hr)\b/i.test(src)) return false
-  if (/\[MEDIA_SLOT_\d+\]/.test(src)) return false
   return src
     .replace(/<[^>]+>/g, '')
     .replace(/&nbsp;/gi, ' ')

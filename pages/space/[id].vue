@@ -2,7 +2,7 @@
 import type { StarSpace } from '~/types/starpro'
 import { useSpaceDetail } from '~/composables/useSpaceDetail'
 import { formatNumber, localOf } from '~/utils/formatApp'
-import { cachedMentionNames, collectMentionUids, userDisplayName } from '~/utils/mention'
+import { cachedMentionNames, collectMentionUids, userDisplayName, userDisplayNameOr } from '~/utils/mention'
 import { renderRich, commentToText } from '~/utils/richText'
 import { shanghaiMinute } from '~/utils/time'
 import { spaceCommentReportTo, spaceReportTo } from '~/utils/reportLink'
@@ -150,16 +150,7 @@ const post = computed(() => {
   if (!p || !Number(p.id)) return { gone: true, id: 0, title: '' }
   return { gone: false, id: Number(p.id), title: p.title || '' }
 })
-/** App `pages/components/spaceItem.vue:27` 缺省「用户已注销」 */
-/** screenName 优先，其次 name（账号）；都为空才用户{uid} */
-function personName(user: { uid?: number; name?: string; screenName?: string } | null | undefined) {
-  const label = userDisplayName(user)
-  if (label) return label
-  const uid = Number(user?.uid || 0)
-  return uid ? `用户${uid}` : '用户已注销'
-}
-
-const authorName = computed(() => personName(space.value?.userJson))
+const authorName = computed(() => userDisplayNameOr(space.value?.userJson))
 const authorUid = computed(() => Number(space.value?.userJson?.uid || space.value?.uid || 0))
 const land = computed(() => localOf(space.value?.userJson?.local))
 const reportTo = computed(() => spaceReportTo(id, space.value, spaceNames.value))
@@ -170,7 +161,7 @@ const inputEl = ref<HTMLTextAreaElement | null>(null)
 const mode = ref<'reply' | 'forward'>('reply')
 /** 被回复的那条评论；`toid` 换成它，App `space/reply.vue:231-233` */
 const answerTo = ref<StarSpace | null>(null)
-const answerName = computed(() => personName(answerTo.value?.userJson))
+const answerName = computed(() => userDisplayNameOr(answerTo.value?.userJson))
 const placeholder = computed(() => {
   if (mode.value === 'forward') return '说点什么，再转发这条动态…'
   if (answerTo.value) return `回复 ${answerName.value}…`

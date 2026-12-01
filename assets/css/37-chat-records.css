@@ -1,6 +1,3 @@
-/* Hallmark · shape: Split Studio · genre: atmospheric · theme: Spore (deal 3/3, seed gta6-gaming-community-web-b732·949dc48f·2026-11-23·r0) · job: join · draw: 03b3d0 · axes: photo × split × join · contrast: dark ground, one pink · fold: headline + live thread · v2.0.0
-   pre-emit critique (P_H_E_S_R_V_): P 历史记录只读不改 · H 搜索框在上、消息按新→旧 · E 昵称比正文轻一档 · S 气泡间距沿用会话页 · R 每条都带时间，不另设日期条 · V 文案照 App；_ weakest: 关键字只在服务端搜，圈内不二次高亮
-*/
 /* 聊天记录与群资料编辑：/chat/{id}/history 的搜索与消息列（.chist__*）、
    /chat/{id}/edit 的头像按钮（.cedit__*）。骨架（.mlist / .idf）在别处，这里只放这两页独有的东西。 */
 

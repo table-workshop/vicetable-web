@@ -200,7 +200,7 @@ defineExpose({ serialize, insertMentions, insertEmoji, focus: () => host.value?.
 <template>
   <div
     ref="host"
-    class="compose__field compose__text spc-editor"
+    class="spc-editor"
     contenteditable="true"
     role="textbox"
     aria-multiline="true"

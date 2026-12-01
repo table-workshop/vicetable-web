@@ -16,8 +16,8 @@
           先<NuxtLink to="/login">登录</NuxtLink>，回来再写。
         </div>
 
-        <p v-else-if="loading" class="compose__msg">正在取帖子…</p>
-        <p v-else-if="loadNote" class="compose__msg">{{ loadNote }}</p>
+        <p v-else-if="loading" class="compose-msg">正在取帖子…</p>
+        <p v-else-if="loadNote" class="compose-msg">{{ loadNote }}</p>
 
         <form v-else class="compose-layout" @submit.prevent="submit(false)">
           <div class="compose-main">

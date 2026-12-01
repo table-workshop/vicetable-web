@@ -11,7 +11,7 @@ export type ClaimKind = 'signin' | 'sectionSignin' | 'taskClaim'
 
 export const CLAIM_KINDS: readonly ClaimKind[] = ['signin', 'sectionSignin', 'taskClaim']
 
-/** 密钥唯一定义在 nuxt.config `runtimeConfig.claimSecret`；缺了就不签，不拿第二个默认值顶上。 */
+/** 密钥唯一定义在 nuxt.config `runtimeConfig.claimSecret`；缺了直接失败，不拿第二个默认值顶上。 */
 function secret(): string {
   const value = String(useRuntimeConfig().claimSecret || '')
   if (!value) throw new Error('NUXT_CLAIM_SECRET 未配置')

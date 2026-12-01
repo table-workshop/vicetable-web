@@ -5,7 +5,6 @@
  *  2) token 收在 httpOnly cookie（vt_token）里，由服务端补齐 token 参数，浏览器拿不到明文 token；
  *  3) 统一 no-store，避免 CDN 缓存个性化数据。
  */
-import { restorePostListMentions } from '../utils/mentionSummary'
 const MAX_BODY_BYTES = 1024 * 1024
 const ALLOWED_METHODS = new Set(['GET', 'POST'])
 
@@ -105,17 +104,7 @@ export default defineEventHandler(async (event) => {
     setHeader(event, 'cache-control', 'no-store')
     setHeader(event, 'x-content-type-options', 'nosniff')
 
-    const text = await res.text()
-    if (path === 'SProForum/postList' && type.includes('json')) {
-      try {
-        const payload = JSON.parse(text) as unknown
-        restorePostListMentions(payload)
-        return JSON.stringify(payload)
-      } catch {
-        return text
-      }
-    }
-    return text
+    return await res.text()
   } catch {
     setResponseStatus(event, 502)
     setHeader(event, 'cache-control', 'no-store')

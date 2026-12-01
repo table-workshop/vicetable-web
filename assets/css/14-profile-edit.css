@@ -1,6 +1,3 @@
-/* Hallmark · shape: Split Studio · genre: atmospheric · theme: Spore (deal 3/3, seed gta6-gaming-community-web-b732·949dc48f·2026-11-23·r0) · job: join · draw: 03b3d0 · axes: photo × split × join · contrast: dark ground, one pink · fold: headline + live thread · hero: settled(/) ledge(/settings/profile) · v2.0.0
-   pre-emit critique (P_H_E_S_R_V_): P profile · H hierarchy · E emphasis · S spacing · R rhythm · V voice · _ weakest: 表单页没有大图，靠头像与标题撑住第一屏
-*/
 /* —— 编辑资料 —— 对齐 App pages/user/useredit.vue（type=setInfo）：头像 / 基本 / 简介 / 认证 */
 
 .pe { display: grid; margin-inline: auto; max-width: 44rem; padding-block: var(--space-2xl); padding-inline: var(--gutter); }

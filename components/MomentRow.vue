@@ -4,6 +4,7 @@ import type { StarSpace } from '~/types/starpro'
 import { formatDate } from '~/utils/formatApp'
 import { cutText, renderRich } from '~/utils/richText'
 import { clipText } from '~/utils/text'
+import { userDisplayNameOr } from '~/utils/mention'
 import { spaceForwardMedia, spaceImagePics, spaceVideo } from '~/utils/spaceMedia'
 
 const props = defineProps<{ item: StarSpace; busy?: boolean; names?: Record<string, string> }>()
@@ -29,14 +30,6 @@ const pics = computed(() => {
 const when = computed(() => formatDate(props.item.created))
 const video = computed(() => (kind.value === 4 ? spaceVideo(props.item) : { url: '', poster: '' }))
 
-/** screenName 优先，其次 name（账号）；都为空才用户{uid} */
-function personName(user: { uid?: number; name?: string; screenName?: string } | null | undefined, fallback = '用户已注销') {
-  const uid = Number(user?.uid || 0)
-  const label = String(user?.screenName || user?.name || fallback || '').trim()
-  if (label) return label
-  return uid ? `用户${uid}` : 'TA'
-}
-
 const forward = computed(() => {
   if (kind.value !== 2) return null
   const f = props.item.forwardJson
@@ -46,7 +39,7 @@ const forward = computed(() => {
   const name = props.names?.[String(uid)] || f.username || 'TA'
   return {
     gone: false,
-    name: personName({ uid, name }, name),
+    name: userDisplayNameOr({ uid, name }, name),
     text: renderRich(clipText(f.text, 120), {
       isComment: false,
       isVip: false,
@@ -104,7 +97,7 @@ function openForward(ev: MouseEvent | KeyboardEvent) {
     <header class="mrow__head">
       <NuxtLink v-if="item.userJson?.uid" class="mrow__who" :to="`/user/${item.userJson.uid}`">
         <img v-if="item.userJson?.avatar" class="mrow__avatar" :src="item.userJson.avatar" alt="" loading="lazy" decoding="async" />
-        <span class="mrow__name">{{ personName(item.userJson) }}</span>
+        <span class="mrow__name">{{ userDisplayNameOr(item.userJson) }}</span>
       </NuxtLink>
       <span v-else class="mrow__name">用户已注销</span>
       <time class="mrow__when">{{ when }}</time>
