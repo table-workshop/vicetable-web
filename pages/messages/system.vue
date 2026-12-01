@@ -71,7 +71,7 @@ onMounted(() => {
     <section class="sib-hero">
       <div class="container sib-hero__inner">
         <div class="sib-hero__copy">
-          <p class="crumb"><NuxtLink to="/">首页</NuxtLink> / <NuxtLink to="/me">消息</NuxtLink> / 系统通知</p>
+          <p class="crumb"><NuxtLink to="/">首页</NuxtLink> / <NuxtLink to="/messages/inbox">消息</NuxtLink> / 系统通知</p>
           <h1>系统通知</h1>
           <p class="lead">站点和管理员发来的通知，按时间倒序。帖子相关的通知可以点开，审核提醒暂时只读。</p>
         </div>

@@ -1,7 +1,7 @@
 <template>
   <main class="mlist">
+    <PageCrumb :items="[{ label: '首页', to: '/' }, { label: '我的', to: '/me' }, { label: '我的钱包' }]" />
     <header class="mlist__head">
-      <NuxtLink class="mlist__back" to="/me"><AppIcon name="back" :size="15" /> 我的</NuxtLink>
       <h1 class="mlist__title">我的钱包</h1>
     </header>
 

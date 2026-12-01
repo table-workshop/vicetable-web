@@ -1,7 +1,7 @@
 <template>
   <main class="mlist">
+    <PageCrumb :items="[{ label: '首页', to: '/' }, { label: isFeedback ? '意见反馈' : '举报 / 帮助' }]" />
     <header class="mlist__head">
-      <NuxtLink class="mlist__back" :to="backTo"><AppIcon name="back" :size="15" /></NuxtLink>
       <h1 class="mlist__title">{{ isFeedback ? '意见反馈' : '举报 / 帮助' }}</h1>
     </header>
 
@@ -53,12 +53,6 @@ const route = useRoute()
 const bff = useBff()
 const isFeedback = computed(() => String(route.query.type || '') === 'fk')
 const opener = useOpenChat()
-
-/** 从谁那里点进来就回谁那；直接打开则回首页（`//host` 这类协议相对地址不放行） */
-const backTo = computed(() => {
-  const from = String(route.query.from || '')
-  return from.startsWith('/') && !from.startsWith('//') ? from : '/'
-})
 
 const rows = ref<AdminRow[]>([])
 const loading = ref(false)

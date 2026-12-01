@@ -1,7 +1,9 @@
 <template>
   <main class="mlist shop-edit">
+    <PageCrumb :items="editing
+      ? [{ label: '首页', to: '/' }, { label: '商城', to: '/shop' }, { label: '商品详情', to: `/shop/${editing}` }, { label: '修改商品' }]
+      : [{ label: '首页', to: '/' }, { label: '商城', to: '/shop' }, { label: '发布商品' }]" />
     <header class="mlist__head">
-      <NuxtLink class="mlist__back" :to="editing ? `/shop/${editing}` : '/me/shop'"><AppIcon name="back" :size="15" /></NuxtLink>
       <h1 class="mlist__title">{{ editing ? '修改商品' : '发布商品' }}</h1>
     </header>
 

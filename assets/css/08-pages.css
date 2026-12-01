@@ -19,6 +19,23 @@
   color:var(--color-accent-2);
 }
 
+.page-crumb {
+  align-items:center;
+  display:flex;
+  flex-wrap:wrap;
+  gap:var(--space-2xs);
+  margin-bottom:var(--space-xs);
+}
+
+.page-crumb__sep {
+  color:var(--color-muted);
+}
+
+.page-crumb__label {
+  color:var(--color-ink);
+  font-weight:500;
+}
+
 .page-head__lead {
   max-width:46ch;
 }

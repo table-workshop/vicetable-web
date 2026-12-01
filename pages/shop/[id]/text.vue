@@ -19,8 +19,8 @@ useHead({ title: computed(() => (title.value ? title.value + ' · ViceTable' : '
 
 <template>
   <main class="mlist sd">
+    <PageCrumb :items="[{ label: '首页', to: '/' }, { label: '商城', to: '/shop' }, { label: '商品详情', to: `/shop/${id}` }, { label: '商品内容' }]" />
     <header class="mlist__head">
-      <NuxtLink class="mlist__back" :to="`/shop/${id}`">返回</NuxtLink>
       <h1 class="mlist__title">商品内容</h1>
     </header>
 

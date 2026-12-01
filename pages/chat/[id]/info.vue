@@ -1,7 +1,7 @@
 <template>
   <main class="mlist">
+    <PageCrumb :items="[{ label: '首页', to: '/' }, { label: '消息', to: '/messages/inbox' }, { label: '会话', to: `/chat/${chatid}${backQuery}` }, { label: '聊天信息' }]" />
     <header class="mlist__head">
-      <NuxtLink class="mlist__back" :to="`/chat/${chatid}${backQuery}`"><AppIcon name="back" :size="15" /> 返回</NuxtLink>
       <h1 class="mlist__title">聊天信息</h1>
     </header>
 

@@ -1,7 +1,7 @@
 <template>
   <main class="mlist">
+    <PageCrumb :items="crumb" />
     <header class="mlist__head">
-      <NuxtLink class="mlist__back" :to="backTo"><AppIcon name="back" :size="15" /> {{ backLabel }}</NuxtLink>
       <h1 class="mlist__title">粉丝列表</h1>
     </header>
 
@@ -32,8 +32,11 @@ definePageMeta({ middleware: 'uid-or-auth' })
 const route = useRoute()
 /** 从主页点粉丝数字进来会带 uid；不带就是看自己的 */
 const target = Number(route.query.uid || 0)
-const backTo = target ? `/user/${target}` : '/me'
-const backLabel = target ? '用户' : '我的'
+const crumb = computed(() => [
+  { label: '首页', to: '/' },
+  target ? { label: '用户', to: `/user/${target}` } : { label: '我的', to: '/me' },
+  { label: '粉丝列表' },
+])
 
 const { list } = useUserFollowList('fan', target)
 const { items, loading, done, loaded, note, more } = list

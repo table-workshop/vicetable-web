@@ -1,7 +1,7 @@
 <template>
   <main class="mlist">
+    <PageCrumb :items="[{ label: '首页', to: '/' }, { label: '我的', to: '/me' }, { label: '实名认证' }]" />
     <header class="mlist__head">
-      <NuxtLink class="mlist__back" to="/me"><AppIcon name="back" :size="15" /></NuxtLink>
       <h1 class="mlist__title">实名认证</h1>
     </header>
 

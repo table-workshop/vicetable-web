@@ -1,7 +1,7 @@
 <template>
   <main class="mlist">
+    <PageCrumb :items="[{ label: '首页', to: '/' }, { label: '我的', to: '/me' }, { label: '帖子草稿箱' }]" />
     <header class="mlist__head">
-      <NuxtLink class="mlist__back" to="/compose"><AppIcon name="back" :size="15" /> 写帖</NuxtLink>
       <h1 class="mlist__title">帖子草稿箱</h1>
       <NuxtLink class="mlist__act" to="/me/posts">我的帖子</NuxtLink>
     </header>

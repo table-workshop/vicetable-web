@@ -4,7 +4,7 @@
 
     <div class="me__inner">
       <header class="me-top">
-        <p class="crumb"><NuxtLink to="/">首页</NuxtLink><span>/</span>我的</p>
+        <PageCrumb :items="[{ label: '首页', to: '/' }, { label: '我的' }]" />
         <p class="me-top__state" :class="{ 'is-online': logged }">
           <span aria-hidden="true" />{{ logged ? 'SIGNED IN' : 'GUEST MODE' }}
         </p>

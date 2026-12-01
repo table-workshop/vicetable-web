@@ -2,13 +2,7 @@
   <main class="pe">
     <section class="pe-head">
       <div class="pe-head__bar">
-        <p class="crumb">
-          <NuxtLink to="/">首页</NuxtLink>
-          <span aria-hidden="true">/</span>
-          <NuxtLink to="/me">我的</NuxtLink>
-          <span aria-hidden="true">/</span>
-          <span>编辑资料</span>
-        </p>
+        <PageCrumb :items="[{ label: '首页', to: '/' }, { label: '我的', to: '/me' }, { label: '编辑资料' }]" />
         <button class="pill pill--fill pe-save nowrap" type="button" :disabled="saving || !dirty" @click="save()">
           {{ saveLabel }}
         </button>

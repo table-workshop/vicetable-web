@@ -1,7 +1,7 @@
 <template>
   <main class="mlist">
+    <PageCrumb :items="[{ label: '首页', to: '/' }, { label: '圈子', to: '/sections' }, { label: sectionName, to: `/section/${id}` }, { label: '圈主列表' }]" />
     <header class="mlist__head">
-      <NuxtLink class="mlist__back" :to="`/section/${id}`"><AppIcon name="back" :size="15" /> 圈子</NuxtLink>
       <h1 class="mlist__title">圈主列表</h1>
     </header>
 
@@ -36,6 +36,7 @@ const { data: res } = await useAsyncData('section-moderators-' + id, () =>
   bff.get<{ code: number; msg?: string; data?: StarSectionDetail }>('/SProForum/sectionInfo', { id })
 )
 
+const sectionName = computed(() => String(res.value?.data?.name || '圈子详情'))
 const note = computed(() =>
   res.value?.code === 1 ? '' : res.value?.msg || '圈主列表没取回来，稍后再试'
 )

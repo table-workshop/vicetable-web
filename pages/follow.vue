@@ -1,7 +1,7 @@
 <template>
   <main class="mlist mlist--follow">
+    <PageCrumb :items="[{ label: '首页', to: '/' }, { label: '关注动态' }]" />
     <header class="mlist__head">
-      <NuxtLink class="mlist__back" to="/"><AppIcon name="back" :size="15" /> 首页</NuxtLink>
       <h1 class="mlist__title">关注动态</h1>
       <NuxtLink class="mlist__act" to="/sections">找圈子</NuxtLink>
     </header>

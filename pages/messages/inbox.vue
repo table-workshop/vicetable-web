@@ -84,7 +84,7 @@ function targetLabel(target: string): string {
       <div class="container sib-hero__inner">
         <div class="sib-hero__copy">
           <p class="crumb">
-            <NuxtLink to="/">首页</NuxtLink> / <NuxtLink to="/me">消息</NuxtLink> / {{ title }}
+            <NuxtLink to="/">首页</NuxtLink> / <NuxtLink to="/messages/inbox">消息</NuxtLink> / {{ title }}
           </p>
           <h1>{{ title }}</h1>
           <p class="lead">{{ lead }}</p>

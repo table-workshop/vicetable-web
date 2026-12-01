@@ -1,7 +1,7 @@
 <template>
   <main class="mlist legal">
+    <PageCrumb :items="[{ label: '首页', to: '/' }, { label: '设置', to: '/settings' }, { label: title }]" />
     <header class="mlist__head">
-      <NuxtLink class="mlist__back" to="/settings/about"><AppIcon name="back" :size="15" /></NuxtLink>
       <h1 class="mlist__title">{{ title }}</h1>
     </header>
 

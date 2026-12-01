@@ -24,8 +24,8 @@ useHead({ title: '确认订单 · ViceTable' })
 
 <template>
   <main class="mlist sd">
+    <PageCrumb :items="[{ label: '首页', to: '/' }, { label: '商城', to: '/shop' }, { label: '商品详情', to: `/shop/${id}` }, { label: '确认订单' }]" />
     <header class="mlist__head">
-      <NuxtLink class="mlist__back" :to="`/shop/${id}`">返回</NuxtLink>
       <h1 class="mlist__title">确认订单</h1>
     </header>
 
