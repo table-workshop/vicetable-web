@@ -2,11 +2,12 @@
 /**
  * 消息面板里的内嵌会话：列表点某一行就地打开，不用跳页。
  * 气泡（ChatBubble）、输入区（ChatComposer）、翻旧消息与轮询（useChatView）都跟专属页同一份；
- * 「全屏」才去 `/chat/{id}`。面板不带头像列：窄抽屉里一条头像列吃掉 36px 不值。
+ * 「全屏」才去 `/chat/{id}`。面板保留双方头像，但缩到 28px，给气泡留出宽度。
  */
-import type { StarChat } from '~/types/starpro'
+import type { StarChat, StarChatMsg } from '~/types/starpro'
 import { dayLabel } from '~/utils/chatMsg'
 import { userDisplayName } from '~/utils/mention'
+import { initialUpper } from '~/utils/text'
 
 const props = defineProps<{ chat: StarChat }>()
 const emit = defineEmits<{ (e: 'back'): void }>()
@@ -19,7 +20,7 @@ const chatid = computed(() => Number(props.chat.id || 0))
 // 服务端 myChat 的 `uid` 是「我自己」，对方在 userJson.uid；缺失时留 0 让消息里认人
 const peerUid = computed(() => Number(props.chat.userJson?.uid || 0))
 const thread = useChatThreadCore(chatid.value, peerUid.value)
-const { messages, empty, sending, uploading, hasMore, loadingOlder, note } = thread
+const { messages, empty, sending, uploading, hasMore, loadingOlder, note, notFollowed } = thread
 /** 面板只列私聊，但 @[uid] 仍可能出现在正文里（App 私聊也允许提及） */
 const { names } = useChatMentions(messages)
 
@@ -27,9 +28,35 @@ const { names } = useChatMentions(messages)
 const peerName = computed(
   () => userDisplayName(thread.peer.value) || userDisplayName(props.chat.userJson) || '对方'
 )
+const peerAvatar = computed(() => String(thread.peer.value?.avatar || props.chat.userJson?.avatar || ''))
+const peerInitial = computed(() => initialUpper(peerName.value, '聊'))
+const unreadCount = computed(() => Math.max(0, Number(props.chat.myUnRead || 0)))
+const following = ref(false)
+const myUid = computed(() => Number(auth.user?.uid || 0))
+const isMine = (uid: number) => Number(uid) === myUid.value
 const fullLink = computed(
   () => '/chat/' + chatid.value + '?uid=' + peerUid.value + '&name=' + encodeURIComponent(peerName.value)
 )
+
+/** 面板里没有群聊，头像只可能是自己或这一段私聊的对方 */
+function faceOf(msg: StarChatMsg): { avatar: string; initial: string; name: string } {
+  if (isMine(msg.uid)) {
+    const me = auth.user
+    const name = String(me?.screenName || me?.name || '我')
+    return { avatar: String(me?.avatar || ''), initial: initialUpper(name, '我'), name }
+  }
+  return { avatar: peerAvatar.value, initial: peerInitial.value, name: peerName.value }
+}
+
+async function followPeer() {
+  if (following.value) return
+  following.value = true
+  try {
+    await thread.toggleFollow()
+  } finally {
+    following.value = false
+  }
+}
 
 const view = useChatView({
   messages,
@@ -41,8 +68,6 @@ const view = useChatView({
 const { listEl, rows, olderLabel, onScroll, toBottom, startPolling, stopPolling } = view
 const sender = useChatSend(thread, toBottom)
 
-const myUid = computed(() => Number(auth.user?.uid || 0))
-const isMine = (uid: number) => Number(uid) === myUid.value
 /** 对方被封禁时服务端会拒收，先按页面同一口径灰掉输入 */
 const banned = computed(() => Number(thread.peer.value?.bantime || 0) > 0)
 
@@ -64,8 +89,21 @@ onBeforeUnmount(stopPolling)
 <template>
   <div class="msgchat">
     <div class="msgchat__bar">
-      <button class="msgchat__back nowrap" type="button" @click="leave"><AppIcon name="back" :size="15" /> 返回</button>
+      <button class="msgchat__back nowrap" type="button" aria-label="返回消息列表" @click="leave">
+        <AppIcon name="back" :size="16" />
+        <span v-if="unreadCount" class="msgchat__unread">{{ unreadCount }}</span>
+      </button>
+      <ChatFace class="msgchat__face" :avatar="peerAvatar" :initial="peerInitial" :name="peerName" small />
       <span class="msgchat__who">{{ peerName }}</span>
+      <button
+        v-if="notFollowed"
+        class="msgchat__follow nowrap"
+        type="button"
+        :disabled="following"
+        @click="followPeer"
+      >
+        {{ following ? '关注中' : '关注' }}
+      </button>
       <NuxtLink class="msgchat__full nowrap" :to="fullLink" @click="inbox.close()">全屏</NuxtLink>
     </div>
 
@@ -92,7 +130,11 @@ onBeforeUnmount(stopPolling)
           :moderate="auth.isAdmin"
           @tap-transfer="thread.tapTransfer"
           @remove="thread.removeMessage(row.msg)"
-        />
+        >
+          <template #face>
+            <ChatFace v-bind="faceOf(row.msg)" small />
+          </template>
+        </ChatBubble>
       </template>
     </ol>
     <p v-else class="ct-empty">还没有聊过，说句话试试。</p>
