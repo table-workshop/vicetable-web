@@ -59,49 +59,51 @@ useHead(() => ({
     <section class="sch">
       <img v-if="backSrc" class="sch__bg" :src="backSrc" :alt="info?.name || '圈子封面'" fetchpriority="high" />
       <div class="sch__scrim" />
-      <div class="container sch__inner">
-        <PageCrumb
-          class="sch__crumb"
-          :items="[{ label: '首页', to: '/' }, { label: '圈子', to: '/sections' }, { label: info?.name || '圈子' }]"
-        />
+      <div class="container">
+        <div class="sch__inner">
+          <PageCrumb
+            class="sch__crumb"
+            :items="[{ label: '首页', to: '/' }, { label: '圈子', to: '/sections' }, { label: info?.name || '圈子' }]"
+          />
 
-        <div class="sch__row">
-          <span class="sch__face">
-            <img v-if="info?.pic" :src="info.pic" :alt="info.name" />
-            <template v-else>{{ firstGlyph(info?.name, '圈') }}</template>
-          </span>
-          <div class="sch__intro">
-            <h1>{{ info?.name || '圈子' }}</h1>
-            <p class="lead sch__lead">{{ cutText(info?.text, 110) || '这个圈子的帖子都在下面。' }}</p>
-          </div>
-          <div class="sch__act">
-            <NuxtLink class="btn btn--primary nowrap" :to="`/compose?section=${id}`"><AppIcon name="plus" :size="16" />发主题</NuxtLink>
-            <button v-if="!joined" class="pill nowrap" type="button" :disabled="busy" @click="toggleFollow"><AppIcon name="user" :size="15" />加入</button>
-            <button v-else class="pill pill--quiet nowrap" type="button" :disabled="busy" @click="toggleFollow"><AppIcon name="check" :size="15" />已加入</button>
-            <button v-if="signinOpen && !signed" class="pill nowrap" type="button" :disabled="busy" @click="doSignin"><AppIcon name="check" :size="15" />签到</button>
-            <button v-else-if="signinOpen" class="pill pill--quiet nowrap" type="button" disabled>已签到</button>
-          </div>
-        </div>
-
-        <div class="sch__foot">
-          <p class="sch__nums">
-            <span>主题 <b>{{ formatNumber(total) }}</b></span>
-            <span>成员 <b>{{ formatNumber(Number(info?.followNum || 0)) }}</b></span>
-            <span>签到 <b>{{ formatNumber(signinDays) }}</b></span>
-          </p>
-          <NuxtLink v-if="moderators.length" class="sch__mods" :to="`/section/${id}/moderators`">
-            <span class="sch__avatars">
-              <img
-                v-for="m in moderators.slice(0, 4)"
-                :key="'m' + m.uid"
-                v-show="m.userJson?.avatar"
-                :src="m.userJson?.avatar"
-                :alt="m.userJson?.name || '圈主'"
-              />
+          <div class="sch__row">
+            <span class="sch__face">
+              <img v-if="info?.pic" :src="info.pic" :alt="info.name" />
+              <template v-else>{{ firstGlyph(info?.name, '圈') }}</template>
             </span>
-            <span>{{ moderators.length }} 位圈主</span>
-          </NuxtLink>
-          <p v-if="note" class="sch__note">{{ note }}</p>
+            <div class="sch__intro">
+              <h1>{{ info?.name || '圈子' }}</h1>
+              <p class="lead sch__lead">{{ cutText(info?.text, 110) || '这个圈子的帖子都在下面。' }}</p>
+            </div>
+            <div class="sch__act">
+              <NuxtLink class="btn btn--primary nowrap" :to="`/compose?section=${id}`"><AppIcon name="plus" :size="16" />发主题</NuxtLink>
+              <button v-if="!joined" class="pill nowrap" type="button" :disabled="busy" @click="toggleFollow"><AppIcon name="user" :size="15" />加入</button>
+              <button v-else class="pill pill--quiet nowrap" type="button" :disabled="busy" @click="toggleFollow"><AppIcon name="check" :size="15" />已加入</button>
+              <button v-if="signinOpen && !signed" class="pill nowrap" type="button" :disabled="busy" @click="doSignin"><AppIcon name="check" :size="15" />签到</button>
+              <button v-else-if="signinOpen" class="pill pill--quiet nowrap" type="button" disabled>已签到</button>
+            </div>
+          </div>
+
+          <div class="sch__foot">
+            <p class="sch__nums">
+              <span>主题 <b>{{ formatNumber(total) }}</b></span>
+              <span>成员 <b>{{ formatNumber(Number(info?.followNum || 0)) }}</b></span>
+              <span>签到 <b>{{ formatNumber(signinDays) }}</b></span>
+            </p>
+            <NuxtLink v-if="moderators.length" class="sch__mods" :to="`/section/${id}/moderators`">
+              <span class="sch__avatars">
+                <img
+                  v-for="m in moderators.slice(0, 4)"
+                  :key="'m' + m.uid"
+                  v-show="m.userJson?.avatar"
+                  :src="m.userJson?.avatar"
+                  :alt="m.userJson?.name || '圈主'"
+                />
+              </span>
+              <span>{{ moderators.length }} 位圈主</span>
+            </NuxtLink>
+            <p v-if="note" class="sch__note">{{ note }}</p>
+          </div>
         </div>
       </div>
     </section>
