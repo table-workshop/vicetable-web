@@ -3,7 +3,8 @@
     <header class="topbar">
       <div class="container topbar__inner">
         <NuxtLink class="brand" to="/" aria-label="ViceTable 首页">
-          <span class="brand__mark" aria-hidden="true">VT</span>
+          <img v-if="siteLogo" class="brand__logo" :src="siteLogo" alt="" width="34" height="34">
+          <span v-else class="brand__mark" aria-hidden="true">VT</span>
           <span class="brand__text">
             <b>VICETABLE</b>
             <em>罪恶城社区</em>
@@ -17,8 +18,7 @@
             :to="item.to"
             active-class="is-on"
           >
-            <img v-if="item.img" class="nav__img" :src="item.img" alt="" width="16" height="16">
-            <AppIcon v-else :name="item.icon" :size="16" />
+            <AppIcon :name="item.icon" :size="16" />
             <span>{{ item.label }}</span>
           </NuxtLink>
         </nav>
@@ -50,27 +50,10 @@
           </button>
 
           <UserMenu v-if="auth.logged" />
-          <NavDrawer :items="drawerItems" />
+          <NavDrawer :items="navItems" />
         </div>
       </div>
     </header>
-
-    <nav class="subnav" aria-label="快捷导航">
-      <div class="container subnav__inner">
-        <span class="subnav__label">SERVICES</span>
-        <NuxtLink
-          v-for="item in serviceItems"
-          :key="item.to"
-          :to="item.to"
-          class="subnav__item"
-          active-class="is-on"
-        >
-          <img v-if="item.img" class="subnav__img" :src="item.img" alt="" width="16" height="16">
-          <AppIcon v-else :name="item.icon" :size="15" />
-          <span>{{ item.label }}</span>
-        </NuxtLink>
-      </div>
-    </nav>
 
     <div class="page">
       <slot />
@@ -137,50 +120,19 @@
 const auth = useAuth()
 const { app } = useAppInfo()
 const shopOn = computed(() => Number(app.value?.switchShop || 0) > 0)
+const siteLogo = computed(() => String(app.value?.logo || '').trim())
 const msg = useMessages()
 const { open, hasBadge, badgeText } = msg
-const { iconFor } = useNavIcons()
 
-interface NavLink {
-  label: string
-  to: string
-  icon: string
-  img?: string
-}
-
-function withIcon(item: NavLink): NavLink {
-  return { ...item, img: iconFor(item.label) }
-}
-
-const navItems = computed<NavLink[]>(() => {
-  const items: NavLink[] = [
+const navItems = computed(() => {
+  const items = [
     { label: '首页', to: '/', icon: 'home' },
     { label: '圈子', to: '/sections', icon: 'grid' },
     { label: '榜单', to: '/rank', icon: 'trophy' }
   ]
   if (shopOn.value) items.push({ label: '商城', to: '/shop', icon: 'bag' })
   if (auth.logged) items.push({ label: '关注', to: '/follow', icon: 'heart' })
-  return items.map(withIcon)
-})
-
-const serviceItems = computed<NavLink[]>(() => {
-  const items: NavLink[] = [
-    { label: '商城', to: '/shop', icon: 'bag' },
-    { label: '签到', to: '/me/signin', icon: 'check' },
-    { label: '任务', to: '/me/task', icon: 'flame' },
-    { label: '认证', to: '/me/identify', icon: 'shield' },
-    { label: '圈子', to: '/sections', icon: 'grid' },
-    { label: '会员', to: '/me/buyvip', icon: 'crown' },
-    { label: '客服', to: '/settings/faq', icon: 'message' }
-  ]
   return items
-    .filter((item) => item.to !== '/shop' || shopOn.value)
-    .map(withIcon)
-})
-
-const drawerItems = computed<NavLink[]>(() => {
-  const seen = new Set(navItems.value.map((item) => item.to))
-  return [...navItems.value, ...serviceItems.value.filter((item) => !seen.has(item.to))]
 })
 
 const searchInput = ref<HTMLInputElement | null>(null)
