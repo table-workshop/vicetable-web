@@ -127,7 +127,26 @@ function sizeKey(value: string): string {
   return SIZE_KEY[`${px}px`] || '3'
 }
 
-/** 选区起点可能落在元素边界；取选区里的第一个文本节点做样式探针 */
+/** 取节点边缘的文本；元素边界优先落到前一个节点的末尾，避免行尾读成下一段普通文字 */
+function edgeText(node: Node | null, preferEnd: boolean): Text | null {
+  if (!node) return null
+  if (node.nodeType === Node.TEXT_NODE) {
+    const text = node as Text
+    return text.textContent && text.textContent.replace(/\u200b/g, '').length ? text : null
+  }
+  if (node.nodeType !== Node.ELEMENT_NODE) return null
+  const el = node as Element
+  if (el.matches('[contenteditable="false"]')) return null
+  const children = el.childNodes
+  for (let i = 0; i < children.length; i += 1) {
+    const child = children[preferEnd ? children.length - 1 - i : i]
+    const found = edgeText(child, preferEnd)
+    if (found) return found
+  }
+  return null
+}
+
+/** 选区起点可能落在元素边界；取光标前一个文本节点做样式探针 */
 function selectionProbe(range: Range): Node | null {
   if (!range.collapsed) {
     const el = host.value
@@ -142,12 +161,29 @@ function selectionProbe(range: Range): Node | null {
       if (walker.nextNode()) return walker.currentNode
     }
   }
-  let node: Node | null = range.startContainer
-  if (node?.nodeType === Node.ELEMENT_NODE) {
-    const el = node as Element
-    node = el.childNodes[Math.min(range.startOffset, Math.max(el.childNodes.length - 1, 0))] || el
+  const node: Node | null = range.startContainer
+  if (node?.nodeType !== Node.ELEMENT_NODE) return node
+  const el = node as Element
+  const children = el.childNodes
+  const offset = Math.min(range.startOffset, children.length)
+  let probe: Text | null = null
+  if (offset > 0) {
+    const prev = children[offset - 1]
+    if (!(prev instanceof HTMLElement && prev.tagName === 'BR')) probe = edgeText(prev, true)
   }
-  return node
+  if (!probe && offset < children.length) probe = edgeText(children[offset], false)
+  if (!probe && offset > 0) probe = edgeText(children[offset - 1], true)
+  return probe || el
+}
+
+function inlineState(node: Node | null): { bold: boolean; italic: boolean } {
+  const el = nodeEl(node)
+  if (!el) return { bold: false, italic: false }
+  const style = getComputedStyle(el)
+  return {
+    bold: Number.parseInt(style.fontWeight, 10) >= 600 || Boolean(el.closest('b,strong')),
+    italic: style.fontStyle === 'italic' || Boolean(el.closest('i,em'))
+  }
 }
 
 function explicitColor(node: Node | null): string {
@@ -446,8 +482,14 @@ function updateActive() {
   }
   if (pendingSpan?.isConnected) cleanupPending()
   const probe = selectionProbe(range)
-  active.bold = document.queryCommandState('bold')
-  active.italic = document.queryCommandState('italic')
+  if (range.collapsed) {
+    const inline = inlineState(probe)
+    active.bold = inline.bold
+    active.italic = inline.italic
+  } else {
+    active.bold = document.queryCommandState('bold')
+    active.italic = document.queryCommandState('italic')
+  }
   const markNode = nodeEl(probe)?.closest('.ce-u,.ce-s,u,s,strike,del')
   active.underline = Boolean(markNode?.classList.contains('ce-u') || markNode?.tagName === 'U')
   active.strike = Boolean(markNode?.classList.contains('ce-s') || /^(S|STRIKE|DEL)$/.test(markNode?.tagName || ''))
