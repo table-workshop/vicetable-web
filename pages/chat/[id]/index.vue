@@ -54,8 +54,17 @@ const initial = computed(() => initialUpper(name.value, '聊'))
 const banned = computed(() => Number(peer.value?.bantime || 0) > 0)
 const myUid = computed(() => Number(auth.user?.uid || 0))
 
-/** 群聊里每条消息的头像取发言人；私聊统一是对端（自己发的不链回自己主页） */
+/** 自己的消息用自己的头像；群聊别人的取发言人，私聊别人的取对端 */
 function faceOf(msg: StarChatMsg): { avatar: string; initial: string; name: string } {
+  if (Number(msg.uid) === myUid.value) {
+    const me = auth.user
+    const meName = String(me?.screenName || me?.name || '我')
+    return {
+      avatar: String(me?.avatar || ''),
+      initial: initialUpper(meName, '我'),
+      name: meName
+    }
+  }
   if (!isGroup.value) return { avatar: avatar.value, initial: initial.value, name: name.value }
   const u = msg.userJson
   return {
