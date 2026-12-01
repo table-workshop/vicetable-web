@@ -150,6 +150,10 @@ useHead(() => ({
                 <span class="thread__avatar">
                   <span class="thread__ava-fallback">{{ firstGlyph(p.userJson?.name, 'U') }}</span>
                   <img v-if="p.userJson?.avatar" :src="p.userJson.avatar" :alt="p.userJson?.name || '作者'" @error="onAvatarError" />
+                  <UserVerifyBadge
+                    v-if="Number(p.userJson?.lvrz || p.lvrz || 0) === 1"
+                    :verified-name="p.userJson?.lvrzName"
+                  />
                 </span>
                 <span class="thread__copy">
                   <span class="thread__title">
@@ -157,14 +161,7 @@ useHead(() => ({
                     {{ p.title }}
                   </span>
                   <span class="thread__meta">
-                    <span class="thread__author">
-                      {{ p.userJson?.name || '匿名' }}
-                      <UserVerifyBadge
-                        v-if="Number(p.userJson?.lvrz || p.lvrz || 0) === 1"
-                        class="thread__verify"
-                        :verified-name="p.userJson?.lvrzName"
-                      />
-                    </span>
+                    <span>{{ p.userJson?.name || '匿名' }}</span>
                     <span>{{ lastActive(p) }}</span>
                   </span>
                 </span>
@@ -184,18 +181,15 @@ useHead(() => ({
                 <span class="thread__avatar">
                   <span class="thread__ava-fallback">{{ firstGlyph(p.userJson?.name, 'U') }}</span>
                   <img v-if="p.userJson?.avatar" :src="p.userJson.avatar" :alt="p.userJson?.name || '作者'" @error="onAvatarError" />
+                  <UserVerifyBadge
+                    v-if="Number(p.userJson?.lvrz || p.lvrz || 0) === 1"
+                    :verified-name="p.userJson?.lvrzName"
+                  />
                 </span>
                 <span class="thread__copy">
                   <span class="thread__title">{{ p.title }}</span>
                   <span class="thread__meta">
-                    <span class="thread__author">
-                      {{ p.userJson?.name || '匿名' }}
-                      <UserVerifyBadge
-                        v-if="Number(p.userJson?.lvrz || p.lvrz || 0) === 1"
-                        class="thread__verify"
-                        :verified-name="p.userJson?.lvrzName"
-                      />
-                    </span>
+                    <span>{{ p.userJson?.name || '匿名' }}</span>
                     <span>{{ lastActive(p) }}</span>
                   </span>
                 </span>
