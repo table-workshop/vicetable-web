@@ -132,11 +132,11 @@ useHead(() => ({
 <template>
   <main v-if="post" class="pd">
     <div class="container pd__inner">
-      <p class="crumb">
-        <NuxtLink to="/">首页</NuxtLink> /
-        <NuxtLink v-if="section" :to="`/section/${section.id}`">{{ section.name }}</NuxtLink>
-        <span v-else>帖子</span>
-      </p>
+      <PageCrumb
+        :items="section
+          ? [{ label: '首页', to: '/' }, { label: section.name, to: `/section/${section.id}` }, { label: '帖子' }]
+          : [{ label: '首页', to: '/' }, { label: '帖子' }]"
+      />
 
       <article class="pd__main">
         <PostHeader

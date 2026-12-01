@@ -83,9 +83,7 @@ function targetLabel(target: string): string {
     <section class="sib-hero">
       <div class="container sib-hero__inner">
         <div class="sib-hero__copy">
-          <p class="crumb">
-            <NuxtLink to="/">首页</NuxtLink> / <NuxtLink to="/messages/inbox">消息</NuxtLink> / {{ title }}
-          </p>
+          <PageCrumb :items="[{ label: '首页', to: '/' }, { label: '消息', to: '/messages/inbox' }, { label: title }]" />
           <h1>{{ title }}</h1>
           <p class="lead">{{ lead }}</p>
         </div>

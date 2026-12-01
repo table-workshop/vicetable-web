@@ -12,8 +12,7 @@
 .sch__bg{filter:brightness(.55) saturate(.8);height:100%;inset:0;object-fit:cover;position:absolute;width:100%;z-index:0;}
 .sch__scrim{background:linear-gradient(180deg,color-mix(in oklab,var(--color-paper) 28%,transparent),color-mix(in oklab,var(--color-paper) 80%,transparent));inset:0;position:absolute;z-index:0;}
 .sch__inner{backdrop-filter:blur(18px);background:color-mix(in oklab,var(--color-paper) 86%,transparent);border:1px solid var(--color-rule);border-radius:18px;padding:var(--space-lg) var(--space-xl) var(--space-md);position:relative;z-index:1;}
-.sch__crumb{color:var(--color-muted);margin-bottom:var(--space-md);}
-.sch__crumb span{color:var(--color-ink-2);}
+.sch__crumb{margin-bottom:var(--space-md);}
 .sch__row{align-items:center;display:grid;gap:var(--space-md) var(--space-xl);grid-template-columns:4.5rem minmax(0,1fr) auto;}
 .sch__face{align-items:center;background-color:var(--color-paper-3);border:1px solid var(--color-rule);border-radius:13px;color:var(--color-accent-2);display:grid;font-family:var(--font-display);font-size:1.7rem;height:4.5rem;overflow:hidden;place-items:center;width:4.5rem;}
 .sch__face img{height:100%;object-fit:cover;width:100%;}

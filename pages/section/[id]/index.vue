@@ -60,9 +60,10 @@ useHead(() => ({
       <img v-if="backSrc" class="sch__bg" :src="backSrc" :alt="info?.name || '圈子封面'" fetchpriority="high" />
       <div class="sch__scrim" />
       <div class="container sch__inner">
-        <p class="crumb sch__crumb">
-          <NuxtLink to="/">首页</NuxtLink> / <NuxtLink to="/sections">圈子</NuxtLink> / <span>{{ info?.name || '圈子' }}</span>
-        </p>
+        <PageCrumb
+          class="sch__crumb"
+          :items="[{ label: '首页', to: '/' }, { label: '圈子', to: '/sections' }, { label: info?.name || '圈子' }]"
+        />
 
         <div class="sch__row">
           <span class="sch__face">

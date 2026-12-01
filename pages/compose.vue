@@ -2,7 +2,7 @@
   <main>
     <section class="page-head">
       <div class="container">
-        <p class="crumb"><NuxtLink to="/">首页</NuxtLink> / {{ editId ? '改帖' : '发帖' }}</p>
+        <PageCrumb :items="[{ label: '首页', to: '/' }, { label: editId ? '改帖' : '发帖' }]" />
         <h1>{{ editId ? '改这一帖' : '起一帖' }}</h1>
         <p class="page-head__lead">
           {{ editId ? '改标题和正文，保存后回去。' : '标题写清这一帖在讲什么，正文可以放图片、视频、音乐、附件和隐藏内容。' }}

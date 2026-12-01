@@ -2,7 +2,7 @@
   <main>
     <section class="page-head">
       <div class="container">
-        <p class="crumb"><NuxtLink to="/">首页</NuxtLink> / 搜索</p>
+        <PageCrumb :items="[{ label: '首页', to: '/' }, { label: '搜索' }]" />
         <h1>{{ q ? '搜「' + q + '」' : '搜索' }}</h1>
         <form class="search" @submit.prevent="go">
           <label class="visually-hidden" for="q">关键词</label>

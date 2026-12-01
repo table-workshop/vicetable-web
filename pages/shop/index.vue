@@ -2,7 +2,7 @@
   <main>
     <section class="page-head">
       <div class="container">
-        <p class="crumb"><NuxtLink to="/">首页</NuxtLink> / 商城</p>
+        <PageCrumb :items="[{ label: '首页', to: '/' }, { label: '商城' }]" />
         <h1>商城</h1>
         <p class="page-head__lead">逛逛社区里在售的商品，选一个分类，或者直接搜。</p>
 

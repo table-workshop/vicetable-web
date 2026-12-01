@@ -2,7 +2,7 @@
   <main class="hub">
     <section class="hub-hero">
       <div class="container hub-hero__inner">
-        <p class="crumb"><NuxtLink to="/">首页</NuxtLink> / 圈子</p>
+        <PageCrumb :items="[{ label: '首页', to: '/' }, { label: '圈子' }]" />
         <div class="hub-hero__title-row">
           <h1>罪恶城圈子</h1>
           <span class="hub-hero__stars" aria-label="五星社区">★★★★★</span>
