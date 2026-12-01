@@ -7,20 +7,10 @@
   position: sticky;
   top: 0;
   z-index: var(--z-sticky-nav);
-  background: color-mix(in oklab, var(--color-paper) 90%, transparent);
-  border-bottom: 1px solid color-mix(in oklab, var(--color-rule-soft) 78%, transparent);
-  box-shadow: 0 12px 34px rgb(0 0 0 / 18%);
-  backdrop-filter: blur(20px) saturate(1.35);
-}
-.topbar::before {
-  background: linear-gradient(90deg, transparent 4%, color-mix(in oklab, var(--color-accent) 72%, transparent) 42%, color-mix(in oklab, var(--color-accent-3) 72%, transparent) 70%, transparent 96%);
-  content: "";
-  height: 1px;
-  left: 0;
-  opacity: 0.72;
-  position: absolute;
-  right: 0;
-  top: 0;
+  background: color-mix(in oklab, var(--color-paper) 48%, transparent);
+  border-bottom: 1px solid color-mix(in oklab, var(--color-rule-soft) 40%, transparent);
+  backdrop-filter: blur(24px) saturate(1.45);
+  -webkit-backdrop-filter: blur(24px) saturate(1.45);
 }
 .topbar__inner {
   align-items: center;

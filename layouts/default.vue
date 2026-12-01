@@ -30,8 +30,7 @@
         </form>
 
         <div class="topbar__acts">
-          <NuxtLink v-if="auth.logged" class="btn btn--primary topbar__post" to="/compose"><AppIcon name="plus" :size="16" /><span>发帖</span></NuxtLink>
-          <NuxtLink v-else class="btn btn--primary topbar__post" to="/login"><AppIcon name="user" :size="16" /><span>登录</span></NuxtLink>
+          <NuxtLink v-if="!auth.logged" class="btn btn--primary topbar__post" to="/login"><AppIcon name="user" :size="16" /><span>登录</span></NuxtLink>
 
           <NuxtLink class="iconbtn topbar__searchm" to="/search" aria-label="搜索">
             <AppIcon name="search" :size="20" />
