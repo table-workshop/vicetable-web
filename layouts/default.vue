@@ -3,7 +3,9 @@
     <header class="topbar">
       <div class="container topbar__inner">
         <NuxtLink class="brand" to="/" aria-label="ViceTable 首页">
-          <img v-if="siteLogo" class="brand__logo" :src="siteLogo" alt="" width="34" height="34">
+          <span v-if="siteLogo" class="brand__logo">
+            <img :src="siteLogo" alt="" width="34" height="34">
+          </span>
           <span v-else class="brand__mark" aria-hidden="true">VT</span>
           <span class="brand__text">
             <b>VICETABLE</b>

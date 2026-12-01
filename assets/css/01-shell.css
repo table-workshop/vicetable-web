@@ -38,10 +38,18 @@
   border: 1px solid color-mix(in oklab, var(--color-rule) 75%, transparent);
   border-radius: 10px;
   box-shadow: 0 0 18px color-mix(in oklab, var(--color-accent) 22%, transparent);
+  display: block;
   flex: none;
   height: 34px;
-  object-fit: cover;
+  overflow: hidden;
   width: 34px;
+}
+.brand__logo img {
+  display: block;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.45);
+  width: 100%;
 }
 .brand__text { display: grid; line-height: 1; }
 .brand__text b {
