@@ -210,10 +210,10 @@
 
 .me-hero__avatar .me-hero__face > .ub-verify {
   border: 2px solid var(--color-paper);
-  bottom: auto;
+  bottom: -0.15rem;
   height: 1.65rem;
-  right: -0.1rem;
-  top: -0.1rem;
+  right: -0.15rem;
+  top: auto;
   width: 1.65rem;
   z-index: 4;
 }
