@@ -165,6 +165,15 @@
   top: 1px;
 }
 .userchip { align-items: center; display: flex; gap: 8px; text-decoration: none; }
+.userchip--btn {
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+}
+.userchip--btn:focus-visible { border-radius: 999px; outline: 2px solid var(--color-accent-2); outline-offset: 4px; }
 .userchip__ava {
   border: 1px solid var(--color-rule);
   border-radius: 50%;
@@ -175,6 +184,80 @@
 .userchip__ava--txt { display: grid; place-items: center; background: var(--color-paper-3); color: var(--color-accent-2); font-weight: 700; }
 .userchip__name { color: var(--color-ink-2); font-size: var(--text-sm); font-weight: 500; max-width: 7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .userchip:hover .userchip__name { color: var(--color-ink); }
+.userchip__caret { color: var(--color-muted); transition: color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out); }
+.userchip__caret.is-open { color: var(--color-accent-2); transform: rotate(180deg); }
+
+/* —— 账号下拉 —— */
+.usermenu { position: relative; }
+.usermenu__panel {
+  backdrop-filter: blur(22px) saturate(1.25);
+  background:
+    linear-gradient(180deg, color-mix(in oklab, var(--color-paper-2) 96%, var(--color-accent) 4%), var(--color-paper-2));
+  border: 1px solid color-mix(in oklab, var(--color-accent) 24%, var(--color-rule));
+  border-radius: 14px;
+  box-shadow:
+    0 24px 70px rgb(0 0 0 / 55%),
+    0 0 0 1px color-mix(in oklab, var(--color-accent) 10%, transparent);
+  padding: 8px;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 14px);
+  width: 19rem;
+  z-index: 80;
+}
+.usermenu__head { align-items: center; border-bottom: 1px solid var(--color-rule-soft); display: flex; gap: 10px; padding: 8px 9px 12px; }
+.usermenu__ava {
+  border: 1px solid color-mix(in oklab, var(--color-accent) 30%, var(--color-rule));
+  border-radius: 50%;
+  flex: none;
+  height: 38px;
+  object-fit: cover;
+  width: 38px;
+}
+.usermenu__ava--txt { background: var(--color-paper-3); color: var(--color-accent-2); display: grid; font-weight: 700; place-items: center; }
+.usermenu__identity { display: grid; gap: 2px; min-width: 0; }
+.usermenu__identity b { color: var(--color-ink); font-size: var(--text-sm); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.usermenu__identity span { color: var(--color-muted); font-family: var(--font-mono); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.usermenu__list { display: grid; gap: 2px; padding: 7px 0; }
+.usermenu__item,
+.usermenu__signout {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 9px;
+  color: var(--color-ink-2);
+  cursor: pointer;
+  display: grid;
+  font: inherit;
+  gap: 10px;
+  grid-template-columns: 30px minmax(0, 1fr);
+  padding: 8px 9px;
+  text-align: left;
+  text-decoration: none;
+  width: 100%;
+}
+.usermenu__item:hover,
+.usermenu__signout:hover { background: color-mix(in oklab, var(--color-paper-3) 82%, transparent); color: var(--color-ink); }
+.usermenu__icon {
+  background: color-mix(in oklab, var(--color-accent) 12%, var(--color-paper-3));
+  border: 1px solid color-mix(in oklab, var(--color-accent) 20%, var(--color-rule));
+  border-radius: 8px;
+  color: var(--color-accent-2);
+  display: grid;
+  height: 30px;
+  place-items: center;
+  width: 30px;
+}
+.usermenu__copy { display: grid; gap: 2px; min-width: 0; }
+.usermenu__copy b { font-size: var(--text-sm); font-weight: 600; line-height: 1.25; }
+.usermenu__copy small { color: var(--color-muted); font-size: 11px; line-height: 1.3; }
+.usermenu__signout { border-radius: 0 0 9px 9px; border-top: 1px solid var(--color-rule-soft); margin-top: 2px; padding-top: 10px; }
+.usermenu__signout .usermenu__icon { color: var(--color-accent); }
+.usermenu__signout:disabled { cursor: wait; opacity: 0.6; }
+.usermenu-enter-active,
+.usermenu-leave-active { transition: opacity var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out); }
+.usermenu-enter-from,
+.usermenu-leave-to { opacity: 0; transform: translateY(-6px) scale(0.98); }
 
 /* —— 通用胶囊按钮（各页复用） —— */
 .pill {
@@ -238,6 +321,7 @@
   .topbar__inner { min-height: 60px; gap: var(--space-sm); }
   .brand__text em, .topsearch, .nav { display: none; }
   .topbar__acts { margin-left: auto; }
+  .usermenu__panel { right: -0.25rem; width: min(19rem, calc(100vw - 1.5rem)); }
   .btn { padding: 8px 13px; }
   .page { padding-bottom: 5rem; }
   .mobilenav {

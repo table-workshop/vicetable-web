@@ -40,16 +40,7 @@
             <span v-if="hasBadge" class="msg-btn__n">{{ badgeText }}</span>
           </button>
 
-          <NuxtLink v-if="auth.logged" class="userchip" to="/me" aria-label="我的">
-            <img v-if="auth.user?.avatar" class="userchip__ava" :src="auth.user.avatar" alt="">
-            <span v-else class="userchip__ava userchip__ava--txt">{{ initial }}</span>
-            <span class="userchip__name">{{ auth.user?.screenName || auth.user?.name || '我的' }}</span>
-            <UserVerifyBadge
-              v-if="Number(auth.user?.lvrz || 0) > 0"
-              class="userchip__verify"
-              :verified-name="auth.user?.lvrzName"
-            />
-          </NuxtLink>
+          <UserMenu v-if="auth.logged" />
         </div>
       </div>
     </header>
@@ -123,7 +114,6 @@ const msg = useMessages()
 const { open, hasBadge, badgeText } = msg
 
 const searchInput = ref<HTMLInputElement | null>(null)
-const initial = computed(() => String(auth.user?.screenName || auth.user?.name || '我').slice(0, 1).toUpperCase())
 
 function onKey(e: KeyboardEvent) {
   if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return
