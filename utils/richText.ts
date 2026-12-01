@@ -62,6 +62,7 @@ const STYLE_OK: Record<string, (value: string) => boolean> = {
   'font-weight': (v) => /^(normal|bold|bolder|lighter|[1-9]00)$/i.test(v),
   'font-style': (v) => /^(normal|italic|oblique)$/i.test(v),
   'text-decoration': (v) => /^(none|underline|line-through|underline line-through)$/i.test(v),
+  'text-decoration-line': (v) => /^(none|underline|line-through|underline line-through)$/i.test(v),
   'text-align': (v) => /^(left|center|right|justify)$/i.test(v),
   'line-height': (v) => /^(normal|\d+(\.\d+)?|\d+(\.\d+)?(px|em|rem|%))$/i.test(v),
   'margin-left': (v) => /^\d+(\.\d+)?(px|em|rem|%)$/i.test(v)

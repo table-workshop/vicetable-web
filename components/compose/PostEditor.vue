@@ -12,6 +12,7 @@ import { blockHtml, countEditorImages, countEditorVideos, escapeAttr, trimEmptyP
 
 type Panel = 'none' | 'image' | 'video' | 'music' | 'file' | 'link' | 'hide' | 'vip' | 'emoji' | 'mention' | 'color'
 type VisibilityKind = 'hide' | 'vip'
+type InlineKey = 'bold' | 'italic' | 'underline' | 'strike'
 type Active = { bold: boolean; italic: boolean; underline: boolean; strike: boolean; ul: boolean; ol: boolean; block: string; size: string; lineHeight: string; align: '' | 'center' | 'right' }
 
 const props = withDefaults(
@@ -35,6 +36,8 @@ const note = ref('')
 const uploading = ref(false)
 const emojiGroup = ref<OwoGroupKey>('paopao')
 const active = reactive<Active>({ bold: false, italic: false, underline: false, strike: false, ul: false, ol: false, block: 'p', size: '3', lineHeight: '1.5', align: '' })
+const pending = reactive<Record<InlineKey, boolean>>({ bold: false, italic: false, underline: false, strike: false })
+let pendingSpan: HTMLElement | null = null
 const form = reactive({
   imageText: '',
   videoUrl: '',
@@ -71,6 +74,123 @@ function insideHost(node: Node | null): boolean {
   return Boolean(host.value && node && host.value.contains(node))
 }
 
+function resetPending() {
+  pending.bold = false
+  pending.italic = false
+  pending.underline = false
+  pending.strike = false
+}
+
+function stylePendingSpan(span: HTMLElement) {
+  span.style.fontWeight = pending.bold ? 'bold' : 'normal'
+  span.style.fontStyle = pending.italic ? 'italic' : 'normal'
+  const decoration: string[] = []
+  if (pending.underline) decoration.push('underline')
+  if (pending.strike) decoration.push('line-through')
+  span.style.textDecoration = decoration.length ? decoration.join(' ') : 'none'
+}
+
+function readPendingSpan(span: HTMLElement) {
+  const weight = span.style.fontWeight
+  active.bold = weight === 'bold' || Number(weight) >= 600
+  active.italic = span.style.fontStyle === 'italic'
+  const decoration = span.style.textDecoration || span.style.textDecorationLine || ''
+  active.underline = decoration.includes('underline')
+  active.strike = decoration.includes('line-through')
+}
+
+function hasPendingPayload(span: HTMLElement): boolean {
+  const text = (span.textContent || '').replace(/\u200b/g, '')
+  return text.length > 0 || Boolean(span.querySelector('img, .ce-mention, video, audio, iframe, a'))
+}
+
+function cleanupPending() {
+  const span = pendingSpan?.isConnected ? pendingSpan : (host.value?.querySelector('[data-ce-pending]') as HTMLElement | null)
+  if (span) {
+    if (!hasPendingPayload(span)) span.remove()
+    else {
+      span.classList.remove('ce-pending')
+      delete span.dataset.cePending
+    }
+  }
+  pendingSpan = null
+  resetPending()
+}
+
+function ensurePendingSpan(): HTMLElement | null {
+  if (pendingSpan?.isConnected) return pendingSpan
+  cleanupPending()
+  const el = host.value
+  if (!el) return null
+  const sel = window.getSelection()
+  if (!sel) return null
+  if (!sel.rangeCount || !insideHost(sel.getRangeAt(0).commonAncestorContainer)) {
+    el.focus()
+    const end = document.createRange()
+    end.selectNodeContents(el)
+    end.collapse(false)
+    sel.removeAllRanges()
+    sel.addRange(end)
+  }
+  const range = sel.rangeCount ? sel.getRangeAt(0) : null
+  if (!range || !range.collapsed || !insideHost(range.commonAncestorContainer)) return null
+
+  pending.bold = active.bold
+  pending.italic = active.italic
+  pending.underline = active.underline
+  pending.strike = active.strike
+
+  const span = document.createElement('span')
+  span.className = 'ce-pending'
+  span.dataset.cePending = '1'
+  span.textContent = '\u200b'
+  stylePendingSpan(span)
+  range.insertNode(span)
+
+  const block = span.parentElement?.closest('p,div,li,blockquote')
+  if (block && !(block.textContent || '').replace(/\u200b/g, '').trim()) block.querySelector('br')?.remove()
+
+  const marker = span.firstChild
+  if (marker) {
+    const after = document.createRange()
+    after.setStart(marker, 1)
+    after.collapse(true)
+    sel.removeAllRanges()
+    sel.addRange(after)
+  }
+  pendingSpan = span
+  return span
+}
+
+// 折叠光标无法叠加多个原生 typing style，用一个临时 span 保存待生效格式。
+function toggleInline(key: InlineKey) {
+  const sel = window.getSelection()
+  const range = sel?.rangeCount ? sel.getRangeAt(0) : null
+  if (range && !range.collapsed && insideHost(range.commonAncestorContainer)) {
+    cleanupPending()
+    const command = key === 'strike' ? 'strikeThrough' : key
+    exec(command)
+    return
+  }
+  const span = ensurePendingSpan()
+  if (!span) return
+  pending[key] = !pending[key]
+  stylePendingSpan(span)
+  active[key] = pending[key]
+  updateActivePosition(span)
+}
+
+function updateActivePosition(span: HTMLElement) {
+  const block = span.parentElement?.closest('h1,h2,h3,h4,p,li,blockquote,div')
+  active.block = /^H[1-4]$/.test(block?.tagName || '') ? (block as HTMLElement).tagName.toLowerCase() : 'p'
+  const size = String(document.queryCommandValue('fontSize') || '3')
+  active.size = ['2', '3', '4', '5'].includes(size) ? size : '3'
+  let lineNode: HTMLElement | null = block instanceof HTMLElement ? block : null
+  while (lineNode && host.value?.contains(lineNode) && !lineNode.style.lineHeight) lineNode = lineNode.parentElement
+  active.lineHeight = lineNode?.style.lineHeight || '1.5'
+  active.align = document.queryCommandState('justifyCenter') ? 'center' : document.queryCommandState('justifyRight') ? 'right' : ''
+}
+
 function resetActive() {
   active.bold = false
   active.italic = false
@@ -87,9 +207,18 @@ function resetActive() {
 function updateActive() {
   const sel = window.getSelection()
   if (!sel || !sel.rangeCount || !insideHost(sel.getRangeAt(0).commonAncestorContainer)) {
+    cleanupPending()
     resetActive()
     return
   }
+  const caretPending = nodeEl(sel.getRangeAt(0).startContainer)?.closest('[data-ce-pending]')
+  if (caretPending instanceof HTMLElement) {
+    pendingSpan = caretPending
+    readPendingSpan(caretPending)
+    updateActivePosition(caretPending)
+    return
+  }
+  if (pendingSpan?.isConnected) cleanupPending()
   active.bold = document.queryCommandState('bold')
   active.italic = document.queryCommandState('italic')
   active.underline = document.queryCommandState('underline')
@@ -361,9 +490,43 @@ function serialize(): string {
     const chip = node as HTMLElement
     chip.replaceWith(document.createTextNode(`@[${chip.dataset.uid || '0'}]`))
   })
+  clone.querySelectorAll<HTMLElement>('.ce-pending, [data-ce-pending]').forEach((span) => {
+    const text = (span.textContent || '').replace(/\u200b/g, '')
+    const hasElement = Array.from(span.children).some((child) => child.tagName !== 'BR')
+    if (!text.length && !hasElement) {
+      span.remove()
+      return
+    }
+    span.classList.remove('ce-pending')
+    delete span.dataset.cePending
+    const localWalker = document.createTreeWalker(span, NodeFilter.SHOW_TEXT)
+    while (localWalker.nextNode()) {
+      const node = localWalker.currentNode
+      if (!node.nodeValue?.includes('\u200b')) continue
+      node.nodeValue = node.nodeValue.replace(/\u200b/g, '')
+      if (!node.nodeValue) node.parentNode?.removeChild(node)
+    }
+  })
+  const walker = document.createTreeWalker(clone, NodeFilter.SHOW_TEXT)
+  while (walker.nextNode()) {
+    const text = walker.currentNode
+    if (text.nodeValue?.includes('\u200b')) text.nodeValue = text.nodeValue.replace(/\u200b/g, '')
+  }
+  clone.querySelectorAll('[class=""]').forEach((node) => node.removeAttribute('class'))
   clone.querySelectorAll('[contenteditable]').forEach((node) => node.removeAttribute('contenteditable'))
   clone.querySelectorAll('.ce-placeholder').forEach((node) => node.remove())
   return trimEmptyParagraphs(clone.innerHTML)
+}
+
+function onInput() {
+  const span = host.value?.querySelector('[data-ce-pending]') as HTMLElement | null
+  if (span && hasPendingPayload(span)) {
+    span.classList.remove('ce-pending')
+    delete span.dataset.cePending
+    pendingSpan = null
+    resetPending()
+  }
+  sync()
 }
 
 function sync() {
@@ -380,6 +543,7 @@ function exec(command: string, value?: string) {
 }
 
 function clearFormat() {
+  cleanupPending()
   restoreSelection()
   document.execCommand('removeFormat')
   const sel = window.getSelection()
@@ -781,7 +945,7 @@ function onDrop(ev: DragEvent) {
 function onKeydown(ev: KeyboardEvent) {
   if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'b') {
     ev.preventDefault()
-    exec('bold')
+    toggleInline('bold')
   }
 }
 
@@ -825,10 +989,10 @@ defineExpose({ serialize, focus: () => host.value?.focus() })
   <div class="ce">
     <div class="ce__tools" role="toolbar" aria-label="正文格式">
       <div class="ce__tgroup">
-        <button type="button" class="ce__t" :class="{ 'is-on': active.bold }" title="加粗" aria-label="加粗" @mousedown.prevent="rememberSelection" @click="exec('bold')"><AppIcon name="bold" :size="16" /></button>
-        <button type="button" class="ce__t" :class="{ 'is-on': active.italic }" title="斜体" aria-label="斜体" @mousedown.prevent="rememberSelection" @click="exec('italic')"><AppIcon name="italic" :size="16" /></button>
-        <button type="button" class="ce__t" :class="{ 'is-on': active.underline }" title="下划线" aria-label="下划线" @mousedown.prevent="rememberSelection" @click="exec('underline')"><AppIcon name="underline" :size="16" /></button>
-        <button type="button" class="ce__t" :class="{ 'is-on': active.strike }" title="删除线" aria-label="删除线" @mousedown.prevent="rememberSelection" @click="exec('strikeThrough')"><AppIcon name="strike" :size="16" /></button>
+        <button type="button" class="ce__t" :class="{ 'is-on': active.bold }" title="加粗" aria-label="加粗" @mousedown.prevent="rememberSelection" @click="toggleInline('bold')"><AppIcon name="bold" :size="16" /></button>
+        <button type="button" class="ce__t" :class="{ 'is-on': active.italic }" title="斜体" aria-label="斜体" @mousedown.prevent="rememberSelection" @click="toggleInline('italic')"><AppIcon name="italic" :size="16" /></button>
+        <button type="button" class="ce__t" :class="{ 'is-on': active.underline }" title="下划线" aria-label="下划线" @mousedown.prevent="rememberSelection" @click="toggleInline('underline')"><AppIcon name="underline" :size="16" /></button>
+        <button type="button" class="ce__t" :class="{ 'is-on': active.strike }" title="删除线" aria-label="删除线" @mousedown.prevent="rememberSelection" @click="toggleInline('strike')"><AppIcon name="strike" :size="16" /></button>
       </div>
 
       <span class="ce__sep" aria-hidden="true" />
@@ -914,7 +1078,7 @@ defineExpose({ serialize, focus: () => host.value?.focus() })
         aria-multiline="true"
         :data-placeholder="placeholder"
         v-html="source"
-        @input="sync"
+        @input="onInput"
         @keydown="onKeydown"
         @keyup="rememberSelection"
         @mouseup="rememberSelection"
