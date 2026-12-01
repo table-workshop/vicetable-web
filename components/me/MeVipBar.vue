@@ -2,7 +2,6 @@
   <NuxtLink class="me-card me-vip" to="/me/buyvip">
     <span class="me-vip__crown"><img src="/app/badges/vip01.png" alt="" aria-hidden="true"></span>
     <span class="me-vip__copy">
-      <span class="me-kicker">MEMBERSHIP</span>
       <strong class="me-vip__title">{{ isVip ? 'VIP 会员已激活' : '开通 VIP 会员' }}</strong>
       <span class="me-vip__hint">{{ isVip ? '尊享社区全部会员权益' : '解锁专属身份与全部特权' }}</span>
     </span>

@@ -1,7 +1,7 @@
 <template>
   <section class="me-hero me-card">
     <div class="me-hero__top">
-      <p class="me-kicker"><span class="me-kicker__dot" aria-hidden="true" />PROFILE / 个人中心</p>
+      <p class="me-kicker"><span class="me-kicker__dot" aria-hidden="true" />个人中心</p>
       <p class="me-hero__serial">{{ serial }}</p>
     </div>
 
@@ -87,5 +87,5 @@ const initial = computed(() => {
   if (!props.logged) return '·'
   return initialUpper(props.name)
 })
-const serial = computed(() => (props.logged && props.uid ? `VT-${String(props.uid).padStart(4, '0')}` : 'VT-GUEST'))
+const serial = computed(() => (props.logged && props.uid ? `编号 ${String(props.uid).padStart(4, '0')}` : '游客'))
 </script>

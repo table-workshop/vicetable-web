@@ -28,7 +28,6 @@ export interface MeEntry {
 export interface MeStat {
   key: string
   label: string
-  code: string
   value: number
   icon: string
   tone: 'pink' | 'cyan' | 'gold' | 'violet'
@@ -106,11 +105,11 @@ export async function useMeCenter() {
   const memberSince = computed(() => stampDate(Number(me.value?.created || 0)))
 
   const stats = computed<MeStat[]>(() => [
-    { key: 'assets', label: '金币', code: 'WALLET', value: assets.value, icon: 'wallet', tone: 'pink', to: '/me/wallet' },
-    { key: 'post', label: '主题', code: 'THREADS', value: Number(me.value?.postNum || 0), icon: 'edit', tone: 'cyan', to: '/me/posts' },
-    { key: 'like', label: '获赞', code: 'LIKES', value: Number(me.value?.likeNum || 0), icon: 'heart', tone: 'violet' },
-    { key: 'fan', label: '粉丝', code: 'FOLLOWERS', value: Number(me.value?.fanNum || 0), icon: 'user', tone: 'gold', to: '/me/fans' },
-    { key: 'follow', label: '关注', code: 'FOLLOWING', value: Number(me.value?.followNum || 0), icon: 'link', tone: 'cyan', to: '/me/follows' }
+    { key: 'assets', label: '金币', value: assets.value, icon: 'wallet', tone: 'pink', to: '/me/wallet' },
+    { key: 'post', label: '主题', value: Number(me.value?.postNum || 0), icon: 'edit', tone: 'cyan', to: '/me/posts' },
+    { key: 'like', label: '获赞', value: Number(me.value?.likeNum || 0), icon: 'heart', tone: 'violet' },
+    { key: 'fan', label: '粉丝', value: Number(me.value?.fanNum || 0), icon: 'user', tone: 'gold', to: '/me/fans' },
+    { key: 'follow', label: '关注', value: Number(me.value?.followNum || 0), icon: 'link', tone: 'cyan', to: '/me/follows' }
   ])
 
   /** 站标，未登录时替头像（App 未登录用占位头像，网页端用站点 logo 更像一页封面） */

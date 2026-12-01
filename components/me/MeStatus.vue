@@ -2,7 +2,6 @@
   <section class="me-card me-panel me-status">
     <header class="me-panel__head">
       <div>
-        <p class="me-kicker">ACCOUNT STATUS</p>
         <h2 class="me-panel__title">账号状态</h2>
       </div>
       <span class="me-status__signal" aria-hidden="true" />
@@ -10,8 +9,8 @@
 
     <dl class="me-status__list">
       <div class="me-status__row">
-        <dt>账号 ID</dt>
-        <dd>VT-{{ String(uid).padStart(4, '0') }}</dd>
+        <dt>账号编号</dt>
+        <dd>{{ String(uid).padStart(4, '0') }}</dd>
       </div>
       <div class="me-status__row">
         <dt>加入时间</dt>

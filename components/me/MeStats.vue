@@ -5,7 +5,6 @@
         <NuxtLink v-if="logged && stat.to" class="me-stat__inner" :to="stat.to">
           <span class="me-stat__icon"><AppIcon :name="stat.icon" :size="17" /></span>
           <span class="me-stat__body">
-            <span class="me-stat__code">{{ stat.code }}</span>
             <strong class="me-stat__value">{{ logged ? amount(stat.value) : '—' }}</strong>
             <span class="me-stat__label">{{ stat.label }}</span>
           </span>
@@ -13,7 +12,6 @@
         <div v-else class="me-stat__inner">
           <span class="me-stat__icon"><AppIcon :name="stat.icon" :size="17" /></span>
           <span class="me-stat__body">
-            <span class="me-stat__code">{{ stat.code }}</span>
             <strong class="me-stat__value">{{ logged ? amount(stat.value) : '—' }}</strong>
             <span class="me-stat__label">{{ stat.label }}</span>
           </span>

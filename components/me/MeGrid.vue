@@ -2,7 +2,6 @@
   <section class="me-panel me-card">
     <header class="me-panel__head">
       <div>
-        <p class="me-kicker"><span class="me-kicker__dot" aria-hidden="true" />QUICK ACCESS</p>
         <h2 class="me-panel__title">常用入口</h2>
       </div>
       <span class="me-panel__count">{{ entries.length }} 项</span>

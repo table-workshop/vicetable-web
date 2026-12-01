@@ -4,7 +4,6 @@
     <header class="me-wallet__head">
       <span class="me-wallet__mark"><AppIcon name="wallet" :size="18" /></span>
       <div>
-        <p class="me-kicker">WALLET / 资产</p>
         <h2 class="me-wallet__title">我的钱包</h2>
       </div>
       <span class="me-wallet__pulse" aria-hidden="true" />

@@ -6,7 +6,7 @@
       <header class="me-top">
         <PageCrumb :items="[{ label: '首页', to: '/' }, { label: '我的' }]" />
         <p class="me-top__state" :class="{ 'is-online': logged }">
-          <span aria-hidden="true" />{{ logged ? 'SIGNED IN' : 'GUEST MODE' }}
+          <span aria-hidden="true" />{{ logged ? '已登录' : '游客模式' }}
         </p>
       </header>
 
