@@ -59,6 +59,7 @@ const form = reactive({
   vipText: ''
 })
 const savedRange = shallowRef<Range | null>(null)
+let activeFrame = 0
 const emojiList = computed(() => owoItems(emojiGroup.value))
 
 const EMOJI = [...owoItems('paopao'), ...owoItems('adai'), ...owoItems('alu'), ...owoItems('quyinniang')]
@@ -146,7 +147,9 @@ function edgeText(node: Node | null, preferEnd: boolean): Text | null {
   return null
 }
 
-/** 选区起点可能落在元素边界；取光标前一个文本节点做样式探针 */
+const BLOCK_TAGS = /^(ADDRESS|ARTICLE|ASIDE|BLOCKQUOTE|DIV|DL|FIGCAPTION|FIGURE|FOOTER|H[1-6]|HEADER|LI|MAIN|NAV|OL|P|PRE|SECTION|TABLE|UL)$/
+
+/** 选区起点可能落在元素边界；先找光标前一个有内容的文本节点 */
 function selectionProbe(range: Range): Node | null {
   if (!range.collapsed) {
     const el = host.value
@@ -162,17 +165,56 @@ function selectionProbe(range: Range): Node | null {
     }
   }
   const node: Node | null = range.startContainer
-  if (node?.nodeType !== Node.ELEMENT_NODE) return node
-  const el = node as Element
-  const children = el.childNodes
-  const offset = Math.min(range.startOffset, children.length)
-  let probe: Text | null = null
-  if (offset > 0) {
-    const prev = children[offset - 1]
-    if (!(prev instanceof HTMLElement && prev.tagName === 'BR')) probe = edgeText(prev, true)
+  let el: Element | null = null
+  let offset = 0
+  if (node?.nodeType === Node.TEXT_NODE) {
+    const text = node as Text
+    if (text.textContent && text.textContent.replace(/\u200b/g, '').length) return text
+    el = text.parentElement
+    if (!el) return node
+    offset = Array.prototype.indexOf.call(el.childNodes, text)
+  } else if (node?.nodeType === Node.ELEMENT_NODE) {
+    el = node as Element
+    offset = Math.min(range.startOffset, el.childNodes.length)
+  } else {
+    return node
   }
-  if (!probe && offset < children.length) probe = edgeText(children[offset], false)
-  if (!probe && offset > 0) probe = edgeText(children[offset - 1], true)
+  const children = el.childNodes
+  let probe: Text | null = null
+  for (let i = offset - 1; i >= 0; i -= 1) {
+    const prev = children[i]
+    if (prev instanceof HTMLElement && (prev.tagName === 'BR' || BLOCK_TAGS.test(prev.tagName))) break
+    probe = edgeText(prev, true)
+    if (probe) break
+  }
+  if (!probe) {
+    for (let i = offset; i < children.length; i += 1) {
+      const next = children[i]
+      if (next instanceof HTMLElement && next.tagName === 'BR') continue
+      probe = edgeText(next, false)
+      if (probe) break
+    }
+  }
+  if (!probe && el && !BLOCK_TAGS.test(el.tagName)) {
+    const parent = el.parentElement
+    if (parent && insideHost(parent)) {
+      const index = Array.prototype.indexOf.call(parent.childNodes, el)
+      for (let i = index - 1; i >= 0; i -= 1) {
+        const prev = parent.childNodes[i]
+        if (prev instanceof HTMLElement && (prev.tagName === 'BR' || BLOCK_TAGS.test(prev.tagName))) break
+        probe = edgeText(prev, true)
+        if (probe) break
+      }
+      if (!probe) {
+        for (let i = index + 1; i < parent.childNodes.length; i += 1) {
+          const next = parent.childNodes[i]
+          if (next instanceof HTMLElement && next.tagName === 'BR') continue
+          probe = edgeText(next, false)
+          if (probe) break
+        }
+      }
+    }
+  }
   return probe || el
 }
 
@@ -213,9 +255,24 @@ function ownDecorations(el: HTMLElement): { underline: boolean; strike: boolean 
   const tag = el.tagName
   const style = el.getAttribute('style') || ''
   return {
-    underline: tag === 'U' || /text-decoration(?:-line)?\s*:[^;]*underline/i.test(style),
-    strike: /^(S|STRIKE|DEL)$/.test(tag) || /text-decoration(?:-line)?\s*:[^;]*line-through/i.test(style)
+    underline: tag === 'U' || el.classList.contains('ce-u') || /text-decoration(?:-line)?\s*:[^;]*underline/i.test(style),
+    strike: /^(S|STRIKE|DEL)$/.test(tag) || el.classList.contains('ce-s') || /text-decoration(?:-line)?\s*:[^;]*line-through/i.test(style)
   }
+}
+
+function decorationState(node: Node | null): { underline: boolean; strike: boolean } {
+  let el = nodeEl(node)
+  let underline = false
+  let strike = false
+  while (el && el !== host.value) {
+    if (el instanceof HTMLElement) {
+      const marks = ownDecorations(el)
+      underline ||= marks.underline
+      strike ||= marks.strike
+    }
+    el = el.parentElement
+  }
+  return { underline, strike }
 }
 
 // 浏览器会把整行的 text-decoration 画成一整条线，行内普通文字也会被连上。
@@ -490,9 +547,9 @@ function updateActive() {
     active.bold = document.queryCommandState('bold')
     active.italic = document.queryCommandState('italic')
   }
-  const markNode = nodeEl(probe)?.closest('.ce-u,.ce-s,u,s,strike,del')
-  active.underline = Boolean(markNode?.classList.contains('ce-u') || markNode?.tagName === 'U')
-  active.strike = Boolean(markNode?.classList.contains('ce-s') || /^(S|STRIKE|DEL)$/.test(markNode?.tagName || ''))
+  const mark = decorationState(probe)
+  active.underline = mark.underline
+  active.strike = mark.strike
   active.ul = document.queryCommandState('insertUnorderedList')
   active.ol = document.queryCommandState('insertOrderedList')
   const block = nodeEl(probe)?.closest('h1,h2,h3,h4,p,li,blockquote,div')
@@ -510,13 +567,21 @@ function updateActive() {
       : ''
 }
 
+function scheduleActive() {
+  if (activeFrame) return
+  activeFrame = requestAnimationFrame(() => {
+    activeFrame = 0
+    updateActive()
+  })
+}
+
 function rememberSelection() {
   const sel = window.getSelection()
   if (!sel || !sel.rangeCount) return
   const range = sel.getRangeAt(0)
   if (!insideHost(range.commonAncestorContainer)) return
   savedRange.value = range.cloneRange()
-  updateActive()
+  scheduleActive()
 }
 
 function restoreSelection() {
@@ -1321,10 +1386,13 @@ function onHostClick(ev: MouseEvent) {
 
 onMounted(() => {
   mountSource()
-  document.addEventListener('selectionchange', updateActive)
+  document.addEventListener('selectionchange', scheduleActive)
 })
 
-onBeforeUnmount(() => document.removeEventListener('selectionchange', updateActive))
+onBeforeUnmount(() => {
+  document.removeEventListener('selectionchange', scheduleActive)
+  if (activeFrame) cancelAnimationFrame(activeFrame)
+})
 
 watch(
   () => props.initial,
