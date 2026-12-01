@@ -4,7 +4,7 @@
       <div class="container topbar__inner">
         <NuxtLink class="brand" to="/" aria-label="ViceTable 首页">
           <span v-if="siteLogo" class="brand__logo">
-            <img :src="siteLogo" alt="" width="34" height="34">
+            <img src="/vice/site-logo.webp" alt="" width="34" height="34">
           </span>
           <span v-else class="brand__mark" aria-hidden="true">VT</span>
           <span class="brand__text">
@@ -121,7 +121,7 @@
 const auth = useAuth()
 const { app } = useAppInfo()
 const shopOn = computed(() => Number(app.value?.switchShop || 0) > 0)
-const siteLogo = computed(() => String(app.value?.logo || '').trim())
+const siteLogo = computed(() => Boolean(String(app.value?.logo || '').trim()))
 const msg = useMessages()
 const { open, hasBadge, badgeText } = msg
 
