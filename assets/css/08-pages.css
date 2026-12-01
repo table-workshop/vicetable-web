@@ -49,16 +49,16 @@
 
 a.page-crumb__item:hover,
 a.page-crumb__item:focus-visible {
-  background:color-mix(in oklab, var(--color-accent-2) 9%, var(--color-paper-2));
-  border-color:color-mix(in oklab, var(--color-accent-2) 58%, transparent);
-  box-shadow:0 0 0 1px color-mix(in oklab, var(--color-accent-2) 16%, transparent), 0 8px 22px -12px color-mix(in oklab, var(--color-accent-2) 70%, transparent);
+  background:color-mix(in oklab, var(--color-accent-3) 9%, var(--color-paper-2));
+  border-color:color-mix(in oklab, var(--color-accent-3) 58%, transparent);
+  box-shadow:0 0 0 1px color-mix(in oklab, var(--color-accent-3) 16%, transparent), 0 8px 22px -12px color-mix(in oklab, var(--color-accent-3) 70%, transparent);
   color:var(--color-ink);
   outline:none;
   transform:translateY(-1px);
 }
 
 .page-crumb__item:focus-visible {
-  box-shadow:0 0 0 2px color-mix(in oklab, var(--color-accent-2) 55%, transparent), 0 0 18px -8px color-mix(in oklab, var(--color-accent-2) 70%, transparent);
+  box-shadow:0 0 0 2px color-mix(in oklab, var(--color-accent-3) 55%, transparent), 0 0 18px -8px color-mix(in oklab, var(--color-accent-3) 70%, transparent);
 }
 
 .page-crumb__item--current {
@@ -70,7 +70,7 @@ a.page-crumb__item:focus-visible {
 }
 
 .page-crumb__icon {
-  color:var(--color-accent-2);
+  color:var(--color-accent-3);
   flex:none;
 }
 
