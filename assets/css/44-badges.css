@@ -111,6 +111,11 @@
   overflow: visible;
 }
 
+/* 容器放开 overflow 后，图片自身仍需裁成圆形 */
+.board__latest-face > img {
+  border-radius: 50%;
+}
+
 .board__latest-face > .ub-verify,
 .feed__face > .ub-verify {
   border: 1px solid var(--color-paper);
