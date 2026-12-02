@@ -65,6 +65,7 @@
     <nav class="mobilenav" aria-label="移动端导航">
       <NuxtLink to="/" active-class="is-on"><AppIcon name="home" :size="19" /><span>首页</span></NuxtLink>
       <NuxtLink to="/sections" active-class="is-on"><AppIcon name="grid" :size="19" /><span>圈子</span></NuxtLink>
+      <NuxtLink to="/moments" active-class="is-on"><AppIcon name="comment" :size="19" /><span>动态</span></NuxtLink>
       <NuxtLink v-if="auth.logged" to="/compose" active-class="is-on"><AppIcon name="plus" :size="19" /><span>发帖</span></NuxtLink>
       <NuxtLink v-else to="/login" active-class="is-on"><AppIcon name="user" :size="19" /><span>登录</span></NuxtLink>
       <NuxtLink v-if="auth.logged" to="/me" active-class="is-on"><AppIcon name="user" :size="19" /><span>我的</span></NuxtLink>
@@ -82,6 +83,7 @@
           <h3>社区</h3>
           <ul>
             <li><NuxtLink to="/sections">圈子</NuxtLink></li>
+            <li><NuxtLink to="/moments">全站动态</NuxtLink></li>
             <li v-if="auth.logged"><NuxtLink to="/follow">关注动态</NuxtLink></li>
             <li><NuxtLink to="/rank">榜单</NuxtLink></li>
             <li><NuxtLink to="/search">搜索</NuxtLink></li>
@@ -129,6 +131,7 @@ const navItems = computed(() => {
   const items = [
     { label: '首页', to: '/', icon: 'home' },
     { label: '圈子', to: '/sections', icon: 'grid' },
+    { label: '动态', to: '/moments', icon: 'comment' },
     { label: '榜单', to: '/rank', icon: 'trophy' }
   ]
   if (shopOn.value) items.push({ label: '商城', to: '/shop', icon: 'bag' })
