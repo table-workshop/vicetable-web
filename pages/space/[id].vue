@@ -219,7 +219,7 @@ useHead({ title: '动态 · ViceTable' })
 
 <template>
   <main class="mlist sp">
-    <PageCrumb :items="[{ label: '首页', to: '/' }, { label: '动态' }]" />
+    <PageCrumb :items="[{ label: '首页', to: '/' }, { label: '动态', to: '/moments' }, { label: `${authorName} ${space?.id || id}` }]" />
     <header class="mlist__head">
       <h1 class="mlist__title">动态</h1>
     </header>
