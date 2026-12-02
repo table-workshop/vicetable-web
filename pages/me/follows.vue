@@ -2,7 +2,7 @@
   <main class="mlist">
     <PageCrumb :items="crumb" />
     <header class="mlist__head">
-      <h1 class="mlist__title">关注列表</h1>
+      <h1 class="mlist__title">{{ listLabel }}</h1>
     </header>
 
     <p v-if="loading && !loaded" class="mlist__state">正在取…</p>
@@ -29,12 +29,14 @@ definePageMeta({ middleware: 'uid-or-auth' })
 const route = useRoute()
 const target = Number(route.query.uid || 0)
 const targetName = target ? await useUserName(target) : ref('')
+/** 自己的关注用“我的关注”，看别人的关注才用“关注列表”。 */
+const listLabel = computed(() => (target ? '关注列表' : '我的关注'))
 const crumb = computed(() => [
   { label: '首页', to: '/' },
   ...(target
     ? [{ label: '用户' }, { label: targetName.value || '用户', to: `/user/${target}?from=user` }]
     : [{ label: '我的', to: '/me' }]),
-  { label: '关注列表' },
+  { label: listLabel.value },
 ])
 
 const { list } = useUserFollowList('follow', target)
@@ -42,5 +44,5 @@ const { items, loading, done, loaded, note, more } = list
 
 await list.reload()
 
-useHead({ title: '关注列表 · ViceTable' })
+useHead({ title: computed(() => `${listLabel.value} · ViceTable`) })
 </script>
