@@ -144,12 +144,31 @@ function hasPendingPayload(span: HTMLElement): boolean {
 }
 
 function stripPendingMarker(span: HTMLElement) {
+  const sel = window.getSelection()
+  const range = sel?.rangeCount ? sel.getRangeAt(0) : null
+  const anchor = range?.collapsed && range.startContainer instanceof Text && span.contains(range.startContainer)
+    ? { node: range.startContainer, offset: range.startOffset }
+    : null
+  const removedBefore = anchor
+    ? (anchor.node.nodeValue?.slice(0, anchor.offset).match(/\u200b/g) || []).length
+    : 0
+
   const walker = document.createTreeWalker(span, NodeFilter.SHOW_TEXT)
   while (walker.nextNode()) {
     const node = walker.currentNode
     if (!node.nodeValue?.includes('\u200b')) continue
     node.nodeValue = node.nodeValue.replace(/\u200b/g, '')
     if (!node.nodeValue) node.parentNode?.removeChild(node)
+  }
+
+  // 改 textContent 会让浏览器把光标退回节点开头；按删掉的标记数把光标挪回原位置。
+  if (anchor?.node.isConnected && sel) {
+    const offset = Math.max(0, Math.min(anchor.node.nodeValue?.length || 0, anchor.offset - removedBefore))
+    const restored = document.createRange()
+    restored.setStart(anchor.node, offset)
+    restored.collapse(true)
+    sel.removeAllRanges()
+    sel.addRange(restored)
   }
 }
 
@@ -358,7 +377,9 @@ function updateActive() {
   const livePending = pendingSpan?.isConnected ? pendingSpan : (host.value?.querySelector('[data-ce-pending]') as HTMLElement | null)
   if (range.collapsed && livePending && caretInPending(livePending, range)) {
     pendingSpan = livePending
-    focusPending(livePending)
+    // 光标已经在 pending 内时不要重新落点：输入第一个字符后 selectionchange 可能先于 input，
+    // 这时把光标拉回 ZWSP 后面会落到刚输入字符的前面。
+    if (!livePending.contains(range.startContainer)) focusPending(livePending)
     readPendingSpan(livePending)
     updateActivePosition(livePending)
     return
