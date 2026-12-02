@@ -157,7 +157,8 @@ const crumbs = computed(() => fromUser.value
   ? [
       { label: '首页', to: '/' },
       { label: authorName.value, to: authorUid.value ? `/user/${authorUid.value}` : undefined },
-      { label: '动态' }
+      { label: '动态' },
+      { label: `${authorName.value} ${space.value?.id || id}` }
     ]
   : [
       { label: '首页', to: '/' },

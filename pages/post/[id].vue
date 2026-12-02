@@ -50,7 +50,8 @@ const crumbs = computed(() => {
     return [
       { label: '首页', to: '/' },
       { label: authorName.value, to: authorUid.value ? `/user/${authorUid.value}` : undefined },
-      { label: '帖子' }
+      { label: '帖子' },
+      { label: post.value?.title || '帖子' }
     ]
   }
   return section.value
