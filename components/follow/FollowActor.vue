@@ -7,11 +7,12 @@ const props = defineProps<{
   actor: StarUser
   action: string
   created: number
+  origin?: string
 }>()
 
 const uid = computed(() => Number(props.actor?.uid || 0))
 const name = computed(() => userDisplayName(props.actor) || '用户已注销')
-const href = computed(() => (uid.value ? `/user/${uid.value}` : '/'))
+const href = computed(() => (uid.value ? `/user/${uid.value}${props.origin ? `?from=${props.origin}` : ''}` : '/'))
 const level = computed(() => levelOf(props.actor?.experience))
 const verified = computed(() => Number(props.actor?.lvrz || 0) === 1)
 const initial = computed(() => (name.value || '?').slice(0, 1).toUpperCase())

@@ -5,7 +5,7 @@ import { richToText } from '~/utils/richText'
 import { formatNumber, stampDate } from '~/utils/formatApp'
 import { clipText, firstGlyph } from '~/utils/text'
 
-const props = withDefaults(defineProps<{ post: StarPost; density?: 'list' | 'grid'; names?: Record<string, string>; origin?: 'user' | 'me-posts' | 'follow' | 'follow-me' | 'me-follows' }>(), { density: 'list' })
+const props = withDefaults(defineProps<{ post: StarPost; density?: 'list' | 'grid'; names?: Record<string, string>; origin?: string }>(), { density: 'list' })
 
 const imgs = computed(() => postImages(props.post))
 const mode = computed(() => (imgs.value.length >= 2 ? 'gallery' : imgs.value.length === 1 ? 'thumb' : 'plain'))
@@ -16,7 +16,20 @@ const shown = computed(() => (mode.value === 'gallery' ? imgs.value.slice(0, 3) 
 const postHref = computed(() => `/post/${props.post.id}${props.origin ? `?from=${props.origin}` : ''}`)
 const sectionName = computed(() => props.post.sectionJson?.name || '')
 const sectionHref = computed(() => (props.post.section ? `/section/${props.post.section}` : '/'))
-const userHref = computed(() => `/user/${props.post.userJson?.uid || 0}`)
+/** 作者名沿用卡片的来源，别把用户页、搜索页的入口都记成帖子详情。 */
+const userHref = computed(() => {
+  const uid = props.post.userJson?.uid || 0
+  const from = props.origin === 'user'
+    ? 'user'
+    : props.origin === 'search'
+      ? 'search'
+      : props.origin === 'follow' || props.origin === 'follow-me' || props.origin === 'me-follows'
+        ? props.origin
+        : props.origin === 'me-posts'
+          ? 'me'
+          : 'post'
+  return `/user/${uid}?from=${from}`
+})
 const when = computed(() => stampDate(props.post.created || props.post.modified))
 const line = computed(() => richToText(props.post.text || '', props.names || {}))
 const excerpt = computed(() => clipText(line.value, props.density === 'grid' ? 88 : 150))

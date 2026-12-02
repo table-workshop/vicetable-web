@@ -78,7 +78,7 @@ function faceOf(msg: StarChatMsg): { avatar: string; initial: string; name: stri
 function faceHref(msg: StarChatMsg): string {
   if (Number(msg.uid) === myUid.value) return ''
   const uid = isGroup.value ? Number(msg.userJson?.uid || 0) : peerUid.value
-  return uid ? '/user/' + uid : ''
+  return uid ? `/user/${uid}?from=chat` : ''
 }
 
 /** 面板里正在看同一个会话时由面板轮询，这里就不再重复请求 */

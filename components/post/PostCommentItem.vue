@@ -1,6 +1,6 @@
 <template>
   <li :id="`pc-${comment.id}`" class="pd-cm">
-    <NuxtLink class="pd-cm__ava" :to="`/user/${uid}`">
+    <NuxtLink class="pd-cm__ava" :to="`/user/${uid}?from=post`">
       <img
         v-if="comment.userJson?.avatar"
         :src="comment.userJson.avatar"
@@ -12,7 +12,7 @@
     </NuxtLink>
     <div class="pd-cm__body">
       <p class="pd-cm__head">
-        <NuxtLink class="pd-cm__who" :to="`/user/${uid}`">{{ comment.userJson?.name || '用户已注销' }}</NuxtLink>
+        <NuxtLink class="pd-cm__who" :to="`/user/${uid}?from=post`">{{ comment.userJson?.name || '用户已注销' }}</NuxtLink>
         <UserBadges :level="0" :vip="comment.userJson?.isvip" :show-level="false" />
         <span class="pd-cm__date">{{ formatDate(comment.created) }}</span>
       </p>

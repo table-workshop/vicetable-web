@@ -32,7 +32,7 @@
         <div class="me-hero__meta">
           <span v-if="logged && memberSince" class="me-chip">加入于 {{ memberSince }}</span>
           <span v-if="logged && verified" class="me-chip me-chip--ok">{{ verifiedName || '蓝V' }}认证</span>
-          <NuxtLink v-if="logged && uid" class="me-hero__view" :to="'/user/' + uid">
+          <NuxtLink v-if="logged && uid" class="me-hero__view" :to="`/user/${uid}?from=me`">
             查看主页<AppIcon name="chevron" :size="12" />
           </NuxtLink>
         </div>
@@ -43,7 +43,7 @@
           {{ logged ? label : '登录账号' }}
         </NuxtLink>
         <p class="me-hero__note">{{ note }}</p>
-        <NuxtLink v-if="logged" class="me-btn me-btn--ghost" to="/settings/profile">
+        <NuxtLink v-if="logged" class="me-btn me-btn--ghost" to="/settings/profile?from=me">
           <AppIcon name="edit" :size="14" />编辑资料
         </NuxtLink>
       </div>

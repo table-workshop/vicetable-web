@@ -94,7 +94,7 @@ useHead({ title: '排行榜 · ViceTable' })
 
         <ol v-if="rows.length" class="ur-rows">
           <li v-for="(user, i) in rows" :key="user.uid || i" class="ur-item">
-            <NuxtLink class="ur-row" :to="'/user/' + user.uid">
+            <NuxtLink class="ur-row" :to="`/user/${user.uid}?from=rank-users`">
               <span class="ur-no num" :class="rankNoOf(user, i) <= 3 ? 'ur-no--top' : ''">
                 {{ rankNoOf(user, i) }}
               </span>

@@ -18,7 +18,7 @@ import { firstGlyph } from '~/utils/text'
  * 关注/粉丝/邀请列表的一行：把一位用户展示成可点的一行。
  * `meta` 是关系时间之类的副标题（邀请记录用），不传时退回用户签名。
  */
-const props = defineProps<{ user: StarUser; meta?: string; origin?: 'me-follows' }>()
+const props = defineProps<{ user: StarUser; meta?: string; origin?: string }>()
 
 const uid = computed(() => Number(props.user?.uid || 0))
 const href = computed(() => `/user/${uid.value}${props.origin ? `?from=${props.origin}` : ''}`)

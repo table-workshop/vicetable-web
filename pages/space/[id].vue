@@ -153,6 +153,8 @@ const post = computed(() => {
 const authorName = computed(() => userDisplayNameOr(space.value?.userJson))
 const authorUid = computed(() => Number(space.value?.userJson?.uid || space.value?.uid || 0))
 const fromUser = computed(() => route.query.from === 'user')
+const fromSearch = computed(() => route.query.from === 'search')
+const fromMessages = computed(() => route.query.from === 'messages')
 const fromMeMoments = computed(() => route.query.from === 'me-moments')
 const fromFollow = computed(() => route.query.from === 'follow')
 const fromFollowMe = computed(() => route.query.from === 'follow-me')
@@ -164,6 +166,20 @@ const crumbs = computed(() => {
       { label: authorName.value, to: authorUid.value ? `/user/${authorUid.value}` : undefined },
       { label: '动态' },
       { label: `#${space.value?.id || id}` }
+    ]
+  }
+  if (fromMessages.value) {
+    return [
+      { label: '首页', to: '/' },
+      { label: '消息', to: '/messages/inbox' },
+      { label: `${authorName.value} ${space.value?.id || id}` }
+    ]
+  }
+  if (fromSearch.value) {
+    return [
+      { label: '首页', to: '/' },
+      { label: '搜索', to: '/search' },
+      { label: `${authorName.value} ${space.value?.id || id}` }
     ]
   }
   if (fromMeMoments.value) {
@@ -278,7 +294,7 @@ useHead({ title: '动态 · ViceTable' })
 
     <template v-if="space">
       <article class="sp__main">
-        <NuxtLink v-if="authorUid" class="sp__who" :to="`/user/${authorUid}`">
+        <NuxtLink v-if="authorUid" class="sp__who" :to="`/user/${authorUid}?from=space`">
           <img v-if="space.userJson?.avatar" class="sp__avatar" :src="space.userJson.avatar" :alt="`${authorName} 的头像`">
           <span>{{ authorName }}</span>
           <time class="sp__when">{{ shanghaiMinute(space.created) }}</time>

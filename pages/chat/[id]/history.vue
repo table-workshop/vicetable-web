@@ -37,7 +37,7 @@
           @tap-transfer="goChat"
         >
           <template #face>
-            <NuxtLink v-if="linkUid(msg)" class="ct-face-link" :to="`/user/${linkUid(msg)}`">
+            <NuxtLink v-if="linkUid(msg)" class="ct-face-link" :to="`/user/${linkUid(msg)}?from=chat`">
               <ChatFace
                 :avatar="String(msg.userJson?.avatar || '')"
                 :initial="initialUpper(msg.userJson?.name, '聊')"

@@ -7,6 +7,7 @@ definePageMeta({ key: route => route.path })
 const route = useRoute()
 const uid = Number(route.params.uid)
 const fromMeFollows = computed(() => route.query.from === 'me-follows')
+const source = computed(() => (typeof route.query.from === 'string' ? route.query.from : ''))
 const contentOrigin = computed(() => (fromMeFollows.value ? 'me-follows' : 'user'))
 if (!Number.isFinite(uid) || uid <= 0) {
   throw createError({ statusCode: 404, statusMessage: '这个用户不存在' })
@@ -65,12 +66,54 @@ const verifiedName = computed(() => String(profile.value?.lvrzName || '已认证
 const moreLabel = computed(() => (moreBusy.value ? '正在取' : '再看一些'))
 const reportTo = computed(() => userReportTo(uid, displayName.value))
 
+/** 用户页本身也保留入口：榜单、搜索、圈子成员、聊天、关注列表、我的关注。 */
+const crumbs = computed(() => {
+  const home = { label: '首页', to: '/' }
+  const trail = (() => {
+    switch (source.value) {
+      case 'rank-users':
+        return [home, { label: '圈子', to: '/sections' }, { label: '榜单', to: '/rank' }, { label: '用户榜', to: '/rank/users' }]
+      case 'sections':
+        return [home, { label: '圈子', to: '/sections' }]
+      case 'moments':
+        return [home, { label: '动态', to: '/moments' }]
+      case 'post':
+        return [home, { label: '圈子', to: '/sections' }, { label: '帖子' }]
+      case 'space':
+        return [home, { label: '动态', to: '/moments' }]
+      case 'search':
+        return [home, { label: '搜索', to: '/search' }]
+      case 'chat':
+      case 'messages':
+        return [home, { label: '消息', to: '/messages/inbox' }]
+      case 'follow':
+        return [home, { label: '关注动态', to: '/follow' }]
+      case 'follow-me':
+        return [home, { label: '我的', to: '/me' }, { label: '关注动态', to: '/follow?from=me' }]
+      case 'me-follows':
+        return [home, { label: '我的', to: '/me' }, { label: '我的关注', to: '/me/follows' }]
+      case 'me-fans':
+        return [home, { label: '我的', to: '/me' }, { label: '粉丝列表', to: '/me/fans' }]
+      case 'me-sellorders':
+        return [home, { label: '我的', to: '/me' }, { label: '我的店铺', to: '/me/shop' }, { label: '售出的订单', to: '/me/sellorders' }]
+      case 'shop':
+        return [home, { label: '商城', to: '/shop' }]
+      case 'me':
+        return [home, { label: '我的', to: '/me' }]
+      default:
+        return [home, { label: '用户' }]
+    }
+  })()
+  return [...trail, { label: displayName.value }]
+})
+
 useHead(() => ({ title: displayName.value + ' · ViceTable' }))
 </script>
 
 <template>
   <main class="us">
     <UserCover
+      :crumbs="crumbs"
       :name="displayName"
       :initial="initial"
       :avatar="avatar"

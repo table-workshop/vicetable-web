@@ -20,9 +20,17 @@ const props = defineProps<{
   fanNum: number
   followNum: number
   likeNum: number
+  /** 来源页传入的完整链路；不传时按直接打开处理。 */
+  crumbs?: { label: string; to?: string }[]
 }>()
 
 const emit = defineEmits<{ copy: []; copyName: [] }>()
+
+const trail = computed(() => (
+  props.crumbs?.length
+    ? props.crumbs
+    : [{ label: '首页', to: '/' }, { label: '用户' }, { label: props.name }]
+))
 
 const broken = ref(false)
 watch(() => props.avatar, () => { broken.value = false })
@@ -47,7 +55,7 @@ const genderIcon = computed(() => (props.gender === 'man' || props.gender === 'w
     </div>
 
     <div class="us-cover__id">
-      <PageCrumb :items="[{ label: '首页', to: '/' }, { label: '用户' }, { label: name }]" />
+      <PageCrumb :items="trail" />
 
       <div class="us-face">
         <img v-if="face" :src="face" :alt="name + ' 的头像'" width="160" height="160" fetchpriority="high" decoding="async" @error="broken = true" />

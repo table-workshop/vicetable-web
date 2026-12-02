@@ -1,6 +1,6 @@
 <template>
   <main class="mlist">
-    <PageCrumb :items="[{ label: '首页', to: '/' }, { label: '设置', to: '/settings' }, { label: '账号安全' }]" />
+    <PageCrumb :items="crumbs" />
     <header class="mlist__head">
       <h1 class="mlist__title">账号安全</h1>
     </header>
@@ -134,6 +134,19 @@ import { loginTypeText } from '~/utils/device'
 definePageMeta({ middleware: 'auth' })
 
 const auth = useAuth()
+const route = useRoute()
+const crumbs = computed(() => {
+  if (route.query.from !== 'user') {
+    return [{ label: '首页', to: '/' }, { label: '设置', to: '/settings' }, { label: '账号安全' }]
+  }
+  const name = userDisplayNameOr(auth.user)
+  return [
+    { label: '首页', to: '/' },
+    { label: '用户', to: auth.user?.uid ? `/user/${auth.user.uid}` : '/me' },
+    { label: name },
+    { label: '账号安全' }
+  ]
+})
 const deviceApi = useDevices()
 const accountApi = useAccountSecurity()
 const { devices, loading, loaded, multi, loadDevices, loadMulti, setMulti, revoke, revokeAll } = deviceApi

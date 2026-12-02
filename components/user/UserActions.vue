@@ -26,7 +26,7 @@ const followHint = computed(() => (props.followed ? '已经关注了，再点一
 
     <div class="us-act-grid">
       <template v-if="mySelf">
-        <NuxtLink class="us-act" to="/settings/profile">
+        <NuxtLink class="us-act" to="/settings/profile?from=user">
           <p class="us-act__label">编辑资料</p>
           <p class="us-act__hint">头像、昵称、介绍都在编辑页改。</p>
         </NuxtLink>
@@ -34,7 +34,7 @@ const followHint = computed(() => (props.followed ? '已经关注了，再点一
           <p class="us-act__label">去「我的」</p>
           <p class="us-act__hint">签到、金币、订单这些都在个人中心。</p>
         </NuxtLink>
-        <NuxtLink class="us-act" to="/settings/security">
+        <NuxtLink class="us-act" to="/settings/security?from=user">
           <p class="us-act__label">账号安全</p>
           <p class="us-act__hint">改密码、看登录设备都在这里。</p>
         </NuxtLink>

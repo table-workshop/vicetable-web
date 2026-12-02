@@ -29,7 +29,7 @@ const quotePics = computed(() => parentPics(comment.value))
 
 <template>
   <div class="ff-comment-wrap">
-    <FollowActor :actor="item.actor" :action="action" :created="item.created" />
+    <FollowActor :actor="item.actor" :action="action" :created="item.created" :origin="origin" />
 
     <div class="ff-comment">
       <p class="ff-comment__context">

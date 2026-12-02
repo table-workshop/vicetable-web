@@ -11,7 +11,7 @@
 
     <ul v-if="items.length" class="mlist__rows">
       <li v-for="row in items" :key="row.userJson.uid" class="mlist__row">
-        <UserRow :user="row.userJson" :origin="target ? undefined : 'me-follows'" />
+        <UserRow :user="row.userJson" origin="me-follows" />
       </li>
     </ul>
 
@@ -28,9 +28,12 @@ definePageMeta({ middleware: 'uid-or-auth' })
 
 const route = useRoute()
 const target = Number(route.query.uid || 0)
+const targetName = target ? await useUserName(target) : ref('')
 const crumb = computed(() => [
   { label: '首页', to: '/' },
-  target ? { label: '用户', to: `/user/${target}` } : { label: '我的', to: '/me' },
+  ...(target
+    ? [{ label: '用户' }, { label: targetName.value || '用户', to: `/user/${target}?from=user` }]
+    : [{ label: '我的', to: '/me' }]),
   { label: '关注列表' },
 ])
 

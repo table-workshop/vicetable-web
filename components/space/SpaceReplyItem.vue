@@ -88,7 +88,7 @@ onBeforeUnmount(() => {
 
 <template>
   <li class="sp__reply">
-    <NuxtLink v-if="uid" class="sp__who" :to="`/user/${uid}`">
+    <NuxtLink v-if="uid" class="sp__who" :to="`/user/${uid}?from=space`">
       <span class="sp__avawrap">
         <img
           v-if="item.userJson?.avatar"

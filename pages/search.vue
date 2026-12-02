@@ -30,21 +30,21 @@
 
         <template v-else-if="tab === 'post'">
           <div v-if="posts.items.value.length" class="pcs">
-            <PostCard v-for="p in posts.items.value" :key="'p' + p.id" :post="p" :names="postNames" />
+            <PostCard v-for="p in posts.items.value" :key="'p' + p.id" :post="p" :names="postNames" origin="search" />
           </div>
           <p v-else class="empty">暂时没有数据</p>
         </template>
 
         <template v-else-if="tab === 'space'">
           <div v-if="spaces.items.value.length" class="us-list">
-            <SpaceItem v-for="s in spaces.items.value" :key="'s' + s.id" :item="s" :names="spaceNames" />
+            <SpaceItem v-for="s in spaces.items.value" :key="'s' + s.id" :item="s" :names="spaceNames" origin="search" />
           </div>
           <p v-else class="empty">暂时没有动态</p>
         </template>
 
         <template v-else>
           <div v-if="users.items.value.length" class="us-list">
-            <UserRow v-for="u in users.items.value" :key="'u' + u.uid" :user="u" />
+            <UserRow v-for="u in users.items.value" :key="'u' + u.uid" :user="u" origin="search" />
           </div>
           <p v-else class="empty">暂时没有数据</p>
         </template>

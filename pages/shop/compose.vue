@@ -1,8 +1,6 @@
 <template>
   <main class="mlist shop-edit">
-    <PageCrumb :items="editing
-      ? [{ label: '首页', to: '/' }, { label: '商城', to: '/shop' }, { label: '商品详情', to: `/shop/${editing}` }, { label: '修改商品' }]
-      : [{ label: '首页', to: '/' }, { label: '商城', to: '/shop' }, { label: '发布商品' }]" />
+    <PageCrumb :items="crumbs" />
     <header class="mlist__head">
       <h1 class="mlist__title">{{ editing ? '修改商品' : '发布商品' }}</h1>
     </header>
@@ -155,6 +153,7 @@ const auth = useAuth()
 const { currencyName } = useAppInfo()
 
 const editing = Number(route.query.id || 0) || 0
+const source = shopSource(route.query.from)
 
 const types = useShopTypes()
 await types.load(TYPE_LIMIT)
@@ -163,6 +162,15 @@ const parents = types.parents
 const typesNote = types.note
 
 const title = ref('')
+const crumbs = computed(() => {
+  const trail = shopTrail(source)
+  if (!editing) return [...trail, { label: '发布商品' }]
+  return [
+    ...trail,
+    { label: title.value || '商品详情', to: shopPath(editing, '', source === 'me-shop' ? 'me-shop' : 'shop') },
+    { label: '修改商品' },
+  ]
+})
 const text = ref('')
 const imgurl = ref('')
 const num = ref('')

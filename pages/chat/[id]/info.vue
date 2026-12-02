@@ -26,7 +26,7 @@
 
     <section class="mlist__rows">
       <div v-if="type === 0" class="mlist__row">
-        <NuxtLink v-if="peerUid" class="mlist__actbtn" :to="`/user/${peerUid}`">查看主页</NuxtLink>
+        <NuxtLink v-if="peerUid" class="mlist__actbtn" :to="`/user/${peerUid}?from=chat`">查看主页</NuxtLink>
         <NuxtLink class="mlist__actbtn" :to="`/chat/${chatid}/history`">聊天记录</NuxtLink>
         <button v-if="canBlock" class="mlist__actbtn" type="button" :disabled="busy" @click="setBan(1)">
           屏蔽对方
@@ -49,7 +49,7 @@
       </div>
 
       <div v-else class="mlist__row">
-        <NuxtLink v-if="creatorUid" class="mlist__actbtn" :to="`/user/${creatorUid}`">
+        <NuxtLink v-if="creatorUid" class="mlist__actbtn" :to="`/user/${creatorUid}?from=chat`">
           创建人{{ creatorName ? ' · ' + creatorName : '' }}
         </NuxtLink>
         <NuxtLink class="mlist__actbtn" :to="`/report?from=/chat/${chatid}`">举报群聊</NuxtLink>

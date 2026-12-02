@@ -2,7 +2,7 @@
   <main class="pe">
     <section class="pe-head">
       <div class="pe-head__bar">
-        <PageCrumb :items="[{ label: '首页', to: '/' }, { label: '我的', to: '/me' }, { label: '编辑资料' }]" />
+        <PageCrumb :items="crumbs" />
         <button class="pill pill--fill pe-save nowrap" type="button" :disabled="saving || !dirty" @click="save()">
           {{ saveLabel }}
         </button>
@@ -59,6 +59,19 @@ const edit = await useProfileEdit()
 const { loaded, pending, failed, reload, saving, uploading, name, intro, gender, avatar, bg, dirty, introOverLines, verifyRows, note, save, uploadAvatar, uploadBg } = edit
 
 const saveLabel = computed(() => (saving.value ? '保存中' : '保存'))
+const route = useRoute()
+const crumbs = computed(() => {
+  if (route.query.from !== 'user') {
+    return [{ label: '首页', to: '/' }, { label: '我的', to: '/me' }, { label: '编辑资料' }]
+  }
+  const auth = useAuth()
+  return [
+    { label: '首页', to: '/' },
+    { label: '用户' },
+    { label: userDisplayNameOr(auth.user), to: auth.user?.uid ? `/user/${auth.user.uid}` : '/me' },
+    { label: '编辑资料' }
+  ]
+})
 
 function setName(value: string) {
   name.value = value

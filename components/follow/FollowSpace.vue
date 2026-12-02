@@ -10,7 +10,7 @@ defineProps<{
 
 <template>
   <div class="ff-space">
-    <FollowActor :actor="item.actor" action="发布了动态" :created="item.created" />
+    <FollowActor :actor="item.actor" action="发布了动态" :created="item.created" :origin="origin" />
     <SpaceItem :item="item.space" :names="names" :origin="origin" />
   </div>
 </template>

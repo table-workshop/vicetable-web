@@ -11,7 +11,7 @@
 
     <ul v-if="items.length" class="mlist__rows">
       <li v-for="row in items" :key="row.userJson.uid" class="mlist__row">
-        <UserRow :user="row.userJson" />
+        <UserRow :user="row.userJson" origin="me-fans" />
       </li>
     </ul>
 
@@ -32,9 +32,12 @@ definePageMeta({ middleware: 'uid-or-auth' })
 const route = useRoute()
 /** 从主页点粉丝数字进来会带 uid；不带就是看自己的 */
 const target = Number(route.query.uid || 0)
+const targetName = target ? await useUserName(target) : ref('')
 const crumb = computed(() => [
   { label: '首页', to: '/' },
-  target ? { label: '用户', to: `/user/${target}` } : { label: '我的', to: '/me' },
+  ...(target
+    ? [{ label: '用户' }, { label: targetName.value || '用户', to: `/user/${target}?from=user` }]
+    : [{ label: '我的', to: '/me' }]),
   { label: '粉丝列表' },
 ])
 

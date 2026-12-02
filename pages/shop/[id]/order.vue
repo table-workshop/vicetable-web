@@ -19,12 +19,19 @@ if (!shop.value) {
   throw createError({ statusCode: 404, statusMessage: '商品不存在' })
 }
 
+const source = shopSource(route.query.from)
+const crumbs = computed(() => [
+  ...shopTrail(source),
+  { label: shop.value?.title || '商品详情', to: shopPath(id, '', source) },
+  { label: '确认订单' },
+])
+
 useHead({ title: '确认订单 · ViceTable' })
 </script>
 
 <template>
   <main class="mlist sd">
-    <PageCrumb :items="[{ label: '首页', to: '/' }, { label: '商城', to: '/shop' }, { label: '商品详情', to: `/shop/${id}` }, { label: '确认订单' }]" />
+    <PageCrumb :items="crumbs" />
     <header class="mlist__head">
       <h1 class="mlist__title">确认订单</h1>
     </header>

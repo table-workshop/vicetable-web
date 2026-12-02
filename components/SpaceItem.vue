@@ -5,7 +5,7 @@ import { renderRich } from '~/utils/richText'
 import { clipText } from '~/utils/text'
 import { spaceForwardMedia, spaceImagePics, spaceVideo } from '~/utils/spaceMedia'
 
-const props = defineProps<{ item: StarSpace; names?: Record<string, string>; origin?: 'user' | 'me-moments' | 'follow' | 'follow-me' | 'me-follows' }>()
+const props = defineProps<{ item: StarSpace; names?: Record<string, string>; origin?: string }>()
 
 const kind = computed(() => Number(props.item.type || 0))
 const spaceHref = (id: number) => `/space/${id}${props.origin ? `?from=${props.origin}` : ''}`

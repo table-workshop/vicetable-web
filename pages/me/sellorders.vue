@@ -19,7 +19,7 @@
           <NuxtLink
             v-if="row.shopInfo && Number(row.shopInfo.type) !== 4"
             class="order__title"
-            :to="`/shop/${row.shopInfo.id}`"
+            :to="`/shop/${row.shopInfo.id}?from=me-sellorders`"
           >
             {{ row.shopInfo.title || '未命名商品' }}
           </NuxtLink>
@@ -28,7 +28,7 @@
           <span class="order__price">{{ row.shopInfo?.price ?? '—' }} {{ currencyName }}</span>
         </div>
         <div v-if="row.shopInfo" class="order__acts">
-          <NuxtLink v-if="row.uid" class="mlist__actbtn" :to="`/user/${row.uid}`">联系用户</NuxtLink>
+          <NuxtLink v-if="row.uid" class="mlist__actbtn" :to="`/user/${row.uid}?from=me-sellorders`">联系用户</NuxtLink>
           <button class="mlist__actbtn" type="button" @click="openEmail(row.userEmail)">查看邮箱</button>
           <button class="mlist__actbtn" type="button" @click="openAddress(row.address)">用户收货地址</button>
         </div>

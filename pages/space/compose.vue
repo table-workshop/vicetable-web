@@ -2,7 +2,7 @@
   <main>
     <section class="page-head page-head--editor">
       <div class="container">
-        <PageCrumb :items="[{ label: '首页', to: '/' }, { label: '发动态' }]" />
+        <PageCrumb :items="[{ label: '首页', to: '/' }, { label: '动态', to: '/moments' }, { label: '发动态' }]" />
         <h1>{{ pageTitle }}</h1>
         <p class="page-head__lead">
           {{ editing ? '改完点保存，正文和原有内容都会原样留着。' : forwarding ? '写两句想法，或者直接转发。' : '发图文或视频动态；可以 @ 好友、塞表情，也可以只让自己看见。' }}

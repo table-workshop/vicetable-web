@@ -14,12 +14,19 @@ if (!Number.isFinite(id) || id <= 0) {
 
 const { title, html, pending } = await useShopText(id)
 
+const source = shopSource(route.query.from)
+const crumbs = computed(() => [
+  ...shopTrail(source),
+  { label: title.value || '商品详情', to: shopPath(id, '', source) },
+  { label: '商品内容' },
+])
+
 useHead({ title: computed(() => (title.value ? title.value + ' · ViceTable' : '商品内容 · ViceTable')) })
 </script>
 
 <template>
   <main class="mlist sd">
-    <PageCrumb :items="[{ label: '首页', to: '/' }, { label: '商城', to: '/shop' }, { label: '商品详情', to: `/shop/${id}` }, { label: '商品内容' }]" />
+    <PageCrumb :items="crumbs" />
     <header class="mlist__head">
       <h1 class="mlist__title">商品内容</h1>
     </header>

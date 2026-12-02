@@ -52,7 +52,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ follow: [] }>()
 
-const authorHref = computed(() => `/user/${props.post.userJson?.uid || props.post.authorId || 0}`)
+const authorHref = computed(() => `/user/${props.post.userJson?.uid || props.post.authorId || 0}?from=post`)
 /** 首字母占位：大写放在数据里（样式表不再用 text-transform，标题级字号下会被当成标签大写） */
 const initial = computed(() => initialUpper(props.post.userJson?.name))
 const level = computed(() => levelOf(props.post.userJson?.experience))

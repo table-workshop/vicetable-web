@@ -23,7 +23,7 @@
           <span class="order__price">{{ row.shopInfo?.price ?? '—' }} {{ currencyName }}</span>
         </div>
         <div v-if="row.shopInfo" class="order__acts">
-          <NuxtLink class="mlist__actbtn" :to="`/shop/${row.shopInfo.id}/text`">查看购后内容</NuxtLink>
+          <NuxtLink class="mlist__actbtn" :to="`/shop/${row.shopInfo.id}/text?from=me-orders`">查看购后内容</NuxtLink>
           <button
             v-if="row.shopInfo.uid"
             class="mlist__actbtn"
@@ -60,5 +60,5 @@ useHead({ title: '我的订单 · ViceTable' })
 
 /** App：type!=4 跳商品详情，type==4 直接进购后内容 */
 const targetOf = (shop: { id?: number; type?: number }) =>
-  Number(shop.type) === 4 ? `/shop/${shop.id}/text` : `/shop/${shop.id}`
+  Number(shop.type) === 4 ? `/shop/${shop.id}/text?from=me-orders` : `/shop/${shop.id}?from=me-orders`
 </script>

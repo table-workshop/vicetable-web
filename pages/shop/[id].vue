@@ -10,6 +10,7 @@ const route = useRoute()
 const opener = useOpenChat()
 const auth = useAuth()
 const id = Number(route.params.id)
+const source = shopSource(route.query.from)
 definePageMeta({ key: route => route.path })
 if (!Number.isFinite(id) || id <= 0) {
   throw createError({ statusCode: 404, statusMessage: '商品不存在' })
@@ -30,12 +31,19 @@ function contact() {
 /** 自己的商品：App `shopItem.vue` 在卡片上给「编辑」，详情页换成卖家自己的两组动作 */
 const mine = computed(() => Number(auth.user?.uid || 0) === Number(shop.value?.uid || 0))
 
+/** 从我的订单、售出订单或我的店铺进来时，面包屑保留原父级。 */
+const crumbs = computed(() => [
+  ...shopTrail(source),
+  { label: shop.value?.title || '商品详情' },
+])
+const editSource = computed(() => (source === 'me-shop' ? 'me-shop' : 'shop'))
+
 useHead({ title: computed(() => (shop.value?.title ? shop.value.title + ' · ViceTable' : '商品详情 · ViceTable')) })
 </script>
 
 <template>
   <main class="mlist sd">
-    <PageCrumb :items="[{ label: '首页', to: '/' }, { label: '商城', to: '/shop' }, { label: '商品详情' }]" />
+    <PageCrumb :items="crumbs" />
     <header class="mlist__head">
       <h1 class="mlist__title">商品详情</h1>
     </header>
@@ -65,21 +73,21 @@ useHead({ title: computed(() => (shop.value?.title ? shop.value.title + ' · Vic
       <section v-if="html" class="sd__body" v-html="html" />
 
       <section class="sd__seller">
-        <NuxtLink v-if="shop.uid" class="sd__sellerlink" :to="`/user/${shop.uid}`">
+        <NuxtLink v-if="shop.uid" class="sd__sellerlink" :to="`/user/${shop.uid}?from=shop`">
           <img v-if="seller?.avatar" class="sd__avatar" :src="seller.avatar" :alt="sellerName">
           <span>{{ sellerName }}</span>
         </NuxtLink>
-        <NuxtLink class="sd__report" :to="`/report?from=${encodeURIComponent(`/shop/${id}`)}`">举报商品</NuxtLink>
+        <NuxtLink class="sd__report" :to="`/report?from=${encodeURIComponent(route.fullPath)}`">举报商品</NuxtLink>
       </section>
 
       <div class="sd__acts">
         <template v-if="mine">
-          <NuxtLink class="mlist__actbtn" :to="`/shop/compose?id=${id}`">编辑商品</NuxtLink>
+          <NuxtLink class="mlist__actbtn" :to="`/shop/compose?id=${id}&from=${editSource}`">编辑商品</NuxtLink>
           <NuxtLink class="mlist__actbtn" to="/me/sellorders">卖出订单</NuxtLink>
         </template>
         <template v-else>
           <button class="mlist__actbtn" :disabled="opener.busy.value" @click="contact">咨询卖家</button>
-          <NuxtLink class="mlist__actbtn sd__buy" :to="`/shop/${id}/order`">立即购买</NuxtLink>
+          <NuxtLink class="mlist__actbtn sd__buy" :to="shopPath(id, '/order', source)">立即购买</NuxtLink>
         </template>
       </div>
       <p v-if="opener.note.value" class="mlist__note">{{ opener.note.value }}</p>

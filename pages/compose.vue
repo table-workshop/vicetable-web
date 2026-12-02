@@ -2,7 +2,7 @@
   <main>
     <section class="page-head page-head--editor">
       <div class="container">
-        <PageCrumb :items="[{ label: '首页', to: '/' }, { label: editId ? '改帖' : '发帖' }]" />
+        <PageCrumb :items="crumbs" />
         <h1>{{ editId ? '改这一帖' : '起一帖' }}</h1>
         <p class="page-head__lead">
           {{ editId ? '改标题和正文，保存后回去。' : '把想法写清楚。标题、正文和附件都在这一页完成。' }}
@@ -129,6 +129,16 @@ const sectionPath = computed(() => {
   if (!current) return ''
   const parent = sections.value.find((s) => s.id === Number(current.parent))
   return parent ? `${parent.name} / ${current.name}` : current.name
+})
+
+/** 改了圈子名或从圈子页带 section 进来时，面包屑要落到真正要发的圈子上。 */
+const crumbs = computed(() => {
+  const trail: { label: string; to?: string }[] = [{ label: '首页', to: '/' }, { label: '圈子', to: '/sections' }]
+  const current = sections.value.find((s) => s.id === section.value)
+  const name = editedSectionName.value || current?.name || ''
+  if (name) trail.push({ label: name, to: current ? `/section/${current.id}` : undefined })
+  trail.push({ label: editId ? '改帖' : '发帖' })
+  return trail
 })
 
 await load()

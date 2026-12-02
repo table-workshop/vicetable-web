@@ -19,6 +19,7 @@
           :actor="space.userJson"
           action="发布了动态"
           :created="space.created"
+          origin="moments"
         />
         <SpaceItem :item="space" :names="names" />
       </li>

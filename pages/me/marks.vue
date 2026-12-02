@@ -11,7 +11,7 @@
 
     <ul v-if="items.length" class="mlist__rows">
       <li v-for="post in items" :key="post.id" class="mlist__row">
-        <PostCard :post="post" :names="postNames" />
+        <PostCard :post="post" :names="postNames" origin="me-marks" />
       </li>
     </ul>
 

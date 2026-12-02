@@ -268,7 +268,7 @@
           <div class="side-card__head"><h3>最新成员</h3><NuxtLink to="/rank/users">全部</NuxtLink></div>
           <ul v-if="newMembers.length" class="side-members">
             <li v-for="member in newMembers" :key="member.uid">
-              <NuxtLink class="side-member" :to="`/user/${member.uid}`">
+              <NuxtLink class="side-member" :to="`/user/${member.uid}?from=sections`">
                 <span class="feed__face">
                   <span class="feed__glyph">{{ firstGlyph(member.screenName || member.name, '用') }}</span>
                   <img v-if="member.avatar" :src="member.avatar" alt="" loading="lazy" @error="hideBrokenAvatar">

@@ -43,13 +43,30 @@ const group = computed(() => String(me.value?.groupKey || ''))
 /** 站点管理员在 effectivePurview 里直接算 5，所以 purview 要带上 group */
 const purview = computed(() => purviewOf(purviews.value, post.value?.section, group.value))
 const fromUser = computed(() => route.query.from === 'user')
+const fromSearch = computed(() => route.query.from === 'search')
+const fromMessages = computed(() => route.query.from === 'messages')
 const fromMePosts = computed(() => route.query.from === 'me-posts')
 const fromFollow = computed(() => route.query.from === 'follow')
 const fromFollowMe = computed(() => route.query.from === 'follow-me')
 const fromMeFollows = computed(() => route.query.from === 'me-follows')
+const fromMarks = computed(() => route.query.from === 'me-marks')
 const authorName = computed(() => userDisplayNameOr(post.value?.userJson))
 const authorUid = computed(() => Number(post.value?.userJson?.uid || post.value?.authorId || 0))
 const crumbs = computed(() => {
+  if (fromMessages.value) {
+    return [
+      { label: '首页', to: '/' },
+      { label: '消息', to: '/messages/inbox' },
+      { label: post.value?.title || '帖子' }
+    ]
+  }
+  if (fromSearch.value) {
+    return [
+      { label: '首页', to: '/' },
+      { label: '搜索', to: '/search' },
+      { label: post.value?.title || '帖子' }
+    ]
+  }
   if (fromUser.value) {
     return [
       { label: '首页', to: '/' },
@@ -63,6 +80,14 @@ const crumbs = computed(() => {
       { label: '首页', to: '/' },
       { label: '我的', to: '/me' },
       { label: '我的帖子', to: '/me/posts' },
+      { label: post.value?.title || '帖子' }
+    ]
+  }
+  if (fromMarks.value) {
+    return [
+      { label: '首页', to: '/' },
+      { label: '我的', to: '/me' },
+      { label: '我的收藏', to: '/me/marks' },
       { label: post.value?.title || '帖子' }
     ]
   }

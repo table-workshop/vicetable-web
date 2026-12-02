@@ -164,15 +164,15 @@ export function inboxTarget(item: StarInboxItem | null | undefined): string {
   if (!item) return ''
   if (item.type === 'system') {
     const postId = systemNoticePostId(item)
-    return postId ? `/post/${postId}` : ''
+    return postId ? `/post/${postId}?from=messages` : ''
   }
   if (item.type === 'finance') return '/me/wallet'
   const spaceId = inboxSpaceId(item)
-  if (spaceId) return `/space/${spaceId}`
+  if (spaceId) return `/space/${spaceId}?from=messages`
   const postId = inboxPostId(item)
-  if (postId) return `/post/${postId}`
+  if (postId) return `/post/${postId}?from=messages`
   const uid = Number(item.userJson?.uid || item.uid || 0)
-  return uid ? `/user/${uid}` : ''
+  return uid ? `/user/${uid}?from=messages` : ''
 }
 
 /** Asia/Shanghai 的日期与时分，SSR / 客户端结果一致 */
