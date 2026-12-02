@@ -134,8 +134,8 @@ useHead(() => ({
     <div class="container pd__inner">
       <PageCrumb
         :items="section
-          ? [{ label: '首页', to: '/' }, { label: '圈子', to: '/sections' }, { label: section.name, to: `/section/${section.id}` }, { label: '帖子' }]
-          : [{ label: '首页', to: '/' }, { label: '圈子', to: '/sections' }, { label: '帖子' }]"
+          ? [{ label: '首页', to: '/' }, { label: '圈子', to: '/sections' }, { label: section.name, to: `/section/${section.id}` }, { label: post.title || '帖子' }]
+          : [{ label: '首页', to: '/' }, { label: '圈子', to: '/sections' }, { label: post.title || '帖子' }]"
       />
 
       <article class="pd__main">
