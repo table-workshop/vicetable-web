@@ -8,7 +8,7 @@
 import type { StarSectionDetail } from '~/types/starpro'
 import { REWARD_TIERS } from '~/composables/usePostReward'
 import { richToText } from '~/utils/richText'
-import { collectMentionUids } from '~/utils/mention'
+import { collectMentionUids, userDisplayNameOr } from '~/utils/mention'
 import { bodyHtmlOf, leadImageOf, mentionNamesOf, pageGate, purviewOf } from '~/utils/postView'
 import { postReportTo } from '~/utils/reportLink'
 
@@ -42,6 +42,21 @@ const section = computed<StarSectionDetail | null>(() => detail.section.value)
 const group = computed(() => String(me.value?.groupKey || ''))
 /** 站点管理员在 effectivePurview 里直接算 5，所以 purview 要带上 group */
 const purview = computed(() => purviewOf(purviews.value, post.value?.section, group.value))
+const fromUser = computed(() => route.query.from === 'user')
+const authorName = computed(() => userDisplayNameOr(post.value?.userJson))
+const authorUid = computed(() => Number(post.value?.userJson?.uid || post.value?.authorId || 0))
+const crumbs = computed(() => {
+  if (fromUser.value) {
+    return [
+      { label: '首页', to: '/' },
+      { label: authorName.value, to: authorUid.value ? `/user/${authorUid.value}` : undefined },
+      { label: '帖子' }
+    ]
+  }
+  return section.value
+    ? [{ label: '首页', to: '/' }, { label: '圈子', to: '/sections' }, { label: section.value.name, to: `/section/${section.value.id}` }, { label: post.value?.title || '帖子' }]
+    : [{ label: '首页', to: '/' }, { label: '圈子', to: '/sections' }, { label: post.value?.title || '帖子' }]
+})
 
 const badges = useUserBadges()
 const mentionNames = ref<Record<string, string>>({})
@@ -132,11 +147,7 @@ useHead(() => ({
 <template>
   <main v-if="post" class="pd">
     <div class="container pd__inner">
-      <PageCrumb
-        :items="section
-          ? [{ label: '首页', to: '/' }, { label: '圈子', to: '/sections' }, { label: section.name, to: `/section/${section.id}` }, { label: post.title || '帖子' }]
-          : [{ label: '首页', to: '/' }, { label: '圈子', to: '/sections' }, { label: post.title || '帖子' }]"
-      />
+      <PageCrumb :items="crumbs" />
 
       <article class="pd__main">
         <PostHeader

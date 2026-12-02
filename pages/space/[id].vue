@@ -152,6 +152,18 @@ const post = computed(() => {
 })
 const authorName = computed(() => userDisplayNameOr(space.value?.userJson))
 const authorUid = computed(() => Number(space.value?.userJson?.uid || space.value?.uid || 0))
+const fromUser = computed(() => route.query.from === 'user')
+const crumbs = computed(() => fromUser.value
+  ? [
+      { label: '首页', to: '/' },
+      { label: authorName.value, to: authorUid.value ? `/user/${authorUid.value}` : undefined },
+      { label: '动态' }
+    ]
+  : [
+      { label: '首页', to: '/' },
+      { label: '动态', to: '/moments' },
+      { label: `${authorName.value} ${space.value?.id || id}` }
+    ])
 const land = computed(() => localOf(space.value?.userJson?.local))
 const reportTo = computed(() => spaceReportTo(id, space.value, spaceNames.value))
 
@@ -219,7 +231,7 @@ useHead({ title: '动态 · ViceTable' })
 
 <template>
   <main class="mlist sp">
-    <PageCrumb :items="[{ label: '首页', to: '/' }, { label: '动态', to: '/moments' }, { label: `${authorName} ${space?.id || id}` }]" />
+    <PageCrumb :items="crumbs" />
     <header class="mlist__head">
       <h1 class="mlist__title">动态</h1>
     </header>

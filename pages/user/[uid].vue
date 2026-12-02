@@ -105,10 +105,10 @@ useHead(() => ({ title: displayName.value + ' · ViceTable' }))
       <UserTabs :tabs="tabs" :active="tab" @pick="pickTab" />
 
       <div v-if="tab === 'post' && posts.length" class="pcs">
-        <PostCard v-for="p in posts" :key="'p' + p.id" :post="p" :names="postNames" />
+        <PostCard v-for="p in posts" :key="'p' + p.id" :post="p" :names="postNames" origin="user" />
       </div>
       <div v-else-if="tab === 'space' && spaces.length" class="us-spaces">
-        <SpaceItem v-for="s in spaces" :key="'s' + s.id" :item="s" :names="spaceNames" />
+        <SpaceItem v-for="s in spaces" :key="'s' + s.id" :item="s" :names="spaceNames" origin="user" />
       </div>
       <p v-else class="empty">{{ emptyText }}</p>
 
