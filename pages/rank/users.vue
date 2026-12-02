@@ -41,7 +41,7 @@ useHead({ title: '排行榜 · ViceTable' })
   <main>
     <section class="rank">
       <div class="container rank__inner">
-        <PageCrumb :items="[{ label: '首页', to: '/' }, { label: '榜单', to: '/rank' }, { label: '用户榜' }]" />
+        <PageCrumb :items="[{ label: '首页', to: '/' }, { label: '圈子', to: '/sections' }, { label: '榜单', to: '/rank' }, { label: '用户榜' }]" />
         <p v-if="metaLine" class="rank__period">{{ metaLine }}</p>
         <h1>排行榜</h1>
         <p class="lead rank__lead">
