@@ -52,6 +52,7 @@ const emojiGroup = ref<OwoGroupKey>('paopao')
 const active = reactive<Active>({ bold: false, italic: false, underline: false, strike: false, ul: false, ol: false, block: 'p', size: '3', color: '', background: '', lineHeight: '1.5', align: '' })
 const pending = reactive<Pending>({ bold: false, italic: false, underline: false, strike: false, size: '3', color: '', background: '' })
 let pendingSpan: HTMLElement | null = null
+let composing = false
 const form = reactive({ hideText: '', vipText: '' })
 const savedRange = shallowRef<Range | null>(null)
 let activeFrame = 0
@@ -578,7 +579,10 @@ function serialize(): string {
   return el ? serializeEditorHtml(el) : ''
 }
 
-function onInput() {
+function onInput(ev?: Event) {
+  // 中文输入法组合期间 DOM 会反复变化，此时清理 pending / 重算 active 会把组合中的光标和状态打乱；
+  // 等 compositionend 后再统一收尾。
+  if (composing || (ev instanceof InputEvent && ev.isComposing)) return
   const spans = host.value?.querySelectorAll<HTMLElement>('[data-ce-pending]') || []
   for (const span of spans) {
     if (!hasPendingPayload(span)) {
@@ -595,6 +599,18 @@ function onInput() {
     resetPending()
   }
   sync()
+  // 输入事件可能早于浏览器把选区落到新字符之后；下一帧按稳定后的光标再刷新一次工具栏。
+  scheduleActive()
+}
+
+function onCompositionStart() {
+  composing = true
+}
+
+function onCompositionEnd() {
+  composing = false
+  onInput()
+  scheduleActive()
 }
 
 function sync() {
@@ -913,6 +929,8 @@ defineExpose({ serialize, focus: () => host.value?.focus() })
         :data-placeholder="placeholder"
         v-html="source"
         @input="onInput"
+        @compositionstart="onCompositionStart"
+        @compositionend="onCompositionEnd"
         @keydown="onKeydown"
         @keyup="rememberSelection"
         @pointerup="onHostMouseUp"
