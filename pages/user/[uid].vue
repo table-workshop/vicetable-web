@@ -6,6 +6,8 @@ definePageMeta({ key: route => route.path })
 
 const route = useRoute()
 const uid = Number(route.params.uid)
+const fromMeFollows = computed(() => route.query.from === 'me-follows')
+const contentOrigin = computed(() => (fromMeFollows.value ? 'me-follows' : 'user'))
 if (!Number.isFinite(uid) || uid <= 0) {
   throw createError({ statusCode: 404, statusMessage: '这个用户不存在' })
 }
@@ -105,10 +107,10 @@ useHead(() => ({ title: displayName.value + ' · ViceTable' }))
       <UserTabs :tabs="tabs" :active="tab" @pick="pickTab" />
 
       <div v-if="tab === 'post' && posts.length" class="pcs">
-        <PostCard v-for="p in posts" :key="'p' + p.id" :post="p" :names="postNames" origin="user" />
+        <PostCard v-for="p in posts" :key="'p' + p.id" :post="p" :names="postNames" :origin="contentOrigin" />
       </div>
       <div v-else-if="tab === 'space' && spaces.length" class="us-spaces">
-        <SpaceItem v-for="s in spaces" :key="'s' + s.id" :item="s" :names="spaceNames" origin="user" />
+        <SpaceItem v-for="s in spaces" :key="'s' + s.id" :item="s" :names="spaceNames" :origin="contentOrigin" />
       </div>
       <p v-else class="empty">{{ emptyText }}</p>
 

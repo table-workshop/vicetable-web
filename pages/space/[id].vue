@@ -156,13 +156,14 @@ const fromUser = computed(() => route.query.from === 'user')
 const fromMeMoments = computed(() => route.query.from === 'me-moments')
 const fromFollow = computed(() => route.query.from === 'follow')
 const fromFollowMe = computed(() => route.query.from === 'follow-me')
+const fromMeFollows = computed(() => route.query.from === 'me-follows')
 const crumbs = computed(() => {
   if (fromUser.value) {
     return [
       { label: '首页', to: '/' },
       { label: authorName.value, to: authorUid.value ? `/user/${authorUid.value}` : undefined },
       { label: '动态' },
-      { label: `${authorName.value} ${space.value?.id || id}` }
+      { label: `#${space.value?.id || id}` }
     ]
   }
   if (fromMeMoments.value) {
@@ -171,6 +172,15 @@ const crumbs = computed(() => {
       { label: '我的', to: '/me' },
       { label: '我的动态', to: '/me/moments' },
       { label: `${authorName.value} ${space.value?.id || id}` }
+    ]
+  }
+  if (fromMeFollows.value) {
+    return [
+      { label: '首页', to: '/' },
+      { label: '我的', to: '/me' },
+      { label: '我的关注', to: '/me/follows' },
+      { label: authorName.value, to: authorUid.value ? `/user/${authorUid.value}?from=me-follows` : undefined },
+      { label: `动态 ${space.value?.id || id}` }
     ]
   }
   if (fromFollowMe.value) {

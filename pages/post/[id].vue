@@ -46,6 +46,7 @@ const fromUser = computed(() => route.query.from === 'user')
 const fromMePosts = computed(() => route.query.from === 'me-posts')
 const fromFollow = computed(() => route.query.from === 'follow')
 const fromFollowMe = computed(() => route.query.from === 'follow-me')
+const fromMeFollows = computed(() => route.query.from === 'me-follows')
 const authorName = computed(() => userDisplayNameOr(post.value?.userJson))
 const authorUid = computed(() => Number(post.value?.userJson?.uid || post.value?.authorId || 0))
 const crumbs = computed(() => {
@@ -62,6 +63,15 @@ const crumbs = computed(() => {
       { label: '首页', to: '/' },
       { label: '我的', to: '/me' },
       { label: '我的帖子', to: '/me/posts' },
+      { label: post.value?.title || '帖子' }
+    ]
+  }
+  if (fromMeFollows.value) {
+    return [
+      { label: '首页', to: '/' },
+      { label: '我的', to: '/me' },
+      { label: '我的关注', to: '/me/follows' },
+      { label: authorName.value, to: authorUid.value ? `/user/${authorUid.value}?from=me-follows` : undefined },
       { label: post.value?.title || '帖子' }
     ]
   }

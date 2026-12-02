@@ -11,7 +11,7 @@
 
     <ul v-if="items.length" class="mlist__rows">
       <li v-for="row in items" :key="row.userJson.uid" class="mlist__row">
-        <UserRow :user="row.userJson" />
+        <UserRow :user="row.userJson" :origin="target ? undefined : 'me-follows'" />
       </li>
     </ul>
 

@@ -5,7 +5,7 @@ import { richToText } from '~/utils/richText'
 import { formatNumber, stampDate } from '~/utils/formatApp'
 import { clipText, firstGlyph } from '~/utils/text'
 
-const props = withDefaults(defineProps<{ post: StarPost; density?: 'list' | 'grid'; names?: Record<string, string>; origin?: 'user' | 'me-posts' | 'follow' | 'follow-me' }>(), { density: 'list' })
+const props = withDefaults(defineProps<{ post: StarPost; density?: 'list' | 'grid'; names?: Record<string, string>; origin?: 'user' | 'me-posts' | 'follow' | 'follow-me' | 'me-follows' }>(), { density: 'list' })
 
 const imgs = computed(() => postImages(props.post))
 const mode = computed(() => (imgs.value.length >= 2 ? 'gallery' : imgs.value.length === 1 ? 'thumb' : 'plain'))
