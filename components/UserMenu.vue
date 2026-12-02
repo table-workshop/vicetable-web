@@ -24,10 +24,19 @@
     <Transition name="usermenu">
       <div v-if="open" id="user-menu" class="usermenu__panel" role="menu" aria-label="账号菜单">
         <div class="usermenu__head">
-          <img v-if="auth.user?.avatar" class="usermenu__ava" :src="auth.user.avatar" alt="">
-          <span v-else class="usermenu__ava usermenu__ava--txt">{{ initial }}</span>
+          <span class="usermenu__face">
+            <img v-if="auth.user?.avatar" class="usermenu__ava" :src="auth.user.avatar" alt="">
+            <span v-else class="usermenu__ava usermenu__ava--txt">{{ initial }}</span>
+            <UserVerifyBadge
+              v-if="Number(auth.user?.lvrz || 0) > 0"
+              :verified-name="auth.user?.lvrzName"
+            />
+          </span>
           <div class="usermenu__identity">
-            <b>{{ displayName }}</b>
+            <span class="usermenu__nameline">
+              <b>{{ displayName }}</b>
+              <UserBadges :level="level" :vip="auth.user?.isvip" />
+            </span>
             <span>@{{ handle }}</span>
           </div>
         </div>
@@ -59,6 +68,8 @@
 </template>
 
 <script setup lang="ts">
+import { levelOf } from '~/utils/formatApp'
+
 const auth = useAuth()
 const route = useRoute()
 const root = ref<HTMLElement | null>(null)
@@ -69,6 +80,7 @@ const busy = ref(false)
 const displayName = computed(() => String(auth.user?.screenName || auth.user?.name || '我的'))
 const handle = computed(() => String(auth.user?.name || auth.user?.screenName || ''))
 const initial = computed(() => displayName.value.slice(0, 1).toUpperCase())
+const level = computed(() => levelOf(Number(auth.user?.experience || 0)))
 const items = computed(() => [
   { label: '个人主页', note: '个人中心与资料', icon: 'user', to: '/me' },
   { label: '发布帖子', note: '写一篇社区主题', icon: 'edit', to: '/compose' },
