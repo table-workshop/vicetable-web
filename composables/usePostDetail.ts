@@ -23,6 +23,13 @@ interface PostDetailData {
   commented: boolean
 }
 
+function stripLockedBodies(text: string, canSeeHidden: boolean, canSeeVip: boolean): string {
+  let out = text
+  if (!canSeeHidden) out = out.replace(/\[hide\][\s\S]*?\[\/hide\]/gi, '[hide][/hide]')
+  if (!canSeeVip) out = out.replace(/\[vip\][\s\S]*?\[\/vip\]/gi, '[vip][/vip]')
+  return out
+}
+
 /**
  * 帖子详情页的取数（只负责取数，派生展示数据在 `utils/postView.ts`）。
  * 每一路调用都对齐 App 的对应位置，注释里写的是 App 侧出处。
@@ -95,6 +102,17 @@ export async function usePostDetail(id: number) {
       const commentList = comments?.code === 1 ? comments.data ?? [] : []
       const mineCount = mine?.code === 1 ? mine.total ?? mine.data?.length ?? 0 : 0
       const rewardList = reward?.code === 1 ? reward.data ?? [] : []
+      const myPurview = purview?.data?.find((item) => item.sectionId === sectionId)?.purview ?? 0
+
+      if (one) {
+        // 详情页的 SSR payload 也会被未登录用户读到。DOM 里藏起来不够，
+        // 先把看不见的块正文从数据层去掉，renderRich 仍按标记显示锁定提示。
+        const isAuthor = myUid.value > 0 && one.authorId === myUid.value
+        const canSeeHidden = isAuthor || myPurview >= 1 || mineCount > 0
+        const canSeeVip = isAuthor || myPurview >= 1 || auth.isVip
+        one.title = stripLockedBodies(one.title || '', canSeeHidden, canSeeVip)
+        one.text = stripLockedBodies(one.text || '', canSeeHidden, canSeeVip)
+      }
 
       return {
         post: one,

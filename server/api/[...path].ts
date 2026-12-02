@@ -6,6 +6,7 @@
  *  3) 统一 no-store，避免 CDN 缓存个性化数据。
  */
 import { restorePostListMentions } from '../utils/mentionSummary'
+import { redactPostRows } from '../utils/lockedContent'
 
 const MAX_BODY_BYTES = 1024 * 1024
 const ALLOWED_METHODS = new Set(['GET', 'POST'])
@@ -110,6 +111,7 @@ export default defineEventHandler(async (event) => {
     if (path === 'SProForum/postList' && type.includes('json')) {
       try {
         const payload = JSON.parse(text) as unknown
+        redactPostRows(payload)
         restorePostListMentions(payload)
         return JSON.stringify(payload)
       } catch {

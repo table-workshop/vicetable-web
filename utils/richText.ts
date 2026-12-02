@@ -369,13 +369,30 @@ export function renderRich(raw: string, ctx: RichCtx): string {
   return html
 }
 
-/** 正文纯文本（用于 SEO / 摘要） */
-export function richToText(raw: string, names: Record<string, string> = {}): string {
+/**
+ * 列表/摘要里绝不展开锁定块正文。
+ * 上游 postList 会把标签和方括号一起剥掉，正文只剩 `vip…/vip`、`hide…/hide`
+ * 这种旧协议（见 App utils/contentPreview.js），所以带不带方括号都要拦。
+ */
+function redactLockedBlocks(raw: string): string {
   const text = String(raw || '')
-    .replace(/\[(hide|vip)\]/gi, '')
-    .replace(/\[\/(hide|vip)\]/gi, '')
-    .replace(MENTION_RE, (_, id: string) => `@${names[id] || `用户${id}`}`)
-  return decodeBlockText(decodeNewlines(text))
+    .replace(/&#91;/gi, '[')
+    .replace(/&#93;/gi, ']')
+    .replace(/&lbrack;/gi, '[')
+    .replace(/&rbrack;/gi, ']')
+    .replace(/［/g, '[')
+    .replace(/］/g, ']')
+  return text
+    .replace(/\[hide\]([\s\S]*?)\[\/hide\]/gi, '(该内容评论后显示！)')
+    .replace(/\[vip\]([\s\S]*?)\[\/vip\]/gi, '(该内容仅会员可查看！)')
+    .replace(/\bhide([\s\S]*?)\/hide\b/gi, '(该内容回复后可见)')
+    .replace(/\bvip([\s\S]*?)\/vip\b/gi, '(该内容仅会员可见)')
+}
+
+/** 正文纯文本（用于 SEO / 摘要）；锁定块只留提示，不透出正文 */
+export function richToText(raw: string, names: Record<string, string> = {}): string {
+  const text = redactLockedBlocks(decodeBlockText(decodeNewlines(raw)))
+  return text.replace(MENTION_RE, (_, id: string) => `@${names[id] || `用户${id}`}`)
 }
 
 /**

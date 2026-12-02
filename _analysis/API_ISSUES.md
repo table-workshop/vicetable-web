@@ -652,6 +652,53 @@ CLAIM_SECRET = "55wkHXpW8QsG6AVXN5T4"
 
 ---
 
+## 23. `SProForum/postInfo` / `postList` 把会员/评论可见正文原样下发给所有客户端
+
+**接口**：`SProForum/postInfo`、`SProForum/postList`（关注流同样受影响）
+
+**Bug**
+
+`[hide]...[/hide]`、`[vip]...[/vip]` 只在客户端渲染时被替换成提示语；API 不按查看者身份裁剪正文。未登录、非作者、非圈主、未评论、非会员的请求仍能拿到锁定块的完整 HTML。列表接口还会剥掉方括号，返回 `vip会员可见测试/vip` 这种旧协议，客户端摘要如果只处理带括号的格式，就会直接把正文显示出来。
+
+**实测**
+
+直接绕过网页 BFF 请求上游：
+
+```bash
+curl -H 'Host: gtaapi.tbwork.cn' \
+  'https://gtaapi.tbwork.cn/SProForum/postInfo?id=23'
+```
+
+返回：
+
+```html
+<p>[hide]<br>回复可见测试<br>[/hide]</p>
+<p>[vip]<br>会员可见测试<br>[/vip]</p>
+```
+
+未登录请求也返回同一段正文；`postList` 返回的摘要形式则是 `vip会员可见测试/vip`。
+
+**影响**
+
+- 网页/App 的隐藏只是界面遮罩，原文仍在响应、SSR hydration payload、分享/SEO 预览和抓包结果里；
+- 列表摘要、搜索、关注流、详情页都可能成为泄露入口；
+- 图片/视频字段是独立数组，不携带“属于哪个隐藏块”的信息，隐藏块内的媒体无法由客户端可靠裁剪。
+
+**建议修复**
+
+- 服务端按 token 解析查看者身份，在返回 `postInfo`/`postList` 前裁剪锁定块正文，只返回提示语或空标记；
+- 同时裁掉锁定块对应的图片、视频、附件字段，或给媒体增加所属块标识；
+- 客户端继续保留前端兜底，但不能把前端替换当作权限边界。
+
+**前端临时兜底**
+
+- `web/utils/richText.ts`：`richToText()` 统一脱敏，覆盖列表、搜索、SEO 摘要。
+- `web/composables/usePostDetail.ts`：非授权用户的 `post.text`/`post.title` 在进入 SSR payload 前清空锁定块正文。
+- `web/server/api/[...path].ts`、`web/server/api/follow-feed.get.ts`：`postList` 与关注流在 BFF 层统一脱敏。
+- 以上兜底仅在网页端生效；App 仍需自行遮罩，直到 API 修复。
+
+---
+
 ## 已排除的旧结论
 
 以下旧条目在本次复测中无法成立，已从缺陷清单删除：

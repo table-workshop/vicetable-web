@@ -2,6 +2,7 @@ import type { StarComment, StarPost, StarSpace, StarUser } from '~/types/starpro
 import type { FollowFeedItem } from '~/types/follow'
 import { apiGet } from '../utils/upstream'
 import { readAuthSession } from '../utils/session'
+import { stripLockedText } from '../utils/lockedContent'
 
 /** 单个来源最多往回取多少条；翻页时按 page * limit 扩大，避免第一页只看到某个来源。 */
 const MAX_SOURCE_LIMIT = 80
@@ -76,6 +77,8 @@ export default defineEventHandler(async (event) => {
   for (const source of sources) {
     for (const post of Array.isArray(source.posts.data) ? source.posts.data : []) {
       const actor = actorOf(post.userJson, source.uid)
+      post.text = stripLockedText(post.text || '')
+      post.title = stripLockedText(post.title || '')
       items.push({
         key: `post-${post.id}`,
         kind: 'post',
@@ -89,6 +92,7 @@ export default defineEventHandler(async (event) => {
       // 关注流只展示对方公开动态，不把「仅自己可见」带出去
       if (Number(space.onlyMe || 0) === 1) continue
       const actor = actorOf(space.userJson, source.uid)
+      space.text = stripLockedText(space.text || '')
       items.push({
         key: `space-${space.id}`,
         kind: 'space',
