@@ -226,6 +226,7 @@
   padding: 0;
 }
 .userchip--btn:focus-visible { border-radius: 999px; outline: 2px solid var(--color-accent-2); outline-offset: 4px; }
+.userchip__face { flex: none; height: 32px; position: relative; width: 32px; }
 .userchip__ava {
   border: 1px solid var(--color-rule);
   border-radius: 50%;
@@ -233,6 +234,7 @@
   object-fit: cover;
   width: 32px;
 }
+.userchip__face .userchip__ava { height: 100%; width: 100%; }
 .userchip__ava--txt { display: grid; place-items: center; background: var(--color-paper-3); color: var(--color-accent-2); font-weight: 700; }
 .userchip__name { color: var(--color-ink-2); font-size: var(--text-sm); font-weight: 500; max-width: 7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .userchip:hover .userchip__name { color: var(--color-ink); }

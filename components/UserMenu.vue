@@ -10,14 +10,16 @@
       aria-label="账号菜单"
       @click="toggle"
     >
-      <img v-if="auth.user?.avatar" class="userchip__ava" :src="auth.user.avatar" alt="">
-      <span v-else class="userchip__ava userchip__ava--txt">{{ initial }}</span>
+      <span class="userchip__face">
+        <img v-if="auth.user?.avatar" class="userchip__ava" :src="auth.user.avatar" alt="">
+        <span v-else class="userchip__ava userchip__ava--txt">{{ initial }}</span>
+        <UserVerifyBadge
+          v-if="Number(auth.user?.lvrz || 0) > 0"
+          class="userchip__verify"
+          :verified-name="auth.user?.lvrzName"
+        />
+      </span>
       <span class="userchip__name">{{ displayName }}</span>
-      <UserVerifyBadge
-        v-if="Number(auth.user?.lvrz || 0) > 0"
-        class="userchip__verify"
-        :verified-name="auth.user?.lvrzName"
-      />
       <AppIcon class="userchip__caret" :class="{ 'is-open': open }" name="down" :size="14" />
     </button>
 
