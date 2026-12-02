@@ -44,6 +44,8 @@ const group = computed(() => String(me.value?.groupKey || ''))
 const purview = computed(() => purviewOf(purviews.value, post.value?.section, group.value))
 const fromUser = computed(() => route.query.from === 'user')
 const fromMePosts = computed(() => route.query.from === 'me-posts')
+const fromFollow = computed(() => route.query.from === 'follow')
+const fromFollowMe = computed(() => route.query.from === 'follow-me')
 const authorName = computed(() => userDisplayNameOr(post.value?.userJson))
 const authorUid = computed(() => Number(post.value?.userJson?.uid || post.value?.authorId || 0))
 const crumbs = computed(() => {
@@ -60,6 +62,21 @@ const crumbs = computed(() => {
       { label: '首页', to: '/' },
       { label: '我的', to: '/me' },
       { label: '我的帖子', to: '/me/posts' },
+      { label: post.value?.title || '帖子' }
+    ]
+  }
+  if (fromFollowMe.value) {
+    return [
+      { label: '首页', to: '/' },
+      { label: '我的', to: '/me' },
+      { label: '关注动态', to: '/follow?from=me' },
+      { label: post.value?.title || '帖子' }
+    ]
+  }
+  if (fromFollow.value) {
+    return [
+      { label: '首页', to: '/' },
+      { label: '关注动态', to: '/follow' },
       { label: post.value?.title || '帖子' }
     ]
   }

@@ -140,7 +140,7 @@ export async function useMeCenter() {
     const list: MeEntry[] = []
     if (tzof === 1) {
       list.push({ key: 'post', label: '我的帖子', to: '/me/posts', icon: 'edit' })
-      list.push({ key: 'feed', label: '关注动态', to: '/follow', icon: 'flame' })
+      list.push({ key: 'feed', label: '关注动态', to: '/follow?from=me', icon: 'flame' })
     }
     if (tzof === 2 || wzof === 2) list.push({ key: 'follow', label: '我的关注', to: '/me/follows', icon: 'user' })
     if (wzof === 1 || wzof === 2) list.push({ key: 'mark', label: '我的收藏', to: '/me/marks', icon: 'bookmark' })

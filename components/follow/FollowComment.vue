@@ -12,12 +12,13 @@ import {
 const props = defineProps<{
   item: FollowCommentItem
   names: Record<string, string>
+  origin: 'follow' | 'follow-me'
 }>()
 
 const comment = computed(() => props.item.comment)
 const title = computed(() => String(comment.value.postJson?.title || '主题'))
 const postId = computed(() => Number(comment.value.forumid || comment.value.postJson?.id || 0))
-const href = computed(() => (postId.value ? `/post/${postId.value}#pc-${comment.value.id}` : '/'))
+const href = computed(() => (postId.value ? `/post/${postId.value}?from=${props.origin}#pc-${comment.value.id}` : '/'))
 const action = computed(() => (hasParent(comment.value) ? '回复了评论' : '评论了主题'))
 const html = computed(() => commentHtml(comment.value, props.names))
 const pics = computed(() => commentPics(comment.value))

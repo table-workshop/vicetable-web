@@ -1,6 +1,6 @@
 <template>
   <main class="mlist mlist--follow">
-    <PageCrumb :items="[{ label: '首页', to: '/' }, { label: '关注动态' }]" />
+    <PageCrumb :items="crumb" />
     <header class="mlist__head">
       <h1 class="mlist__title">关注动态</h1>
       <NuxtLink class="mlist__act" to="/sections">找圈子</NuxtLink>
@@ -16,9 +16,9 @@
 
     <ul v-if="items.length" class="ff-list">
       <li v-for="item in items" :key="item.key" class="ff-card" :class="`ff-card--${item.kind}`">
-        <PostCard v-if="item.kind === 'post'" :post="item.post" :names="names" />
-        <FollowSpace v-else-if="item.kind === 'space'" :item="item" :names="names" />
-        <FollowComment v-else :item="item" :names="names" />
+        <PostCard v-if="item.kind === 'post'" :post="item.post" :names="names" :origin="origin" />
+        <FollowSpace v-else-if="item.kind === 'space'" :item="item" :names="names" :origin="origin" />
+        <FollowComment v-else :item="item" :names="names" :origin="origin" />
       </li>
     </ul>
 
@@ -36,6 +36,16 @@ import { collectMentionUids } from '~/utils/mention'
 definePageMeta({ middleware: 'auth' })
 
 const { items, loading, done, loaded, note, more, reload, following } = useFollowFeed()
+const route = useRoute()
+const fromMe = computed(() => route.query.from === 'me')
+const origin = computed(() => (fromMe.value ? 'follow-me' : 'follow'))
+const crumb = computed(() => fromMe.value
+  ? [
+      { label: '首页', to: '/' },
+      { label: '我的', to: '/me' },
+      { label: '关注动态' }
+    ]
+  : [{ label: '首页', to: '/' }, { label: '关注动态' }])
 const badges = useUserBadges()
 const names = ref<Record<string, string>>({})
 

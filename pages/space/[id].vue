@@ -154,25 +154,46 @@ const authorName = computed(() => userDisplayNameOr(space.value?.userJson))
 const authorUid = computed(() => Number(space.value?.userJson?.uid || space.value?.uid || 0))
 const fromUser = computed(() => route.query.from === 'user')
 const fromMeMoments = computed(() => route.query.from === 'me-moments')
-const crumbs = computed(() => fromUser.value
-  ? [
+const fromFollow = computed(() => route.query.from === 'follow')
+const fromFollowMe = computed(() => route.query.from === 'follow-me')
+const crumbs = computed(() => {
+  if (fromUser.value) {
+    return [
       { label: '首页', to: '/' },
       { label: authorName.value, to: authorUid.value ? `/user/${authorUid.value}` : undefined },
       { label: '动态' },
       { label: `${authorName.value} ${space.value?.id || id}` }
     ]
-  : fromMeMoments.value
-    ? [
-        { label: '首页', to: '/' },
-        { label: '我的', to: '/me' },
-        { label: '我的动态', to: '/me/moments' },
-        { label: `${authorName.value} ${space.value?.id || id}` }
-      ]
-    : [
-        { label: '首页', to: '/' },
-        { label: '动态', to: '/moments' },
-        { label: `${authorName.value} ${space.value?.id || id}` }
-      ])
+  }
+  if (fromMeMoments.value) {
+    return [
+      { label: '首页', to: '/' },
+      { label: '我的', to: '/me' },
+      { label: '我的动态', to: '/me/moments' },
+      { label: `${authorName.value} ${space.value?.id || id}` }
+    ]
+  }
+  if (fromFollowMe.value) {
+    return [
+      { label: '首页', to: '/' },
+      { label: '我的', to: '/me' },
+      { label: '关注动态', to: '/follow?from=me' },
+      { label: `${authorName.value} ${space.value?.id || id}` }
+    ]
+  }
+  if (fromFollow.value) {
+    return [
+      { label: '首页', to: '/' },
+      { label: '关注动态', to: '/follow' },
+      { label: `${authorName.value} ${space.value?.id || id}` }
+    ]
+  }
+  return [
+    { label: '首页', to: '/' },
+    { label: '动态', to: '/moments' },
+    { label: `${authorName.value} ${space.value?.id || id}` }
+  ]
+})
 const land = computed(() => localOf(space.value?.userJson?.local))
 const reportTo = computed(() => spaceReportTo(id, space.value, spaceNames.value))
 
