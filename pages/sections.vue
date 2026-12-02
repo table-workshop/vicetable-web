@@ -130,6 +130,10 @@
                         loading="lazy"
                         @error="hideBrokenAvatar"
                       >
+                      <UserVerifyBadge
+                        v-if="Number(latestOf(section)?.lvrz || 0) > 0"
+                        :verified-name="latestOf(section)?.lvrzName"
+                      />
                     </span>
                     <span class="board__latest-copy">
                       <span class="board__latest-label">最新发布</span>
@@ -177,6 +181,10 @@
               <span class="feed__face">
                 <span class="feed__glyph">{{ firstGlyph(reply.userName, '用') }}</span>
                 <img v-if="reply.avatar" :src="reply.avatar" alt="" loading="lazy" @error="hideBrokenAvatar">
+                <UserVerifyBadge
+                  v-if="Number(reply.lvrz || 0) > 0"
+                  :verified-name="reply.lvrzName"
+                />
               </span>
               <span class="reply-row__body">
                 <span class="reply-row__line">
@@ -205,6 +213,10 @@
               <span class="feed__face">
                 <span class="feed__glyph">{{ firstGlyph(topic.userName, '用') }}</span>
                 <img v-if="topic.avatar" :src="topic.avatar" alt="" loading="lazy" @error="hideBrokenAvatar">
+                <UserVerifyBadge
+                  v-if="Number(topic.lvrz || 0) > 0"
+                  :verified-name="topic.lvrzName"
+                />
               </span>
               <span class="topic-row__body">
                 <span class="topic-row__title">{{ topic.title }}</span>
@@ -249,6 +261,10 @@
                 <span class="feed__face">
                   <span class="feed__glyph">{{ firstGlyph(reply.userName, '用') }}</span>
                   <img v-if="reply.avatar" :src="reply.avatar" alt="" loading="lazy" @error="hideBrokenAvatar">
+                  <UserVerifyBadge
+                    v-if="Number(reply.lvrz || 0) > 0"
+                    :verified-name="reply.lvrzName"
+                  />
                 </span>
                 <span class="side-reply__body">
                   <span class="side-reply__line"><b>{{ reply.userName }}</b> 在 {{ reply.topicTitle }}</span>
@@ -272,6 +288,10 @@
                 <span class="feed__face">
                   <span class="feed__glyph">{{ firstGlyph(member.screenName || member.name, '用') }}</span>
                   <img v-if="member.avatar" :src="member.avatar" alt="" loading="lazy" @error="hideBrokenAvatar">
+                  <UserVerifyBadge
+                    v-if="Number(member.lvrz || 0) > 0"
+                    :verified-name="member.lvrzName"
+                  />
                 </span>
                 <span class="side-member__body">
                   <span class="side-member__name">{{ member.screenName || member.name }}</span>

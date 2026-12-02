@@ -12,6 +12,8 @@ interface LatestPostRow {
   views: number
   userName: string
   avatar: string
+  lvrz: number
+  lvrzName: string
 }
 
 /** `SProForum/postCommentList` 的一行 */
@@ -25,6 +27,8 @@ interface ReplyRow {
   sectionLabel: string
   userName: string
   avatar: string
+  lvrz: number
+  lvrzName: string
 }
 
 /**
@@ -33,6 +37,7 @@ interface ReplyRow {
  */
 export function useSectionHub() {
   const bff = useBff()
+  const { ensure: ensureBadges, info: badgeInfo } = useUserBadges()
   const { groups, pending, note, load } = useSectionList()
   const sectionsReady = load()
 
@@ -73,7 +78,9 @@ export function useSectionHub() {
       commentsNum: Number(post.commentsNum || 0),
       views: Number(post.views || 0),
       userName: post.userJson?.name || '匿名',
-      avatar: post.userJson?.avatar || ''
+      avatar: post.userJson?.avatar || '',
+      lvrz: Number(post.userJson?.lvrz || 0),
+      lvrzName: String(post.userJson?.lvrzName || '')
     }))
   })
   const latestPosts = latest.data
@@ -93,23 +100,30 @@ export function useSectionHub() {
         order: 'created'
       })
       if (res?.code !== 1) return []
-      return res.data
-        .filter((row) => Number(row.postJson?.id || 0) > 0)
-        .map((row): ReplyRow => ({
-          id: Number(row.id),
-          text:
-            String(row.text || '')
-              .replace(/@\[\d+\]/g, '')
-              .replace(/\s+/g, ' ')
-              .trim() || '[图片]',
-          created: Number(row.created || 0),
-          topicId: Number(row.postJson?.id || 0),
-          topicTitle: String(row.postJson?.title || '原帖'),
-          section: Number(row.postJson?.section || row.forumid || 0),
-          sectionLabel: row.postJson?.sectionJson?.name || '',
-          userName: row.userJson?.name || '匿名',
-          avatar: row.userJson?.avatar || ''
-        }))
+      const rows = res.data.filter((row) => Number(row.postJson?.id || 0) > 0)
+      await ensureBadges(rows.map((row) => row.userJson?.uid || row.uid))
+      return rows
+        .map((row): ReplyRow => {
+          const uid = row.userJson?.uid || row.uid
+          const badge = badgeInfo(uid)
+          return {
+            id: Number(row.id),
+            text:
+              String(row.text || '')
+                .replace(/@\[\d+\]/g, '')
+                .replace(/\s+/g, ' ')
+                .trim() || '[图片]',
+            created: Number(row.created || 0),
+            topicId: Number(row.postJson?.id || 0),
+            topicTitle: String(row.postJson?.title || '原帖'),
+            section: Number(row.postJson?.section || row.forumid || 0),
+            sectionLabel: row.postJson?.sectionJson?.name || '',
+            userName: row.userJson?.name || '匿名',
+            avatar: row.userJson?.avatar || '',
+            lvrz: Number(row.userJson?.lvrz ?? badge?.lvrz ?? 0),
+            lvrzName: String(row.userJson?.lvrzName || badge?.lvrzName || '')
+          }
+        })
     }
   )
   const recentReplies = replies.data

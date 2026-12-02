@@ -105,6 +105,32 @@
   width: 13px;
 }
 
+/* 圈子总览里的头像：蓝V叠在右下角，不占内容宽度 */
+.board__latest-face,
+.feed__face {
+  overflow: visible;
+}
+
+.board__latest-face > .ub-verify,
+.feed__face > .ub-verify {
+  border: 1px solid var(--color-paper);
+  bottom: -0.15rem;
+  right: -0.15rem;
+  z-index: 2;
+}
+
+.board__latest-face > .ub-verify,
+.side-reply .feed__face > .ub-verify,
+.side-member .feed__face > .ub-verify {
+  height: 0.72rem;
+  width: 0.72rem;
+}
+
+.feed__face > .ub-verify {
+  height: 0.9rem;
+  width: 0.9rem;
+}
+
 @media (max-width: 46rem) {
   .us-face > .ub-verify {
     height: 1.6rem;
