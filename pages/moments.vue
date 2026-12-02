@@ -1,8 +1,8 @@
 <template>
   <main class="mlist mlist--moments">
-    <PageCrumb :items="[{ label: '首页', to: '/' }, { label: '全站动态' }]" />
+    <PageCrumb :items="[{ label: '首页', to: '/' }, { label: '动态' }]" />
     <header class="mlist__head">
-      <h1 class="mlist__title">全站动态</h1>
+      <h1 class="mlist__title">动态</h1>
       <NuxtLink class="mlist__act" to="/space/compose">发动态</NuxtLink>
     </header>
 
@@ -35,7 +35,7 @@
 import type { StarList, StarSpace } from '~/types/starpro'
 
 /**
- * 全站动态：公开的 `SProSpace/spaceList{status:1}`，不带 uid，
+ * 动态：公开的 `SProSpace/spaceList{status:1}`，不带 uid，
  * 因此和用户主页的动态页签不同，这里能看到站点所有人的发布。
  */
 const bff = useBff()
@@ -63,7 +63,7 @@ await list.reload()
 await hydrate()
 
 useHead({
-  title: '全站动态 · ViceTable',
-  meta: [{ name: 'description', content: 'ViceTable 罪恶城社区的全站动态，看看大家正在聊什么。' }]
+  title: '动态 · ViceTable',
+  meta: [{ name: 'description', content: 'ViceTable 罪恶城社区的动态，看看大家正在聊什么。' }]
 })
 </script>

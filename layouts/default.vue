@@ -83,7 +83,7 @@
           <h3>社区</h3>
           <ul>
             <li><NuxtLink to="/sections">圈子</NuxtLink></li>
-            <li><NuxtLink to="/moments">全站动态</NuxtLink></li>
+            <li><NuxtLink to="/moments">动态</NuxtLink></li>
             <li v-if="auth.logged"><NuxtLink to="/follow">关注动态</NuxtLink></li>
             <li><NuxtLink to="/rank">榜单</NuxtLink></li>
             <li><NuxtLink to="/search">搜索</NuxtLink></li>
