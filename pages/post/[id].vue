@@ -43,6 +43,7 @@ const group = computed(() => String(me.value?.groupKey || ''))
 /** 站点管理员在 effectivePurview 里直接算 5，所以 purview 要带上 group */
 const purview = computed(() => purviewOf(purviews.value, post.value?.section, group.value))
 const fromUser = computed(() => route.query.from === 'user')
+const fromMePosts = computed(() => route.query.from === 'me-posts')
 const authorName = computed(() => userDisplayNameOr(post.value?.userJson))
 const authorUid = computed(() => Number(post.value?.userJson?.uid || post.value?.authorId || 0))
 const crumbs = computed(() => {
@@ -51,6 +52,14 @@ const crumbs = computed(() => {
       { label: '首页', to: '/' },
       { label: authorName.value, to: authorUid.value ? `/user/${authorUid.value}` : undefined },
       { label: '帖子' },
+      { label: post.value?.title || '帖子' }
+    ]
+  }
+  if (fromMePosts.value) {
+    return [
+      { label: '首页', to: '/' },
+      { label: '我的', to: '/me' },
+      { label: '我的帖子', to: '/me/posts' },
       { label: post.value?.title || '帖子' }
     ]
   }

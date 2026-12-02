@@ -7,12 +7,13 @@ import { clipText } from '~/utils/text'
 import { userDisplayNameOr } from '~/utils/mention'
 import { spaceForwardMedia, spaceImagePics, spaceVideo } from '~/utils/spaceMedia'
 
-const props = defineProps<{ item: StarSpace; busy?: boolean; names?: Record<string, string> }>()
+const props = defineProps<{ item: StarSpace; busy?: boolean; names?: Record<string, string>; origin?: 'me-moments' }>()
 const emit = defineEmits<{ remove: [] }>()
 
 const { currencyName } = useAppInfo()
 
 const kind = computed(() => Number(props.item.type || 0))
+const spaceHref = (id: number) => `/space/${id}${props.origin ? `?from=${props.origin}` : ''}`
 const html = computed(() =>
   renderRich(props.item.text || '', {
     isComment: false,
@@ -82,13 +83,13 @@ const shop = computed(() => {
 
 function openSpace(ev: MouseEvent | KeyboardEvent) {
   if ((ev.target as HTMLElement).closest('a')) return
-  navigateTo(`/space/${props.item.id}`)
+  navigateTo(spaceHref(Number(props.item.id)))
 }
 
 function openForward(ev: MouseEvent | KeyboardEvent) {
   if ((ev.target as HTMLElement).closest('a')) return
   const id = Number(props.item.forwardJson?.id || 0)
-  if (id) navigateTo(`/space/${id}`)
+  if (id) navigateTo(spaceHref(id))
 }
 </script>
 
@@ -155,7 +156,7 @@ function openForward(ev: MouseEvent | KeyboardEvent) {
       </template>
     </div>
 
-    <NuxtLink v-if="shop" class="mrow__card" :to="shop.gone ? `/space/${item.id}` : `/shop/${shop.id}`">
+    <NuxtLink v-if="shop" class="mrow__card" :to="shop.gone ? spaceHref(Number(item.id)) : `/shop/${shop.id}`">
       <template v-if="shop.gone">
         <p class="mrow__card-title">该商品不存在或已被删除！</p>
         <p class="mrow__card-price">-- {{ currencyName }}</p>

@@ -5,10 +5,10 @@ import { renderRich } from '~/utils/richText'
 import { clipText } from '~/utils/text'
 import { spaceForwardMedia, spaceImagePics, spaceVideo } from '~/utils/spaceMedia'
 
-const props = defineProps<{ item: StarSpace; names?: Record<string, string>; origin?: 'user' }>()
+const props = defineProps<{ item: StarSpace; names?: Record<string, string>; origin?: 'user' | 'me-moments' }>()
 
 const kind = computed(() => Number(props.item.type || 0))
-const spaceHref = (id: number) => `/space/${id}${props.origin === 'user' ? '?from=user' : ''}`
+const spaceHref = (id: number) => `/space/${id}${props.origin ? `?from=${props.origin}` : ''}`
 const href = computed(() => spaceHref(Number(props.item.id)))
 const html = computed(() =>
   renderRich(props.item.text || '', { isComment: false, isVip: false, isAuthor: false, purview: 0, names: props.names || {} })

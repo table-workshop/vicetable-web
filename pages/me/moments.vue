@@ -24,7 +24,7 @@
 
     <ul v-if="items.length" class="mlist__rows">
       <li v-for="space in items" :key="space.id">
-        <MomentRow :item="space" :names="mentionNames" :busy="busyId === Number(space.id)" @remove="remove(space)" />
+        <MomentRow :item="space" :names="mentionNames" :busy="busyId === Number(space.id)" origin="me-moments" @remove="remove(space)" />
       </li>
     </ul>
 

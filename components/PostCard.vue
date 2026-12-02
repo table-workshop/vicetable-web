@@ -5,7 +5,7 @@ import { richToText } from '~/utils/richText'
 import { formatNumber, stampDate } from '~/utils/formatApp'
 import { clipText, firstGlyph } from '~/utils/text'
 
-const props = withDefaults(defineProps<{ post: StarPost; density?: 'list' | 'grid'; names?: Record<string, string>; origin?: 'user' }>(), { density: 'list' })
+const props = withDefaults(defineProps<{ post: StarPost; density?: 'list' | 'grid'; names?: Record<string, string>; origin?: 'user' | 'me-posts' }>(), { density: 'list' })
 
 const imgs = computed(() => postImages(props.post))
 const mode = computed(() => (imgs.value.length >= 2 ? 'gallery' : imgs.value.length === 1 ? 'thumb' : 'plain'))
@@ -13,7 +13,7 @@ const showCover = computed(() => props.density === 'grid')
 const showStrip = computed(() => props.density === 'list' && mode.value === 'gallery')
 const showThumb = computed(() => props.density === 'list' && mode.value === 'thumb')
 const shown = computed(() => (mode.value === 'gallery' ? imgs.value.slice(0, 3) : imgs.value.slice(0, 1)))
-const postHref = computed(() => `/post/${props.post.id}${props.origin === 'user' ? '?from=user' : ''}`)
+const postHref = computed(() => `/post/${props.post.id}${props.origin ? `?from=${props.origin}` : ''}`)
 const sectionName = computed(() => props.post.sectionJson?.name || '')
 const sectionHref = computed(() => (props.post.section ? `/section/${props.post.section}` : '/'))
 const userHref = computed(() => `/user/${props.post.userJson?.uid || 0}`)
