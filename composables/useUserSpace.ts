@@ -71,6 +71,7 @@ export async function useUserSpace(uid: number) {
 
   const tab = ref<UserTab>('post')
   const page = ref(1)
+  const loadedPage = reactive<Record<UserTab, number>>({ post: 1, space: 1 })
   const busy = ref(false)
   const pageBusy = ref(false)
 
@@ -84,6 +85,8 @@ export async function useUserSpace(uid: number) {
     postTotal.value = Number(next?.postTotal || 0)
     spaceTotal.value = Number(next?.spaceTotal || 0)
     page.value = 1
+    loadedPage.post = 1
+    loadedPage.space = 1
   })
 
   const displayName = computed(() => profile.value?.screenName || profile.value?.name || '这位')
@@ -123,9 +126,9 @@ export async function useUserSpace(uid: number) {
 
   let requestSeq = 0
 
-  async function loadPage(key: UserTab, target: number): Promise<boolean> {
+  async function loadPage(key: UserTab, target: number, quiet = false): Promise<boolean> {
     const request = ++requestSeq
-    pageBusy.value = true
+    if (!quiet) pageBusy.value = true
     try {
       if (key === 'post') {
         const res = await bff.get<StarList<StarPost>>('/SProForum/postList', {
@@ -157,9 +160,10 @@ export async function useUserSpace(uid: number) {
         spaceTotal.value = Number(res.total || spaceTotal.value)
       }
       page.value = target
+      loadedPage[key] = target
       return true
     } finally {
-      if (request === requestSeq) pageBusy.value = false
+      if (!quiet && request === requestSeq) pageBusy.value = false
     }
   }
 
@@ -176,7 +180,8 @@ export async function useUserSpace(uid: number) {
     }
     tab.value = key
     page.value = 1
-    await loadPage(key, 1)
+    // 已经加载过第 1 页时直接切换，不显示“正在翻页”
+    if (loadedPage[key] !== 1) await loadPage(key, 1, true)
     await scrollContent()
   }
 
