@@ -1,5 +1,5 @@
 <template>
-  <section class="pd-c">
+  <section ref="sectionEl" class="pd-c">
     <div class="pd-c__head">
       <h2 class="pd-c__title">{{ total }} 条评论</h2>
       <div class="pd-c__modes">
@@ -10,7 +10,7 @@
           只看楼主
         </button>
       </div>
-      <button class="pill pill--fill pd-c__write" type="button" @click="composer.open()">写评论</button>
+      <button class="pill pill--fill pd-c__write" type="button" @click="openComposer()">写评论</button>
     </div>
 
     <ul v-if="comments.length" class="pd-c__list">
@@ -21,7 +21,7 @@
         :names="names"
         :actions="thread.sheetActions(c)"
         @like="thread.like(c)"
-        @reply="composer.open(c)"
+        @reply="openComposer(c)"
         @act="(key) => onAct(c, key)"
       />
     </ul>
@@ -56,7 +56,7 @@
     />
     <p v-else-if="!logged" class="pd-form__gate">想评论得先<NuxtLink to="/login">登录</NuxtLink>。账号还是 App 那个。</p>
     <p v-else class="pd-form__gate">
-      <button class="pill" type="button" @click="composer.open()">写评论</button>
+      <button class="pill" type="button" @click="openComposer()">写评论</button>
       <span class="pd-form__gate-note">纯文字至少 4 个字。</span>
     </p>
   </section>
@@ -103,6 +103,18 @@ const composer = useCommentComposer({
     emit('changed')
   }
 })
+
+const sectionEl = ref<HTMLElement | null>(null)
+
+/** 打开输入区后带到视口中央并聚焦，避免长评论列表里“点了没反应” */
+async function openComposer(target?: StarComment) {
+  composer.open(target)
+  if (!composer.composerOpen.value) return
+  await nextTick()
+  const form = sectionEl.value?.querySelector<HTMLElement>('.pd-form')
+  form?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  form?.querySelector<HTMLElement>('[contenteditable="true"], textarea')?.focus({ preventScroll: true })
+}
 
 const { comments, total, onlyOwner, loadingMore, done, moreLabel, setOnlyOwner } = thread
 const replyName = computed(() => userDisplayName(composer.replyTo.value?.userJson))

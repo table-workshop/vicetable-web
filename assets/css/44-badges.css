@@ -45,6 +45,7 @@
 /* 头像容器统一给蓝V一个定位上下文 */
 .pd__ava,
 .pd-cm__ava,
+.pd-rail__ava,
 .sp__avawrap,
 .us-face,
 .me-hero__face {
@@ -53,6 +54,7 @@
 
 .pd__ava,
 .pd-cm__ava,
+.pd-rail__ava,
 .sp__avawrap {
   display: inline-flex;
   flex-shrink: 0;
@@ -60,18 +62,26 @@
 
 .pd-cm__ava {
   align-self: start;
-  height: 2rem;
-  width: 2rem;
+  height: 2.5rem;
+  width: 2.5rem;
 }
 
 .pd__ava > .ub-verify,
-.pd-cm__ava > .ub-verify {
+.pd-cm__ava > .ub-verify,
+.pd-rail__ava > .ub-verify {
   border: 1px solid var(--color-paper);
   border-radius: 50%;
   bottom: -0.15rem;
-  height: 0.95rem;
+  height: 1rem;
   right: -0.15rem;
-  width: 0.95rem;
+  width: 1rem;
+}
+
+.pd__ava > .ub-verify,
+.pd-rail__ava > .ub-verify {
+  border-width: 2px;
+  height: 18px;
+  width: 18px;
 }
 
 .us-face > .ub-verify {

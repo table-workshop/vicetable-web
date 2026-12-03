@@ -6,7 +6,7 @@
       <NuxtLink class="pd__ava" :to="authorHref">
         <img v-if="post.userJson?.avatar" :src="post.userJson.avatar" :alt="post.userJson?.name || '作者'" />
         <span v-else class="pd__ava-t" aria-hidden="true">{{ initial }}</span>
-        <UserVerifyBadge v-if="verified" :verified-name="post.userJson?.lvrzName" />
+        <UserVerifyBadge v-if="verified" :verified-name="verifiedName" />
       </NuxtLink>
       <NuxtLink
         class="pd__who"
@@ -56,5 +56,14 @@ const authorHref = computed(() => `/user/${props.post.userJson?.uid || props.pos
 /** 首字母占位：大写放在数据里（样式表不再用 text-transform，标题级字号下会被当成标签大写） */
 const initial = computed(() => initialUpper(props.post.userJson?.name))
 const level = computed(() => levelOf(props.post.userJson?.experience))
-const verified = computed(() => Number(props.post.userJson?.lvrz || props.post.lvrz || 0) === 1)
+const badges = useUserBadges()
+const authorUid = computed(() => Number(props.post.userJson?.uid || props.post.authorId || 0))
+const verified = computed(() => {
+  const direct = Number(props.post.userJson?.lvrz || props.post.lvrz || 0)
+  return direct === 1 || Number(badges.info(authorUid.value)?.lvrz || 0) === 1
+})
+const verifiedName = computed(() => props.post.userJson?.lvrzName || badges.info(authorUid.value)?.lvrzName || '')
+onMounted(() => {
+  if (authorUid.value) void badges.ensure([authorUid.value])
+})
 </script>

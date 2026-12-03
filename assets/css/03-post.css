@@ -581,3 +581,373 @@
   margin-top:var(--space-md);
 }
 
+/* —— 帖子详情 2026：双栏卡片与统一互动 */
+.pd {
+  padding-block:clamp(20px,3vw,34px) var(--space-4xl);
+}
+
+.pd__inner {
+  max-width:var(--container);
+}
+
+.pd__layout {
+  align-items:start;
+  display:grid;
+  gap:32px;
+  grid-template-columns:minmax(0,1fr) 19rem;
+  margin-top:24px;
+}
+
+.pd__main {
+  min-width:0;
+}
+
+.pd__article {
+  background:
+    radial-gradient(120% 70% at 0% 0%, color-mix(in srgb, var(--color-accent) 7%, transparent), transparent 55%),
+    linear-gradient(180deg, color-mix(in srgb, var(--color-paper-2) 92%, transparent), var(--color-paper-2));
+  border:var(--rule-hair) solid var(--color-rule);
+  border-radius:18px;
+  padding:26px 28px;
+}
+
+.pd__head {
+  gap:18px;
+  padding:0;
+}
+
+.pd__title {
+  font-size:clamp(2rem,3.2vw,2.8rem);
+  line-height:1.12;
+  max-width:26ch;
+}
+
+.pd__byline {
+  font-size:.84rem;
+  gap:10px;
+}
+
+.pd__ava {
+  display:inline-flex;
+  flex:none;
+  position:relative;
+}
+
+.pd__ava img,
+.pd__ava-t {
+  height:52px;
+  width:52px;
+}
+
+.pd__ava-t {
+  font-size:1rem;
+}
+
+.pd__ava > .ub-verify {
+  border:2px solid var(--color-paper-2);
+  bottom:-2px;
+  height:18px;
+  position:absolute;
+  right:-2px;
+  width:18px;
+  z-index:1;
+}
+
+.pd__who {
+  font-size:.94rem;
+  font-weight:600;
+  text-decoration:none;
+}
+
+.pd__who:hover {
+  color:var(--color-accent-2);
+  text-decoration:none;
+}
+
+.pd__meta {
+  font-size:.74rem;
+}
+
+.pd__cover {
+  margin:4px 0 0;
+}
+
+.pd__cover img {
+  border-radius:12px;
+  max-height:24rem;
+}
+
+.pd__body {
+  font-size:1.06rem;
+  line-height:1.9;
+  margin-top:26px;
+}
+
+.pd__body > * + * {
+  margin-top:1.15em;
+}
+
+.pd__body p {
+  max-width:none;
+}
+
+.pd__body img,
+.pd__body video {
+  border-radius:12px;
+}
+
+.pd__bar {
+  border-block:0;
+  border-top:var(--rule-hair) solid var(--color-rule);
+  gap:7px;
+  margin-top:24px;
+  padding:14px 0 0;
+}
+
+.pd__act {
+  background:color-mix(in srgb, var(--color-paper-3) 72%, transparent);
+  border-radius:var(--radius-pill);
+  font-size:.82rem;
+  gap:6px;
+  min-height:38px;
+  padding:7px 13px;
+  transition:border-color var(--dur-micro) var(--ease-out),background var(--dur-micro) var(--ease-out),color var(--dur-micro) var(--ease-out),transform var(--dur-micro) var(--ease-out);
+}
+
+.pd__act:hover {
+  background:var(--color-paper-2);
+  border-color:var(--color-accent);
+  color:var(--color-ink);
+  transform:translateY(-1px);
+}
+
+.pd__act.is-on {
+  background:color-mix(in srgb, var(--color-accent) 12%, transparent);
+  border-color:var(--color-accent);
+  color:var(--color-accent-2);
+}
+
+.pd__views {
+  font-size:.74rem;
+}
+
+.pd__admin {
+  margin-left:0;
+}
+
+/* 右侧信息栏 */
+.pd__rail {
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+  position:sticky;
+  top:84px;
+}
+
+.pd-rail__card {
+  background:
+    radial-gradient(120% 80% at 100% 0%, color-mix(in srgb, var(--color-accent) 8%, transparent), transparent 58%),
+    linear-gradient(180deg, color-mix(in srgb, var(--color-paper-2) 94%, transparent), var(--color-paper-2));
+  border:var(--rule-hair) solid var(--color-rule);
+  border-radius:16px;
+  padding:16px;
+}
+
+.pd-rail__eyebrow {
+  align-items:center;
+  color:var(--color-muted);
+  display:flex;
+  font-size:.72rem;
+  gap:6px;
+  letter-spacing:.04em;
+  margin:0 0 12px;
+}
+
+.pd-rail__person {
+  align-items:center;
+  color:inherit;
+  display:flex;
+  gap:11px;
+  text-decoration:none;
+}
+
+.pd-rail__ava {
+  display:inline-flex;
+  flex:none;
+  position:relative;
+}
+
+.pd-rail__ava > img,
+.pd-rail__ava-t {
+  border-radius:50%;
+  height:46px;
+  width:46px;
+}
+
+.pd-rail__ava > img {
+  object-fit:cover;
+}
+
+.pd-rail__ava-t {
+  align-items:center;
+  background:var(--color-paper-3);
+  color:var(--color-ink-2);
+  display:flex;
+  justify-content:center;
+}
+
+.pd-rail__ava > .ub-verify {
+  border:2px solid var(--color-paper-2);
+  bottom:-2px;
+  height:16px;
+  position:absolute;
+  right:-2px;
+  width:16px;
+}
+
+.pd-rail__person-body {
+  display:grid;
+  gap:3px;
+  min-width:0;
+}
+
+.pd-rail__name {
+  color:var(--color-ink);
+  font-weight:600;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+
+.pd-rail__sub {
+  color:var(--color-muted);
+  font-size:.72rem;
+}
+
+.pd-rail__intro {
+  color:var(--color-muted);
+  display:-webkit-box;
+  font-size:.78rem;
+  line-height:1.65;
+  margin:12px 0 0;
+  overflow:hidden;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:3;
+}
+
+.pd-rail__person-foot {
+  align-items:center;
+  border-top:var(--rule-hair) solid var(--color-rule);
+  display:flex;
+  gap:8px;
+  margin-top:12px;
+  padding-top:11px;
+}
+
+.pd-rail__textlink {
+  align-items:center;
+  color:var(--color-accent-2);
+  display:inline-flex;
+  font-size:.74rem;
+  gap:2px;
+  margin-left:auto;
+  text-decoration:none;
+}
+
+.pd-rail__stats {
+  display:grid;
+  gap:8px;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  text-align:center;
+}
+
+.pd-rail__stats div {
+  background:color-mix(in srgb, var(--color-paper-3) 66%, transparent);
+  border-radius:10px;
+  padding:10px 4px;
+}
+
+.pd-rail__stats b {
+  color:var(--color-ink);
+  display:block;
+  font-size:1.15rem;
+  font-variant-numeric:tabular-nums;
+}
+
+.pd-rail__stats span {
+  color:var(--color-muted);
+  font-size:.68rem;
+}
+
+.pd-rail__facts {
+  display:grid;
+  gap:9px;
+  margin:0;
+}
+
+.pd-rail__facts > div {
+  align-items:baseline;
+  display:flex;
+  gap:12px;
+  justify-content:space-between;
+}
+
+.pd-rail__facts dt {
+  color:var(--color-muted);
+  font-size:.74rem;
+}
+
+.pd-rail__facts dd {
+  color:var(--color-ink-2);
+  font-size:.78rem;
+  margin:0;
+  text-align:right;
+}
+
+.pd-rail__facts a {
+  color:var(--color-ink-2);
+  text-decoration:none;
+}
+
+.pd-rail__links {
+  display:grid;
+  gap:2px;
+}
+
+.pd-rail__links a {
+  align-items:center;
+  border-radius:8px;
+  color:var(--color-ink-2);
+  display:flex;
+  font-size:.8rem;
+  gap:8px;
+  padding:9px 7px;
+  text-decoration:none;
+  transition:background var(--dur-micro) var(--ease-out),color var(--dur-micro) var(--ease-out);
+}
+
+.pd-rail__links a:hover {
+  background:var(--color-paper-3);
+  color:var(--color-ink);
+}
+
+.pd-rail__links a > :last-child {
+  color:var(--color-muted);
+  margin-left:auto;
+}
+
+.pd-ad {
+  margin-top:20px;
+}
+
+.pd-ad img {
+  border-radius:12px;
+  max-height:15rem;
+  object-fit:cover;
+  width:100%;
+}
+
+.pd-ad__note {
+  color:var(--color-muted);
+  font-size:.72rem;
+}

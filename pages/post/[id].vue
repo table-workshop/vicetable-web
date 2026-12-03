@@ -9,6 +9,8 @@ import type { StarSectionDetail } from '~/types/starpro'
 import { REWARD_TIERS } from '~/composables/usePostReward'
 import { richToText } from '~/utils/richText'
 import { collectMentionUids, userDisplayNameOr } from '~/utils/mention'
+import { formatDate, formatNumber, levelOf, localOf } from '~/utils/formatApp'
+import { initialUpper } from '~/utils/text'
 import { bodyHtmlOf, leadImageOf, mentionNamesOf, pageGate, purviewOf } from '~/utils/postView'
 import { postReportTo } from '~/utils/reportLink'
 
@@ -121,6 +123,18 @@ const crumbs = computed(() => {
 })
 
 const badges = useUserBadges()
+const authorHref = computed(() => `/user/${authorUid.value || 0}?from=post`)
+const authorInitial = computed(() => initialUpper(post.value?.userJson?.name))
+const authorLevel = computed(() => levelOf(post.value?.userJson?.experience))
+const authorVerified = computed(() => {
+  const direct = Number(post.value?.userJson?.lvrz || post.value?.lvrz || 0)
+  return direct > 0 || Number(badges.info(authorUid.value)?.lvrz || 0) > 0
+})
+const authorVerifiedName = computed(
+  () => post.value?.userJson?.lvrzName || badges.info(authorUid.value)?.lvrzName || ''
+)
+const authorLocal = computed(() => localOf(post.value?.userJson?.local))
+const authorIntro = computed(() => String(post.value?.userJson?.introduce || '').trim())
 const mentionNames = ref<Record<string, string>>({})
 /** 帖子和评论里被 @ 的人不一定出现在评论作者里，按 uid 补 userInfo */
 const mentionUids = computed(() =>
@@ -128,11 +142,12 @@ const mentionUids = computed(() =>
 )
 async function hydrateMentionNames() {
   const uids = mentionUids.value
+  const ensureUids = [authorUid.value, ...uids]
+  if (ensureUids.some((uid) => uid > 0)) await badges.ensure(ensureUids)
   if (!uids.length) {
     mentionNames.value = {}
     return
   }
-  await badges.ensure(uids)
   mentionNames.value = Object.fromEntries(uids.map((uid) => [String(uid), badges.displayName(uid)]))
 }
 await hydrateMentionNames()
@@ -211,7 +226,9 @@ useHead(() => ({
     <div class="container pd__inner">
       <PageCrumb :items="crumbs" />
 
-      <article class="pd__main">
+      <div class="pd__layout">
+        <div class="pd__main">
+          <article class="pd__article">
         <PostHeader
           :post="post"
           :lead-image="lead"
@@ -298,20 +315,75 @@ useHead(() => ({
         <p v-if="feedback.note.value" class="pd__note">{{ feedback.note.value }}</p>
 
         <PostAdSlot :ad="adBanner" />
+          </article>
 
-        <PostComments
-          :id="id"
-          :author-uid="Number(post.userJson?.uid || post.authorId || 0)"
-          :my-uid="myUid"
-          :logged="logged"
-          :purview="purview"
-          :group="group"
-          :names="names"
-          :initial="{ comments, total }"
-          :feedback="feedback"
-          @changed="commentedLocally = true"
-        />
-      </article>
+          <PostComments
+            :id="id"
+            :author-uid="authorUid"
+            :my-uid="myUid"
+            :logged="logged"
+            :purview="purview"
+            :group="group"
+            :names="names"
+            :initial="{ comments, total }"
+            :feedback="feedback"
+            @changed="commentedLocally = true"
+          />
+        </div>
+
+        <aside class="pd__rail" aria-label="帖子信息">
+          <section class="pd-rail__card pd-rail__author">
+            <p class="pd-rail__eyebrow"><AppIcon name="user" :size="14" />作者</p>
+            <NuxtLink class="pd-rail__person" :to="authorHref">
+              <span class="pd-rail__ava">
+                <img v-if="post.userJson?.avatar" :src="post.userJson.avatar" :alt="`${authorName} 的头像`">
+                <span v-else class="pd-rail__ava-t" aria-hidden="true">{{ authorInitial }}</span>
+                <UserVerifyBadge v-if="authorVerified" :verified-name="authorVerifiedName" />
+              </span>
+              <span class="pd-rail__person-body">
+                <span class="pd-rail__name">{{ authorName }}</span>
+                <span class="pd-rail__sub">@{{ authorUid || '—' }}<template v-if="authorLocal"> · {{ authorLocal }}</template></span>
+              </span>
+            </NuxtLink>
+            <p v-if="authorIntro" class="pd-rail__intro">{{ authorIntro }}</p>
+            <div class="pd-rail__person-foot">
+              <UserBadges :level="authorLevel" :vip="post.userJson?.isvip" />
+              <NuxtLink class="pd-rail__textlink" :to="authorHref">查看主页<AppIcon name="chevron" :size="13" /></NuxtLink>
+            </div>
+          </section>
+
+          <section class="pd-rail__card">
+            <p class="pd-rail__eyebrow"><AppIcon name="flame" :size="14" />互动数据</p>
+            <div class="pd-rail__stats">
+              <div><b>{{ formatNumber(like.likes.value) }}</b><span>点赞</span></div>
+              <div><b>{{ formatNumber(total) }}</b><span>评论</span></div>
+              <div><b>{{ formatNumber(Number(post.views || 0)) }}</b><span>浏览</span></div>
+            </div>
+          </section>
+
+          <section class="pd-rail__card">
+            <p class="pd-rail__eyebrow"><AppIcon name="file" :size="14" />帖子信息</p>
+            <dl class="pd-rail__facts">
+              <div><dt>圈子</dt><dd>
+                <NuxtLink v-if="section" :to="`/section/${section.id}`">{{ section.name }}</NuxtLink>
+                <span v-else>未归类</span>
+              </dd></div>
+              <div><dt>发布</dt><dd>{{ formatDate(post.created) }}</dd></div>
+              <div><dt>编号</dt><dd>#{{ post.id }}</dd></div>
+              <div><dt>收藏</dt><dd>{{ formatNumber(like.marksNum.value) }}</dd></div>
+            </dl>
+          </section>
+
+          <section class="pd-rail__card">
+            <p class="pd-rail__eyebrow"><AppIcon name="compass" :size="14" />继续逛逛</p>
+            <div class="pd-rail__links">
+              <NuxtLink v-if="section" :to="`/section/${section.id}`"><AppIcon name="grid" :size="15" /><span>返回圈子</span><AppIcon name="chevron" :size="13" /></NuxtLink>
+              <NuxtLink to="/moments"><AppIcon name="comment" :size="15" /><span>全站动态</span><AppIcon name="chevron" :size="13" /></NuxtLink>
+              <NuxtLink to="/search"><AppIcon name="search" :size="15" /><span>搜索更多</span><AppIcon name="chevron" :size="13" /></NuxtLink>
+            </div>
+          </section>
+        </aside>
+      </div>
     </div>
   </main>
 </template>

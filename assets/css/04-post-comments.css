@@ -450,3 +450,169 @@
   width:24px;
 }
 
+/* —— 帖子评论 2026：独立卡片与轻量互动 */
+.pd-c {
+  background:color-mix(in srgb, var(--color-paper-2) 88%, transparent);
+  border:var(--rule-hair) solid var(--color-rule);
+  border-radius:18px;
+  border-top:var(--rule-hair) solid var(--color-rule);
+  margin-top:24px;
+  padding:22px 24px;
+}
+
+.pd-c__head {
+  gap:10px;
+}
+
+.pd-c__title {
+  font-size:1.32rem;
+}
+
+.pd-c__modes {
+  background:color-mix(in srgb, var(--color-paper-3) 70%, transparent);
+  border:var(--rule-hair) solid var(--color-rule);
+  border-radius:var(--radius-pill);
+  gap:2px;
+  padding:3px;
+}
+
+.pd-c__mode {
+  border:0;
+  border-radius:var(--radius-pill);
+  font-size:.76rem;
+  min-height:30px;
+  padding:4px 11px;
+}
+
+.pd-c__mode.is-on {
+  background:var(--color-paper);
+  border-color:transparent;
+  color:var(--color-ink);
+}
+
+.pd-c__write {
+  border-radius:var(--radius-pill);
+  min-height:36px;
+  padding-inline:15px;
+}
+
+.pd-c__list {
+  gap:0;
+  margin-top:12px;
+}
+
+.pd-cm {
+  gap:14px;
+  grid-template-columns:2.5rem minmax(0,1fr);
+  padding:18px 0;
+}
+
+.pd-cm:last-child {
+  border-bottom:0;
+}
+
+.pd-cm__ava img,
+.pd-cm__ava-t {
+  height:2.5rem;
+  width:2.5rem;
+}
+
+.pd-cm__ava-t {
+  font-size:.85rem;
+}
+
+.pd-cm__head {
+  align-items:center;
+  font-size:.72rem;
+  gap:8px;
+}
+
+.pd-cm__who {
+  font-size:.86rem;
+  font-weight:600;
+}
+
+.pd-cm__text {
+  font-size:.96rem;
+  line-height:1.75;
+  margin-top:7px;
+}
+
+.pd-cm__quote {
+  border-left-color:var(--color-accent);
+  border-radius:0 10px 10px 0;
+  font-size:.88rem;
+  margin-top:8px;
+  padding:8px 11px;
+}
+
+.pd-cm__pics {
+  margin-top:9px;
+  max-width:22rem;
+}
+
+.pd-cm__acts {
+  gap:4px;
+  margin-top:7px;
+}
+
+.pd-cm__act {
+  border-radius:var(--radius-pill);
+  font-size:.74rem;
+  min-height:32px;
+  padding:4px 8px;
+  transition:background var(--dur-micro) var(--ease-out),border-color var(--dur-micro) var(--ease-out),color var(--dur-micro) var(--ease-out);
+}
+
+.pd-cm__act:hover {
+  background:var(--color-paper-3);
+}
+
+.pd-form {
+  background:color-mix(in srgb, var(--color-paper-3) 68%, transparent);
+  border-radius:16px;
+  margin-top:18px;
+  padding:18px;
+}
+
+.pd-form textarea,
+.pd-form .spc-editor {
+  background:var(--color-paper-2);
+  border:1px solid var(--color-rule);
+  border-radius:12px;
+  min-height:7rem;
+  padding:14px;
+  transition:border-color var(--dur-micro) var(--ease-out),box-shadow var(--dur-micro) var(--ease-out);
+}
+
+.pd-form textarea:focus,
+.pd-form .spc-editor:focus-within {
+  border-color:var(--color-accent);
+  box-shadow:0 0 0 3px color-mix(in srgb, var(--color-accent) 12%, transparent);
+  outline:0;
+}
+
+.pd-form__tool {
+  border-radius:var(--radius-pill);
+  min-height:34px;
+  padding:5px 11px;
+}
+
+.pd-form__send {
+  border-radius:var(--radius-pill);
+  min-height:36px;
+  padding-inline:18px;
+}
+
+.pd-form__gate {
+  background:color-mix(in srgb, var(--color-paper-3) 55%, transparent);
+  border:var(--rule-hair) dashed var(--color-rule);
+  border-radius:12px;
+  margin-top:16px;
+  padding:14px;
+}
+
+.empty {
+  color:var(--color-muted);
+  font-size:.88rem;
+}
