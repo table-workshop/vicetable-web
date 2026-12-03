@@ -113,8 +113,10 @@ export function tipFeeText(rate: number): string {
 
 /** App getLocal：local 形如 "国家|省|市|区"，第 4 段为空或 0 时用第 3 段 */
 export function localOf(raw?: string | null): string {
-  const parts = String(raw || '').split('|')
-  if (!String(raw || '').trim()) return ''
+  const text = String(raw || '').trim()
+  if (!text) return ''
+  if (!text.includes('|')) return text
+  const parts = text.split('|')
   const pick = parts[3] && parts[3] !== '0' ? parts[3] : parts[2]
   return pick || ''
 }

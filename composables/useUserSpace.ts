@@ -1,21 +1,25 @@
 import type { StarList, StarPost, StarProfile, StarSpace } from '~/types/starpro'
 import { copyText } from '~/utils/clipboard'
 import { initialUpper } from '~/utils/text'
+import { shanghaiDateTime } from '~/utils/time'
 
 /** 每页条数（App `pages/contents/userinfo.vue` 帖子与动态都是 limit 10） */
-const USER_PAGE_SIZE = 10
+export const USER_PAGE_SIZE = 10
 
 export type UserTab = 'post' | 'space'
 
 export interface UserTabRow {
   key: UserTab
   label: string
+  count: number
 }
 
 /**
  * 用户主页取数与动作，对齐 App `pages/contents/userinfo.vue`。
  * 资料 `SProUsers/userInfo{key}`、帖子 `SProForum/postList{authorId,status:1}`、
  * 动态 `SProSpace/spaceList{uid}`、关注 `SProUsers/follow{touid,type}`。
+ *
+ * 帖子/动态使用页码分页：切换页时替换当前列表，不再追加。
  */
 export async function useUserSpace(uid: number) {
   const bff = useBff()
@@ -30,10 +34,16 @@ export async function useUserSpace(uid: number) {
     async () => {
       /** 关注关系只能问 isFollow：userInfo 里的 isFollow 恒为 0（App 同样单独请求） */
       const askFollow = myUid.value !== 0 && myUid.value !== uid
-      const [profile, posts, follow] = await Promise.all([
+      const [profile, posts, spaces, follow] = await Promise.all([
         bff.get<{ code: number; msg?: string; data: StarProfile }>('/SProUsers/userInfo', { key: uid }),
         bff.get<StarList<StarPost>>('/SProForum/postList', {
           searchParams: JSON.stringify({ status: '1', authorId: uid }),
+          limit: USER_PAGE_SIZE,
+          page: 1,
+          order: 'created'
+        }),
+        bff.get<StarList<StarSpace>>('/SProSpace/spaceList', {
+          searchParams: JSON.stringify({ uid }),
           limit: USER_PAGE_SIZE,
           page: 1,
           order: 'created'
@@ -45,6 +55,8 @@ export async function useUserSpace(uid: number) {
         profile: profile?.code === 1 ? profile.data ?? null : null,
         posts: posts?.code === 1 ? posts.data || [] : [],
         postTotal: Number(posts?.total || 0),
+        spaces: spaces?.code === 1 ? spaces.data || [] : [],
+        spaceTotal: Number(spaces?.total || 0),
         followed: follow ? Number(follow.code) === 1 : false
       }
     },
@@ -53,37 +65,30 @@ export async function useUserSpace(uid: number) {
 
   const profile = computed<StarProfile | null>(() => data.value?.profile ?? null)
   const posts = ref<StarPost[]>([...(data.value?.posts || [])])
+  const spaces = ref<StarSpace[]>([...(data.value?.spaces || [])])
   const postTotal = ref(Number(data.value?.postTotal || 0))
-  const spaces = ref<StarSpace[]>([])
-  const spaceTotal = ref(0)
-  const spacesLoaded = ref(false)
-  const spaceLoading = ref(false)
-  const postDone = ref(false)
-  const spaceDone = ref(false)
+  const spaceTotal = ref(Number(data.value?.spaceTotal || 0))
 
   const tab = ref<UserTab>('post')
-  const postPage = ref(1)
-  const spacePage = ref(1)
+  const page = ref(1)
   const busy = ref(false)
-  const moreBusy = ref(false)
+  const pageBusy = ref(false)
 
   const isSelf = computed(() => myUid.value !== 0 && myUid.value === uid)
   const followed = ref(Boolean(data.value?.followed))
-  /**
-   * 登录态变化会重取 useAsyncData（watch myUid），但本地列表是 ref：
-   * 不同步就会留着上一个身份看到的翻页结果与总数。这里跟着新数据回到第一页。
-   */
+
   watch(data, (next) => {
     followed.value = Boolean(next?.followed)
     posts.value = [...(next?.posts || [])]
+    spaces.value = [...(next?.spaces || [])]
     postTotal.value = Number(next?.postTotal || 0)
-    postPage.value = 1
-    postDone.value = false
+    spaceTotal.value = Number(next?.spaceTotal || 0)
+    page.value = 1
   })
 
   const displayName = computed(() => profile.value?.screenName || profile.value?.name || '这位')
   const initial = computed(() => initialUpper(displayName.value))
-  const intro = computed(() => profile.value?.introduce || 'Ta还没有个人介绍哦')
+  const intro = computed(() => profile.value?.introduce || 'Ta 还没有个人介绍')
   const cover = computed(() => profile.value?.userBg || '')
   const vipOn = computed(() => Number(profile.value?.isvip || 0) > 0)
   const verified = computed(() => Number(profile.value?.lvrz || 0) === 1)
@@ -101,101 +106,84 @@ export async function useUserSpace(uid: number) {
     return v === 'man' || v === 'woman' ? v : ''
   })
   const local = computed(() => localOf(profile.value?.local))
-  /** 页签只有名字：App `userinfo.vue` 不显示条数，别处也没有「共 N 条」 */
-  const tabs = computed<UserTabRow[]>(() => [
-    { key: 'post', label: '帖子' },
-    { key: 'space', label: '动态' }
-  ])
-  const hasMore = computed(() => {
-    // total 缺省时用「满一页」判断还有更多（两个页签同一套口径）
-    if (tab.value === 'post') {
-      return !postDone.value && (postTotal.value ? posts.value.length < postTotal.value : posts.value.length >= USER_PAGE_SIZE)
-    }
-    return !spaceDone.value && (spaceTotal.value ? spaces.value.length < spaceTotal.value : spaces.value.length >= USER_PAGE_SIZE)
+  const joined = computed(() => {
+    const ts = Number(profile.value?.posttime || 0)
+    if (!ts) return ''
+    const { year, month } = shanghaiDateTime(ts)
+    return `${year} 年 ${Number(month)} 月`
   })
+
+  const totalCount = computed(() => (tab.value === 'post' ? postTotal.value : spaceTotal.value))
+  const totalPages = computed(() => Math.max(1, Math.ceil(totalCount.value / USER_PAGE_SIZE)))
+  const tabs = computed<UserTabRow[]>(() => [
+    { key: 'post', label: '帖子', count: postTotal.value },
+    { key: 'space', label: '动态', count: spaceTotal.value }
+  ])
   const emptyText = computed(() => (tab.value === 'post' ? '暂时没有帖子' : '暂时没有动态'))
 
-  async function loadSpaces() {
-    if (spacesLoaded.value || spaceLoading.value) return
-    spaceLoading.value = true
-    try {
-      const res = await bff.get<StarList<StarSpace>>('/SProSpace/spaceList', {
-        searchParams: JSON.stringify({ uid }),
-        limit: USER_PAGE_SIZE,
-        page: 1,
-        order: 'created'
-      })
-      if (res?.code !== 1) {
-        feedback.note.value = res?.msg || '动态暂时取不到'
-        return
-      }
-      const list = res.data || []
-      spaces.value = list
-      spaceTotal.value = Number(res.total || list.length)
-      spacePage.value = 1
-      spaceDone.value = list.length === 0
-      spacesLoaded.value = true
-    } finally {
-      spaceLoading.value = false
-    }
-  }
+  let requestSeq = 0
 
-  async function pickTab(key: UserTab) {
-    // 切到同一个页签时这次赋值是空操作，动态还是只取一次
-    tab.value = key
-    if (key === 'space' && !spacesLoaded.value) await loadSpaces()
-  }
-
-  async function loadMore() {
-    if (moreBusy.value || !hasMore.value) return
-    moreBusy.value = true
+  async function loadPage(key: UserTab, target: number): Promise<boolean> {
+    const request = ++requestSeq
+    pageBusy.value = true
     try {
-      if (tab.value === 'post') {
-        const next = postPage.value + 1
+      if (key === 'post') {
         const res = await bff.get<StarList<StarPost>>('/SProForum/postList', {
           searchParams: JSON.stringify({ status: '1', authorId: uid }),
           limit: USER_PAGE_SIZE,
-          page: next,
+          page: target,
           order: 'created'
         })
+        if (request !== requestSeq || tab.value !== key) return false
         if (res?.code !== 1) {
-          feedback.note.value = res?.msg || '加载失败，稍后再试'
-          return
+          feedback.note.value = res?.msg || '这一页暂时取不到'
+          return false
         }
-        const list = res.data || []
-        if (!list.length) {
-          postDone.value = true
-          return
-        }
-        const seen = new Set(posts.value.map(p => p.id))
-        posts.value = posts.value.concat(list.filter(p => !seen.has(p.id)))
-        postPage.value = next
+        posts.value = [...(res.data || [])]
         postTotal.value = Number(res.total || postTotal.value)
-        return
+      } else {
+        const res = await bff.get<StarList<StarSpace>>('/SProSpace/spaceList', {
+          searchParams: JSON.stringify({ uid }),
+          limit: USER_PAGE_SIZE,
+          page: target,
+          order: 'created'
+        })
+        if (request !== requestSeq || tab.value !== key) return false
+        if (res?.code !== 1) {
+          feedback.note.value = res?.msg || '这一页暂时取不到'
+          return false
+        }
+        spaces.value = [...(res.data || [])]
+        spaceTotal.value = Number(res.total || spaceTotal.value)
       }
-      const next = spacePage.value + 1
-      const res = await bff.get<StarList<StarSpace>>('/SProSpace/spaceList', {
-        searchParams: JSON.stringify({ uid }),
-        limit: USER_PAGE_SIZE,
-        page: next,
-        order: 'created'
-      })
-      if (res?.code !== 1) {
-        feedback.note.value = res?.msg || '加载失败，稍后再试'
-        return
-      }
-      const list = res.data || []
-      if (!list.length) {
-        spaceDone.value = true
-        return
-      }
-      const seen = new Set(spaces.value.map(s => s.id))
-      spaces.value = spaces.value.concat(list.filter(s => !seen.has(s.id)))
-      spacePage.value = next
-      spaceTotal.value = Number(res.total || spaceTotal.value)
+      page.value = target
+      return true
     } finally {
-      moreBusy.value = false
+      if (request === requestSeq) pageBusy.value = false
     }
+  }
+
+  async function scrollContent() {
+    if (!import.meta.client) return
+    await nextTick()
+    document.getElementById('user-content')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  async function pickTab(key: UserTab) {
+    if (key === tab.value && page.value === 1) {
+      await scrollContent()
+      return
+    }
+    tab.value = key
+    page.value = 1
+    await loadPage(key, 1)
+    await scrollContent()
+  }
+
+  async function goPage(next: number) {
+    const target = Math.min(Math.max(1, next), totalPages.value)
+    if (pageBusy.value || target === page.value) return
+    if (await loadPage(tab.value, target)) await scrollContent()
   }
 
   async function toggleFollow() {
@@ -235,12 +223,16 @@ export async function useUserSpace(uid: number) {
     profile,
     posts,
     spaces,
-    tab,
+    postTotal,
+    spaceTotal,
+    totalCount,
+    totalPages,
+    page,
+    pageBusy,
     tabs,
-    hasMore,
+    tab,
     emptyText,
     busy,
-    moreBusy,
     isSelf,
     followed,
     displayName,
@@ -254,10 +246,11 @@ export async function useUserSpace(uid: number) {
     groupLabel,
     gender,
     local,
+    joined,
     note: feedback.note,
     error,
     pickTab,
-    loadMore,
+    goPage,
     toggleFollow,
     copyUid,
     copyName

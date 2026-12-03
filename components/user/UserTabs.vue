@@ -6,21 +6,22 @@ const emit = defineEmits<{ pick: [key: UserTab] }>()
 </script>
 
 <template>
-  <section class="us-tabs">
-    <h2 class="us-h">TA 的内容</h2>
-    <div class="us-tabs__bar" role="tablist">
+  <section class="up-tabs" aria-label="用户内容">
+    <div class="up-tabs__bar" role="tablist">
       <button
         v-for="t in tabs"
         :key="t.key"
-        class="us-tab nowrap"
+        class="up-tab"
         :class="{ 'is-on': active === t.key }"
         type="button"
         role="tab"
         :aria-selected="active === t.key"
         @click="emit('pick', t.key)"
       >
-        {{ t.label }}
+        <span>{{ t.label }}</span>
+        <b>{{ t.count }}</b>
       </button>
     </div>
+    <p class="up-tabs__hint">按发布时间浏览</p>
   </section>
 </template>

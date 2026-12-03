@@ -11,54 +11,37 @@ const props = defineProps<{
 const emit = defineEmits<{ follow: [] }>()
 
 const chat = useOpenChat()
-const chatLabel = computed(() => (chat.busy.value ? '开中' : '发私信'))
-
+const chatLabel = computed(() => (chat.busy.value ? '正在打开' : '发私信'))
 const followLabel = computed(() => {
   if (props.busy) return '处理中'
   return props.followed ? '已关注' : '关注'
 })
-const followHint = computed(() => (props.followed ? '已经关注了，再点一下取消。' : '新帖会进你的首页关注流。'))
 </script>
 
 <template>
-  <section class="us-acts">
-    <h2 class="us-h">和 TA 互动</h2>
-
-    <div class="us-act-grid">
-      <template v-if="mySelf">
-        <NuxtLink class="us-act" to="/settings/profile?from=user">
-          <p class="us-act__label">编辑资料</p>
-          <p class="us-act__hint">头像、昵称、介绍都在编辑页改。</p>
-        </NuxtLink>
-        <NuxtLink class="us-act" to="/me">
-          <p class="us-act__label">去「我的」</p>
-          <p class="us-act__hint">签到、金币、订单这些都在个人中心。</p>
-        </NuxtLink>
-        <NuxtLink class="us-act" to="/settings/security?from=user">
-          <p class="us-act__label">账号安全</p>
-          <p class="us-act__hint">改密码、看登录设备都在这里。</p>
-        </NuxtLink>
-      </template>
-      <template v-else>
-        <div class="us-act">
-          <p class="us-act__label">关注 TA</p>
-          <p class="us-act__hint">{{ followHint }}</p>
-          <button class="pill pill--fill nowrap" type="button" :disabled="busy" @click="emit('follow')">
-            {{ followLabel }}
-          </button>
-        </div>
-        <div class="us-act">
-          <p class="us-act__label">私信</p>
-          <p class="us-act__hint">{{ chat.note.value || '聊两句，只有你们两个人看得到。' }}</p>
-          <button class="pill pill--quiet nowrap" type="button" :disabled="chat.busy.value" @click="chat.open(peerUid, peerName)">
-            {{ chatLabel }}
-          </button>
-        </div>
-        <NuxtLink class="us-act" :to="reportTo">
-          <p class="us-act__label">举报</p>
-          <p class="us-act__hint">走私聊管理员：选管理员、写清原因即可。</p>
-        </NuxtLink>
-      </template>
-    </div>
-  </section>
+  <div class="up-actions">
+    <template v-if="mySelf">
+      <NuxtLink class="up-btn up-btn--primary" to="/settings/profile?from=user">
+        <AppIcon name="edit" :size="16" />
+        <span>编辑资料</span>
+      </NuxtLink>
+      <NuxtLink class="up-btn" to="/me">
+        <AppIcon name="grid" :size="16" />
+        <span>个人中心</span>
+      </NuxtLink>
+    </template>
+    <template v-else>
+      <button class="up-btn up-btn--primary" type="button" :disabled="busy" :aria-pressed="followed" @click="emit('follow')">
+        <AppIcon :name="followed ? 'check' : 'plus'" :size="16" />
+        <span>{{ followLabel }}</span>
+      </button>
+      <button class="up-btn" type="button" :disabled="chat.busy.value" @click="chat.open(peerUid, peerName)">
+        <AppIcon name="message" :size="16" />
+        <span>{{ chatLabel }}</span>
+      </button>
+      <NuxtLink class="up-btn up-btn--icon" :to="reportTo" title="举报这个用户" aria-label="举报这个用户">
+        <AppIcon name="flag" :size="16" />
+      </NuxtLink>
+    </template>
+  </div>
 </template>
