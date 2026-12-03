@@ -342,7 +342,7 @@ useHead(() => ({
               </span>
               <span class="pd-rail__person-body">
                 <span class="pd-rail__name">{{ authorName }}</span>
-                <span class="pd-rail__sub">@{{ authorUid || '—' }}<template v-if="authorLocal"> · {{ authorLocal }}</template></span>
+                <span class="pd-rail__sub">UID：{{ authorUid || '—' }}<template v-if="authorLocal"> · {{ authorLocal }}</template></span>
               </span>
             </NuxtLink>
             <p v-if="authorIntro" class="pd-rail__intro">{{ authorIntro }}</p>
@@ -357,6 +357,7 @@ useHead(() => ({
             <div class="pd-rail__stats">
               <div><b>{{ formatNumber(like.likes.value) }}</b><span>点赞</span></div>
               <div><b>{{ formatNumber(total) }}</b><span>评论</span></div>
+              <div><b>{{ formatNumber(like.marksNum.value) }}</b><span>收藏</span></div>
               <div><b>{{ formatNumber(Number(post.views || 0)) }}</b><span>浏览</span></div>
             </div>
           </section>
@@ -370,7 +371,6 @@ useHead(() => ({
               </dd></div>
               <div><dt>发布</dt><dd>{{ formatDate(post.created) }}</dd></div>
               <div><dt>编号</dt><dd>#{{ post.id }}</dd></div>
-              <div><dt>收藏</dt><dd>{{ formatNumber(like.marksNum.value) }}</dd></div>
             </dl>
           </section>
 
