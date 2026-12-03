@@ -15,9 +15,17 @@ interface ShopDetail {
 
 /** 卖家资料（`SProUsers/userInfo`），App 优先显示 `screenName` */
 interface ShopSeller {
+  uid?: number
   name?: string
   screenName?: string
   avatar?: string
+  experience?: number
+  isvip?: number
+  lvrz?: number
+  lvrzName?: string
+  local?: string
+  introduce?: string
+  smrz?: number
 }
 
 /**
