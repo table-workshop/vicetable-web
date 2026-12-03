@@ -93,10 +93,12 @@
       </aside>
 
       <section class="store-main" aria-label="商品列表">
-        <form class="store-search" role="search" @submit.prevent>
-          <AppIcon name="search" :size="18" />
+        <form class="searchbox" role="search" @submit.prevent>
+          <AppIcon class="searchbox__icon" name="search" :size="18" />
           <input v-model="keyword" type="search" placeholder="搜索商品、卖家或关键词" aria-label="搜索商品" />
-          <button v-if="keyword" type="button" class="store-search__clear" @click="keyword = ''">清除</button>
+          <button v-if="keyword" type="button" class="searchbox__clear" aria-label="清空搜索" @click="keyword = ''">
+            <AppIcon name="close" :size="14" />
+          </button>
         </form>
 
         <div id="shop-results" class="store-results" :aria-busy="loading">

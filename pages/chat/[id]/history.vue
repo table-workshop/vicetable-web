@@ -5,7 +5,8 @@
       <h1 class="mlist__title">历史聊天消息</h1>
     </header>
 
-    <form class="mlist__search chist__search" @submit.prevent="submitSearch">
+    <form class="searchbox searchbox--compact mlist__search" role="search" @submit.prevent="submitSearch">
+      <AppIcon class="searchbox__icon" name="search" :size="16" />
       <input
         v-model="text"
         type="search"
@@ -13,7 +14,10 @@
         aria-label="搜索聊天记录"
         @input="onInput"
       />
-      <button class="chist__go" type="submit" :disabled="loading">搜索</button>
+      <button v-if="text" class="searchbox__clear" type="button" aria-label="清空搜索" @click="text = ''">
+        <AppIcon name="close" :size="13" />
+      </button>
+      <button class="searchbox__submit" type="submit" :disabled="loading">搜索</button>
     </form>
 
     <p v-if="note" class="mlist__note">{{ note }}</p>

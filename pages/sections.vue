@@ -67,13 +67,13 @@
               <span v-else-if="item.key === 'joined'">{{ joinedCount }}</span>
             </button>
           </div>
-          <label v-if="boardsMode" class="hub-search">
-            <AppIcon class="hub-search__icon" name="search" :size="16" />
+          <div v-if="boardsMode" class="searchbox searchbox--hub" role="search">
+            <AppIcon class="searchbox__icon" name="search" :size="17" />
             <input v-model="q" type="search" placeholder="搜索圈子" aria-label="搜索圈子" />
-            <button v-if="q" class="hub-search__clear" type="button" aria-label="清空搜索" @click="q = ''">
-              <AppIcon name="close" :size="15" />
+            <button v-if="q" class="searchbox__clear" type="button" aria-label="清空搜索" @click="q = ''">
+              <AppIcon name="close" :size="14" />
             </button>
-          </label>
+          </div>
         </div>
 
         <p v-if="boardsMode && pending && !groups.length" class="hub__state">正在取圈子…</p>

@@ -1,0 +1,207 @@
+/* 47-search —— 全站统一搜索框。
+   视觉基线来自商城搜索：3.25rem 高、14px 圆角、纸面渐变底、粉色聚焦光晕。
+   顶栏与列表页使用 compact 尺寸，结构和配色保持一致。 */
+
+.searchbox {
+  --searchbox-h: 3.25rem;
+  align-items: center;
+  background:
+    linear-gradient(120deg, color-mix(in oklab, var(--color-accent-2) 3%, transparent), transparent 50%),
+    color-mix(in oklab, var(--color-paper-2) 62%, transparent);
+  border: 1px solid color-mix(in oklab, var(--color-line) 78%, transparent);
+  border-radius: 14px;
+  box-sizing: border-box;
+  color: var(--color-dim);
+  display: flex;
+  gap: .65rem;
+  min-height: var(--searchbox-h);
+  padding: 0 1rem;
+  transition: border-color .2s ease, box-shadow .2s ease, background-color .2s ease;
+}
+
+.searchbox:focus-within {
+  border-color: color-mix(in oklab, var(--color-accent) 46%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-accent) 9%, transparent);
+}
+
+.searchbox__icon {
+  color: var(--color-muted);
+  flex: none;
+}
+
+.searchbox input {
+  background: transparent;
+  border: 0;
+  color: var(--color-ink);
+  flex: 1;
+  font-family: inherit;
+  font-size: .92rem;
+  height: calc(var(--searchbox-h) - 2px);
+  line-height: 1.2;
+  min-width: 0;
+  outline: 0;
+  padding: 0;
+  width: auto;
+}
+
+.searchbox input::placeholder {
+  color: var(--color-dim);
+  opacity: 1;
+}
+
+.searchbox input::-webkit-search-cancel-button,
+.searchbox input::-webkit-search-decoration {
+  display: none;
+}
+
+.searchbox input:focus-visible {
+  outline: 0;
+}
+
+.searchbox__clear {
+  align-items: center;
+  background: color-mix(in oklab, var(--color-ink) 6%, transparent);
+  border: 0;
+  border-radius: 50%;
+  color: var(--color-muted);
+  cursor: pointer;
+  display: inline-flex;
+  flex: none;
+  height: 1.7rem;
+  justify-content: center;
+  padding: 0;
+  transition: background-color .15s ease, color .15s ease;
+  width: 1.7rem;
+}
+
+.searchbox__clear:hover {
+  background: color-mix(in oklab, var(--color-ink) 10%, transparent);
+  color: var(--color-ink);
+}
+
+.searchbox__kbd {
+  border: 1px solid color-mix(in oklab, var(--color-line) 72%, transparent);
+  border-radius: 4px;
+  color: var(--color-muted);
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: .62rem;
+  line-height: 1.4;
+  min-width: 1.3rem;
+  padding: .06rem .28rem;
+  text-align: center;
+}
+
+.searchbox__submit {
+  background: var(--color-accent);
+  border: 0;
+  border-radius: 9px;
+  color: var(--color-accent-ink);
+  cursor: pointer;
+  flex: none;
+  font-family: inherit;
+  font-size: .8rem;
+  font-weight: 700;
+  height: 2.25rem;
+  padding: 0 .95rem;
+  transition: filter .15s ease, opacity .15s ease;
+}
+
+.searchbox__submit:hover {
+  filter: brightness(1.06);
+}
+
+.searchbox__submit:disabled {
+  cursor: progress;
+  opacity: .55;
+}
+
+/* —— 尺寸变体 —— */
+.searchbox--compact {
+  --searchbox-h: 2.75rem;
+  border-radius: 12px;
+  gap: .55rem;
+  padding: 0 .8rem;
+}
+
+.searchbox--compact input {
+  font-size: .86rem;
+}
+
+.searchbox--compact .searchbox__clear {
+  height: 1.55rem;
+  width: 1.55rem;
+}
+
+.searchbox--compact .searchbox__submit {
+  font-size: .75rem;
+  height: 1.95rem;
+  padding: 0 .75rem;
+}
+
+/* —— 顶栏 —— */
+.searchbox--top {
+  margin-left: auto;
+  max-width: 16.5rem;
+  min-width: 13.5rem;
+  width: 16.5rem;
+}
+
+/* —— 圈子页筛选栏 —— */
+.searchbox--hub {
+  flex: none;
+  width: 19rem;
+}
+
+/* —— 搜索页 —— */
+.searchbox--page {
+  margin-top: var(--space-lg);
+  max-width: 48rem;
+}
+
+/* —— 列表页 —— */
+.mlist__search.searchbox {
+  margin-bottom: var(--space-md);
+}
+
+.at-pick__search {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+@media (max-width: 70rem) {
+  .searchbox--top {
+    max-width: 13.75rem;
+    min-width: 10.5rem;
+    width: 13.75rem;
+  }
+}
+
+@media (max-width: 58rem) {
+  .searchbox--top {
+    display: none;
+  }
+}
+
+@media (max-width: 64rem) {
+  .searchbox--hub {
+    width: 100%;
+  }
+}
+
+@media (max-width: 40rem) {
+  .searchbox {
+    --searchbox-h: 3rem;
+    gap: .55rem;
+    padding: 0 .8rem;
+  }
+
+  .searchbox--compact {
+    --searchbox-h: 2.65rem;
+  }
+
+  .searchbox__submit {
+    height: 2.1rem;
+    padding: 0 .8rem;
+  }
+}

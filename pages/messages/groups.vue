@@ -7,10 +7,13 @@
 
     <p class="mlist__state">所有群聊都收集在这里，点进去直接说话。</p>
 
-    <label class="mlist__search">
-      <input v-model="keyword" type="search" placeholder="搜索群聊名称" />
-      <button v-if="keyword" class="mlist__searchclear" type="button" @click="keyword = ''">清除</button>
-    </label>
+    <div class="searchbox searchbox--compact mlist__search" role="search">
+      <AppIcon class="searchbox__icon" name="search" :size="16" />
+      <input v-model="keyword" type="search" placeholder="搜索群聊名称" aria-label="搜索群聊名称" />
+      <button v-if="keyword" class="searchbox__clear" type="button" aria-label="清空搜索" @click="keyword = ''">
+        <AppIcon name="close" :size="13" />
+      </button>
+    </div>
 
     <p v-if="loading && !loaded" class="mlist__state">正在取群聊…</p>
     <p v-else-if="note" class="mlist__note">{{ note }}</p>

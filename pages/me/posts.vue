@@ -18,8 +18,12 @@
       </button>
     </nav>
 
-    <div class="mlist__search">
+    <div class="searchbox searchbox--compact mlist__search" role="search">
+      <AppIcon class="searchbox__icon" name="search" :size="16" />
       <input v-model="search" type="search" placeholder="输入搜索关键字" aria-label="搜索我的帖子" />
+      <button v-if="search" class="searchbox__clear" type="button" aria-label="清空搜索" @click="search = ''">
+        <AppIcon name="close" :size="13" />
+      </button>
     </div>
 
     <p v-if="loading && !loaded" class="mlist__state">正在取…</p>

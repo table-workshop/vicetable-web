@@ -30,10 +30,10 @@
           </NuxtLink>
         </nav>
 
-        <form class="topsearch" action="/search" role="search">
-          <AppIcon class="topsearch__icon" name="search" :size="16" />
+        <form class="searchbox searchbox--compact searchbox--top" action="/search" role="search">
+          <AppIcon class="searchbox__icon" name="search" :size="17" />
           <input ref="searchInput" name="q" type="search" placeholder="搜索主题、圈子、用户" aria-label="全站搜索" autocomplete="off">
-          <kbd class="topsearch__kbd" aria-hidden="true">/</kbd>
+          <kbd class="searchbox__kbd" aria-hidden="true">/</kbd>
         </form>
 
         <div class="topbar__acts">

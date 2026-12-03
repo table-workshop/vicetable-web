@@ -27,17 +27,22 @@ function confirm() {
 <template>
   <div class="at-pick" role="dialog" aria-label="选择要提及的人">
     <div class="at-pick__head">
-      <label class="visually-hidden" for="at-pick-key">搜索用户</label>
-      <input
-        id="at-pick-key"
-        ref="searchEl"
-        v-model="key"
-        class="at-pick__input"
-        type="search"
-        placeholder="搜索昵称"
-        autocomplete="off"
-        @keydown.enter.prevent
-      />
+      <div class="searchbox searchbox--compact at-pick__search">
+        <AppIcon class="searchbox__icon" name="search" :size="15" />
+        <input
+          id="at-pick-key"
+          ref="searchEl"
+          v-model="key"
+          type="search"
+          placeholder="搜索昵称"
+          aria-label="搜索用户"
+          autocomplete="off"
+          @keydown.enter.prevent
+        />
+        <button v-if="key" class="searchbox__clear" type="button" aria-label="清空搜索" @click="key = ''">
+          <AppIcon name="close" :size="12" />
+        </button>
+      </div>
       <button type="button" class="pill pill--fill nowrap" :disabled="!selected.length" @click="confirm">
         确定{{ selected.length ? ` ${selected.length}` : '' }}
       </button>

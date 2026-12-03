@@ -4,10 +4,14 @@
       <div class="container">
         <PageCrumb :items="[{ label: '首页', to: '/' }, { label: '搜索' }]" />
         <h1>{{ q ? '搜「' + q + '」' : '搜索' }}</h1>
-        <form class="search" @submit.prevent="go">
+        <form class="searchbox searchbox--page" role="search" @submit.prevent="go">
           <label class="visually-hidden" for="q">关键词</label>
+          <AppIcon class="searchbox__icon" name="search" :size="18" />
           <input id="q" v-model="keyword" name="q" type="search" placeholder="搜索主题、圈子或用户" />
-          <button class="pill pill--fill" type="submit"><AppIcon name="search" :size="16" />搜索</button>
+          <button v-if="keyword" class="searchbox__clear" type="button" aria-label="清空搜索" @click="keyword = ''">
+            <AppIcon name="close" :size="14" />
+          </button>
+          <button class="searchbox__submit" type="submit">搜索</button>
         </form>
         <nav v-if="q" class="search-tabs" aria-label="搜索范围">
           <button
