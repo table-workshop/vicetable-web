@@ -617,9 +617,11 @@
 }
 
 .pd__title {
-  font-size:clamp(2rem,3.2vw,2.8rem);
+  font-size:clamp(2rem,3.2vw,2.6rem);
   line-height:1.12;
   max-width:100%;
+  text-wrap:pretty;
+  word-break:normal;
 }
 
 .pd__byline {
