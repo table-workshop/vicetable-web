@@ -91,6 +91,8 @@
             v-if="rows.length"
             :page="page"
             :total-pages="totalPages"
+            :total="total"
+            label="主题"
             :to-page="pageTo"
           />
           <p v-if="note" class="pager__note">{{ note }}</p>

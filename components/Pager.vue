@@ -1,7 +1,8 @@
 <template>
-  <nav v-if="totalPages > 0" class="pager" aria-label="主题分页">
+  <nav v-if="totalPages > 1" class="pager" aria-label="主题分页">
     <p class="pager__meta">
       第 <b>{{ current }}</b> / {{ totalPages }} 页
+      <span v-if="total !== undefined">· 共 {{ total }} 条{{ label || '' }}</span>
     </p>
 
     <div class="pager__controls">
@@ -55,6 +56,8 @@ const props = defineProps<{
   page: number
   totalPages: number
   toPage: (page: number) => RouteLocationRaw
+  total?: number
+  label?: string
 }>()
 
 const current = computed(() => Math.min(Math.max(1, props.page), Math.max(1, props.totalPages)))
