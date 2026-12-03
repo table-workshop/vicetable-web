@@ -37,9 +37,9 @@ const fwd = computed(() => {
   }
 })
 const counts = computed(() => [
-  { key: 'fwd', label: '转发', value: formatNumber(props.item.forward) },
-  { key: 'reply', label: '评论', value: formatNumber(props.item.reply) },
-  { key: 'like', label: '赞', value: formatNumber(props.item.likes) }
+  { key: 'fwd', label: '转发', icon: 'share', value: formatNumber(props.item.forward) },
+  { key: 'reply', label: '评论', icon: 'comment', value: formatNumber(props.item.reply) },
+  { key: 'like', label: '赞', icon: 'heart', value: formatNumber(props.item.likes) }
 ])
 const onlyMe = computed(() => Number(props.item.onlyMe || 0) === 1)
 const land = computed(() => localOf(props.item.userJson?.local))
@@ -82,7 +82,7 @@ function openForward(ev: MouseEvent | KeyboardEvent) {
         <div class="us-space__fwd-link" role="link" tabindex="0" @click="openForward" @keydown.enter.prevent="openForward">
           <p class="us-space__fwd-who">@{{ fwd.name }}：</p>
           <p class="us-space__fwd-text" v-html="fwd.text" />
-          <div v-if="fwd.pics.length" class="us-space__fwd-pics">
+          <div v-if="fwd.pics.length" class="us-space__fwd-pics" :class="`us-space__fwd-pics--${Math.min(fwd.pics.length, 9)}`">
             <img v-for="(src, i) in fwd.pics" :key="src + i" :src="src" alt="转发配图" loading="lazy" decoding="async" />
           </div>
         </div>
@@ -99,9 +99,12 @@ function openForward(ev: MouseEvent | KeyboardEvent) {
     </div>
 
     <p class="us-space__foot">
-      <span>{{ when }}</span>
+      <span class="us-space__date">{{ when }}</span>
       <span v-if="land">{{ land }}</span>
-      <span v-for="c in counts" :key="c.key">{{ c.label }} {{ c.value }}</span>
+      <span v-for="c in counts" :key="c.key" class="us-space__stat" :aria-label="`${c.label} ${c.value}`">
+        <AppIcon :name="c.icon" :size="13" />
+        <span>{{ c.value }}</span>
+      </span>
     </p>
   </article>
 </template>

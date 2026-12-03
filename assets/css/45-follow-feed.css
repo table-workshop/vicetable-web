@@ -9,7 +9,7 @@
   align-items: start;
   display: grid;
   gap: var(--space-xl);
-  grid-template-columns: minmax(0, 1fr) 18rem;
+  grid-template-columns: minmax(0, 52rem) 21rem;
 }
 .page-feed__main {
   display: grid;
@@ -152,7 +152,68 @@
 
 .ff-card--space { display: grid; gap: var(--space-xs); }
 .ff-card--space .ff-actor { padding-inline: 2px; }
-.ff-card--space .us-space__foot > span:first-child { display: none; }
+.ff-card--space .us-space__foot > .us-space__date { display: none; }
+
+/* 动态卡片：作者、正文、媒体和互动收进同一张卡，避免小字配巨图。 */
+.page-feed .ff-card--space {
+  background:
+    linear-gradient(150deg, color-mix(in oklab, var(--color-paper-3) 38%, transparent), transparent 42%),
+    var(--color-paper-2);
+  border: 1px solid var(--color-rule);
+  border-radius: 14px;
+  gap: 12px;
+  padding: 18px 20px 14px;
+  transition: border-color 180ms ease, background 180ms ease;
+}
+.page-feed .ff-card--space:hover {
+  border-color: color-mix(in oklab, var(--color-accent) 28%, var(--color-rule));
+}
+.page-feed .ff-card--space .ff-actor { padding-inline: 0; }
+.page-feed .ff-card--space .ff-actor__ava { height: 44px; width: 44px; }
+.page-feed .ff-card--space .ff-actor__who { font-size: 16px; }
+.page-feed .ff-card--space .ff-actor__action { font-size: 12px; }
+.page-feed .ff-card--space .ff-actor__time { font-size: 11px; margin-top: 5px; }
+.page-feed .ff-card--space .us-space {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  gap: 12px;
+  padding: 0;
+}
+.page-feed .ff-card--space .us-space__body { gap: 12px; }
+.page-feed .ff-card--space .us-space__text {
+  color: var(--color-ink);
+  font-size: 17px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.page-feed .ff-card--space .us-space__pics { max-width: 32rem; }
+.page-feed .ff-card--space .us-space__pics--1 { max-width: 25rem; }
+.page-feed .ff-card--space .us-space__pics--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.page-feed .ff-card--space .us-space__pic { border-radius: 10px; }
+.page-feed .ff-card--space .us-space__fwd {
+  background: color-mix(in oklab, var(--color-paper-3) 62%, transparent);
+  border: 1px solid var(--color-rule-soft);
+  border-radius: 10px;
+  max-width: 34rem;
+  padding: 12px 14px;
+  width: fit-content;
+}
+.page-feed .ff-card--space .us-space__fwd-pics { max-width: 20rem; }
+.page-feed .ff-card--space .us-space__fwd-pics--1 { max-width: 16rem; }
+.page-feed .ff-card--space .us-space__video video,
+.page-feed .ff-card--space .us-space__fwd-video { max-width: 32rem; }
+.page-feed .ff-card--space .us-space__foot {
+  border-top: 1px solid var(--color-rule-soft);
+  font-size: 12px;
+  margin-top: 2px;
+  padding-top: 10px;
+}
+.page-feed .ff-card--space .us-space__stat + .us-space__stat { margin-left: 0; }
+.page-feed .ff-card--space .us-space__stat {
+  gap: 5px;
+  min-width: 3.25rem;
+}
 
 .ff-actor {
   align-items: center;
