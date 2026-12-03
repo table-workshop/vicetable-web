@@ -13,7 +13,7 @@
     <div class="pd-cm__body">
       <p class="pd-cm__head">
         <NuxtLink class="pd-cm__who" :to="`/user/${uid}?from=post`">{{ comment.userJson?.name || '用户已注销' }}</NuxtLink>
-        <UserBadges :level="0" :vip="comment.userJson?.isvip" :show-level="false" />
+        <UserBadges :level="level" :vip="comment.userJson?.isvip" />
         <span class="pd-cm__date">{{ formatDate(comment.created) }}</span>
       </p>
 
@@ -92,7 +92,7 @@
 <script setup lang="ts">
 import type { StarComment } from '~/types/starpro'
 import type { SheetAction } from '~/utils/postPermissions'
-import { formatDate } from '~/utils/formatApp'
+import { formatDate, levelOf } from '~/utils/formatApp'
 import { initialUpper } from '~/utils/text'
 import {
   commentHtml,
@@ -127,6 +127,7 @@ const uid = computed(() => commentUid(props.comment))
 /** 首字母占位：大写放在数据里（样式表不再用 text-transform） */
 const initial = computed(() => initialUpper(props.comment.userJson?.name))
 const verified = computed(() => Number(props.comment.userJson?.lvrz || 0) === 1)
+const level = computed(() => levelOf(Number(props.comment.userJson?.experience || 0)))
 const html = computed(() => commentHtml(props.comment, props.names))
 const pics = computed(() => commentPics(props.comment))
 const quote = computed(() => hasParent(props.comment))
