@@ -54,7 +54,7 @@
             </button>
           </div>
 
-          <div v-if="children.length" class="store-subcats">
+          <div v-if="sort && children.length" class="store-subcats">
             <p class="store-subcats__title">细分</p>
             <div class="store-subcats__list">
               <button
@@ -125,9 +125,9 @@
 
           <div v-else class="store-empty">
             <span class="store-empty__ico"><AppIcon name="bag" :size="26" /></span>
-            <h2>{{ query ? '没有找到匹配的商品' : '货架还是空的' }}</h2>
-            <p>{{ query ? '换一个关键词，或者清空搜索看看全部商品。' : '等第一位卖家上架，或者你自己来发布一个。' }}</p>
-            <button v-if="query" type="button" class="store-empty__btn" @click="keyword = ''">清空搜索</button>
+            <h2>{{ query ? '没有找到匹配的商品' : filterActive ? '这个分类暂时还没有商品' : '货架还是空的' }}</h2>
+            <p>{{ query ? '换一个关键词，或者查看全部商品。' : filterActive ? '换个分类看看，或者先把你的商品发到这里。' : '等第一位卖家上架，或者你自己来发布一个。' }}</p>
+            <button v-if="filterActive" type="button" class="store-empty__btn" @click="resetFilters">查看全部商品</button>
             <NuxtLink v-else class="store-empty__btn" to="/shop/compose?from=me-shop">发布商品</NuxtLink>
           </div>
 
@@ -166,12 +166,14 @@ const {
   note,
   pickSort,
   pickSubtype,
+  resetFilters,
   goPage,
   load
 } = useShopList()
 
 const currency = '金币'
-const resultLabel = computed(() => (query.value || sort.value || subtype.value ? '筛选结果' : '在售商品'))
+const filterActive = computed(() => Boolean(query.value || sort.value || subtype.value))
+const resultLabel = computed(() => (filterActive.value ? '筛选结果' : '在售商品'))
 const activeLabel = computed(() => {
   if (!sort.value) return '全部商品'
   return parents.value.find((item) => item.id === sort.value)?.name || '全部商品'

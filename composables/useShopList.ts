@@ -22,7 +22,7 @@ export function useShopList() {
   const subtype = ref(0)
 
   const parents = types.parents
-  const children = computed(() => types.childrenOf(sort.value))
+  const children = computed(() => (sort.value ? types.childrenOf(sort.value) : []))
 
   const items = ref<StarShopRow[]>([])
   const page = ref(1)
@@ -131,6 +131,14 @@ export function useShopList() {
     subtype.value = id
   }
 
+  /** 清空搜索与分类，回到全部商品 */
+  function resetFilters() {
+    keyword.value = ''
+    query.value = ''
+    sort.value = 0
+    subtype.value = 0
+  }
+
   // 搜索词 / 分类变化：回到第一页
   watch(
     () => `${query.value}|${sort.value}|${subtype.value}`,
@@ -159,6 +167,7 @@ export function useShopList() {
     note,
     pickSort,
     pickSubtype,
+    resetFilters,
     goPage,
     load
   }

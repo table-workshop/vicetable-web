@@ -16,7 +16,7 @@ export function useShopTypes() {
 
   /** 某个大类下的子类；没有子类时返回空数组（App 允许只选大类） */
   const childrenOf = (id: number) =>
-    all.value.filter((row) => Number(row.parent) === Number(id))
+    Number(id) > 0 ? all.value.filter((row) => Number(row.parent) === Number(id)) : []
 
   async function load(limit: number) {
     const res = await bff.get<{ code: number; msg?: string; data?: StarShopCategory[] }>(
