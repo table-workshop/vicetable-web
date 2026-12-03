@@ -115,14 +115,16 @@ useHead({ title: computed(() => (shop.value?.title ? shop.value.title + ' · Vic
               查看主页 <AppIcon name="chevron" :size="14" />
             </NuxtLink>
           </div>
-          <p class="sdp__sellerbio">{{ sellerIntro || '卖家还没有填写简介。' }}</p>
-          <p class="sdp__sellermeta">
-            <span>UID：{{ sellerUid }}</span>
-            <span v-if="sellerLocal">{{ sellerLocal }}</span>
-            <span v-if="sellerVerifiedReal" class="sdp__realname">
-              <AppIcon name="shield" :size="12" /> 已实名
-            </span>
-          </p>
+          <div class="sdp__sellerinfo">
+            <p class="sdp__sellerbio">{{ sellerIntro || '卖家还没有填写简介。' }}</p>
+            <p class="sdp__sellermeta">
+              <span>UID：{{ sellerUid }}</span>
+              <span v-if="sellerLocal">{{ sellerLocal }}</span>
+              <span v-if="sellerVerifiedReal" class="sdp__realname">
+                <AppIcon name="shield" :size="12" /> 已实名
+              </span>
+            </p>
+          </div>
         </section>
       </div>
 

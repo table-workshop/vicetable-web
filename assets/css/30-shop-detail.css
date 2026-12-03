@@ -98,8 +98,9 @@
 .sdp__sellerlabel { color: var(--color-muted); font-size: .72rem; letter-spacing: .08em; }
 .sdp__ghost { align-items: center; color: var(--color-muted); display: inline-flex; flex: none; font-size: .8rem; gap: 3px; }
 .sdp__ghost:hover { color: var(--color-accent); }
-.sdp__sellerbio { color: var(--color-ink-2); font-size: .94rem; line-height: 1.7; margin: 0; }
-.sdp__sellermeta { color: var(--color-muted); display: flex; flex-wrap: wrap; font-size: .78rem; gap: 14px; margin: 0; }
+.sdp__sellerinfo { align-items: flex-end; display: flex; gap: 28px; justify-content: space-between; }
+.sdp__sellerbio { color: var(--color-ink-2); font-size: .94rem; line-height: 1.7; margin: 0; max-width: 52ch; }
+.sdp__sellermeta { color: var(--color-muted); display: flex; flex: none; flex-wrap: wrap; font-size: .78rem; gap: 14px; justify-content: flex-end; margin: 0; }
 .sdp__realname { align-items: center; color: var(--color-ok); display: inline-flex; gap: 4px; }
 
 .sdp__aside { display: flex; flex-direction: column; gap: 18px; grid-area: aside; position: sticky; top: 84px; }
@@ -175,5 +176,7 @@
   .sdp__card { padding: 20px; }
   .sdp__sellerhead { align-items: flex-start; flex-direction: column; }
   .sdp__ghost { align-self: flex-end; }
+  .sdp__sellerinfo { align-items: flex-start; flex-direction: column; gap: 9px; }
+  .sdp__sellermeta { justify-content: flex-start; }
   .sdp__section-head h2 { font-size: 1.35rem; }
 }
