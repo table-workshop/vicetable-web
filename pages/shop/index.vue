@@ -1,115 +1,183 @@
 <template>
-  <main>
-    <section class="page-head">
+  <main class="store">
+    <section class="store-head">
       <div class="container">
         <PageCrumb :items="[{ label: '首页', to: '/' }, { label: '商城' }]" />
-        <h1>商城</h1>
-        <p class="page-head__lead">逛逛社区里在售的商品，选一个分类，或者直接搜。</p>
 
-        <form class="search" role="search" @submit.prevent>
-          <label class="visually-hidden" for="shop-q">搜索商品</label>
-          <input id="shop-q" v-model="keyword" type="search" placeholder="搜索商品" autocomplete="off" />
+        <div class="store-head__row">
+          <div class="store-head__copy">
+            <p class="store-eyebrow">MARKETPLACE</p>
+            <h1>商城</h1>
+            <p class="store-lead">逛逛社区里在售的商品，找一个靠谱的卖家，或者把你的服务放上货架。</p>
+          </div>
+          <div class="store-head__stats">
+            <div class="store-stat">
+              <b>{{ loaded ? total : '—' }}</b>
+              <span>{{ resultLabel }}</span>
+            </div>
+            <div class="store-stat">
+              <b>{{ parents.length || '—' }}</b>
+              <span>商品分类</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="container store-layout">
+      <aside class="store-side">
+        <section class="store-filter" aria-label="商品分类">
+          <div class="store-filter__head">
+            <AppIcon name="grid" :size="16" />
+            <h2>商品分类</h2>
+          </div>
+          <div class="store-filter__list">
+            <button
+              type="button"
+              class="store-cat"
+              :class="{ 'is-on': sort === 0 }"
+              @click="pickSort(0)"
+            >
+              <span>全部大类</span>
+              <AppIcon name="chevron" :size="13" />
+            </button>
+            <button
+              v-for="parent in parents"
+              :key="parent.id"
+              type="button"
+              class="store-cat"
+              :class="{ 'is-on': sort === parent.id }"
+              @click="pickSort(parent.id)"
+            >
+              <span>{{ parent.name }}</span>
+              <AppIcon name="chevron" :size="13" />
+            </button>
+          </div>
+
+          <div v-if="children.length" class="store-subcats">
+            <p class="store-subcats__title">细分</p>
+            <div class="store-subcats__list">
+              <button
+                type="button"
+                class="store-subcat"
+                :class="{ 'is-on': subtype === 0 }"
+                @click="pickSubtype(0)"
+              >
+                全部
+              </button>
+              <button
+                v-for="child in children"
+                :key="child.id"
+                type="button"
+                class="store-subcat"
+                :class="{ 'is-on': subtype === child.id }"
+                @click="pickSubtype(child.id)"
+              >
+                {{ child.name }}
+              </button>
+            </div>
+          </div>
+
+          <p v-if="categoriesNote" class="store-side__note">{{ categoriesNote }}</p>
+        </section>
+
+        <section class="store-promo">
+          <p class="store-eyebrow">SELLER</p>
+          <h2>把你的商品放上货架</h2>
+          <p>发布实体商品、源码或软件工具，订单全程留痕。</p>
+          <NuxtLink class="store-promo__btn" to="/shop/compose?from=me-shop">
+            <AppIcon name="plus" :size="15" />
+            发布商品
+          </NuxtLink>
+        </section>
+      </aside>
+
+      <section class="store-main" aria-label="商品列表">
+        <form class="store-search" role="search" @submit.prevent>
+          <AppIcon name="search" :size="18" />
+          <input v-model="keyword" type="search" placeholder="搜索商品、卖家或关键词" aria-label="搜索商品" />
+          <button v-if="keyword" type="button" class="store-search__clear" @click="keyword = ''">清除</button>
         </form>
 
-        <nav class="search-tabs" aria-label="商品大类">
-          <button type="button" class="search-tabs__btn" :class="{ 'is-on': !sort }" @click="pickSort(0)">
-            全部大类
-          </button>
-          <button
-            v-for="type in parents"
-            :key="type.id"
-            type="button"
-            class="search-tabs__btn"
-            :class="{ 'is-on': sort === type.id }"
-            @click="pickSort(type.id)"
-          >
-            {{ type.name }}
-          </button>
-        </nav>
+        <div id="shop-results" class="store-results" :aria-busy="loading">
+          <div class="store-resulthead">
+            <div>
+              <h2>{{ activeLabel }}</h2>
+              <p>
+                共 {{ loaded ? total : '—' }} 件商品
+                <span v-if="query"> · 搜索“{{ query }}”</span>
+              </p>
+            </div>
+            <ListLoading v-if="loading && loaded" label="正在更新" />
+          </div>
 
-        <nav v-if="children.length" class="shop-subtypes" aria-label="商品子类">
-          <button
-            type="button"
-            class="shop-subtypes__btn"
-            :class="{ 'is-on': !subtype }"
-            @click="pickSubtype(0)"
-          >
-            全部
-          </button>
-          <button
-            v-for="type in children"
-            :key="type.id"
-            type="button"
-            class="shop-subtypes__btn"
-            :class="{ 'is-on': subtype === type.id }"
-            @click="pickSubtype(type.id)"
-          >
-            {{ type.name }}
-          </button>
-        </nav>
+          <div v-if="loading && !loaded" class="shopgrid" aria-hidden="true">
+            <div v-for="n in 3" :key="n" class="store-skeleton">
+              <span class="store-skeleton__cover" />
+              <span class="store-skeleton__line" />
+              <span class="store-skeleton__line is-short" />
+            </div>
+          </div>
 
-        <p v-if="categoriesNote" class="shop-filter__note">{{ categoriesNote }}</p>
-      </div>
-    </section>
+          <div v-else-if="items.length" class="shopgrid" :class="{ 'is-busy': loading }">
+            <ShopCard v-for="(row, index) in items" :key="row.id" :row="row" :currency="currency" :priority="index < 3" />
+          </div>
 
-    <section class="section section--tight">
-      <div class="container">
-        <p v-if="loading && !loaded" class="empty empty--panel">正在取商品…</p>
-        <p v-else-if="!items.length && note" class="empty empty--panel">{{ note }}</p>
-        <p v-else-if="!items.length" class="empty empty--panel">暂时没有商品</p>
+          <div v-else class="store-empty">
+            <span class="store-empty__ico"><AppIcon name="bag" :size="26" /></span>
+            <h2>{{ query ? '没有找到匹配的商品' : '货架还是空的' }}</h2>
+            <p>{{ query ? '换一个关键词，或者清空搜索看看全部商品。' : '等第一位卖家上架，或者你自己来发布一个。' }}</p>
+            <button v-if="query" type="button" class="store-empty__btn" @click="keyword = ''">清空搜索</button>
+            <NuxtLink v-else class="store-empty__btn" to="/shop/compose?from=me-shop">发布商品</NuxtLink>
+          </div>
 
-        <div v-else class="shopgrid">
-          <ShopCard
-            v-for="(row, index) in items"
-            :key="row.id"
-            :row="row"
-            :currency="currencyName"
-            :priority="index === 0"
+          <UserPager
+            v-if="loaded && !loading && totalPages > 1"
+            class="store-pager"
+            :page="page"
+            :total-pages="totalPages"
+            :total="total"
+            label="件商品"
+            @change="goPage"
           />
-        </div>
 
-        <div v-if="items.length" class="more-row">
-          <button v-if="!done" class="pill nowrap" type="button" :disabled="loading" @click="more">
-            {{ moreText }}
-          </button>
-          <span v-else>没有更多数据了</span>
+          <p v-if="note" class="store-note">{{ note }}</p>
         </div>
-
-        <p v-if="items.length && note" class="shop-note">{{ note }}</p>
-      </div>
-    </section>
+      </section>
+    </div>
   </main>
 </template>
 
 <script setup lang="ts">
-/**
- * 商城列表，对齐 App `pages/shop/shop.vue`：搜索、大类/子类筛选、每页 6 条、加载更多、空态。
- * 取数与筛选状态在 `useShopList`，卡片在 `ShopCard`。
- */
-import { useShopList } from '~/composables/useShopList'
-import { useAppInfo } from '~/composables/useAppInfo'
-
 const {
   keyword,
+  query,
   categoriesNote,
   parents,
   children,
   sort,
   subtype,
   items,
+  page,
+  total,
+  totalPages,
   loading,
   loaded,
-  done,
   note,
-  more,
   pickSort,
   pickSubtype,
+  goPage,
   load
 } = useShopList()
-const { currencyName } = useAppInfo()
-const moreText = computed(() => (loading.value ? '加载中…' : '加载更多'))
 
-await load()
+const currency = '金币'
+const resultLabel = computed(() => (query.value || sort.value || subtype.value ? '筛选结果' : '在售商品'))
+const activeLabel = computed(() => {
+  if (!sort.value) return '全部商品'
+  return parents.value.find((item) => item.id === sort.value)?.name || '全部商品'
+})
+
+await useAsyncData('shop-list-page', () => load())
 
 useHead({ title: '商城 · ViceTable' })
 </script>

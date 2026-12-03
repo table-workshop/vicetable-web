@@ -43,7 +43,7 @@ function go(next: number) {
   <nav v-if="totalPages > 1" class="up-pager" aria-label="内容分页">
     <p class="up-pager__meta">
       第 <b>{{ current }}</b> / {{ totalPages }} 页
-      <span>· 共 {{ total }} 条{{ label }}</span>
+      <span>· 共 {{ total }} {{ label }}</span>
     </p>
     <div class="up-pager__controls">
       <button class="up-pager__step" type="button" :disabled="current <= 1 || busy" aria-label="上一页" @click="go(current - 1)">

@@ -101,7 +101,7 @@ const followNum = computed(() => Number(profile.value?.followNum || 0))
 const likeNum = computed(() => Number(profile.value?.likeNum || 0))
 const verifiedName = computed(() => String(profile.value?.lvrzName || '已认证'))
 const reportTo = computed(() => userReportTo(uid, displayName.value))
-const pagerLabel = computed(() => (tab.value === 'post' ? '帖子' : '动态'))
+const pagerLabel = computed(() => (tab.value === 'post' ? '条帖子' : '条动态'))
 
 /** 用户页本身也保留入口：榜单、搜索、圈子成员、聊天、关注列表、我的关注。 */
 const crumbs = computed(() => {

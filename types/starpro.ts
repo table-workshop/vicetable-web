@@ -239,6 +239,10 @@ export interface StarShopRow {
   status?: number
   sellNum?: number
   num?: number
+  type?: number
+  sort?: number
+  subtype?: number
+  userJson?: StarUser
 }
 
 /** 售出订单行（`SProUserlog/orderSellList` 的 data；App `pages/user/sellorder.vue`） */

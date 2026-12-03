@@ -7,12 +7,10 @@ const SHOP_PAGE_SIZE = 6
 const SEARCH_DEBOUNCE_MS = 250
 
 /**
- * 商城列表，对齐 App `pages/shop/shop.vue`：
+ * 商城列表：
  * - 分类 `SProShop/shopTypeList{limit:50,page:1}`，`parent==0` 为一级大类；
  * - 商品 `SProShop/shopList{searchParams:JSON{status:'1',isView:'1',sort?,subtype?},searchKey,limit:6,page}`；
- * - `sort` 是大类 id、`subtype` 是子类 id，为 0 时不出现在 searchParams 里（App `removeObjectEmptyKey`）。
- *
- * 页面只拿状态与选择动作；分页、失败提示由 `usePagedList` 管。
+ * - 接口返回 `total`，页面按页替换而不是追加。
  */
 export function useShopList() {
   const bff = useBff()
@@ -26,6 +24,15 @@ export function useShopList() {
   const parents = types.parents
   const children = computed(() => types.childrenOf(sort.value))
 
+  const items = ref<StarShopRow[]>([])
+  const page = ref(1)
+  const total = ref(0)
+  const loading = ref(false)
+  const loaded = ref(false)
+  const note = ref('')
+
+  const totalPages = computed(() => Math.max(1, Math.ceil(total.value / SHOP_PAGE_SIZE)))
+
   let timer: ReturnType<typeof setTimeout> | null = null
   watch(keyword, (next) => {
     if (timer) clearTimeout(timer)
@@ -37,23 +44,81 @@ export function useShopList() {
     if (timer) clearTimeout(timer)
   })
 
-  const list = usePagedList<StarShopRow>({
-    key: () => `${query.value}|${sort.value}|${subtype.value}`,
-    pageSize: SHOP_PAGE_SIZE,
-    fetch: async (page) => {
-      const searchParams: Record<string, string | number> = { status: '1', isView: '1' }
-      if (sort.value) searchParams.sort = sort.value
-      if (subtype.value) searchParams.subtype = subtype.value
-      const res = await bff.get<{ code: number; msg?: string; data?: StarShopRow[] }>('/SProShop/shopList', {
-        searchParams: JSON.stringify(searchParams),
-        searchKey: query.value,
-        limit: SHOP_PAGE_SIZE,
-        page
-      })
-      if (res?.code !== 1) return { rows: [], msg: res?.msg || '网络开小差了哦' }
-      return { rows: Array.isArray(res.data) ? res.data : [] }
+  let seq = 0
+
+  async function fetchPage(target: number): Promise<{ rows: StarShopRow[]; total: number; msg?: string }> {
+    const searchParams: Record<string, string | number> = { status: '1', isView: '1' }
+    if (sort.value) searchParams.sort = sort.value
+    if (subtype.value) searchParams.subtype = subtype.value
+    const res = await bff.get<{ code: number; msg?: string; data?: StarShopRow[]; total?: number; count?: number }>('/SProShop/shopList', {
+      searchParams: JSON.stringify(searchParams),
+      searchKey: query.value,
+      limit: SHOP_PAGE_SIZE,
+      page: target
+    })
+    if (res?.code !== 1) return { rows: [], total: 0, msg: res?.msg || '网络开小差了哦' }
+    const rows = Array.isArray(res.data) ? res.data : []
+    const reported = Number(res.total ?? res.count ?? 0)
+    // 上游搜索无结果时仍返回旧的 total；count=0 且 data 为空按 0 处理。
+    const total = rows.length === 0 && Number(res.count ?? 0) === 0 ? 0 : reported
+    return { rows, total }
+  }
+
+  /** 重新取第一页：筛选条件变化时调用；失败保留旧列表 */
+  async function reload() {
+    const mine = ++seq
+    const prevRows = items.value
+    const prevPage = page.value
+    const prevTotal = total.value
+    note.value = ''
+    loading.value = true
+    if (!loaded.value) items.value = []
+    try {
+      const res = await fetchPage(1)
+      if (mine !== seq) return
+      loaded.value = true
+      if (res.msg) {
+        items.value = prevRows
+        page.value = prevPage
+        total.value = prevTotal
+        note.value = res.msg
+        return
+      }
+      items.value = res.rows
+      page.value = 1
+      total.value = res.total || res.rows.length
+    } catch {
+      if (mine === seq) note.value = '网络开小差了，请稍后重试'
+    } finally {
+      if (mine === seq) loading.value = false
     }
-  })
+  }
+
+  /** 翻到指定页：替换当前页内容，不追加 */
+  async function goPage(next: number) {
+    const target = Math.min(Math.max(1, next), totalPages.value)
+    if (loading.value || target === page.value) return
+    const mine = ++seq
+    loading.value = true
+    note.value = ''
+    try {
+      const res = await fetchPage(target)
+      if (mine !== seq) return
+      if (res.msg) {
+        note.value = res.msg
+        return
+      }
+      items.value = res.rows
+      page.value = target
+      total.value = res.total || res.rows.length
+      await nextTick()
+      document.getElementById('shop-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    } catch {
+      if (mine === seq) note.value = '网络开小差了，请稍后重试'
+    } finally {
+      if (mine === seq) loading.value = false
+    }
+  }
 
   /** 切换大类：子类归零；`id` 为 0 表示「全部大类」 */
   function pickSort(id: number) {
@@ -66,26 +131,35 @@ export function useShopList() {
     subtype.value = id
   }
 
+  // 搜索词 / 分类变化：回到第一页
+  watch(
+    () => `${query.value}|${sort.value}|${subtype.value}`,
+    () => void reload()
+  )
+
   /** 首屏：分类与第一页并行取 */
   async function load() {
-    await Promise.all([types.load(SHOP_TYPE_LIMIT), list.reload()])
+    await Promise.all([types.load(SHOP_TYPE_LIMIT), reload()])
   }
 
   return {
     keyword,
+    query,
     categoriesNote: types.note,
     parents,
     children,
     sort,
     subtype,
-    items: list.items,
-    loading: list.loading,
-    loaded: list.loaded,
-    done: list.done,
-    note: list.note,
-    more: list.more,
+    items,
+    page,
+    total,
+    totalPages,
+    loading,
+    loaded,
+    note,
     pickSort,
     pickSubtype,
+    goPage,
     load
   }
 }
