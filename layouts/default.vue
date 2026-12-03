@@ -13,12 +13,17 @@
           </span>
         </NuxtLink>
 
-        <nav class="nav" aria-label="主导航">
+        <nav ref="navEl" class="nav" aria-label="主导航" @mouseleave="hoveredNav = null">
+          <span class="nav__pill" :style="pillStyle" aria-hidden="true" />
           <NuxtLink
-            v-for="item in navItems"
+            v-for="(item, index) in navItems"
             :key="item.to"
             :to="item.to"
-            active-class="is-on"
+            :class="{ 'is-on': activeNav === index, 'is-hover': hoveredNav === index }"
+            :aria-current="activeNav === index ? 'page' : undefined"
+            @mouseenter="hoveredNav = index"
+            @focus="hoveredNav = index"
+            @blur="hoveredNav = null"
           >
             <AppIcon :name="item.icon" :size="16" />
             <span>{{ item.label }}</span>
@@ -137,6 +142,72 @@ const navItems = computed(() => {
   if (shopOn.value) items.push({ label: '商城', to: '/shop', icon: 'bag' })
   if (auth.logged) items.push({ label: '关注', to: '/follow', icon: 'heart' })
   return items
+})
+
+const route = useRoute()
+const navEl = ref<HTMLElement | null>(null)
+const hoveredNav = ref<number | null>(null)
+const pillStyle = ref<Record<string, string>>({
+  width: '0px',
+  height: '0px',
+  opacity: '0',
+  transform: 'translate3d(0px, 0px, 0px)'
+})
+
+const activeNav = computed(() => navItems.value.findIndex((item) => {
+  const path = route.path
+  if (item.to === '/') return path === '/'
+  if (item.to === '/sections') return path === '/sections' || path.startsWith('/section/')
+  if (item.to === '/moments') return path === '/moments' || path.startsWith('/space/')
+  return path === item.to || path.startsWith(`${item.to}/`)
+}))
+const shownNav = computed(() => hoveredNav.value ?? activeNav.value)
+
+function measurePill() {
+  const nav = navEl.value
+  if (!nav) return
+  const link = nav.querySelectorAll<HTMLElement>('a')[shownNav.value]
+  if (!link) {
+    pillStyle.value = { ...pillStyle.value, opacity: '0' }
+    return
+  }
+  const navRect = nav.getBoundingClientRect()
+  const linkRect = link.getBoundingClientRect()
+  pillStyle.value = {
+    width: `${linkRect.width}px`,
+    height: `${linkRect.height}px`,
+    opacity: '1',
+    transform: `translate3d(${linkRect.left - navRect.left}px, ${linkRect.top - navRect.top}px, 0)`
+  }
+}
+
+let navObserver: ResizeObserver | null = null
+
+watch(
+  [activeNav, hoveredNav, () => navItems.value.length],
+  () => nextTick(measurePill)
+)
+watch(() => navItems.value.length, (length) => {
+  if (hoveredNav.value !== null && hoveredNav.value >= length) hoveredNav.value = null
+})
+watch(() => route.fullPath, () => {
+  hoveredNav.value = null
+  nextTick(measurePill)
+})
+
+onMounted(() => {
+  nextTick(measurePill)
+  if (navEl.value && typeof ResizeObserver !== 'undefined') {
+    navObserver = new ResizeObserver(() => measurePill())
+    navObserver.observe(navEl.value)
+    navEl.value.querySelectorAll('a').forEach((link) => navObserver?.observe(link))
+  }
+  if (document.fonts?.ready) document.fonts.ready.then(measurePill)
+})
+
+onBeforeUnmount(() => {
+  navObserver?.disconnect()
+  navObserver = null
 })
 
 const searchInput = ref<HTMLInputElement | null>(null)
