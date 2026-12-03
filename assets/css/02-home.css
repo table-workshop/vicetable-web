@@ -317,7 +317,7 @@
 .pager__note { color: var(--color-error); font-size: var(--text-xs); margin: 8px 0 0; text-align: right; }
 .topic-list.is-pending { opacity: .42; pointer-events: none; }
 
-.topic-loading {
+.list-loading {
   display: inline-flex;
   align-items: center;
   gap: .4rem;
@@ -332,15 +332,15 @@
   pointer-events: none;
 }
 
-.topic-loading__dot {
+.list-loading__dot {
   width: .45rem;
   height: .45rem;
   border-radius: 50%;
   background: var(--color-accent);
-  animation: topic-pulse 1s ease-in-out infinite;
+  animation: list-pulse 1s ease-in-out infinite;
 }
 
-@keyframes topic-pulse {
+@keyframes list-pulse {
   0%, 100% { opacity: .35; transform: scale(.8); }
   50% { opacity: 1; transform: scale(1.15); }
 }
@@ -370,5 +370,5 @@
   .pager__step span { display: none; }
   .pager__num { min-width: 1.9rem; height: 1.9rem; }
   .pager__note { text-align: center; }
-  .topic-loading { font-size: .68rem; padding: .3rem .55rem; }
+  .list-loading { font-size: .68rem; padding: .3rem .55rem; }
 }

@@ -56,10 +56,7 @@
           <div class="block-head">
             <div class="block-head__title">
               <h2>最新主题</h2>
-              <span v-if="paging" class="topic-loading" role="status" aria-live="polite">
-                <span class="topic-loading__dot" aria-hidden="true" />
-                <span>正在翻页</span>
-              </span>
+              <ListLoading v-if="paging" />
             </div>
             <div class="block-head__side">
               <span>{{ formatNumber(total) }} 个主题</span>

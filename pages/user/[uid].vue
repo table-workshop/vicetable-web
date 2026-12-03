@@ -42,7 +42,6 @@ const {
   groupLabel,
   gender,
   local,
-  joined,
   lastActive,
   note,
   pickTab,
@@ -51,6 +50,38 @@ const {
   copyName,
   copyUid
 } = space
+
+const paging = ref(false)
+let pagingStarted = 0
+let pagingTimer: ReturnType<typeof setTimeout> | undefined
+
+function schedulePagingStop(minimum = 520) {
+  if (pagingTimer) clearTimeout(pagingTimer)
+  const wait = Math.max(0, minimum - (Date.now() - pagingStarted))
+  pagingTimer = setTimeout(() => { paging.value = false }, wait)
+}
+
+function startPaging() {
+  if (pagingTimer) clearTimeout(pagingTimer)
+  paging.value = true
+  pagingStarted = Date.now()
+  // 请求异常时也不会把提示卡死
+  schedulePagingStop(1200)
+}
+
+watch(pageBusy, (busy) => {
+  if (!busy && paging.value) schedulePagingStop(520)
+})
+
+onBeforeUnmount(() => {
+  if (pagingTimer) clearTimeout(pagingTimer)
+})
+
+async function changePage(next: number) {
+  if (pageBusy.value || next === page.value) return
+  startPaging()
+  await goPage(next)
+}
 
 const { names: spaceNames, hydrate: hydrateSpaceNames } = useSpaceMentionNames(() => spaces.value)
 const { names: postNames, hydrate: hydratePostNames } = usePostMentionNames(() => posts.value)
@@ -139,7 +170,6 @@ useHead(() => ({ title: displayName.value + ' · ViceTable' }))
       :fan-num="fanNum"
       :follow-num="followNum"
       :like-num="likeNum"
-      :joined="joined"
       :last-active="lastActive"
       @copy="copyUid"
       @copy-name="copyName"
@@ -159,9 +189,9 @@ useHead(() => ({ title: displayName.value + ' · ViceTable' }))
 
     <div class="up-layout">
       <section id="user-content" class="up-main" aria-label="用户内容">
-        <UserTabs :tabs="tabs" :active="tab" @pick="pickTab" />
+        <UserTabs :tabs="tabs" :active="tab" :loading="paging" @pick="pickTab" />
 
-        <div class="up-panel" :class="{ 'is-busy': pageBusy }" :aria-busy="pageBusy">
+        <div class="up-panel" :class="{ 'is-busy': pageBusy || paging }" :aria-busy="pageBusy || paging">
           <div v-if="tab === 'post' && posts.length" class="up-posts">
             <PostCard v-for="p in posts" :key="'p' + p.id" :post="p" :names="postNames" :origin="contentOrigin" />
           </div>
@@ -175,11 +205,6 @@ useHead(() => ({ title: displayName.value + ' · ViceTable' }))
             <NuxtLink v-if="isSelf && tab === 'post'" class="up-empty__link" to="/compose">去发帖</NuxtLink>
             <NuxtLink v-else-if="isSelf" class="up-empty__link" to="/space/compose">去发动态</NuxtLink>
           </div>
-
-          <div v-if="pageBusy" class="up-loading" role="status" aria-live="polite">
-            <span class="up-loading__dot" />
-            <span>正在翻页</span>
-          </div>
         </div>
 
         <UserPager
@@ -187,15 +212,14 @@ useHead(() => ({ title: displayName.value + ' · ViceTable' }))
           :total-pages="totalPages"
           :total="totalCount"
           :label="pagerLabel"
-          :busy="pageBusy"
-          @change="goPage"
+          :busy="pageBusy || paging"
+          @change="changePage"
         />
         <p v-if="note" class="up-note" role="status">{{ note }}</p>
       </section>
 
       <UserRail
         :uid="profile?.uid || uid"
-        :joined="joined"
         :last-active="lastActive"
         :group-label="groupLabel"
         :local="local"

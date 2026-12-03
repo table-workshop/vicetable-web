@@ -20,7 +20,6 @@ const props = defineProps<{
   fanNum: number
   followNum: number
   likeNum: number
-  joined?: string
   lastActive?: string
 }>()
 
@@ -85,8 +84,7 @@ const genderIcon = computed(() => (props.gender === 'man' || props.gender === 'w
           <span class="up-hero__uid">UID: {{ uid }}</span>
           <button class="up-hero__copy" type="button" @click="emit('copy')">复制</button>
           <span v-for="f in facts" :key="f" class="up-hero__tag">{{ f }}</span>
-          <span v-if="joined" class="up-hero__tag">加入于 {{ joined }}</span>
-          <span v-else-if="lastActive" class="up-hero__tag">最近活跃 {{ lastActive }}</span>
+          <span v-if="lastActive" class="up-hero__tag">最近活跃 {{ lastActive }}</span>
         </p>
 
         <p class="up-hero__intro">{{ intro }}</p>
