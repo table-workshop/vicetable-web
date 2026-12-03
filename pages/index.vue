@@ -54,20 +54,21 @@
 
         <section id="topics" class="block">
           <div class="block-head">
-            <h2>最新主题</h2>
+            <div class="block-head__title">
+              <h2>最新主题</h2>
+              <span v-if="paging" class="topic-loading" role="status" aria-live="polite">
+                <span class="topic-loading__dot" aria-hidden="true" />
+                <span>正在翻页</span>
+              </span>
+            </div>
             <div class="block-head__side">
               <span>{{ formatNumber(total) }} 个主题</span>
               <NuxtLink to="/search">全部主题</NuxtLink>
             </div>
           </div>
 
-          <div class="topic-stage">
-            <div v-if="paging" class="topic-loading" role="status" aria-live="polite">
-              <span class="topic-loading__dot" aria-hidden="true" />
-              <span>正在翻页</span>
-            </div>
-            <div v-if="rows.length" class="topic-list" :class="{ 'is-pending': paging || pending }" :aria-busy="paging || pending">
-              <template v-for="r in rows" :key="r.key">
+          <div v-if="rows.length" class="topic-list" :class="{ 'is-pending': paging || pending }" :aria-busy="paging || pending">
+            <template v-for="r in rows" :key="r.key">
               <a
                 v-if="r.ad"
                 class="topic topic--ad"
@@ -81,16 +82,15 @@
                   <p class="topic__title">{{ r.ad.name || '推广位' }}</p>
                 </div>
               </a>
-                <PostCard v-else :post="r.post" :names="postNames" />
-              </template>
-            </div>
-            <div v-else class="empty">
-              <template v-if="pending">正在加载主题…</template>
-              <template v-else>
-                这一页还没有主题。
-                <NuxtLink to="/">回到第一页</NuxtLink>
-              </template>
-            </div>
+              <PostCard v-else :post="r.post" :names="postNames" />
+            </template>
+          </div>
+          <div v-else class="empty">
+            <template v-if="pending">正在加载主题…</template>
+            <template v-else>
+              这一页还没有主题。
+              <NuxtLink to="/">回到第一页</NuxtLink>
+            </template>
           </div>
 
           <Pager
