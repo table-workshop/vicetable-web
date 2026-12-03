@@ -97,8 +97,6 @@
 }
 
 .store-filter {
-  position: sticky;
-  top: 5.4rem;
   padding: .8rem;
   border: 1px solid color-mix(in oklab, var(--color-line) 74%, transparent);
   border-radius: 16px;
