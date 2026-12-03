@@ -619,7 +619,7 @@
 .pd__title {
   font-size:clamp(2rem,3.2vw,2.8rem);
   line-height:1.12;
-  max-width:26ch;
+  max-width:100%;
 }
 
 .pd__byline {

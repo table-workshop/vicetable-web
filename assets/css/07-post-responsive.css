@@ -11,14 +11,14 @@
   .pd__article{padding:22px}
   .pd__body{font-size:1rem}
   .pd__body p{max-width:none}
-  .pd__title{max-width:22ch}
+  .pd__title{max-width:none}
 }
 
 @media(max-width:40rem) {
   .pd{padding-block:var(--space-md) var(--section-gap-s)}
   .pd__layout{margin-top:18px}
   .pd__article{padding:18px}
-  .pd__title{font-size:clamp(1.9rem,8.5vw,2.5rem);max-width:20ch;overflow-wrap:anywhere;text-wrap:balance;word-break:normal}
+  .pd__title{font-size:clamp(1.9rem,8.5vw,2.5rem);max-width:none;overflow-wrap:anywhere;text-wrap:balance;word-break:normal}
   .pd__byline{gap:8px}
   .pd__ava img,.pd__ava-t{height:44px;width:44px}
   .pd__follow{margin-left:0}
