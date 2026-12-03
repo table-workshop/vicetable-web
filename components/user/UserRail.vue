@@ -5,6 +5,7 @@ import { copyText } from '~/utils/clipboard'
 const props = defineProps<{
   uid: number
   joined: string
+  lastActive?: string
   groupLabel: string
   local: string
   gender: string
@@ -22,7 +23,7 @@ const feedback = useFeedback()
 const genderLabel = computed(() => (props.gender === 'man' ? '男' : props.gender === 'woman' ? '女' : ''))
 const facts = computed(() => [
   { label: 'UID', value: String(props.uid) },
-  { label: '加入', value: props.joined || '—' },
+  { label: props.joined ? '加入' : '最近活跃', value: props.joined || props.lastActive || '—' },
   { label: '身份', value: props.groupLabel || '社区成员' },
   { label: '地区', value: props.local || '—' },
   { label: '性别', value: genderLabel.value || '—' },

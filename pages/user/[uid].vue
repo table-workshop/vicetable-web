@@ -43,6 +43,7 @@ const {
   gender,
   local,
   joined,
+  lastActive,
   note,
   pickTab,
   goPage,
@@ -139,6 +140,7 @@ useHead(() => ({ title: displayName.value + ' · ViceTable' }))
       :follow-num="followNum"
       :like-num="likeNum"
       :joined="joined"
+      :last-active="lastActive"
       @copy="copyUid"
       @copy-name="copyName"
     >
@@ -194,6 +196,7 @@ useHead(() => ({ title: displayName.value + ' · ViceTable' }))
       <UserRail
         :uid="profile?.uid || uid"
         :joined="joined"
+        :last-active="lastActive"
         :group-label="groupLabel"
         :local="local"
         :gender="gender"

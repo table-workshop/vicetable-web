@@ -487,6 +487,8 @@ export interface StarProfile {
   /** 当前登录者是否已关注 TA（未登录恒 0） */
   isFollow: number
   posttime?: number
+  /** 部分接口（本人 userInfo/userData）会带注册时间 */
+  created?: number
   isOnline?: number
   canViewFanList?: number
   canViewFollowList?: number

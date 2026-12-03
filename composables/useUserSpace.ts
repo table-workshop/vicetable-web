@@ -34,7 +34,9 @@ export async function useUserSpace(uid: number) {
     async () => {
       /** 关注关系只能问 isFollow：userInfo 里的 isFollow 恒为 0（App 同样单独请求） */
       const askFollow = myUid.value !== 0 && myUid.value !== uid
-      const [profile, posts, spaces, follow] = await Promise.all([
+      /** 注册时间只在本人 userData 里返回；公开 userInfo 没有这个字段 */
+      const askCreated = myUid.value !== 0 && myUid.value === uid
+      const [profile, posts, spaces, follow, ownerData] = await Promise.all([
         bff.get<{ code: number; msg?: string; data: StarProfile }>('/SProUsers/userInfo', { key: uid }),
         bff.get<StarList<StarPost>>('/SProForum/postList', {
           searchParams: JSON.stringify({ status: '1', authorId: uid }),
@@ -48,7 +50,10 @@ export async function useUserSpace(uid: number) {
           page: 1,
           order: 'created'
         }),
-        askFollow ? bff.get<{ code?: number }>('/SProUsers/isFollow', { touid: uid }) : Promise.resolve(null)
+        askFollow ? bff.get<{ code?: number }>('/SProUsers/isFollow', { touid: uid }) : Promise.resolve(null),
+        askCreated
+          ? bff.get<{ code?: number; data?: { created?: number | string } }>('/SProUsers/userData', {})
+          : Promise.resolve(null)
       ])
       // bff 传输失败返回 null：页面按 profile 为空分 404/502
       return {
@@ -57,7 +62,8 @@ export async function useUserSpace(uid: number) {
         postTotal: Number(posts?.total || 0),
         spaces: spaces?.code === 1 ? spaces.data || [] : [],
         spaceTotal: Number(spaces?.total || 0),
-        followed: follow ? Number(follow.code) === 1 : false
+        followed: follow ? Number(follow.code) === 1 : false,
+        created: ownerData?.code === 1 ? Number(ownerData.data?.created || 0) : 0
       }
     },
     { watch: [myUid] }
@@ -109,7 +115,14 @@ export async function useUserSpace(uid: number) {
     return v === 'man' || v === 'woman' ? v : ''
   })
   const local = computed(() => localOf(profile.value?.local))
+  const created = computed(() => Number(data.value?.created || profile.value?.created || 0))
   const joined = computed(() => {
+    if (!created.value) return ''
+    const { year, month } = shanghaiDateTime(created.value)
+    return `${year} 年 ${Number(month)} 月`
+  })
+  /** userInfo 的 posttime 是最近活跃，不是注册时间；公开主页不能冒充“加入于” */
+  const lastActive = computed(() => {
     const ts = Number(profile.value?.posttime || 0)
     if (!ts) return ''
     const { year, month } = shanghaiDateTime(ts)
@@ -252,6 +265,7 @@ export async function useUserSpace(uid: number) {
     gender,
     local,
     joined,
+    lastActive,
     note: feedback.note,
     error,
     pickTab,
