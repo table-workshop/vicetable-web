@@ -21,7 +21,6 @@
   .pd__title{font-size:clamp(1.9rem,8.5vw,2.5rem);max-width:20ch;overflow-wrap:anywhere;text-wrap:balance;word-break:normal}
   .pd__byline{gap:8px}
   .pd__ava img,.pd__ava-t{height:44px;width:44px}
-  .pd__ava > .ub-verify{height:16px;width:16px}
   .pd__follow{margin-left:0}
   .pd__bar{gap:5px;margin-top:20px;padding-top:12px}
   .pd__act{font-size:.74rem;padding:6px 9px}
@@ -34,7 +33,6 @@
   .pd-c__write{order:2;margin-left:auto}
   .pd-cm{grid-template-columns:36px minmax(0,1fr);gap:11px;padding:15px 0}
   .pd-cm__ava img,.pd-cm__ava-t{height:36px;width:36px}
-  .pd-cm__ava > .ub-verify{height:14px;width:14px}
   .pd-form{padding:14px}
   .pd-form__send{width:100%}
   .pd__share{grid-auto-flow:row}

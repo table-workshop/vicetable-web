@@ -156,3 +156,16 @@
     width: 1.6rem;
   }
 }
+
+/* 帖子详情移动端：头像缩小后徽章同步收一档，避免盖住半张脸 */
+@media (max-width: 40rem) {
+  .pd__ava > .ub-verify {
+    height: 16px;
+    width: 16px;
+  }
+
+  .pd-cm__ava > .ub-verify {
+    height: 14px;
+    width: 14px;
+  }
+}
