@@ -81,15 +81,6 @@
           <p v-if="categoriesNote" class="store-side__note">{{ categoriesNote }}</p>
         </section>
 
-        <section class="store-promo">
-          <p class="store-eyebrow">SELLER</p>
-          <h2>把你的商品放上货架</h2>
-          <p>发布实体商品、源码或软件工具，订单全程留痕。</p>
-          <NuxtLink class="store-promo__btn" to="/shop/compose?from=me-shop">
-            <AppIcon name="plus" :size="15" />
-            发布商品
-          </NuxtLink>
-        </section>
       </aside>
 
       <section class="store-main" aria-label="商品列表">
@@ -121,6 +112,17 @@
 
           <div v-else-if="items.length" class="shopgrid" :class="{ 'is-busy': loading }">
             <ShopCard v-for="(row, index) in items" :key="row.id" :row="row" :currency="currency" :priority="index < 3" />
+            <NuxtLink
+              v-if="items.length < 3"
+              class="store-invite"
+              :class="{ 'is-wide': items.length === 1 }"
+              to="/shop/compose?from=me-shop"
+            >
+              <span class="store-invite__eyebrow">SELL WITH US</span>
+              <h3>把你的商品放上货架</h3>
+              <p>实体商品、源码或软件工具都可以发布，订单全程留痕。</p>
+              <span class="store-invite__cta"><AppIcon name="plus" :size="15" /> 发布商品</span>
+            </NuxtLink>
           </div>
 
           <div v-else class="store-empty">
