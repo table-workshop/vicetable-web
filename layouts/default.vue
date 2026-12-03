@@ -13,7 +13,7 @@
           </span>
         </NuxtLink>
 
-        <nav ref="navEl" class="nav" aria-label="主导航" @mouseleave="hoveredNav = null">
+        <nav ref="navEl" class="nav" :class="{ 'is-ready': navReady }" aria-label="主导航" @mouseleave="hoveredNav = null">
           <span class="nav__pill" :style="pillStyle" aria-hidden="true" />
           <NuxtLink
             v-for="(item, index) in navItems"
@@ -146,6 +146,7 @@ const navItems = computed(() => {
 
 const route = useRoute()
 const navEl = ref<HTMLElement | null>(null)
+const navReady = ref(false)
 const hoveredNav = ref<number | null>(null)
 const pillStyle = ref<Record<string, string>>({
   width: '0px',
@@ -173,6 +174,7 @@ function measurePill() {
   }
   const navRect = nav.getBoundingClientRect()
   const linkRect = link.getBoundingClientRect()
+  navReady.value = true
   pillStyle.value = {
     width: `${linkRect.width}px`,
     height: `${linkRect.height}px`,

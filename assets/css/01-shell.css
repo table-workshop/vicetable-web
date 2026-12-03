@@ -116,6 +116,9 @@
   z-index: 1;
 }
 .nav a .icon { color: inherit; flex: none; transition: color var(--dur-micro) var(--ease-out); }
+.nav:not(.is-ready) a.is-on {
+  background: color-mix(in oklab, var(--color-accent) 12%, var(--color-paper-2));
+}
 .nav a:hover,
 .nav a.is-hover,
 .nav a.is-on { background: transparent; color: var(--color-ink); }
