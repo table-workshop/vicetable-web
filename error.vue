@@ -3,6 +3,27 @@ import type { NuxtError } from '#app'
 
 const props = defineProps<{ error: NuxtError }>()
 const route = useRoute()
+const { app } = useAppInfo()
+
+const logoSrc = ref('/vice/site-logo.webp')
+const logoBroken = ref(false)
+
+watch(
+  () => String(app.value?.logo || '').trim(),
+  (logo) => {
+    logoSrc.value = logo || '/vice/site-logo.webp'
+    logoBroken.value = false
+  },
+  { immediate: true }
+)
+
+function onLogoError() {
+  if (logoSrc.value !== '/vice/site-logo.webp') {
+    logoSrc.value = '/vice/site-logo.webp'
+    return
+  }
+  logoBroken.value = true
+}
 
 const status = computed(() => Number(props.error?.statusCode || 500))
 const notFound = computed(() => status.value === 404)
@@ -24,7 +45,10 @@ useHead(() => ({
   <div class="err">
     <header class="err__top">
       <NuxtLink class="err__brand" to="/">
-        <span class="err__mark">VT</span>
+        <span v-if="!logoBroken" class="err__mark err__mark--pic">
+          <img :src="logoSrc" alt="" width="40" height="40" @error="onLogoError">
+        </span>
+        <span v-else class="err__mark">VT</span>
         <span class="err__name">VICETABLE<small>罪恶城社区</small></span>
       </NuxtLink>
       <NuxtLink class="err__home" to="/">返回首页</NuxtLink>
