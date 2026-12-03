@@ -12,6 +12,7 @@
         :to="toPage(current - 1)"
         rel="prev"
         aria-label="上一页"
+        @click="emit('navigate')"
       >
         <AppIcon name="back" :size="14" />
         <span>上一页</span>
@@ -25,7 +26,7 @@
         <li v-for="item in items" :key="item">
           <span v-if="item === 'gap'" class="pager__gap" aria-hidden="true">…</span>
           <span v-else-if="item === current" class="pager__num is-on" aria-current="page">{{ item }}</span>
-          <NuxtLink v-else class="pager__num" :to="toPage(item)" :aria-label="`第 ${item} 页`">{{ item }}</NuxtLink>
+          <NuxtLink v-else class="pager__num" :to="toPage(item)" :aria-label="`第 ${item} 页`" @click="emit('navigate')">{{ item }}</NuxtLink>
         </li>
       </ol>
 
@@ -35,6 +36,7 @@
         :to="toPage(current + 1)"
         rel="next"
         aria-label="下一页"
+        @click="emit('navigate')"
       >
         <span>下一页</span>
         <AppIcon name="chevron" :size="14" />
@@ -51,6 +53,8 @@
 import type { RouteLocationRaw } from 'vue-router'
 
 type PagerItem = number | 'gap'
+
+const emit = defineEmits<{ navigate: [] }>()
 
 const props = defineProps<{
   page: number

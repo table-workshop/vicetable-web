@@ -61,8 +61,13 @@
             </div>
           </div>
 
-          <div v-if="rows.length" class="topic-list" :class="{ 'is-pending': pending }" :aria-busy="pending">
-            <template v-for="r in rows" :key="r.key">
+          <div class="topic-stage">
+            <div v-if="paging" class="topic-loading" role="status" aria-live="polite">
+              <span class="topic-loading__dot" aria-hidden="true" />
+              <span>正在翻页</span>
+            </div>
+            <div v-if="rows.length" class="topic-list" :class="{ 'is-pending': paging || pending }" :aria-busy="paging || pending">
+              <template v-for="r in rows" :key="r.key">
               <a
                 v-if="r.ad"
                 class="topic topic--ad"
@@ -76,15 +81,16 @@
                   <p class="topic__title">{{ r.ad.name || '推广位' }}</p>
                 </div>
               </a>
-              <PostCard v-else :post="r.post" :names="postNames" />
-            </template>
-          </div>
-          <div v-else class="empty">
-            <template v-if="pending">正在加载主题…</template>
-            <template v-else>
-              这一页还没有主题。
-              <NuxtLink to="/">回到第一页</NuxtLink>
-            </template>
+                <PostCard v-else :post="r.post" :names="postNames" />
+              </template>
+            </div>
+            <div v-else class="empty">
+              <template v-if="pending">正在加载主题…</template>
+              <template v-else>
+                这一页还没有主题。
+                <NuxtLink to="/">回到第一页</NuxtLink>
+              </template>
+            </div>
           </div>
 
           <Pager
@@ -94,6 +100,7 @@
             :total="total"
             label="主题"
             :to-page="pageTo"
+            @navigate="startPaging"
           />
           <p v-if="note" class="pager__note">{{ note }}</p>
         </section>
@@ -179,6 +186,35 @@ const { names: postNames, hydrate: hydratePostNames } = usePostMentionNames(() =
   rows.value.flatMap((row) => (row.post ? [row.post] : []))
 )
 await hydratePostNames()
+
+const paging = ref(false)
+let pagingStarted = 0
+let pagingTimer: ReturnType<typeof setTimeout> | undefined
+
+function schedulePagingStop(minimum = 360) {
+  if (pagingTimer) clearTimeout(pagingTimer)
+  const wait = Math.max(0, minimum - (Date.now() - pagingStarted))
+  pagingTimer = setTimeout(() => { paging.value = false }, wait)
+}
+
+function startPaging() {
+  paging.value = true
+  pagingStarted = Date.now()
+  schedulePagingStop(1200)
+}
+
+watch(pending, (busy) => {
+  if (!paging.value) return
+  if (busy) {
+    if (pagingTimer) clearTimeout(pagingTimer)
+    return
+  }
+  schedulePagingStop(520)
+})
+
+onBeforeUnmount(() => {
+  if (pagingTimer) clearTimeout(pagingTimer)
+})
 
 function pageTo(n: number) {
   return {
