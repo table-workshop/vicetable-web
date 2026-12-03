@@ -90,7 +90,10 @@
 }
 
 .store-side {
+  position: sticky;
+  top: 5.4rem;
   display: flex;
+  align-self: start;
   min-width: 0;
   flex-direction: column;
   gap: 1rem;
@@ -661,8 +664,11 @@
     padding-top: 1.2rem;
   }
 
-  .store-filter {
+  .store-side {
     position: static;
+  }
+
+  .store-filter {
     padding: .65rem;
   }
 
