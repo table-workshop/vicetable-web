@@ -1,7 +1,7 @@
 /* 00-base —— 全局重置、排版基线、容器与通用工具类。 */
 *, *::before, *::after { box-sizing: border-box; }
 html, body { overflow-x: clip; }
-html { scrollbar-color: var(--color-rule) var(--color-paper); scroll-padding-top: 6rem; }
+html { scrollbar-color: var(--color-rule) var(--color-paper); scroll-padding-top: 6rem; scrollbar-gutter: stable; }
 body {
   margin: 0;
   min-height: 100vh;

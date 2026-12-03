@@ -17,7 +17,8 @@
 .sib-docket__act:active:not(:disabled) { transform: translateY(1px); }
 
 .sib-feed { padding-block: var(--space-2xl) var(--section-gap-s); }
-.sib-feed__inner { margin-inline: auto; max-width: 64rem; }
+.sib-feed__inner { margin-inline: auto; max-width: var(--container); }
+.sib-feed__inner > * { max-width: 64rem; }
 .sib-bar { align-items: baseline; border-bottom: var(--rule-hair) solid var(--color-rule); display: flex; gap: var(--space-md); justify-content: space-between; padding-bottom: var(--space-sm); }
 .sib-bar__title { color: var(--color-ink); font-family: var(--font-display); font-size: var(--text-xl); font-weight: var(--display-weight); letter-spacing: var(--tracking-display); text-wrap: balance; }
 .sib-bar__meta { color: var(--color-muted); font-size: var(--text-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }

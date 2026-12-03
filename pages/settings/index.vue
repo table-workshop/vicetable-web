@@ -8,14 +8,16 @@
     <ul class="st-list">
       <li v-for="row in rows" :key="row.to">
         <NuxtLink class="st-row" :to="row.to">
+          <span class="st-row__ico"><AppIcon :name="row.icon" :size="18" /></span>
           <span class="st-row__text">
             <span class="st-row__label">{{ row.label }}</span>
             <span class="st-row__desc">{{ row.desc }}</span>
           </span>
-          <span class="st-row__go">去看看</span>
+          <AppIcon class="st-row__go" name="chevron" :size="16" />
         </NuxtLink>
       </li>
       <li class="st-row st-row--cache">
+        <span class="st-row__ico"><AppIcon name="trash" :size="18" /></span>
         <span class="st-row__text">
           <span class="st-row__label">清除缓存</span>
           <span class="st-row__desc">清理搜索历史、消息已读位置等本地数据，不会退出登录。</span>
@@ -25,6 +27,7 @@
         </button>
       </li>
       <li class="st-row st-row--quit">
+        <span class="st-row__ico"><AppIcon name="logout" :size="18" /></span>
         <span class="st-row__text">
           <span class="st-row__label">退出登录</span>
           <span class="st-row__desc">退出后要重新登录才能发帖和私信。</span>
@@ -54,12 +57,12 @@ const cacheLabel = ref('')
  * `pages/user/help.vue` 同一条链路：列管理员 → 带原因开私聊，网页端就是 `/report`。
  */
 const rows = [
-  { to: '/settings/security', label: '账号安全', desc: '改密码、看登录设备、下线其它设备。' },
-  { to: '/settings/privacy', label: '隐私设置', desc: '关注列表和粉丝列表给不给别人看。' },
-  { to: '/settings/notify', label: '消息通知', desc: '点赞、评论、@ 这些提醒收不收。' },
-  { to: '/settings/input', label: '输入设置', desc: '回车发送、表情连续输入。' },
-  { to: '/report?from=/settings&type=fk', label: '意见反馈', desc: '找管理员反馈问题或提建议。' },
-  { to: '/settings/about', label: '关于我们', desc: '站点名称、备案与版权。' }
+  { to: '/settings/security', label: '账号安全', desc: '改密码、看登录设备、下线其它设备。', icon: 'lock' },
+  { to: '/settings/privacy', label: '隐私设置', desc: '关注列表和粉丝列表给不给别人看。', icon: 'eye' },
+  { to: '/settings/notify', label: '消息通知', desc: '点赞、评论、@ 这些提醒收不收。', icon: 'bell' },
+  { to: '/settings/input', label: '输入设置', desc: '回车发送、表情连续输入。', icon: 'edit' },
+  { to: '/report?from=/settings&type=fk', label: '意见反馈', desc: '找管理员反馈问题或提建议。', icon: 'message' },
+  { to: '/settings/about', label: '关于我们', desc: '站点名称、备案与版权。', icon: 'compass' }
 ]
 
 function readCacheBytes() {

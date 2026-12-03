@@ -1,22 +1,24 @@
 /* —— 编辑资料 —— 对齐 App pages/user/useredit.vue（type=setInfo）：头像 / 基本 / 简介 / 认证 */
 
-.pe { display: grid; margin-inline: auto; max-width: 44rem; padding-block: var(--space-2xl); padding-inline: var(--gutter); }
+.pe { display: grid; margin-inline: auto; max-width: var(--container); padding-block: var(--space-xl) var(--space-3xl); padding-inline: var(--gutter); }
 .pe > * + * { margin-top: var(--section-gap-s); }
 
 .pe-head {
   display: grid; gap: var(--space-md);
-  padding-block: var(--space-xl) var(--space-2xl);
+  max-width: none;
+  padding-block: var(--space-md) var(--space-lg);
 }
 .pe-head__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-lg); }
-.pe-head__say { display: grid; justify-items: center; gap: var(--space-md); justify-self: center; }
-.pe-title { font-family: var(--font-display); font-size: var(--text-section); font-weight: var(--display-weight); letter-spacing: var(--tracking-display); line-height: 1.1; text-align: center; }
-.pe-lead { max-width: 32rem; color: var(--color-ink-2); font-size: var(--text-lead); line-height: 1.55; }
+.pe-head__say { display: flex; align-items: center; justify-content: space-between; gap: var(--space-xl); }
+.pe-head__copy { display: grid; gap: var(--space-sm); min-width: 0; }
+.pe-title { font-family: var(--font-display); font-size: clamp(2rem, 3vw, 2.6rem); font-weight: var(--display-weight); letter-spacing: var(--tracking-display); line-height: 1.1; text-align: left; }
+.pe-lead { max-width: 46rem; color: var(--color-ink-2); font-size: var(--text-lead); line-height: 1.55; }
 
 .pe-face { display: grid; justify-items: center; gap: var(--space-sm); }
-.pe-head .pe-face { margin-top: var(--space-xl); }
+.pe-head .pe-face { margin-top: 0; }
 .pe-face__btn {
   position: relative; display: grid; place-items: center;
-  width: 10rem; height: 10rem; padding: 0; overflow: hidden;
+  width: 6.5rem; height: 6.5rem; padding: 0; overflow: hidden;
   border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-pill);
   background: var(--color-paper-2); color: var(--color-ink); cursor: pointer;
 }
@@ -35,6 +37,7 @@
 
 .pe-card {
   display: grid; gap: var(--space-sm);
+  max-width: 56rem;
   padding: var(--space-lg);
   border: var(--rule-hair) solid var(--color-rule); border-radius: 10px;
   background: var(--color-paper-3);
@@ -75,10 +78,11 @@
 }
 
 @media (max-width: 40rem) {
-  .pe { padding-inline: var(--space-lg); }
+  .pe { padding-inline: var(--gutter); }
+  .pe-head__say { align-items: flex-start; flex-direction: column; gap: var(--space-md); }
   .pe-row { grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); }
-  .pe-face__btn { width: 7rem; height: 7rem; }
-  .pe-head .pe-face { margin-top: var(--space-xl); }
+  .pe-face__btn { width: 6rem; height: 6rem; }
+  .pe-head .pe-face { margin-top: 0; }
 }
 
 /* 背景图选择：沿用行内的小按钮观感 */

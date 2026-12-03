@@ -1,8 +1,17 @@
 /* 我的列表页骨架（我的帖子 / 收藏 / 关注 / 粉丝）。页面只负责数据，行样式各归其文件。 */
 .mlist {
-  max-width: 56rem;
+  max-width: var(--container);
   margin: 0 auto;
   padding: var(--space-xl) var(--gutter) var(--space-3xl);
+}
+
+/* 页头与内容共用同一条左基线；内容列略窄于 1280 壳，给右侧留呼吸位。 */
+.mlist > * {
+  max-width: 72rem;
+}
+
+.mlist > .page-crumb {
+  max-width: 100%;
 }
 
 .mlist__head {
@@ -25,13 +34,21 @@
   min-height: 44px;
   display: inline-flex;
   align-items: center;
-  color: var(--color-muted);
+  gap: 7px;
+  padding: 0 var(--space-md);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--color-paper-3) 52%, transparent);
+  color: var(--color-ink-2);
   font-size: 14px;
   text-decoration: none;
+  transition: background var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
 }
 
 .mlist__act:hover {
-  color: var(--color-accent);
+  border-color: color-mix(in oklab, var(--color-accent) 55%, var(--color-rule));
+  background: color-mix(in oklab, var(--color-accent) 10%, var(--color-paper-2));
+  color: var(--color-accent-2);
 }
 
 .mlist__tabs {

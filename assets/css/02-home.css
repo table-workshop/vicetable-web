@@ -246,9 +246,9 @@
 /* —— 通用页头 / 空态（其他页复用） —— */
 .page-head {
   border-bottom: 1px solid var(--color-rule-soft);
-  padding-block: var(--space-2xl) var(--space-xl);
+  padding-block: var(--space-xl) var(--space-lg);
 }
-.page-head h1 { font-size: clamp(2.6rem, 4.4vw, 4rem); text-transform: uppercase; }
+.page-head h1 { font-size: clamp(2rem, 3vw, 2.6rem); text-transform: none; }
 .page-head .lead { color: var(--color-ink-2); margin-top: var(--space-sm); }
 .page-head__lead { color: var(--color-ink-2); margin-top: var(--space-sm); max-width: 52ch; }
 .section { padding-block: var(--section-gap-s); }

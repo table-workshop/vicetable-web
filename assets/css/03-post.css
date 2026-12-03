@@ -8,11 +8,12 @@
 
 .pd__inner {
   margin-inline:auto;
-  max-width:56rem;
+  max-width:var(--container);
 }
 
 .pd__main {
   border-top:var(--rule-hair) solid var(--color-rule);
+  max-width:60rem;
   padding-top:var(--space-lg);
 }
 

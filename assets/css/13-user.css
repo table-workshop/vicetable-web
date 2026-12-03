@@ -1,6 +1,6 @@
 /* —— 用户主页 —— 对齐 App pages/contents/userinfo.vue：封面资料 / 动作 / 帖子与动态两个页签 */
 
-.us { display: grid; margin-inline: auto; max-width: 72rem; padding-block: var(--space-xl) var(--space-3xl); padding-inline: var(--gutter); }
+.us { display: grid; margin-inline: auto; max-width: var(--container); padding-block: var(--space-xl) var(--space-3xl); padding-inline: var(--gutter); }
 .us > * + * { margin-top: var(--space-2xl); }
 .us > .us-acts { margin-top: var(--space-xl); }
 .us-list .us-tabs { margin: 0 0 var(--space-lg); }

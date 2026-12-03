@@ -8,11 +8,12 @@
         </button>
       </div>
 
-      <p class="pe-lead">名字、简介、性别保存后会立刻用在帖子、评论和主页上；头像和背景图选完就上传保存。</p>
-
       <div class="pe-head__say">
+        <div class="pe-head__copy">
+          <h1 class="pe-title">修改资料</h1>
+          <p class="pe-lead">名字、简介、性别保存后会立刻用在帖子、评论和主页上；头像和背景图选完就上传保存。</p>
+        </div>
         <ProfileFace :avatar="avatar" :name="name" :busy="uploading" @pick="uploadAvatar" />
-        <h1 class="pe-title">修改资料</h1>
       </div>
     </section>
 

@@ -3,29 +3,38 @@
     <PageCrumb :items="crumb" />
     <header class="mlist__head">
       <h1 class="mlist__title">关注动态</h1>
-      <NuxtLink class="mlist__act" to="/sections">找圈子</NuxtLink>
+      <NuxtLink class="mlist__act" to="/sections">
+        <AppIcon name="grid" :size="15" />
+        <span>找圈子</span>
+      </NuxtLink>
     </header>
 
-    <p class="ff-lead">你关注的人发布的主题、动态和回复，按时间倒序。</p>
+    <div class="page-feed">
+      <div class="page-feed__main">
+        <p class="ff-lead">你关注的人发布的主题、动态和回复，按时间倒序。</p>
 
-    <p v-if="loading && !loaded" class="mlist__state">正在取…</p>
-    <p v-else-if="!items.length && note" class="mlist__state">{{ note }}</p>
-    <p v-else-if="loaded && !items.length" class="mlist__state">
-      {{ following ? '你关注的人还没有发布内容' : '你还没有关注任何人' }}
-    </p>
+        <p v-if="loading && !loaded" class="mlist__state">正在取…</p>
+        <p v-else-if="!items.length && note" class="mlist__state">{{ note }}</p>
+        <p v-else-if="loaded && !items.length" class="mlist__state">
+          {{ following ? '你关注的人还没有发布内容' : '你还没有关注任何人' }}
+        </p>
 
-    <ul v-if="items.length" class="ff-list">
-      <li v-for="item in items" :key="item.key" class="ff-card" :class="`ff-card--${item.kind}`">
-        <PostCard v-if="item.kind === 'post'" :post="item.post" :names="names" :origin="origin" />
-        <FollowSpace v-else-if="item.kind === 'space'" :item="item" :names="names" :origin="origin" />
-        <FollowComment v-else :item="item" :names="names" :origin="origin" />
-      </li>
-    </ul>
+        <ul v-if="items.length" class="ff-list">
+          <li v-for="item in items" :key="item.key" class="ff-card" :class="`ff-card--${item.kind}`">
+            <PostCard v-if="item.kind === 'post'" :post="item.post" :names="names" :origin="origin" />
+            <FollowSpace v-else-if="item.kind === 'space'" :item="item" :names="names" :origin="origin" />
+            <FollowComment v-else :item="item" :names="names" :origin="origin" />
+          </li>
+        </ul>
 
-    <button v-if="items.length && !done" class="mlist__more nowrap" type="button" :disabled="loading" @click="more">
-      {{ loading ? '正在加载' : '加载更多' }}
-    </button>
-    <p v-if="items.length && note" class="mlist__note">{{ note }}</p>
+        <button v-if="items.length && !done" class="mlist__more nowrap" type="button" :disabled="loading" @click="more">
+          {{ loading ? '正在加载' : '加载更多' }}
+        </button>
+        <p v-if="items.length && note" class="mlist__note">{{ note }}</p>
+      </div>
+
+      <FeedRail mode="follow" />
+    </div>
   </main>
 </template>
 
