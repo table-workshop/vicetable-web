@@ -5,18 +5,20 @@
 
     <div class="mc-hero__main">
       <div class="mc-hero__avatar">
-        <div class="mc-hero__face">
+        <div class="mc-hero__face" :class="{ 'is-loaded': loaded }">
+          <span class="mc-hero__initial" aria-hidden="true">{{ initial }}</span>
           <img
             v-if="face"
+            ref="faceEl"
             :src="face"
             :alt="logged ? name : 'ViceTable'"
             width="176"
             height="176"
             fetchpriority="high"
             decoding="async"
+            @load="loaded = true"
             @error="broken = true"
           >
-          <span v-else class="mc-hero__initial" aria-hidden="true">{{ initial }}</span>
           <UserVerifyBadge v-if="logged && verified" :verified-name="verifiedName" />
         </div>
         <span class="mc-hero__signal" :class="{ 'is-on': logged }" aria-hidden="true" />
@@ -112,10 +114,23 @@ const props = defineProps<{
 
 /** 头像加载失败就退回首字母，别留一个空圆 */
 const broken = ref(false)
+const loaded = ref(false)
+const faceEl = ref<HTMLImageElement | null>(null)
+
+/** SSR 图片可能在 hydration 前就加载完，mounted 时补一次状态 */
+function syncLoaded() {
+  const img = faceEl.value
+  if (img?.complete && img.naturalWidth > 0) loaded.value = true
+}
+
+onMounted(syncLoaded)
 watch(
   () => [props.avatar, props.logo],
-  () => {
+  async () => {
     broken.value = false
+    loaded.value = false
+    await nextTick()
+    syncLoaded()
   }
 )
 const face = computed(() => {
@@ -123,7 +138,7 @@ const face = computed(() => {
   return props.avatar || props.logo
 })
 const initial = computed(() => {
-  if (!props.logged) return '·'
+  if (!props.logged) return 'V'
   return initialUpper(props.name)
 })
 const verifyLabel = computed(() => {
