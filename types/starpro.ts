@@ -567,6 +567,11 @@ export interface StarChat {
   type: number
   ban: number
   msgNum?: number
+  /**
+   * 服务端按行内 `uid` 视角命名的未读：正常私信行 `uid` 是对方、`toid` 是我，
+   * 此时我的未读在 `otherUnRead`，`myUnRead` 是对方那侧的未读。
+   * App 也按 `chat.uid === 当前 uid` 分流，见 `pages/tabPage/msg.vue:180`。
+   */
   myUnRead: number
   otherUnRead: number
   lastTime: number

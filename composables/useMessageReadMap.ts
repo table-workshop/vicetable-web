@@ -4,6 +4,21 @@ import type { StarChat } from '~/types/starpro'
 const READ_KEY = 'vt-msg-read'
 
 /**
+ * 单行未读的纯计算，方便独立验证字段方向。
+ *
+ * `myChat` 的 `uid` 是对方、`toid` 是我；正常私信行「我的未读」在
+ * `otherUnRead`，`myUnRead` 是对方那一侧的未读。App
+ * `pages/tabPage/msg.vue:180-190` 也是按 `chat.uid === uid` 分流。
+ * 之前只读 `myUnRead`，对方发来新消息时会拿到 0，整个面板就误判成已读完。
+ */
+export function chatUnreadFor(chat: StarChat, myUid: number, readAt = 0): number {
+  const selfChat = Number(chat.uid || 0) === Number(myUid || 0)
+  const n = Number((selfChat ? chat.myUnRead : chat.otherUnRead) ?? chat.myUnRead ?? 0)
+  if (n <= 0) return 0
+  return Number(chat.lastTime || 0) > Number(readAt || 0) ? n : 0
+}
+
+/**
  * 会话已读游标。只负责「读到哪一条」的记账与持久化，
  * 抽屉的取数、列表与开合状态在 `useMessages` 里，两边互不掺。
  */
@@ -54,14 +69,9 @@ export function useMessageReadMap() {
     persistRead()
   }
 
-  /** 会话行上的未读：本地读过之后，只有更新的消息（lastTime 更大）才重新显示 */
+  /** 会话行上的未读：本地读过之后，只有更新的消息（lastTime 更大）才重新显示。 */
   function rowUnread(chat: StarChat): number {
-    const n = Number(chat.myUnRead || 0)
-    if (n <= 0) return 0
-    // 最后一条是我自己发的：这条会话不可能有对我的未读，服务端缓存里的 myUnRead 是旧的
-    if (Number(chat.lastMsg?.uid || 0) === Number(auth.user?.uid || 0)) return 0
-    const read = Number(readMap.value[String(chat.id || 0)] || 0)
-    return Number(chat.lastTime || 0) > read ? n : 0
+    return chatUnreadFor(chat, Number(auth.user?.uid || 0), Number(readMap.value[String(chat.id || 0)] || 0))
   }
 
   function clear() {

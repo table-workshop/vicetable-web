@@ -205,7 +205,9 @@ export function useMessages() {
       : chat
     read.stampChat(stamp)
     chats.value = chats.value.map((c) => (
-      Number(c.id) === Number(id) ? { ...c, myUnRead: 0, lastTime: stamp.lastTime } : c
+      Number(c.id) === Number(id)
+        ? { ...c, myUnRead: 0, otherUnRead: 0, lastTime: stamp.lastTime }
+        : c
     ))
     syncActive()
   }
