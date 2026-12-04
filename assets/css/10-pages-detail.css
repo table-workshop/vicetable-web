@@ -252,11 +252,6 @@
 .board:hover .board__title{color:var(--color-accent-2);}
 .hub__note{color:var(--color-muted);font-size:var(--text-sm);margin-top:var(--space-md);}
 .hub-aside{align-content:start;align-self:start;display:grid;gap:var(--space-md);min-width:0;position:sticky;top:88px;}
-.hub-aside .side-card{padding:12px;}
-.hub-aside .side-card__head{margin-bottom:6px;}
-.hub-aside .side-rank,.hub-aside .side-replies,.hub-aside .side-members{gap:6px;}
-.hub-aside .side-reply__line,.hub-aside .side-reply__text{-webkit-line-clamp:1;}
-.hub-recent{margin-top:var(--space-2xl);}
 .hub-aside .side-card{position:static;}
 .hub-aside .side-card__head span{color:var(--color-muted);font-size: var(--text-2xs);}
 .side-card__empty{color:var(--color-muted);font-size:var(--text-sm);margin:0;}

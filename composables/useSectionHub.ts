@@ -87,7 +87,7 @@ export function useSectionHub() {
 
   const recentTopics = computed(() => (latestPosts.value || []).slice(0, 10))
   const hotTopics = computed(() =>
-    [...(latestPosts.value || [])].sort((a, b) => b.views - a.views).slice(0, 5)
+    [...(latestPosts.value || [])].sort((a, b) => b.views - a.views).slice(0, 6)
   )
 
   const replies = useAsyncData(

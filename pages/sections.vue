@@ -167,37 +167,6 @@
             </details>
           </div>
         </section>
-
-        <section v-if="recentTopics.length" class="feed hub-recent">
-          <header class="feed__head">
-            <h2>最近主题</h2>
-            <p>圈子里刚刚发出来的讨论，按时间倒序。</p>
-          </header>
-          <div class="feed-list">
-            <NuxtLink v-for="topic in recentTopics.slice(0, 5)" :key="topic.id" class="topic-row" :to="`/post/${topic.id}`">
-              <span class="feed__face">
-                <span class="feed__glyph">{{ firstGlyph(topic.userName, '用') }}</span>
-                <img v-if="topic.avatar" :src="topic.avatar" alt="" loading="lazy" @error="hideBrokenAvatar">
-                <UserVerifyBadge
-                  v-if="Number(topic.lvrz || 0) > 0"
-                  :verified-name="topic.lvrzName"
-                />
-              </span>
-              <span class="topic-row__body">
-                <span class="topic-row__title">{{ topic.title }}</span>
-                <span class="topic-row__meta feed-meta">
-                  <span class="topic-row__section">{{ topic.sectionLabel || sectionName(topic.section) }}</span>
-                  <span>{{ topic.userName }}</span>
-                  <span>{{ relativeDate(topic.created) }}</span>
-                </span>
-              </span>
-              <span class="topic-row__stats">
-                <span><b>{{ formatNumber(topic.commentsNum) }}</b><small>回复</small></span>
-                <span><b>{{ formatNumber(topic.views) }}</b><small>浏览</small></span>
-              </span>
-            </NuxtLink>
-          </div>
-        </section>
         </template>
 
         <section v-else-if="mode === 'replies'" class="feed">
@@ -270,7 +239,7 @@
         <section class="side-card">
           <div class="side-card__head"><h3>热议主题</h3></div>
           <ol v-if="hotTopics.length" class="side-rank">
-            <li v-for="(topic, i) in hotTopics.slice(0, 4)" :key="topic.id">
+            <li v-for="(topic, i) in hotTopics.slice(0, 6)" :key="topic.id">
               <span class="side-rank__no">{{ String(i + 1).padStart(2, '0') }}</span>
               <NuxtLink :to="`/post/${topic.id}`">
                 <span class="side-rank__title">{{ topic.title }}</span>
@@ -287,7 +256,7 @@
         <section class="side-card">
           <div class="side-card__head"><h3>最新回复</h3></div>
           <ul v-if="recentReplies?.length" class="side-replies">
-            <li v-for="reply in recentReplies.slice(0, 3)" :key="reply.id">
+            <li v-for="reply in recentReplies.slice(0, 6)" :key="reply.id">
               <NuxtLink class="side-reply" :to="`/post/${reply.topicId}`">
                 <span class="feed__face">
                   <span class="feed__glyph">{{ firstGlyph(reply.userName, '用') }}</span>
@@ -314,7 +283,7 @@
         <section class="side-card">
           <div class="side-card__head"><h3>最新成员</h3><NuxtLink to="/rank/users">全部</NuxtLink></div>
           <ul v-if="newMembers.length" class="side-members">
-            <li v-for="member in newMembers" :key="member.uid">
+            <li v-for="member in newMembers.slice(0, 6)" :key="member.uid">
               <NuxtLink class="side-member" :to="`/user/${member.uid}?from=sections`">
                 <span class="feed__face">
                   <span class="feed__glyph">{{ firstGlyph(member.screenName || member.name, '用') }}</span>
