@@ -11,7 +11,7 @@ import { richToText } from '~/utils/richText'
 import { collectMentionUids, userDisplayNameOr } from '~/utils/mention'
 import { formatDate, formatNumber, levelOf, localOf } from '~/utils/formatApp'
 import { initialUpper } from '~/utils/text'
-import { bodyHtmlOf, leadImageOf, mentionNamesOf, pageGate, purviewOf } from '~/utils/postView'
+import { bodyHtmlOf, hasInlineVideo, leadImageOf, mentionNamesOf, pageGate, postVideoOf, purviewOf } from '~/utils/postView'
 import { postReportTo } from '~/utils/reportLink'
 
 /* 帖子之间互跳时组件实例会被复用：按路径重建，否则 id 仍是上一帖 */
@@ -155,6 +155,8 @@ watch(() => mentionUids.value.join(','), () => void hydrateMentionNames())
 
 const names = computed(() => ({ ...mentionNamesOf(comments.value, post.value, me.value), ...mentionNames.value }))
 const lead = computed(() => leadImageOf(post.value))
+/** App 端视频帖可能只有顶层 videos、正文为空；正文已有占位图时交给 renderRich，避免重复 */
+const fallbackVideo = computed(() => (hasInlineVideo(post.value) ? null : postVideoOf(post.value)))
 /** 刚在本页发过评论：立刻解锁 [hide]，不必整页重取十来个接口 */
 const commentedLocally = ref(false)
 const isComment = computed(() => commented.value || commentedLocally.value)
@@ -232,6 +234,7 @@ useHead(() => ({
         <PostHeader
           :post="post"
           :lead-image="lead"
+          :video="fallbackVideo"
           :is-author="isAuthor"
           :busy="feedback.busy.value"
           :follow-label="follow.followLabel.value"

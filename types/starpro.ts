@@ -105,6 +105,11 @@ export interface StarChatMsg {
   userJson?: StarUser
 }
 
+export interface StarPostVideo {
+  src: string
+  poster?: string
+}
+
 export interface StarPost {
   id: number
   title: string
@@ -121,7 +126,7 @@ export interface StarPost {
   videoimg: string
   videoPoster?: string
   images: string[]
-  videos: string[]
+  videos: (StarPostVideo | string)[]
   views: number
   likes: number
   isLikes: number

@@ -105,8 +105,24 @@
   margin-left:auto;
 }
 
-.pd__cover {
+.pd__cover,
+.pd__video {
   margin:var(--space-lg) 0 0;
+}
+
+.pd__video {
+  background:transparent;
+}
+
+.pd__video video {
+  background:#050506;
+  border-radius:var(--radius-card);
+  display:block;
+  height:auto;
+  margin-inline:auto;
+  max-height:34rem;
+  max-width:100%;
+  width:auto;
 }
 
 .pd__cover img {
@@ -322,9 +338,14 @@
 }
 
 .rt-video {
-  background:var(--color-paper-2);
+  background:#050506;
   border-radius:var(--radius-card);
-  width:100%;
+  display:block;
+  height:auto;
+  margin-inline:auto;
+  max-height:34rem;
+  max-width:100%;
+  width:auto;
 }
 
 .rt-hidden {
@@ -670,7 +691,8 @@
   font-size:.74rem;
 }
 
-.pd__cover {
+.pd__cover,
+.pd__video {
   margin:4px 0 0;
 }
 

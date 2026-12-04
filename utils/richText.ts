@@ -177,7 +177,9 @@ function decodeBlockText(raw: string): string {
 function pickValue(text: string, keys: string[]): string {
   const lines = String(text || '').split(/\n+/)
   for (const line of lines) {
-    const idx = line.search(/[:：]/)
+    // 媒体占位图写成 `src=…|poster=…|type=video`，也用 `=` 分隔；
+    // 取最先出现的分隔符，避免把 `https:` 当成键。
+    const idx = line.search(/[:：=]/)
     if (idx < 0) continue
     const key = line.slice(0, idx).trim().toLowerCase()
     if (keys.some((k) => key === k.toLowerCase())) return line.slice(idx + 1).trim()
@@ -317,7 +319,7 @@ export function renderRich(raw: string, ctx: RichCtx): string {
       const src = safeUrl(pickValue(lines, ['src']))
       const poster = safeUrl(pickValue(lines, ['poster']))
       if (!src) return ''
-      return `<video class="rt-video" controls preload="none" playsinline src="${escapeHtml(src)}"${
+      return `<video class="rt-video" controls preload="metadata" playsinline src="${escapeHtml(src)}"${
         poster ? ` poster="${escapeHtml(poster)}"` : ''
       }></video>`
     }

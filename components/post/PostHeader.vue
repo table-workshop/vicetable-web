@@ -31,7 +31,17 @@
       </button>
     </div>
 
-    <figure v-if="leadImage" class="pd__cover">
+    <figure v-if="video" class="pd__video">
+      <video
+        controls
+        preload="metadata"
+        playsinline
+        :src="video.src"
+        :poster="video.poster || undefined"
+      ></video>
+    </figure>
+
+    <figure v-else-if="leadImage" class="pd__cover">
       <img :src="leadImage" :alt="post.title || '帖子配图'" />
     </figure>
   </header>
@@ -39,12 +49,14 @@
 
 <script setup lang="ts">
 import type { StarPost } from '~/types/starpro'
+import type { PostVideo } from '~/utils/postView'
 import { formatDate, levelOf, localOf } from '~/utils/formatApp'
 import { initialUpper } from '~/utils/text'
 
 const props = defineProps<{
   post: StarPost
   leadImage: string
+  video?: PostVideo | null
   isAuthor: boolean
   busy: boolean
   followLabel: string

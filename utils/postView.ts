@@ -3,10 +3,54 @@ import { renderRich, type RichCtx } from '~/utils/richText'
 import { effectivePurview } from '~/utils/postPermissions'
 import { cachedMentionNames, userDisplayName } from '~/utils/mention'
 
-/** 正文首图当首屏视觉；同一张图不再在正文里重复渲染 */
+/**
+ * 正文首图当首屏视觉；同一张图不再在正文里重复渲染。
+ * 视频/音频/附件占位图（`alt="…|type=video"`）的 src 只是封面，不能当首图，
+ * 否则正文里真正的媒体会被 `textWithoutLead` 一起删掉。
+ */
 export function leadImageOf(post: StarPost | null): string {
-  const m = /^\s*<p>\s*<img[^>]*src="([^"]+)"/i.exec(post?.text || '')
-  return m ? m[1] : ''
+  const raw = post?.text || ''
+  const block = /^\s*<p>\s*<img\b([^>]*)>\s*<\/p>/i.exec(raw)
+  if (!block) return ''
+  const attrs = block[1]
+  if (/\balt\s*=\s*("[^"]*type\s*=[^"]*"|'[^']*type\s*=[^']*')/i.test(attrs)) return ''
+  const src = /\bsrc\s*=\s*("([^"]+)"|'([^']+)')/i.exec(attrs)
+  return src ? src[2] || src[3] || '' : ''
+}
+
+export interface PostVideo {
+  src: string
+  poster: string
+}
+
+/** 帖子顶层的视频字段；用于 App 端只写 videos、正文没有占位图的老数据 */
+export function postVideoOf(post: StarPost | null): PostVideo | null {
+  const rows = Array.isArray(post?.videos) ? post.videos : []
+  const first = rows.find(Boolean)
+  const row = first && typeof first === 'object' ? first : null
+  const src = String(row?.src || (typeof first === 'string' ? first : '') || post?.videoUrl || '').trim()
+  if (!src) return null
+  const poster = String(row?.poster || post?.videoPoster || post?.videoimg || '').trim()
+  return { src, poster: poster === '#' ? '' : poster }
+}
+
+/**
+ * 正文里已经有可渲染的视频时，不再重复渲染顶层视频。
+ * 占位图必须自带合法 `src` 才能通过 sanitizeRichHtml；App 端老数据会写 `src="#"`，
+ * 这种占位图会被白名单整段丢掉，只能回落到顶层 videos。
+ */
+export function hasInlineVideo(post: StarPost | null): boolean {
+  const raw = post?.text || ''
+  if (/<video\b[^>]*\bsrc\s*=\s*["'](?:https?:)?\/\//i.test(raw)) return true
+  for (const tag of raw.match(/<img\b[^>]*>/gi) || []) {
+    const src = /\bsrc\s*=\s*("([^"]*)"|'([^']*)')/i.exec(tag)
+    const srcValue = (src?.[2] || src?.[3] || '').trim()
+    if (!/^(https?:)?\/\//i.test(srcValue) && !srcValue.startsWith('/')) continue
+    const alt = /\balt\s*=\s*("([^"]*)"|'([^']*)')/i.exec(tag)
+    const altValue = alt?.[2] || alt?.[3] || ''
+    if (/type\s*=\s*video/i.test(altValue)) return true
+  }
+  return false
 }
 
 function textWithoutLead(post: StarPost | null, lead: string): string {
