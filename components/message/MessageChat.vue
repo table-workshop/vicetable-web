@@ -17,7 +17,7 @@ const auth = useAuth()
 const { currencyName, transfer } = useAppInfo()
 
 const chatid = computed(() => Number(props.chat.id || 0))
-// 服务端 myChat 的 `uid` 是「我自己」，对方在 userJson.uid；缺失时留 0 让消息里认人
+// 服务端 myChat 的 `uid` 是「对方」，`toid` 才是我；对方资料优先取 userJson，缺失时留 0
 const peerUid = computed(() => Number(props.chat.userJson?.uid || 0))
 const thread = useChatThreadCore(chatid.value, peerUid.value)
 const { messages, empty, sending, uploading, hasMore, loadingOlder, note, notFollowed } = thread

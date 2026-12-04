@@ -13,7 +13,8 @@ const READ_KEY = 'vt-msg-read'
  */
 export function chatUnreadFor(chat: StarChat, myUid: number, readAt = 0): number {
   const selfChat = Number(chat.uid || 0) === Number(myUid || 0)
-  const n = Number((selfChat ? chat.myUnRead : chat.otherUnRead) ?? chat.myUnRead ?? 0)
+  // 两个字段方向不同，缺字段时不能拿另一个方向兜底，否则会把对方的未读算到自己头上。
+  const n = Number((selfChat ? chat.myUnRead : chat.otherUnRead) ?? 0)
   if (n <= 0) return 0
   return Number(chat.lastTime || 0) > Number(readAt || 0) ? n : 0
 }
