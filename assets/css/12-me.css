@@ -158,20 +158,6 @@
   position: relative;
 }
 
-.mc-hero::before {
-  color: rgb(255 255 255 / .032);
-  content: "PROFILE";
-  font-family: var(--font-display);
-  font-size: clamp(7rem, 16vw, 13rem);
-  font-weight: 800;
-  letter-spacing: .06em;
-  line-height: .7;
-  pointer-events: none;
-  position: absolute;
-  right: 1.5rem;
-  top: 1.8rem;
-}
-
 .mc-hero::after {
   background: linear-gradient(90deg, transparent, var(--color-accent), var(--color-accent-3), transparent);
   content: "";
@@ -297,12 +283,12 @@
 
 .mc-hero__eyebrow {
   align-items: center;
-  color: var(--color-accent-3);
+  color: var(--color-muted);
   display: flex;
-  font-family: var(--font-mono);
-  font-size: 9px;
+  font-family: var(--font-ui);
+  font-size: .7rem;
   gap: 7px;
-  letter-spacing: .18em;
+  letter-spacing: .02em;
   margin: 0 0 10px;
 }
 
@@ -532,10 +518,10 @@
 }
 
 .mc-stats__eyebrow {
-  color: var(--color-accent-3);
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: .15em;
+  color: var(--color-ink-2);
+  font-family: var(--font-ui);
+  font-size: .72rem;
+  letter-spacing: .02em;
 }
 
 .mc-stats__live {
@@ -1383,7 +1369,7 @@
     right: calc(50% - 2rem);
   }
 
-  .mc-hero__eyebrow { font-size: 8px; margin-bottom: 7px; }
+  .mc-hero__eyebrow { font-size: .66rem; margin-bottom: 7px; }
   .mc-hero__name { font-size: 1.95rem; }
   .mc-hero__handle { font-size: 10px; margin-top: 6px; }
   .mc-hero__intro { font-size: 11px; line-height: 1.55; margin-top: 8px; }
@@ -1397,7 +1383,7 @@
     padding: 10px 12px 8px;
   }
 
-  .mc-stats__eyebrow { font-size: 8px; }
+  .mc-stats__eyebrow { font-size: .68rem; }
   .mc-stats__live { font-size: 8px; }
 
   .mc-stats__list { grid-template-columns: repeat(5, minmax(0, 1fr)); }

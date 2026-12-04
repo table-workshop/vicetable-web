@@ -2,7 +2,6 @@
   <section class="mc-panel mc-account">
     <header class="mc-panel__head">
       <div>
-        <p class="mc-panel__eyebrow">ACCOUNT</p>
         <h2 class="mc-panel__title">账号与安全</h2>
       </div>
       <span class="mc-panel__count">{{ entries.length }} 项</span>

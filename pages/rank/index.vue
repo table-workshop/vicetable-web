@@ -78,7 +78,6 @@ function retry() {
   <main class="lb-page">
     <RankHero
       active="posts"
-      eyebrow="FEATURED RANK · 每周重排"
       title="精选作品榜"
       lead="把每一周最值得看的作品排在一起。综合精选状态、点赞、评论与收藏计算热度。"
       :period="metaLine || '本期待统计'"
@@ -123,7 +122,6 @@ function retry() {
         <section class="lb-board" aria-label="精选作品排行">
           <header class="lb-board__head">
             <div class="lb-board__copy">
-              <p class="lb-kicker">{{ mode === 'circle' ? 'CIRCLE RANK' : 'GLOBAL RANK' }}</p>
               <h2>{{ boardTitle }}</h2>
               <p>{{ boardLead }}</p>
             </div>
@@ -239,7 +237,7 @@ function retry() {
                   <span class="lb-champ__top">
                     <span class="lb-medal">
                       <AppIcon name="crown" :size="14" />
-                      TOP {{ padRank(rankNoOf(p, i)) }}
+                      第 {{ rankNoOf(p, i) }} 名
                     </span>
                     <span class="lb-champ__heat">
                       <AppIcon name="flame" :size="14" />
@@ -310,7 +308,6 @@ function retry() {
 
           <div v-else-if="note" class="lb-empty lb-empty--error">
             <span class="lb-empty__icon lb-empty__icon--muted"><AppIcon name="lock" :size="30" /></span>
-            <p class="lb-kicker">UNAVAILABLE</p>
             <h3>榜单没取回来</h3>
             <p class="lb-empty__lead">{{ note }}</p>
             <button class="lb-btn lb-btn--ghost" type="button" @click="retry">重新加载</button>
@@ -318,7 +315,6 @@ function retry() {
 
           <div v-else class="lb-empty">
             <span class="lb-empty__icon"><AppIcon name="trophy" :size="34" /></span>
-            <p class="lb-kicker">NO ENTRIES YET</p>
             <h3>{{ emptyTitle }}</h3>
             <p class="lb-empty__lead">{{ emptyLead }}</p>
             <div class="lb-empty__acts">
@@ -369,7 +365,6 @@ function retry() {
         </section>
 
         <section class="lb-card lb-card--cta">
-          <p class="lb-kicker">GET FEATURED</p>
           <h3>想把作品放上来？</h3>
           <p class="lb-card__lead">发布有内容、有讨论度的主题。被选入精选后，就会参与下一期热度统计。</p>
           <NuxtLink class="lb-btn lb-btn--primary" to="/compose">
@@ -382,7 +377,6 @@ function retry() {
 
     <div v-if="tipOpen" class="modal" role="dialog" aria-modal="true" aria-label="精选作品榜怎么算" @click.self="tipOpen = false">
       <div class="modal__card lb-modal">
-        <p class="lb-kicker">HOW IT WORKS</p>
         <h2 class="modal__title">精选作品榜怎么算</h2>
         <ul class="modal__list">
           <li v-for="(line, i) in tipLines" :key="'tip' + i">{{ line }}</li>

@@ -13,7 +13,6 @@
 
     <Transition name="navdrawer">
       <div v-if="open" id="navdrawer-panel" class="navdrawer__panel">
-        <p class="navdrawer__kicker">NAVIGATION</p>
         <nav class="navdrawer__grid" aria-label="全站导航">
           <NuxtLink
             v-for="item in items"

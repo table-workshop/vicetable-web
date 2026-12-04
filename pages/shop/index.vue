@@ -6,7 +6,6 @@
 
         <div class="store-head__row">
           <div class="store-head__copy">
-            <p class="store-eyebrow">MARKETPLACE</p>
             <h1>商城</h1>
             <p class="store-lead">逛逛社区里在售的商品，找一个靠谱的卖家，或者把你的服务放上货架。</p>
           </div>
@@ -82,7 +81,6 @@
         </section>
 
         <section class="store-promo">
-          <p class="store-eyebrow">SELL WITH US</p>
           <h2>把你的商品放上货架</h2>
           <p>实体商品、源码或软件工具都可以发布，订单全程留痕。</p>
           <NuxtLink class="store-promo__btn" to="/shop/compose?from=me-shop">

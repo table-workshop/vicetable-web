@@ -66,7 +66,6 @@ const genderIcon = computed(() => (props.gender === 'man' || props.gender === 'w
       </div>
 
       <div class="up-hero__identity">
-        <p class="up-hero__eyebrow">PROFILE</p>
         <h1 class="up-hero__name">
           <button class="up-hero__namebtn" type="button" :title="`复制昵称 ${name}`" @click="emit('copyName')">{{ name }}</button>
           <img

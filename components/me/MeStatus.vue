@@ -2,7 +2,6 @@
   <section class="mc-panel mc-file">
     <header class="mc-panel__head">
       <div>
-        <p class="mc-panel__eyebrow">ACCOUNT FILE</p>
         <h2 class="mc-panel__title">账户档案</h2>
       </div>
       <span class="mc-file__signal" aria-hidden="true" />

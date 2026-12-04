@@ -4,7 +4,6 @@
     <header class="mc-wallet__head">
       <span class="mc-wallet__mark"><AppIcon name="wallet" :size="18" /></span>
       <div>
-        <p class="mc-wallet__eyebrow">AVAILABLE BALANCE</p>
         <h2 class="mc-wallet__title">我的钱包</h2>
       </div>
       <span class="mc-wallet__live" aria-hidden="true" />

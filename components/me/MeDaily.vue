@@ -2,7 +2,6 @@
   <section class="mc-daily">
     <header class="mc-daily__head">
       <div>
-        <p class="mc-daily__eyebrow">DAILY CHECK-IN</p>
         <h2 class="mc-daily__title">今日状态</h2>
       </div>
       <span class="mc-daily__badge" :class="{ 'is-on': signedToday }">{{ label }}</span>

@@ -80,7 +80,6 @@ function retry() {
   <main class="lb-page">
     <RankHero
       active="users"
-      eyebrow="COMMUNITY RANK · 每日更新"
       title="社区用户榜"
       lead="推荐、活跃、创作、评论、粉丝、资产与封神，七个维度看社区里的每一张面孔。"
       :period="heroPeriod"
@@ -125,7 +124,6 @@ function retry() {
         <section class="lb-board" aria-label="用户排行榜">
           <header class="lb-board__head">
             <div class="lb-board__copy">
-              <p class="lb-kicker">COMMUNITY RANK</p>
               <h2>{{ boardTitle }}</h2>
               <p>{{ boardLead }}</p>
             </div>
@@ -197,7 +195,7 @@ function retry() {
                     <span class="lb-user__rank num">#{{ padRank(rankNoOf(user, i)) }}</span>
                     <span class="lb-user__medal">
                       <AppIcon name="crown" :size="15" />
-                      TOP {{ padRank(rankNoOf(user, i)) }}
+                      第 {{ rankNoOf(user, i) }} 名
                     </span>
                   </span>
 
@@ -278,7 +276,6 @@ function retry() {
             <span class="lb-empty__icon" :class="{ 'lb-empty__icon--muted': note }">
               <AppIcon :name="note ? 'lock' : 'user'" :size="32" />
             </span>
-            <p class="lb-kicker">{{ note ? 'UNAVAILABLE' : 'NO ENTRIES YET' }}</p>
             <h3>{{ emptyTitle }}</h3>
             <p class="lb-empty__lead">{{ emptyLead }}</p>
             <div class="lb-empty__acts">
@@ -344,7 +341,6 @@ function retry() {
 
     <div v-if="tipOpen" class="modal" role="dialog" aria-modal="true" :aria-label="tipTitle || '榜单说明'" @click.self="tipOpen = false">
       <div class="modal__card lb-modal">
-        <p class="lb-kicker">HOW IT WORKS</p>
         <h2 class="modal__title">{{ tipTitle || '榜单说明' }}</h2>
         <ul class="modal__list">
           <li v-for="(line, i) in tipLines" :key="'utip' + i">{{ line }}</li>

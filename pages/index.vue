@@ -4,7 +4,6 @@
     <section class="home-hero">
       <div class="container home-hero__inner">
         <div class="home-hero__copy">
-          <p class="eyebrow">TABLE WORKSHOP · GTA VI COMMUNITY</p>
           <h1 class="home-hero__title">罪恶城<br><span>玩家社区</span></h1>
           <p class="home-hero__lead">
             开服情报、插件实战、圈子里的人和事。发帖、讨论、交易，都在这里。
@@ -158,7 +157,6 @@
         </section>
 
         <section class="side-card side-card--cta">
-          <p class="eyebrow">JOIN THE COMMUNITY</p>
           <h3>在罪恶城留下你的名字</h3>
           <p class="side-card__desc">注册后可以发帖、回复、关注圈子，也能在商城挂单。</p>
           <NuxtLink v-if="!auth.logged" class="btn btn--primary" to="/login">登录 / 注册</NuxtLink>

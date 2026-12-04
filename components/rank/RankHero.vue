@@ -2,7 +2,6 @@
 /** 榜单两张页面共用的页头：面包屑、标题、说明、榜单切换和关键数据。 */
 const props = defineProps<{
   active: 'posts' | 'users'
-  eyebrow: string
   title: string
   lead: string
   period?: string
@@ -18,14 +17,12 @@ const crumbs = computed(() => props.active === 'users'
     <div class="lb-hero__grid" aria-hidden="true" />
     <div class="lb-hero__seal" aria-hidden="true">
       <AppIcon name="trophy" :size="128" :stroke-width="0.7" />
-      <span>RANK</span>
     </div>
     <div class="container lb-hero__inner">
       <PageCrumb :items="crumbs" />
 
       <div class="lb-hero__head">
         <div class="lb-hero__copy">
-          <p class="lb-eyebrow"><span aria-hidden="true" />{{ eyebrow }}</p>
           <h1>{{ title }}</h1>
           <p class="lb-lead">{{ lead }}</p>
           <div class="lb-hero__meta">

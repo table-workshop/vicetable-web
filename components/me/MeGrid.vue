@@ -2,7 +2,6 @@
   <section class="mc-panel mc-quick">
     <header class="mc-panel__head">
       <div>
-        <p class="mc-panel__eyebrow">SHORTCUTS</p>
         <h2 class="mc-panel__title">快捷入口</h2>
       </div>
       <span class="mc-panel__count">{{ entries.length }} 项</span>

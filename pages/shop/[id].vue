@@ -90,7 +90,6 @@ useHead({ title: computed(() => (shop.value?.title ? shop.value.title + ' · Vic
 
         <section class="sdp__card sdp__desc">
           <header class="sdp__section-head">
-            <span class="sdp__eyebrow">ABOUT THIS ITEM</span>
             <h2>商品介绍</h2>
           </header>
           <div v-if="html" class="pd__body sdp__rich" v-html="html" />

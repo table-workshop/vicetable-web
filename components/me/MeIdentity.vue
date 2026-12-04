@@ -27,7 +27,7 @@
       <div class="mc-hero__copy">
         <p class="mc-hero__eyebrow">
           <span class="mc-hero__eyebrow-dot" aria-hidden="true" />
-          PLAYER PROFILE
+          {{ logged ? '社区账号' : '访客模式' }}
           <span v-if="logged && uid" class="mc-hero__serial">#{{ String(uid).padStart(4, '0') }}</span>
         </p>
 

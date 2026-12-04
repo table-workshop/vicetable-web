@@ -1,7 +1,7 @@
 <template>
   <section class="mc-stats" aria-label="账号数据">
     <header class="mc-stats__head">
-      <span class="mc-stats__eyebrow">ACCOUNT SNAPSHOT</span>
+      <span class="mc-stats__eyebrow">账号数据</span>
       <span class="mc-stats__live"><i aria-hidden="true" />实时数据</span>
     </header>
 
