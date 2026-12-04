@@ -74,8 +74,11 @@ export function useMessages() {
   /**
    * 导航上的未读数用 realtime 合成值：收件箱按行计数、私信按本地已读游标、群聊单列。
    * 不再只信 `unreadNum.total`——它会缓存旧快照，新消息不增加、已读也不消失。
+   * 会话行已经先回来了、分类收件箱还在路上时，用行上的已读游标兜底，
+   * 否则页头会短暂显示 0 而导航仍有角标。
    */
-  const badge = computed(() => (auth.logged ? Number(unread.value.total || 0) : 0))
+  const chatUnread = computed(() => chats.value.reduce((sum, chat) => sum + read.rowUnread(chat), 0))
+  const badge = computed(() => (auth.logged ? Math.max(Number(unread.value.total || 0), chatUnread.value) : 0))
   const badgeText = computed(() => (badge.value > 99 ? '99+' : badge.value > 0 ? String(badge.value) : ''))
   const hasBadge = computed(() => badge.value > 0)
   const unreadTotal = computed(() => badge.value)
@@ -180,8 +183,8 @@ export function useMessages() {
         syncActive()
         unread.value = { ...EMPTY_UNREAD }
         note.value = '都标记成已读了'
-        await load()
-        // load 里的 unreadNum 仍可能是旧缓存；再用收件箱实时值校正一次
+        // 不再回头 load：myChat / unreadNum 仍是 2–3 小时前的缓存，
+        // 会把刚清掉的角标又贴回来；直接让实时同步从 inbox 行重新算一次。
         void syncLive()
         return
       }

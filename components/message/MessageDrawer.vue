@@ -168,6 +168,7 @@ const headHint = computed(() => {
   if (msg.active.value) return `与 ${activeName.value} 的对话`
   if (!logged.value) return '登录后查看私信和通知'
   if (msg.loading.value && !msg.loaded.value) return '正在同步消息'
+  if (msg.syncing.value && unreadTotal.value === 0) return '正在校准消息'
   return unreadTotal.value > 0 ? `还有 ${unreadTotal.value} 条未读` : '所有消息已读完'
 })
 const liveLabel = computed(() => (msg.syncing.value ? '同步中' : '实时'))
