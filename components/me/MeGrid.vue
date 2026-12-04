@@ -1,18 +1,22 @@
 <template>
-  <section class="me-panel me-card">
-    <header class="me-panel__head">
+  <section class="mc-panel mc-quick">
+    <header class="mc-panel__head">
       <div>
-        <h2 class="me-panel__title">常用入口</h2>
+        <p class="mc-panel__eyebrow">SHORTCUTS</p>
+        <h2 class="mc-panel__title">快捷入口</h2>
       </div>
-      <span class="me-panel__count">{{ entries.length }} 项</span>
+      <span class="mc-panel__count">{{ entries.length }} 项</span>
     </header>
 
-    <ul class="me-grid">
-      <li v-for="(entry, i) in entries" :key="entry.key" class="me-grid__cell">
-        <NuxtLink class="me-grid__link" :class="`me-tone--${tone(i)}`" :to="entry.to">
-          <span class="me-grid__icon"><AppIcon :name="entry.icon" :size="18" /></span>
-          <span class="me-grid__label">{{ entry.label }}</span>
-          <AppIcon class="me-grid__arrow" name="chevron" :size="14" />
+    <ul class="mc-quick__grid">
+      <li v-for="(entry, i) in entries" :key="entry.key" class="mc-quick__cell">
+        <NuxtLink class="mc-quick__link" :class="`mc-tone--${tone(i)}`" :to="entry.to">
+          <span class="mc-quick__icon"><AppIcon :name="entry.icon" :size="19" /></span>
+          <span class="mc-quick__copy">
+            <strong class="mc-quick__label">{{ entry.label }}</strong>
+            <small class="mc-quick__desc">{{ copyOf(entry.key) }}</small>
+          </span>
+          <AppIcon class="mc-quick__arrow" name="chevron" :size="14" />
         </NuxtLink>
       </li>
     </ul>
@@ -27,4 +31,18 @@ defineProps<{ entries: MeEntry[] }>()
 
 const tones = ['pink', 'cyan', 'violet', 'gold'] as const
 const tone = (i: number) => tones[i % tones.length]
+
+const descriptions: Record<string, string> = {
+  post: '发布、编辑与管理主题',
+  feed: '关注的人最近在聊什么',
+  follow: '关注列表与圈子动态',
+  mark: '收藏的主题和回复',
+  moment: '发布过的动态与图片',
+  invite: '邀请链接、奖励与记录',
+  order: '购买记录与订单进度',
+  shop: '上架商品与卖出订单',
+  blue: '申请蓝V身份与认证',
+  task: '签到、任务与每日奖励'
+}
+const copyOf = (key: string) => descriptions[key] || '进入功能页'
 </script>

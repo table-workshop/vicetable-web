@@ -1,6 +1,6 @@
 import type { StarMeData, StarSigninConfig, StarUser } from '~/types/starpro'
 import { cutText } from '~/utils/richText'
-import { levelOf, stampDate } from '~/utils/formatApp'
+import { levelOf, levelProgress, stampDate } from '~/utils/formatApp'
 import { isSigninEnabled } from '~/utils/appSwitch'
 import { useAppInfo } from '~/composables/useAppInfo'
 
@@ -71,7 +71,7 @@ export async function useMeCenter() {
 
   /** App `subText(userInfo.introduce, 10)`：空就给这句，超长截断加省略号 */
   const intro = computed(() => {
-    if (!logged.value) return '登录后这里显示你的头像、等级和金币。'
+    if (!logged.value) return '登录后查看等级、金币与签到记录。'
     return cutText(profile.value?.introduce || '', 10) || '还没有个人介绍哦'
   })
 
@@ -90,7 +90,9 @@ export async function useMeCenter() {
     )
   })
   const avatar = computed(() => profile.value?.avatar || auth.user?.avatar || '')
-  const level = computed(() => levelOf(Number(profile.value?.experience ?? auth.user?.experience ?? 0)))
+  const experience = computed(() => Number(profile.value?.experience ?? auth.user?.experience ?? 0))
+  const level = computed(() => levelOf(experience.value))
+  const progress = computed(() => levelProgress(experience.value))
   // App 与 useAuth 都用「>0」判定：`isvip` 是等级/到期相关数值，可能大于 1
   const isVip = computed(() => Number(profile.value?.isvip ?? auth.user?.isvip ?? 0) > 0)
   const currency = currencyName
@@ -178,6 +180,8 @@ export async function useMeCenter() {
     avatar,
     intro,
     level,
+    experience,
+    progress,
     isVip,
     currency,
     inviteHint,
@@ -187,6 +191,9 @@ export async function useMeCenter() {
     stats,
     signLabel,
     signNote,
+    signinOn,
+    signedToday,
+    signDays,
     grid,
     rows
   }

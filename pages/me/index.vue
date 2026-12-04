@@ -1,12 +1,13 @@
 <template>
-  <main class="me">
-    <div class="me__glow" aria-hidden="true" />
+  <main class="mc-page">
+    <div class="mc-page__wash" aria-hidden="true" />
+    <div class="mc-page__grid" aria-hidden="true" />
 
-    <div class="me__inner">
-      <header class="me-top">
+    <div class="container mc-shell">
+      <header class="mc-top">
         <PageCrumb :items="[{ label: '首页', to: '/' }, { label: '我的' }]" />
-        <p class="me-top__state" :class="{ 'is-online': logged }">
-          <span aria-hidden="true" />{{ logged ? '已登录' : '游客模式' }}
+        <p class="mc-top__state" :class="{ 'is-online': logged }">
+          <span aria-hidden="true" />{{ logged ? '在线 · 个人中心' : '游客模式' }}
         </p>
       </header>
 
@@ -25,12 +26,13 @@
         :member-since="memberSince"
         :verified="verified"
         :verified-name="auth.user?.lvrzName"
+        :progress="progress"
       />
 
       <MeStats :stats="stats" :logged="logged" />
 
-      <div class="me-body" :class="{ 'is-guest': !logged }">
-        <div class="me-body__main">
+      <div class="mc-layout" :class="{ 'is-guest': !logged }">
+        <div class="mc-main">
           <MeGrid :entries="grid" />
           <MeRows
             v-if="logged"
@@ -41,8 +43,15 @@
           />
         </div>
 
-        <aside v-if="logged" class="me-body__side">
+        <aside v-if="logged" class="mc-side">
           <MeWallet :assets="assets" :currency="currency" :hint="inviteHint" />
+          <MeDaily
+            :label="signLabel"
+            :note="signNote"
+            :signin-on="signinOn"
+            :signed-today="signedToday"
+            :sign-days="signDays"
+          />
           <MeVipBar :is-vip="isVip" />
           <MeStatus
             :uid="uid"
@@ -59,16 +68,12 @@
 
 <script setup lang="ts">
 /**
- * 「我的」页。数据与动作都在 `composables/useMeCenter.ts`，界面拆在 `components/me/*`。
- * 视觉参考 gta6cartel.com/profile 的 HUD 面板语言，内容仍对齐 App `pages/tabPage/user.vue`：
- *  - 不做「管理中心 / 圈子管理中心」；
- *  - 我的帖子 / 收藏 / 动态 / 关注 / 粉丝 / 每日任务 / 收支明细都是真页面；
- *  - 账号与安全入口保留，订单/店铺/实名/蓝V/邀请/钱包继续按站点开关显示。
+ * 「我的」页。数据与动作在 `composables/useMeCenter.ts`，视觉拆在 `components/me/*`。
+ * 这层只负责页面骨架：身份卡、账户数据、快捷入口、账号安全与侧栏状态。
  */
 const auth = useAuth()
 const center = await useMeCenter()
 
-/** 解构出来才是顶层 ref，模板才会自动解包（嵌套在对象里会被当成 ref 对象，恒真） */
 const {
   logged,
   uid,
@@ -78,6 +83,7 @@ const {
   logo,
   intro,
   level,
+  progress,
   isVip,
   currency,
   inviteHint,
@@ -86,6 +92,9 @@ const {
   stats,
   signLabel,
   signNote,
+  signinOn,
+  signedToday,
+  signDays,
   grid,
   rows
 } = center

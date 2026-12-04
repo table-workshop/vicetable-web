@@ -1,20 +1,22 @@
 <template>
-  <section class="me-stats" aria-label="账号数据">
-    <ul class="me-stats__list">
-      <li v-for="stat in stats" :key="stat.key" class="me-stat" :class="`me-tone--${stat.tone}`">
-        <NuxtLink v-if="logged && stat.to" class="me-stat__inner" :to="stat.to">
-          <span class="me-stat__icon"><AppIcon :name="stat.icon" :size="17" /></span>
-          <span class="me-stat__body">
-            <strong class="me-stat__value">{{ logged ? amount(stat.value) : '—' }}</strong>
-            <span class="me-stat__label">{{ stat.label }}</span>
-          </span>
+  <section class="mc-stats" aria-label="账号数据">
+    <header class="mc-stats__head">
+      <span class="mc-stats__eyebrow">ACCOUNT SNAPSHOT</span>
+      <span class="mc-stats__live"><i aria-hidden="true" />实时数据</span>
+    </header>
+
+    <ul class="mc-stats__list">
+      <li v-for="stat in stats" :key="stat.key" class="mc-stat" :class="`mc-tone--${stat.tone}`">
+        <NuxtLink v-if="logged && stat.to" class="mc-stat__inner" :to="stat.to">
+          <span class="mc-stat__icon"><AppIcon :name="stat.icon" :size="16" /></span>
+          <span class="mc-stat__value">{{ logged ? amount(stat.value) : '—' }}</span>
+          <span class="mc-stat__label">{{ stat.label }}</span>
+          <AppIcon class="mc-stat__go" name="chevron" :size="12" />
         </NuxtLink>
-        <div v-else class="me-stat__inner">
-          <span class="me-stat__icon"><AppIcon :name="stat.icon" :size="17" /></span>
-          <span class="me-stat__body">
-            <strong class="me-stat__value">{{ logged ? amount(stat.value) : '—' }}</strong>
-            <span class="me-stat__label">{{ stat.label }}</span>
-          </span>
+        <div v-else class="mc-stat__inner">
+          <span class="mc-stat__icon"><AppIcon :name="stat.icon" :size="16" /></span>
+          <span class="mc-stat__value">{{ logged ? amount(stat.value) : '—' }}</span>
+          <span class="mc-stat__label">{{ stat.label }}</span>
         </div>
       </li>
     </ul>

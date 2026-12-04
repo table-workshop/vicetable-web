@@ -1,26 +1,27 @@
 <template>
-  <section class="me-card me-panel me-status">
-    <header class="me-panel__head">
+  <section class="mc-panel mc-file">
+    <header class="mc-panel__head">
       <div>
-        <h2 class="me-panel__title">账号状态</h2>
+        <p class="mc-panel__eyebrow">ACCOUNT FILE</p>
+        <h2 class="mc-panel__title">账户档案</h2>
       </div>
-      <span class="me-status__signal" aria-hidden="true" />
+      <span class="mc-file__signal" aria-hidden="true" />
     </header>
 
-    <dl class="me-status__list">
-      <div class="me-status__row">
+    <dl class="mc-file__list">
+      <div class="mc-file__row">
         <dt>账号编号</dt>
-        <dd>{{ String(uid).padStart(4, '0') }}</dd>
+        <dd>UID {{ String(uid).padStart(4, '0') }}</dd>
       </div>
-      <div class="me-status__row">
+      <div class="mc-file__row">
         <dt>加入时间</dt>
         <dd>{{ memberSince || '—' }}</dd>
       </div>
-      <div class="me-status__row">
+      <div class="mc-file__row">
         <dt>会员状态</dt>
         <dd :class="{ 'is-on': isVip }">{{ isVip ? 'VIP 会员' : '普通用户' }}</dd>
       </div>
-      <div class="me-status__row">
+      <div class="mc-file__row">
         <dt>身份认证</dt>
         <dd :class="{ 'is-on': verified }">{{ verified ? (verifiedName || '蓝V') + '认证' : '未认证' }}</dd>
       </div>

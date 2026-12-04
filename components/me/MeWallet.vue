@@ -1,22 +1,28 @@
 <template>
-  <section class="me-card me-wallet">
-    <div class="me-wallet__scan" aria-hidden="true" />
-    <header class="me-wallet__head">
-      <span class="me-wallet__mark"><AppIcon name="wallet" :size="18" /></span>
+  <section class="mc-wallet">
+    <div class="mc-wallet__rings" aria-hidden="true" />
+    <header class="mc-wallet__head">
+      <span class="mc-wallet__mark"><AppIcon name="wallet" :size="18" /></span>
       <div>
-        <h2 class="me-wallet__title">我的钱包</h2>
+        <p class="mc-wallet__eyebrow">AVAILABLE BALANCE</p>
+        <h2 class="mc-wallet__title">我的钱包</h2>
       </div>
-      <span class="me-wallet__pulse" aria-hidden="true" />
+      <span class="mc-wallet__live" aria-hidden="true" />
     </header>
 
-    <p class="me-wallet__num">
-      {{ amount }}<span class="me-wallet__unit">{{ currency }}</span>
+    <p class="mc-wallet__num">
+      {{ amount }}<span class="mc-wallet__unit">{{ currency }}</span>
     </p>
-    <p class="me-wallet__hint">{{ hint }}</p>
+    <p class="mc-wallet__hint">{{ hint }}</p>
 
-    <NuxtLink class="me-wallet__link" to="/me/wallet">
-      查看收支明细<AppIcon name="chevron" :size="13" />
-    </NuxtLink>
+    <div class="mc-wallet__acts">
+      <NuxtLink class="mc-wallet__link" to="/me/wallet">
+        查看收支<AppIcon name="chevron" :size="13" />
+      </NuxtLink>
+      <NuxtLink class="mc-wallet__link mc-wallet__link--quiet" to="/me/invite">
+        邀请好友<AppIcon name="gift" :size="13" />
+      </NuxtLink>
+    </div>
   </section>
 </template>
 
