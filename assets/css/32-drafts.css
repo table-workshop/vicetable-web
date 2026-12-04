@@ -3,5 +3,5 @@
 .df { display: flex; flex-direction: column; }
 .df__main { display: flex; flex-direction: column; gap: var(--space-2xs); padding: var(--space-md); }
 .df__title { margin: 0; font-size: 16px; color: var(--color-ink); overflow-wrap: break-word; }
-.df__text { margin: 0; color: var(--color-muted); font-size: 13px; line-height: 1.6; overflow-wrap: break-word; }
-.df__meta { margin: 0; color: var(--color-muted); font-size: 12px; letter-spacing: .02em; }
+.df__text { margin: 0; color: var(--color-muted); font-size: var(--text-xs); line-height: 1.6; overflow-wrap: break-word; }
+.df__meta { margin: 0; color: var(--color-muted); font-size: var(--text-xs); letter-spacing: .02em; }

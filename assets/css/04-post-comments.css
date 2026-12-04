@@ -322,7 +322,7 @@
   border-radius:50%;
   color:var(--color-ink-2);
   cursor:pointer;
-  font-size:12px;
+  font-size: var(--text-xs);
   height:20px;
   line-height:1;
   padding:0;
@@ -479,7 +479,7 @@
 .pd-c__mode {
   border:0;
   border-radius:var(--radius-pill);
-  font-size:.76rem;
+  font-size: var(--text-xs);
   min-height:30px;
   padding:4px 11px;
 }
@@ -523,7 +523,7 @@
 
 .pd-cm__head {
   align-items:center;
-  font-size:.72rem;
+  font-size: var(--text-2xs);
   gap:8px;
 }
 
@@ -558,7 +558,7 @@
 
 .pd-cm__act {
   border-radius:var(--radius-pill);
-  font-size:.74rem;
+  font-size: var(--text-2xs);
   min-height:32px;
   padding:4px 8px;
   transition:background var(--dur-micro) var(--ease-out),border-color var(--dur-micro) var(--ease-out),color var(--dur-micro) var(--ease-out);

@@ -156,7 +156,7 @@
 .pd__body h4 {
   color:var(--color-ink);
   font-family:var(--font-display);
-  font-weight:400;
+  font-weight:600;
   line-height:1.25;
   margin:0;
   max-width:30ch;
@@ -646,7 +646,7 @@
 }
 
 .pd__byline {
-  font-size:.84rem;
+  font-size: var(--text-xs);
   gap:10px;
 }
 
@@ -688,7 +688,7 @@
 }
 
 .pd__meta {
-  font-size:.74rem;
+  font-size: var(--text-2xs);
 }
 
 .pd__cover,
@@ -731,7 +731,7 @@
 .pd__act {
   background:color-mix(in srgb, var(--color-paper-3) 72%, transparent);
   border-radius:var(--radius-pill);
-  font-size:.82rem;
+  font-size: var(--text-xs);
   gap:6px;
   min-height:38px;
   padding:7px 13px;
@@ -752,7 +752,7 @@
 }
 
 .pd__views {
-  font-size:.74rem;
+  font-size: var(--text-2xs);
 }
 
 .pd__admin {
@@ -781,7 +781,7 @@
   align-items:center;
   color:var(--color-muted);
   display:flex;
-  font-size:.72rem;
+  font-size: var(--text-2xs);
   gap:6px;
   letter-spacing:.04em;
   margin:0 0 12px;
@@ -845,13 +845,13 @@
 
 .pd-rail__sub {
   color:var(--color-muted);
-  font-size:.72rem;
+  font-size: var(--text-2xs);
 }
 
 .pd-rail__intro {
   color:var(--color-muted);
   display:-webkit-box;
-  font-size:.78rem;
+  font-size: var(--text-xs);
   line-height:1.65;
   margin:12px 0 0;
   overflow:hidden;
@@ -872,7 +872,7 @@
   align-items:center;
   color:var(--color-accent-2);
   display:inline-flex;
-  font-size:.74rem;
+  font-size: var(--text-2xs);
   gap:2px;
   margin-left:auto;
   text-decoration:none;
@@ -900,7 +900,7 @@
 
 .pd-rail__stats span {
   color:var(--color-muted);
-  font-size:.68rem;
+  font-size: var(--text-2xs);
 }
 
 .pd-rail__facts {
@@ -918,12 +918,12 @@
 
 .pd-rail__facts dt {
   color:var(--color-muted);
-  font-size:.74rem;
+  font-size: var(--text-2xs);
 }
 
 .pd-rail__facts dd {
   color:var(--color-ink-2);
-  font-size:.78rem;
+  font-size: var(--text-xs);
   margin:0;
   text-align:right;
 }
@@ -943,7 +943,7 @@
   border-radius:8px;
   color:var(--color-ink-2);
   display:flex;
-  font-size:.8rem;
+  font-size: var(--text-xs);
   gap:8px;
   padding:9px 7px;
   text-decoration:none;
@@ -973,5 +973,5 @@
 
 .pd-ad__note {
   color:var(--color-muted);
-  font-size:.72rem;
+  font-size: var(--text-2xs);
 }

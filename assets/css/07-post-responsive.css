@@ -23,7 +23,7 @@
   .pd__ava img,.pd__ava-t{height:44px;width:44px}
   .pd__follow{margin-left:0}
   .pd__bar{gap:5px;margin-top:20px;padding-top:12px}
-  .pd__act{font-size:.74rem;padding:6px 9px}
+  .pd__act{font-size: var(--text-2xs);padding:6px 9px}
   .pd__act span{white-space:nowrap}
   .pd__views{display:none}
   .pd__admin span{display:none}

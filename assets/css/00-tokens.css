@@ -7,14 +7,32 @@
   --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px;
   --space-lg: 24px; --space-xl: 32px; --space-2xl: 48px; --space-3xl: 64px; --space-4xl: 96px;
 
-  /* 字号 */
-  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.125rem;
-  --text-xl: 1.375rem; --text-2xl: 1.75rem; --text-3xl: 2.25rem;
-  --text-display-s: clamp(2.25rem, 3.2vw + 1rem, 3.5rem);
-  --text-display: clamp(3rem, 6vw + 0.5rem, 6.5rem);
-  --text-section: clamp(1.75rem, 1.6vw + 1rem, 2.5rem);
-  --text-title: clamp(1.25rem, 0.7vw + 0.9rem, 1.6rem);
+  /* 字号：一套语义层级，正文 16px，辅助文字不低于 12px */
+  --text-micro: 0.6875rem; /* 11px，仅用于键帽等极短标记 */
+  --text-2xs: 0.75rem;     /* 12px，最小辅助文字 */
+  --text-xs: 0.8125rem;    /* 13px，标签、元信息 */
+  --text-sm: 0.875rem;     /* 14px，紧凑正文 */
+  --text-md: 1rem;         /* 16px，正文基线 */
+  --text-lg: 1.125rem;     /* 18px，卡片标题 */
+  --text-xl: 1.375rem;     /* 22px，区块标题 */
+  --text-2xl: 1.75rem;     /* 28px */
+  --text-3xl: 2.25rem;     /* 36px */
+  --text-display-s: clamp(2rem, 2.4vw + 1rem, 3rem);
+  --text-display: clamp(2.5rem, 3vw + 1rem, 4rem);
+  --text-hero: clamp(4rem, 5.5vw + 1rem, 5.75rem);
+  --text-section: clamp(1.625rem, 1.2vw + 1rem, 2.25rem);
+  --text-title: clamp(1.1875rem, 0.5vw + 0.95rem, 1.5rem);
   --text-lead: clamp(1.0625rem, 0.3vw + 1rem, 1.25rem);
+
+  /* 行高与字重：正文松弛、标题紧凑，避免细字重 */
+  --leading-tight: 1.12;
+  --leading-snug: 1.35;
+  --leading-normal: 1.65;
+  --leading-relaxed: 1.8;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
 
   /* 动效 */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -30,9 +48,11 @@
   --color-paper-2: oklch(17% 0.018 285);
   --color-paper-3: oklch(22% 0.022 285);
   --color-ink: oklch(96% 0.008 280);
-  --color-ink-2: oklch(84% 0.012 280);
-  --color-muted: oklch(66% 0.02 282);
+  --color-ink-2: oklch(86% 0.012 280);
+  --color-muted: oklch(70% 0.02 282);
+  --color-dim: oklch(64% 0.02 282);
   --color-rule: oklch(30% 0.022 285);
+  --color-line: var(--color-rule);
   --color-rule-soft: oklch(25% 0.02 285);
 
   --color-accent: oklch(70% 0.25 350);
@@ -45,13 +65,15 @@
   --color-wait: oklch(82% 0.14 80);
   --color-info: oklch(80% 0.12 230);
 
-  /* 字体：窄体标题更像 GTA 海报，正文用 Inter，中文回落到系统黑体 */
-  --font-display: "Barlow Condensed", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --font-body: "Inter", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* 字体：全站只用一套无衬线家族；等宽仅保留给真正的代码 */
+  --font-sans: "Inter", "Noto Sans SC", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-sans);
+  --font-body: var(--font-sans);
+  --font-ui: var(--font-sans);
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --radius-card: 12px; --radius-pill: 999px; --rule-hair: 1px;
-  --tracking-display: 0.01em; --display-weight: 700;
+  --tracking-display: 0; --display-weight: 700;
 
   /* 遮罩/阴影 */
   --color-scrim-1: rgb(5% 4% 8% / 0.96);

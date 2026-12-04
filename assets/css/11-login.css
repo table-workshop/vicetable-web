@@ -7,7 +7,7 @@
 .lg__stage{align-content:center;display:grid;min-height:calc(100svh - 13rem);position:relative;}
 .lg__inner{align-items:center;display:grid;gap:var(--space-3xl);grid-template-columns:minmax(0,1fr) 25rem;margin-inline:auto;max-width:68rem;}
 .lg__copy{max-width:34rem;}
-.lg__title{color:var(--color-ink);font-family:var(--font-display);font-size:clamp(3.4rem,6.4vw,5.4rem);letter-spacing:var(--tracking-display);line-height:.94;margin:0;max-width:10ch;text-transform:uppercase;}
+.lg__title{color:var(--color-ink);font-family:var(--font-display);font-size:var(--text-display);letter-spacing:var(--tracking-display);line-height:1.02;margin:0;max-width:10ch;}
 
 .lg__lead{color:var(--color-ink-2);font-size:var(--text-lead);line-height:1.7;margin:var(--space-lg) 0 0;max-width:44ch;}
 .lg__facts{display:grid;gap:var(--space-sm);list-style:none;margin:var(--space-xl) 0 0;max-width:44ch;padding:0;}
@@ -29,7 +29,7 @@
 .lg-card__link:hover{color:var(--color-accent-2);}
 .lg-card__link:disabled{color:var(--color-rule);cursor:not-allowed;}
 .lg-field{display:grid;gap:var(--space-2xs);}
-.lg-field span{color:var(--color-muted);font-size:var(--text-xs);letter-spacing:.06em;text-transform:uppercase;}
+.lg-field span{color:var(--color-muted);font-size:var(--text-xs);letter-spacing:.06em;}
 .lg-field input{background-color:var(--color-paper);border:1px solid var(--color-rule);border-radius:8px;color:var(--color-ink);font-family:var(--font-body);font-size:var(--text-md);min-height:46px;padding:0 var(--space-sm);width:100%;}
 .lg-field input::placeholder{color:var(--color-muted);}
 .lg-field input:focus-visible{border-color:var(--color-focus);outline:2px solid var(--color-focus);outline-offset:1px;}
@@ -40,7 +40,7 @@
 .lg-error{border-left:2px solid var(--color-error);color:var(--color-error);font-size:var(--text-sm);line-height:1.6;margin:0;padding-left:var(--space-sm);}
 @media (max-width:64rem){
   .lg__inner{gap:var(--space-2xl);grid-template-columns:minmax(0,1fr);max-width:32rem;}
-  .lg__title{font-size:clamp(2.8rem,8vw,4rem);max-width:none;}
+  .lg__title{font-size:var(--text-display);max-width:none;}
   .lg__lead,.lg__facts{max-width:none;}
   .lg__stage{min-height:0;}
 }

@@ -61,11 +61,10 @@
 
 .space-toolbar__label {
   color:var(--color-muted);
-  font-family:var(--font-mono);
-  font-size:.68rem;
+  font-family: var(--font-body);
+  font-size: var(--text-2xs);
   letter-spacing:.12em;
   margin-right:.25rem;
-  text-transform:uppercase;
 }
 
 .space-tool {
@@ -118,7 +117,7 @@
 
 .space-media__count {
   color:var(--color-muted);
-  font-family:var(--font-mono);
+  font-family: var(--font-body);
   font-size:var(--text-xs);
 }
 

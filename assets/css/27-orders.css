@@ -14,7 +14,7 @@
   justify-content: space-between;
   gap: var(--space-sm);
   color: var(--color-muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 
 .order__type { color: var(--color-info); }

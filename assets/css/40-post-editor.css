@@ -34,15 +34,15 @@
 
 .ce__grouplabel {
   color:var(--color-muted);
-  font-family:var(--font-mono);
-  font-size:.66rem;
+  font-family: var(--font-body);
+  font-size: var(--text-2xs);
   letter-spacing:.1em;
   margin-right:.2rem;
 }
 
 .ce__glyph {
   font-size:1rem;
-  font-weight:650;
+  font-weight: 600;
   line-height:1;
 }
 
@@ -217,7 +217,7 @@
   background:color-mix(in oklab, var(--vis) 13%, var(--color-paper));
   border-radius:4px;
   color:var(--vis);
-  font-size:.7rem;
+  font-size: var(--text-2xs);
   font-weight:700;
   letter-spacing:.04em;
   padding:.16rem .4rem;
@@ -225,7 +225,7 @@
 
 .ce-visibility__hint {
   color:var(--color-muted);
-  font-size:.68rem;
+  font-size: var(--text-2xs);
 }
 
 .ce-visibility__remove {
@@ -234,7 +234,7 @@
   color:var(--color-muted);
   cursor:pointer;
   font:inherit;
-  font-size:.68rem;
+  font-size: var(--text-2xs);
   margin-left:auto;
   padding:.15rem .2rem;
 }

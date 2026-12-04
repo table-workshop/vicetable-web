@@ -43,11 +43,10 @@
   align-items: center;
   color: var(--color-accent-2);
   display: flex;
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-body);
+  font-size: var(--text-2xs);
   gap: 6px;
   letter-spacing: .12em;
-  text-transform: uppercase;
 }
 .rail-card__title {
   font-size: 1.55rem;
@@ -101,7 +100,7 @@
   align-items: start;
   color: var(--color-muted);
   display: flex;
-  font-size: 11px;
+  font-size: var(--text-2xs);
   gap: 7px;
   line-height: 1.55;
   padding: 0 4px;
@@ -171,8 +170,8 @@
 .page-feed .ff-card--space .ff-actor { padding-inline: 0; }
 .page-feed .ff-card--space .ff-actor__ava { height: 44px; width: 44px; }
 .page-feed .ff-card--space .ff-actor__who { font-size: 16px; }
-.page-feed .ff-card--space .ff-actor__action { font-size: 12px; }
-.page-feed .ff-card--space .ff-actor__time { font-size: 11px; margin-top: 5px; }
+.page-feed .ff-card--space .ff-actor__action { font-size: var(--text-xs); }
+.page-feed .ff-card--space .ff-actor__time { font-size: var(--text-2xs); margin-top: 5px; }
 .page-feed .ff-card--space .us-space {
   background: transparent;
   border: 0;
@@ -205,7 +204,7 @@
 .page-feed .ff-card--space .us-space__fwd-video { max-width: 32rem; }
 .page-feed .ff-card--space .us-space__foot {
   border-top: 1px solid var(--color-rule-soft);
-  font-size: 12px;
+  font-size: var(--text-xs);
   margin-top: 2px;
   padding-top: 10px;
 }
@@ -279,8 +278,8 @@
 .ff-actor__time {
   color: var(--color-muted);
   display: block;
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-body);
+  font-size: var(--text-2xs);
   letter-spacing: 0.02em;
   margin-top: 4px;
 }

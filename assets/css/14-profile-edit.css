@@ -11,7 +11,7 @@
 .pe-head__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-lg); }
 .pe-head__say { display: flex; align-items: center; justify-content: space-between; gap: var(--space-xl); }
 .pe-head__copy { display: grid; gap: var(--space-sm); min-width: 0; }
-.pe-title { font-family: var(--font-display); font-size: clamp(2rem, 3vw, 2.6rem); font-weight: var(--display-weight); letter-spacing: var(--tracking-display); line-height: 1.1; text-align: left; }
+.pe-title { font-family: var(--font-display); font-size: var(--text-section); font-weight: var(--display-weight); letter-spacing: var(--tracking-display); line-height: 1.08; text-align: left; }
 .pe-lead { max-width: 46rem; color: var(--color-ink-2); font-size: var(--text-lead); line-height: 1.55; }
 
 .pe-face { display: grid; justify-items: center; gap: var(--space-sm); }

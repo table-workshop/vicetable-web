@@ -63,7 +63,7 @@
   border-radius: 999px;
   color: var(--color-ink-2);
   display: inline-flex;
-  font-size: 11px;
+  font-size: var(--text-2xs);
   gap: 7px;
   letter-spacing: .03em;
   margin: 0;
@@ -114,8 +114,8 @@
 
 .mc-panel__eyebrow {
   color: var(--color-accent-3);
-  font-family: var(--font-mono);
-  font-size: 9px;
+  font-family: var(--font-body);
+  font-size: var(--text-2xs);
   letter-spacing: .16em;
   margin: 0 0 6px;
 }
@@ -135,8 +135,8 @@
   border-radius: 999px;
   color: var(--color-ink-2);
   flex: none;
-  font-family: var(--font-mono);
-  font-size: 9px;
+  font-family: var(--font-body);
+  font-size: var(--text-2xs);
   letter-spacing: .04em;
   padding: 4px 8px;
   white-space: nowrap;
@@ -286,7 +286,7 @@
   color: var(--color-muted);
   display: flex;
   font-family: var(--font-ui);
-  font-size: .7rem;
+  font-size: var(--text-2xs);
   gap: 7px;
   letter-spacing: .02em;
   margin: 0 0 10px;
@@ -316,10 +316,10 @@
 .mc-hero__name {
   color: var(--color-ink);
   font-family: var(--font-display);
-  font-size: clamp(2.4rem, 4vw, 3.35rem);
+  font-size: var(--text-display);
   font-weight: var(--display-weight);
-  letter-spacing: .01em;
-  line-height: .95;
+  letter-spacing: 0;
+  line-height: 1.02;
   margin: 0;
   overflow-wrap: anywhere;
 }
@@ -331,8 +331,8 @@
 
 .mc-hero__handle {
   color: var(--color-accent-3);
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
   letter-spacing: .04em;
   margin: 8px 0 0;
   overflow-wrap: anywhere;
@@ -361,8 +361,8 @@
   border-radius: 999px;
   color: var(--color-ink-2);
   display: inline-flex;
-  font-family: var(--font-mono);
-  font-size: 9px;
+  font-family: var(--font-body);
+  font-size: var(--text-2xs);
   gap: 4px;
   letter-spacing: .02em;
   padding: 4px 8px;
@@ -377,7 +377,7 @@
   align-items: center;
   color: var(--color-accent-2);
   display: inline-flex;
-  font-size: 12px;
+  font-size: var(--text-xs);
   gap: 2px;
   padding: 3px;
   text-decoration: none;
@@ -395,7 +395,7 @@
   align-items: center;
   color: var(--color-muted);
   display: flex;
-  font-size: 10px;
+  font-size: var(--text-2xs);
   gap: 7px;
   letter-spacing: .03em;
   margin-bottom: 6px;
@@ -403,13 +403,13 @@
 
 .mc-level__head b {
   color: var(--color-ink-2);
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-body);
+  font-size: var(--text-2xs);
 }
 
 .mc-level__head small {
   color: var(--color-muted);
-  font-size: 9px;
+  font-size: var(--text-2xs);
   margin-left: auto;
 }
 
@@ -439,7 +439,7 @@
 
 .mc-hero__note {
   color: var(--color-ink-2);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   line-height: 1.5;
   margin: 0;
   max-width: 15rem;
@@ -457,7 +457,7 @@
   align-items: center;
   border-radius: 999px;
   display: inline-flex;
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 700;
   gap: 5px;
   justify-content: center;
@@ -520,7 +520,7 @@
 .mc-stats__eyebrow {
   color: var(--color-ink-2);
   font-family: var(--font-ui);
-  font-size: .72rem;
+  font-size: var(--text-2xs);
   letter-spacing: .02em;
 }
 
@@ -528,7 +528,7 @@
   align-items: center;
   color: var(--color-muted);
   display: inline-flex;
-  font-size: 9px;
+  font-size: var(--text-2xs);
   gap: 5px;
 }
 
@@ -602,7 +602,7 @@
 .mc-stat__label {
   align-self: start;
   color: var(--color-ink-2);
-  font-size: 10px;
+  font-size: var(--text-2xs);
   grid-area: label;
   line-height: 1.35;
 }
@@ -698,7 +698,7 @@
 }
 
 .mc-quick__label {
-  font-size: 13px;
+  font-size: var(--text-xs);
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -707,7 +707,7 @@
 
 .mc-quick__desc {
   color: var(--color-muted);
-  font-size: 10px;
+  font-size: var(--text-2xs);
   font-weight: 400;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -792,14 +792,14 @@
 }
 
 .mc-account__copy strong {
-  font-size: 13px;
+  font-size: var(--text-xs);
   font-weight: 600;
   transition: color .18s ease;
 }
 
 .mc-account__copy small {
   color: var(--color-muted);
-  font-size: 10px;
+  font-size: var(--text-2xs);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -872,8 +872,8 @@
 
 .mc-wallet__eyebrow {
   color: var(--color-accent-3);
-  font-family: var(--font-mono);
-  font-size: 8px;
+  font-family: var(--font-body);
+  font-size: var(--text-2xs);
   letter-spacing: .14em;
   margin: 0 0 3px;
 }
@@ -911,14 +911,14 @@
 .mc-wallet__unit {
   color: var(--color-accent);
   font-family: var(--font-body);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 500;
   margin-left: 6px;
 }
 
 .mc-wallet__hint {
   color: var(--color-ink-2);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   line-height: 1.45;
   margin: 6px 0 16px;
   position: relative;
@@ -938,7 +938,7 @@
   border-radius: 999px;
   color: var(--color-accent-2);
   display: inline-flex;
-  font-size: 10px;
+  font-size: var(--text-2xs);
   gap: 3px;
   justify-content: center;
   min-height: 30px;
@@ -976,8 +976,8 @@
 
 .mc-daily__eyebrow {
   color: var(--color-accent-3);
-  font-family: var(--font-mono);
-  font-size: 8px;
+  font-family: var(--font-body);
+  font-size: var(--text-2xs);
   letter-spacing: .13em;
   margin: 0 0 4px;
 }
@@ -995,7 +995,7 @@
   border: 1px solid var(--color-rule);
   border-radius: 999px;
   color: var(--color-ink-2);
-  font-size: 9px;
+  font-size: var(--text-2xs);
   padding: 4px 8px;
   white-space: nowrap;
 }
@@ -1028,7 +1028,7 @@
 .mc-daily__streak span {
   color: var(--color-muted);
   font-family: var(--font-body);
-  font-size: 10px;
+  font-size: var(--text-2xs);
   margin-left: 3px;
 }
 
@@ -1040,13 +1040,13 @@
 
 .mc-daily__copy b {
   color: var(--color-ink);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 600;
 }
 
 .mc-daily__copy p {
   color: var(--color-muted);
-  font-size: 10px;
+  font-size: var(--text-2xs);
   line-height: 1.4;
   margin: 0;
 }
@@ -1082,7 +1082,7 @@
   border-radius: 999px;
   color: var(--color-accent-2);
   display: inline-flex;
-  font-size: 10px;
+  font-size: var(--text-2xs);
   gap: 2px;
   justify-content: center;
   min-height: 30px;
@@ -1099,7 +1099,7 @@
   align-items: center;
   color: var(--color-muted);
   display: inline-flex;
-  font-size: 10px;
+  font-size: var(--text-2xs);
   gap: 1px;
   text-decoration: none;
 }
@@ -1153,8 +1153,8 @@
 
 .mc-vip__eyebrow {
   color: color-mix(in oklab, var(--color-wait) 72%, var(--color-muted));
-  font-family: var(--font-mono);
-  font-size: 7px;
+  font-family: var(--font-body);
+  font-size: var(--text-2xs);
   letter-spacing: .13em;
 }
 
@@ -1171,7 +1171,7 @@
 
 .mc-vip__hint {
   color: var(--color-ink-2);
-  font-size: 9px;
+  font-size: var(--text-2xs);
   line-height: 1.3;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1220,13 +1220,13 @@
 
 .mc-file__row dt {
   color: var(--color-ink-2);
-  font-size: 11px;
+  font-size: var(--text-2xs);
 }
 
 .mc-file__row dd {
   color: var(--color-ink-2);
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-body);
+  font-size: var(--text-2xs);
   letter-spacing: .02em;
   margin: 0;
   text-align: right;
@@ -1303,8 +1303,8 @@
     padding: 20px;
   }
 
-  .mc-hero__name { font-size: 2.2rem; }
-  .mc-hero__intro { font-size: 12px; }
+  .mc-hero__name { font-size: var(--text-display); }
+  .mc-hero__intro { font-size: var(--text-xs); }
   .mc-hero__level { margin-top: 12px; }
 
   .mc-stats__head { padding-inline: 14px; }
@@ -1342,7 +1342,7 @@
 @media (max-width: 40rem) {
   .mc-shell { padding-inline: 16px; }
 
-  .mc-top__state { font-size: 9px; padding: 6px 9px; }
+  .mc-top__state { font-size: var(--text-2xs); padding: 6px 9px; }
 
   .mc-hero { border-radius: 18px; }
   .mc-hero__main {
@@ -1369,22 +1369,22 @@
     right: calc(50% - 2rem);
   }
 
-  .mc-hero__eyebrow { font-size: .66rem; margin-bottom: 7px; }
-  .mc-hero__name { font-size: 1.95rem; }
-  .mc-hero__handle { font-size: 10px; margin-top: 6px; }
-  .mc-hero__intro { font-size: 11px; line-height: 1.55; margin-top: 8px; }
+  .mc-hero__eyebrow { font-size: var(--text-2xs); margin-bottom: 7px; }
+  .mc-hero__name { font-size: var(--text-display); }
+  .mc-hero__handle { font-size: var(--text-2xs); margin-top: 6px; }
+  .mc-hero__intro { font-size: var(--text-2xs); line-height: 1.55; margin-top: 8px; }
 
   .mc-hero__meta { gap: 5px; margin-top: 10px; }
-  .mc-chip { font-size: 8px; padding: 3px 6px; }
-  .mc-hero__view { font-size: 10px; }
+  .mc-chip { font-size: var(--text-2xs); padding: 3px 6px; }
+  .mc-hero__view { font-size: var(--text-2xs); }
   .mc-hero__actions { padding-top: 12px; }
 
   .mc-stats__head {
     padding: 10px 12px 8px;
   }
 
-  .mc-stats__eyebrow { font-size: .68rem; }
-  .mc-stats__live { font-size: 8px; }
+  .mc-stats__eyebrow { font-size: var(--text-2xs); }
+  .mc-stats__live { font-size: var(--text-2xs); }
 
   .mc-stats__list { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .mc-stat__inner {
@@ -1399,7 +1399,7 @@
 
   .mc-stat__icon { height: 1.7rem; width: 1.7rem; }
   .mc-stat__value { font-size: 1.12rem; }
-  .mc-stat__label { font-size: 9px; }
+  .mc-stat__label { font-size: var(--text-2xs); }
 
   .mc-layout {
     align-items: stretch;
@@ -1444,7 +1444,7 @@
     width: 2rem;
   }
 
-  .mc-quick__label { font-size: 12px; }
+  .mc-quick__label { font-size: var(--text-xs); }
   .mc-quick__desc,
   .mc-quick__arrow { display: none; }
 
@@ -1456,12 +1456,12 @@
 
   .mc-wallet { border-radius: 18px; padding: 18px; }
   .mc-wallet__num { font-size: 2.5rem; }
-  .mc-wallet__hint { font-size: 10px; }
+  .mc-wallet__hint { font-size: var(--text-2xs); }
 
   .mc-daily { padding: 16px; }
   .mc-vip { padding: 12px; }
 
-  .mc-btn { font-size: 11px; min-height: 33px; padding-inline: 12px; }
+  .mc-btn { font-size: var(--text-2xs); min-height: 33px; padding-inline: 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

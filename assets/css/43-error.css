@@ -65,7 +65,7 @@
   margin-top: 0.2rem;
   color: var(--color-muted);
   font-family: var(--font-body);
-  font-size: 0.65rem;
+  font-size: var(--text-2xs);
   letter-spacing: 0.14em;
 }
 
@@ -118,7 +118,7 @@
 .err__path {
   margin: var(--space-xl) 0 0;
   color: var(--color-muted);
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: var(--font-body);
   font-size: var(--text-xs);
   overflow-wrap: anywhere;
 }
