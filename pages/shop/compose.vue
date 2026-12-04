@@ -52,20 +52,27 @@
           <p class="pc-hint">写清交付物、适用场景或服务器版本，比堆关键词更容易被选中。</p>
 
           <div class="pc-title-fields">
-            <label class="pc-field">
+            <div class="pc-field">
               <span class="pc-label">商品大类</span>
-              <select v-model.number="sort" class="pc-select">
-                <option :value="0" disabled>请选择大类</option>
-                <option v-for="row in parents" :key="row.id" :value="row.id">{{ row.name }}</option>
-              </select>
-            </label>
+              <ShopSelect
+                :model-value="sort"
+                :options="parentOptions"
+                placeholder="请选择大类"
+                aria-label="商品大类"
+                @update:model-value="value => sort = Number(value)"
+              />
+            </div>
 
-            <label v-if="children.length" class="pc-field">
+            <div v-if="children.length" class="pc-field">
               <span class="pc-label">商品小类</span>
-              <select v-model.number="subtype" class="pc-select">
-                <option v-for="row in children" :key="row.id" :value="row.id">{{ row.name }}</option>
-              </select>
-            </label>
+              <ShopSelect
+                :model-value="subtype"
+                :options="childOptions"
+                placeholder="请选择小类"
+                aria-label="商品小类"
+                @update:model-value="value => subtype = Number(value)"
+              />
+            </div>
 
             <label class="pc-field">
               <span class="pc-label">库存数量</span>
@@ -184,12 +191,15 @@
             </span>
           </label>
 
-          <label class="pc-field">
+          <div class="pc-field">
             <span class="pc-label">会员折扣</span>
-            <select v-model="discount" class="pc-select">
-              <option v-for="row in DISCOUNTS" :key="row.value" :value="row.value">{{ row.label }}</option>
-            </select>
-          </label>
+            <ShopSelect
+              :model-value="discount"
+              :options="discountOptions"
+              aria-label="会员折扣"
+              @update:model-value="value => discount = String(value)"
+            />
+          </div>
 
           <div class="pc-price-preview">
             <span>买家看到</span>
@@ -311,6 +321,16 @@ const crumbs = computed(() => {
 })
 
 const children = computed(() => (sort.value ? types.childrenOf(sort.value) : []))
+
+const parentOptions = computed(() =>
+  parents.value.map(row => ({ value: Number(row.id), label: row.name })),
+)
+
+const childOptions = computed(() =>
+  children.value.map(row => ({ value: Number(row.id), label: row.name })),
+)
+
+const discountOptions = DISCOUNTS.map(row => ({ value: row.value, label: row.label }))
 
 const submitLabel = computed(() => (busy.value ? '提交中…' : editing ? '保存修改' : '发布商品'))
 
