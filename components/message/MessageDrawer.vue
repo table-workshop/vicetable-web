@@ -1,19 +1,41 @@
 <template>
   <Teleport to="body">
-    <aside v-if="msg.open.value" id="msg-panel" class="msg" role="complementary" aria-label="消息">
+    <aside
+      v-if="msg.open.value"
+      id="msg-panel"
+      class="msg"
+      :class="{ 'msg--chat': Boolean(msg.active.value) }"
+      role="complementary"
+      aria-labelledby="msg-title"
+    >
+      <div class="msg__glow" aria-hidden="true" />
+
       <header class="msg__head">
-        <h2 class="msg__title">{{ msg.active.value ? '会话' : '消息' }}</h2>
+        <div class="msg__heading">
+          <span class="msg__badge" aria-hidden="true">
+            <AppIcon :name="msg.active.value ? 'message' : 'bell'" :size="18" />
+          </span>
+          <div class="msg__heading-copy">
+            <h2 id="msg-title" class="msg__title">{{ msg.active.value ? '私信' : '消息' }}</h2>
+            <p class="msg__sub" aria-live="polite">{{ headHint }}</p>
+          </div>
+        </div>
         <div class="msg__acts">
           <button
-            v-if="!msg.active.value"
-            class="pill pill--quiet msg__mark nowrap"
+            v-if="!msg.active.value && logged"
+            class="msg__read"
             type="button"
-            :disabled="msg.marking.value || !logged"
+            :disabled="markDisabled"
+            :aria-label="markLabel"
+            :title="markTitle"
             @click="msg.markAllRead()"
           >
-            {{ markLabel }}
+            <AppIcon name="check" :size="14" />
+            <span>{{ markLabel }}</span>
           </button>
-          <button class="msg__x" type="button" aria-label="收起消息" @click="msg.close()">×</button>
+          <button class="msg__x" type="button" aria-label="收起消息" @click="msg.close()">
+            <AppIcon name="close" :size="18" />
+          </button>
         </div>
       </header>
 
@@ -21,34 +43,78 @@
         <MessageChat :chat="msg.active.value" @back="msg.back()" />
       </div>
 
-      <div v-else class="msg__body">
-        <p v-if="!logged" class="msg__gate">
-          <NuxtLink class="pill pill--fill nowrap" to="/login?from=/">去登录</NuxtLink>
-          <span>登录后这里才有私信和通知。</span>
-        </p>
+      <div v-else class="msg__body" :aria-busy="showSkeleton">
+        <div v-if="!logged" class="msg__gate">
+          <span class="msg__gate-icon" aria-hidden="true"><AppIcon name="lock" :size="22" /></span>
+          <div class="msg__gate-copy">
+            <h3>登录后查看消息</h3>
+            <p>私信、评论提醒和系统通知都会集中在这里。</p>
+          </div>
+          <NuxtLink class="msg__gate-btn" to="/login?from=/">
+            去登录
+            <AppIcon name="chevron" :size="14" />
+          </NuxtLink>
+        </div>
+
+        <div v-else-if="showSkeleton" class="msg__skeleton" aria-label="正在取消息">
+          <div class="msg__skeleton-cards" aria-hidden="true">
+            <span v-for="n in 3" :key="n" class="msg__sk msg__sk--card" />
+          </div>
+          <div class="msg__skeleton-rows" aria-hidden="true">
+            <span v-for="n in 4" :key="n" class="msg__sk msg__sk--row" />
+          </div>
+        </div>
 
         <template v-else>
-          <MessageDigest :items="msg.digest.value" />
+          <section class="msg__section" aria-labelledby="msg-overview">
+            <header class="msg__section-head">
+              <h3 id="msg-overview">消息概览</h3>
+              <span>按类型查看</span>
+            </header>
+            <MessageDigest :items="msg.digest.value" />
+          </section>
 
-          <p v-if="msg.loading.value && !msg.loaded.value" class="msg__note">正在取消息…</p>
+          <section class="msg__section" aria-labelledby="msg-notice">
+            <header class="msg__section-head">
+              <h3 id="msg-notice">通知</h3>
+              <span>{{ systemUnread > 0 ? `${systemUnread} 条未读` : '系统与群聊' }}</span>
+            </header>
+            <ul class="msg__list">
+              <MessageRow kind="system" :stamp="systemStamp" :preview="systemPreview" :unread="systemUnread" @open="openSystem" />
+              <MessageRow v-if="msg.groupOn.value" kind="group" preview="所有群聊都收集在里面啦" @open="openGroups" />
+            </ul>
+          </section>
 
-          <ul class="msg__list">
-            <MessageRow kind="system" :stamp="systemStamp" :preview="systemPreview" :unread="systemUnread" @open="openSystem" />
-            <MessageRow v-if="msg.groupOn.value" kind="group" preview="所有群聊都收集在里面啦" @open="openGroups" />
-            <MessageRow
-              v-for="chat in msg.chats.value"
-              :key="chat.id"
-              kind="chat"
-              :chat="chat"
-              :unread="msg.rowUnread(chat)"
-              @open="msg.openChat(chat)"
-            />
-          </ul>
+          <section class="msg__section" aria-labelledby="msg-chats">
+            <header class="msg__section-head">
+              <h3 id="msg-chats">私信</h3>
+              <span>{{ msg.chats.value.length ? `${msg.chats.value.length} 个会话` : '最近会话' }}</span>
+            </header>
 
-          <p v-if="msg.empty.value" class="msg__note">还没有人和你私信。</p>
+            <ul v-if="msg.chats.value.length" class="msg__list">
+              <MessageRow
+                v-for="chat in msg.chats.value"
+                :key="chat.id"
+                kind="chat"
+                :chat="chat"
+                :unread="msg.rowUnread(chat)"
+                @open="msg.openChat(chat)"
+              />
+            </ul>
+
+            <div v-else-if="msg.empty.value" class="msg__empty">
+              <span class="msg__empty-icon" aria-hidden="true"><AppIcon name="message" :size="19" /></span>
+              <strong>还没有私信</strong>
+              <p>去圈子里认识新朋友，消息会出现在这里。</p>
+              <NuxtLink to="/sections" @click="msg.close()">去逛逛</NuxtLink>
+            </div>
+          </section>
+
+          <p v-if="msg.note.value" class="msg__note" role="status">
+            <AppIcon name="check" :size="14" />
+            <span>{{ msg.note.value }}</span>
+          </p>
         </template>
-
-        <p v-if="msg.note.value" class="msg__note msg__note--live">{{ msg.note.value }}</p>
       </div>
     </aside>
   </Teleport>
@@ -71,10 +137,23 @@ const auth = useAuth()
 const msg = useMessages()
 
 const logged = computed(() => auth.logged)
-const markLabel = computed(() => (msg.marking.value ? '标记中' : '全部已读'))
+const unreadTotal = computed(() => Number(msg.unread.value.total || 0))
+const activeName = computed(() => msg.active.value?.userJson?.name || '对方')
 const systemPreview = computed(() => msg.systemPreview.value)
 const systemUnread = computed(() => Number(msg.unread.value.system || 0))
 const systemStamp = computed(() => (msg.system.value?.created ? chatStamp(msg.system.value.created) : ''))
+
+const headHint = computed(() => {
+  if (msg.active.value) return `与 ${activeName.value} 的对话`
+  if (!logged.value) return '登录后查看私信和通知'
+  if (msg.loading.value && !msg.loaded.value) return '正在同步消息'
+  return unreadTotal.value > 0 ? `还有 ${unreadTotal.value} 条未读` : '所有消息已读完'
+})
+
+const markLabel = computed(() => (msg.marking.value ? '标记中…' : unreadTotal.value > 0 ? '全部已读' : '已读完'))
+const markTitle = computed(() => (unreadTotal.value > 0 ? '把所有消息标记为已读' : '当前没有未读消息'))
+const markDisabled = computed(() => !logged.value || msg.marking.value || unreadTotal.value === 0)
+const showSkeleton = computed(() => logged.value && msg.loading.value && !msg.loaded.value)
 
 /** 系统通知列表是独立页：先收抽屉，再跳过去 */
 function openSystem() {

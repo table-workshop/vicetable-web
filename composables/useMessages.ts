@@ -74,9 +74,9 @@ export function useMessages() {
 
   /** 三个数字入口，顺序与 App 一致 */
   const digest = computed(() => [
-    { key: 'fan', label: '新增关注', hint: '谁关注了你', count: Number(unread.value.fan || 0), to: '/me/fans' },
-    { key: 'comment', label: '互动消息', hint: '评论和 @', count: interactionUnread.value, to: '/messages/inbox?type=interaction' },
-    { key: 'finance', label: '资产消息', hint: '打赏与收支', count: Number(unread.value.finance || 0), to: '/messages/inbox?type=finance' },
+    { key: 'fan', icon: 'user', label: '新增关注', hint: '谁关注了你', count: Number(unread.value.fan || 0), to: '/me/fans' },
+    { key: 'comment', icon: 'comment', label: '互动消息', hint: '评论和 @', count: interactionUnread.value, to: '/messages/inbox?type=interaction' },
+    { key: 'finance', icon: 'wallet', label: '资产消息', hint: '打赏与收支', count: Number(unread.value.finance || 0), to: '/messages/inbox?type=finance' },
   ])
 
   async function load() {

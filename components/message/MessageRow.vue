@@ -1,14 +1,14 @@
 <template>
   <li class="msg-row">
-    <a v-if="kind === 'chat' && chat" class="msg-row__link" :href="href" @click="onOpen">
-      <span class="msg-row__face">
+    <a v-if="kind === 'chat' && chat" class="msg-row__link msg-row__link--chat" :href="href" @click="onOpen">
+      <span class="msg-row__face msg-row__face--chat" aria-hidden="true">
         <img
           v-if="chat.userJson?.avatar && !broken"
           class="msg-row__img"
           :src="chat.userJson.avatar"
           :alt="chat.userJson?.name || '会话'"
-          width="44"
-          height="44"
+          width="40"
+          height="40"
           @error="broken = true"
         />
         <template v-else>{{ firstGlyph(chat.userJson?.name) }}</template>
@@ -22,32 +22,35 @@
         <span class="msg-row__pre">{{ chatPreview(chat) }}</span>
       </span>
       <span v-if="unread > 0" class="msg-row__badge">{{ unread > 99 ? '99+' : unread }}</span>
-      <span v-else class="msg-row__blank" aria-hidden="true" />
+      <AppIcon v-else class="msg-row__arrow" name="chevron" :size="14" aria-hidden="true" />
     </a>
 
     <a v-else-if="kind === 'system'" class="msg-row__link" href="/messages/system" @click="onOpen">
-      <span class="msg-row__face msg-row__face--system" aria-hidden="true">系</span>
+      <span class="msg-row__face msg-row__face--system" aria-hidden="true">
+        <AppIcon name="bell" :size="17" />
+      </span>
       <span class="msg-row__body">
         <span class="msg-row__top">
           <span class="msg-row__name">系统消息</span>
           <span v-if="stamp" class="msg-row__time">{{ stamp }}</span>
         </span>
-        <span class="msg-row__pre">{{ preview }}</span>
+        <span class="msg-row__pre">{{ preview || '查看系统通知' }}</span>
       </span>
       <span v-if="unread > 0" class="msg-row__badge">{{ unread > 99 ? '99+' : unread }}</span>
-      <span v-else class="msg-row__blank" aria-hidden="true" />
+      <AppIcon v-else class="msg-row__arrow" name="chevron" :size="14" aria-hidden="true" />
     </a>
 
     <a v-else class="msg-row__link" href="/messages/groups" @click="onOpen">
-      <span class="msg-row__face msg-row__face--group" aria-hidden="true">群</span>
+      <span class="msg-row__face msg-row__face--group" aria-hidden="true">
+        <AppIcon name="message" :size="17" />
+      </span>
       <span class="msg-row__body">
         <span class="msg-row__top">
           <span class="msg-row__name">群聊助手</span>
         </span>
-        <span class="msg-row__pre">{{ preview }}</span>
+        <span class="msg-row__pre">{{ preview || '所有群聊都收集在里面啦' }}</span>
       </span>
-      <span v-if="unread > 0" class="msg-row__badge">{{ unread > 99 ? '99+' : unread }}</span>
-      <span v-else class="msg-row__blank" aria-hidden="true" />
+      <AppIcon class="msg-row__arrow" name="chevron" :size="14" aria-hidden="true" />
     </a>
   </li>
 </template>

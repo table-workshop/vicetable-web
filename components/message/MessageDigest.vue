@@ -1,8 +1,14 @@
 <template>
-  <ul class="msg__digest">
-    <li v-for="item in items" :key="item.key" class="msg-cell">
-      <NuxtLink class="msg-cell__link" :to="item.to">
-        <span class="msg-cell__num">{{ item.count > 99 ? '99+' : item.count }}</span>
+  <ul class="msg__digest" aria-label="消息分类">
+    <li v-for="item in items" :key="item.key" class="msg-cell" :class="`msg-cell--${item.key}`">
+      <NuxtLink class="msg-cell__link" :to="item.to" :title="item.hint">
+        <span class="msg-cell__top">
+          <span class="msg-cell__icon" aria-hidden="true">
+            <AppIcon :name="item.icon" :size="16" />
+          </span>
+          <AppIcon class="msg-cell__arrow" name="chevron" :size="13" aria-hidden="true" />
+        </span>
+        <span class="msg-cell__num" :class="{ 'is-hot': item.count > 0 }">{{ item.count > 99 ? '99+' : item.count }}</span>
         <span class="msg-cell__k">{{ item.label }}</span>
         <span class="msg-cell__hint">{{ item.hint }}</span>
       </NuxtLink>
@@ -17,6 +23,7 @@
  */
 interface DigestItem {
   key: string
+  icon: string
   label: string
   hint: string
   count: number
