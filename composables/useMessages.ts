@@ -99,7 +99,10 @@ export function useMessages() {
       ])
       if (mine !== gen.value) return
       if (unreadRes?.code === 1 && unreadRes.data) unread.value = { ...EMPTY_UNREAD, ...unreadRes.data }
-      if (chatRes?.code === 1 && Array.isArray(chatRes.data)) chats.value = chatRes.data
+      if (chatRes?.code === 1 && Array.isArray(chatRes.data)) {
+        chats.value = chatRes.data
+        syncActive()
+      }
       if (systemRes?.code === 1) system.value = (systemRes.data && systemRes.data[0]) || null
       if (appRes?.code === 1) groupOn.value = Number(appRes.data?.isshowgroup ?? 1) === 1
     } finally {
@@ -125,6 +128,7 @@ export function useMessages() {
         // 先按会话记下「读到哪一条」，再去服务端对齐：即使 myChat 还是旧缓存，行上的角标也不会再冒出来
         read.stampAllRead(chats.value)
         chats.value = chats.value.map((c) => ({ ...c, myUnRead: 0, otherUnRead: 0 }))
+        syncActive()
         unread.value = { ...EMPTY_UNREAD }
         note.value = '都标记成已读了'
         await load()
@@ -142,6 +146,18 @@ export function useMessages() {
     if (!chat) return
     read.stampChat(chat)
     chats.value = chats.value.map((c) => (Number(c.id) === Number(id) ? { ...c, myUnRead: 0 } : c))
+    syncActive()
+  }
+
+  /**
+   * 会话被标记已读或列表刷新后，active 仍指向打开时那份旧对象。
+   * 用同一 id 的新对象替换，避免面板头部/资料继续读旧 myUnRead、lastTime。
+   */
+  function syncActive() {
+    const current = active.value
+    if (!current) return
+    const fresh = chats.value.find((c) => Number(c.id) === Number(current.id))
+    if (fresh && fresh !== current) active.value = fresh
   }
 
   /** 在面板里打开某个会话（不跳页）；点「全屏」才进 /chat/{id} */

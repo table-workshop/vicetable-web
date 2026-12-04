@@ -30,6 +30,13 @@ const peerName = computed(
 )
 const peerAvatar = computed(() => String(thread.peer.value?.avatar || props.chat.userJson?.avatar || ''))
 const peerInitial = computed(() => initialUpper(peerName.value, '聊'))
+/**
+ * 返回按钮里的会话未读数。
+ * 不能直接读 props.chat.myUnRead：打开会话时 active 保存的是一份旧会话对象，
+ * 已读后 chats 被替换成新对象，旧对象上的 myUnRead 仍然是 3。
+ * rowUnread 会结合本地已读游标，服务端 myChat 的缓存未读也不会把它顶回来。
+ */
+const unreadCount = computed(() => inbox.rowUnread(props.chat))
 const following = ref(false)
 const myUid = computed(() => Number(auth.user?.uid || 0))
 const isMine = (uid: number) => Number(uid) === myUid.value
@@ -95,8 +102,15 @@ onBeforeUnmount(stopPolling)
 <template>
   <div class="msgchat">
     <header class="msgchat__bar">
-      <button class="msgchat__back nowrap" type="button" aria-label="返回消息列表" @click="leave">
+      <button
+        class="msgchat__back nowrap"
+        :class="{ 'has-unread': unreadCount }"
+        type="button"
+        :aria-label="unreadCount ? `返回消息列表，${unreadCount} 条未读` : '返回消息列表'"
+        @click="leave"
+      >
         <AppIcon name="back" :size="18" />
+        <span v-if="unreadCount" class="msgchat__unread">{{ unreadCount }}</span>
       </button>
       <ChatFace class="msgchat__face" :avatar="peerAvatar" :initial="peerInitial" :name="peerName" small />
       <span class="msgchat__identity">

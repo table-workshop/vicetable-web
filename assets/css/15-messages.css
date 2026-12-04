@@ -298,6 +298,13 @@
   cursor: pointer; transition: color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out);
 }
 .msgchat__back:hover { border-color: color-mix(in oklab, var(--color-accent) 42%, var(--color-rule)); color: var(--color-accent-2); }
+.msgchat__back.has-unread {
+  display: inline-flex; width: auto; min-width: 32px; gap: 4px; padding: 0 8px 0 7px;
+}
+.msgchat__unread {
+  color: var(--color-accent-2); font-size: var(--text-xs); font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums; line-height: 1;
+}
 .msgchat__face { flex: none; width: 34px; height: 34px; }
 .msgchat__identity { display: grid; flex: 1 1 auto; gap: 1px; min-width: 0; }
 .msgchat__who {
