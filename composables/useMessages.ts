@@ -165,6 +165,16 @@ export function useMessages() {
     }
   }
 
+  /**
+   * 只清「我这一侧」的未读：正常私信行 `uid` 是对方，我的未读在 `otherUnRead`；
+   * 只有自聊行 `uid` 才是我自己，此时才用 `myUnRead`。对方的未读只存在于
+   * 服务端返回的 `myUnRead` 字段里，这里不碰它。
+   */
+  function clearMyUnread(c: StarChat): StarChat {
+    const selfChat = Number(c.uid) === Number(auth.user?.uid || 0)
+    return selfChat ? { ...c, myUnRead: 0 } : { ...c, otherUnRead: 0 }
+  }
+
   async function markAllRead() {
     if (!auth.logged) {
       note.value = '请先登录'
@@ -179,7 +189,7 @@ export function useMessages() {
       if (res?.code === 1) {
         // 先按会话记下「读到哪一条」，再去服务端对齐：即使 myChat 还是旧缓存，行上的角标也不会再冒出来
         read.stampAllRead(chats.value)
-        chats.value = chats.value.map((c) => ({ ...c, myUnRead: 0, otherUnRead: 0 }))
+        chats.value = chats.value.map(clearMyUnread)
         syncActive()
         unread.value = { ...EMPTY_UNREAD }
         note.value = '都标记成已读了'
@@ -206,7 +216,7 @@ export function useMessages() {
     read.stampChat(stamp)
     chats.value = chats.value.map((c) => (
       Number(c.id) === Number(id)
-        ? { ...c, myUnRead: 0, otherUnRead: 0, lastTime: stamp.lastTime }
+        ? { ...clearMyUnread(c), lastTime: stamp.lastTime }
         : c
     ))
     syncActive()
