@@ -18,7 +18,7 @@ export interface GroupChat {
   /** 部分接口会带；缺省时不要拿它当 0，否则真实未读会被吞掉 */
   isNew?: number
   lastTime?: number
-  lastMsg?: { type?: number; uid?: number; text?: string; previewText?: string; url?: string; duration?: number } | null
+  lastMsg?: { type?: number; uid?: number; name?: string; text?: string; previewText?: string; url?: string; duration?: number } | null
 }
 
 const GROUP_PAGE_SIZE = 30
