@@ -48,6 +48,7 @@ const ICONS: Record<string, string[]> = {
   share: ['M4 12v8h16v-8', 'M16 6l-4-4-4 4', 'M12 2v13'],
   bookmark: ['M6 3h12v18l-6-4-6 4z'],
   more: ['M6 12h.01', 'M12 12h.01', 'M18 12h.01'],
+  info: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M12 11v5', 'M12 8h.01'],
   menu: ['M4 7h16', 'M4 12h16', 'M4 17h16'],
   check: ['M20 6 9 17l-5-5'],
   close: ['M6 6l12 12', 'M18 6 6 18'],

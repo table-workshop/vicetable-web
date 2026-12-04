@@ -10,22 +10,22 @@ import { shanghaiDay, shanghaiFull } from '~/utils/time'
  * 取不到就把上游那句 `msg` 原样显示，不自己编空榜。
  */
 export const USER_RANK_TABS = [
-  { key: 'recommend', order: 'recommend', name: '推荐' },
-  { key: 'active', order: 'active', name: '活跃' },
-  { key: 'posts', order: 'posts', name: '创作' },
-  { key: 'comments', order: 'comment', name: '评论' },
-  { key: 'fans', order: 'fans', name: '粉丝' },
-  { key: 'assets', order: 'assets', name: '资产' },
-  { key: 'bantime', order: 'bantime', name: '封神' }
+  { key: 'recommend', order: 'recommend', name: '推荐', desc: '内容质量、作品互动、认证与粉丝的综合分' },
+  { key: 'active', order: 'active', name: '活跃', desc: '发帖、评论、动态与在线互动的活跃值' },
+  { key: 'posts', order: 'posts', name: '创作', desc: '统计周期内发布的主题数量' },
+  { key: 'comments', order: 'comment', name: '评论', desc: '统计周期内发表的评论数量' },
+  { key: 'fans', order: 'fans', name: '粉丝', desc: '当前关注 Ta 的用户总数' },
+  { key: 'assets', order: 'assets', name: '资产', desc: '账户内持有的社区资产总额' },
+  { key: 'bantime', order: 'bantime', name: '封神', desc: '近期封禁记录与解封时间' }
 ] as const
 
 /** 活跃榜周期；「近七天」在 App 里只给 administrator */
 const USER_RANK_PERIODS = [
   { value: 'day', label: '昨日', adminOnly: false },
   { value: 'last7', label: '近七天', adminOnly: true },
-  { value: 'week', label: '周榜', adminOnly: false },
-  { value: 'month', label: '月榜', adminOnly: false },
-  { value: 'year', label: '年榜', adminOnly: false }
+  { value: 'week', label: '本周', adminOnly: false },
+  { value: 'month', label: '本月', adminOnly: false },
+  { value: 'year', label: '今年', adminOnly: false }
 ] as const
 
 type UserRankTabKey = (typeof USER_RANK_TABS)[number]['key']

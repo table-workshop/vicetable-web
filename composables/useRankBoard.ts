@@ -162,16 +162,7 @@ export async function useRankBoard() {
   }
 
   function pickPeriod(p: RankPeriod) {
-    // 从圈子页进来的（App enteredFromSection）：切周期留在本圈子，不清 section。
-    if (lockedSection) {
-      if (p === period.value) return
-      period.value = p
-      syncQuery()
-      void fetchRank(true)
-      return
-    }
-    if (mode.value === 'global' && p === period.value) return
-    mode.value = 'global'
+    if (p === period.value) return
     period.value = p
     syncQuery()
     void fetchRank(true)
@@ -179,15 +170,29 @@ export async function useRankBoard() {
 
   function pickCircle(id: number) {
     if (!id) return
+    const changed = mode.value !== 'circle' || sectionId.value !== id
     mode.value = 'circle'
     sectionId.value = id
     syncQuery()
-    void fetchRank(true)
+    if (changed) void fetchRank(true)
+  }
+
+  /** 全站榜 / 圈子榜是两个并列视图；从圈子页进来的这一趟不提供全站切换。 */
+  function pickMode(next: RankMode) {
+    if (lockedSection) return
+    if (next === 'global') {
+      if (mode.value === 'global') return
+      mode.value = 'global'
+      syncQuery()
+      void fetchRank(true)
+      return
+    }
+    pickCircle(sectionId.value || circles.value[0]?.id || 0)
   }
 
   /** 名次：过滤官方或圈子榜按当前列表序号；全站榜优先用接口的 rankNo（并列名次相同，对齐 App getRankNo） */
   function rankNoOf(p: StarPost, index: number) {
-    if (filterOfficial.value || sectionId.value) return index + 1
+    if (filterOfficial.value || (mode.value === 'circle' && sectionId.value)) return index + 1
     const n = Number(p.rankNo)
     return Number.isFinite(n) && n > 0 ? n : index + 1
   }
@@ -254,6 +259,7 @@ export async function useRankBoard() {
     fetchRank,
     pickPeriod,
     pickCircle,
+    pickMode,
     toggleOfficial
   }
 }
