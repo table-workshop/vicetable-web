@@ -262,6 +262,54 @@ App `StarAPP源码/ViceTable/pages/user/register.vue:800` 的 `regConfig()`
 多应用 V2 的配置读取应使用 `SProMultiApp/info`，注册开关仍使用
 `SProUsers/regConfig`。
 
+### 8.1 注册接口与当前运营开关（核对记录，非缺陷）
+
+生产 `GET /api/SProUsers/regConfig` 返回：
+
+```json
+{"msg":"","code":1,"data":{"isPhone":0,"isEmail":0,"isInvite":0}}
+```
+
+当前邮箱验证、图形验证码、邀请码都是运营未开启，不是接口缺陷。
+注册开关只以 `SProUsers/regConfig` 为准；`SProMultiApp/info` 只负责
+多应用 V2 的站点/应用配置，不提供 `isEmail / isInvite / verifyLevel`。
+
+| 接口 | 方法 | 用途 |
+| --- | --- | --- |
+| `SProUsers/regConfig` | GET | 读取注册开关，允许游客 |
+| `SProUsers/userRegister` | POST | 提交账号、邮箱、密码等注册字段 |
+| `SProUsers/RegSendCode` | GET | 邮箱验证开启后发送验证码 |
+| `SProUsers/getKaptcha` | GET | 图形验证码开启后获取 JPEG |
+| `SProUsers/userLogin` | POST | 注册成功后建立登录态 |
+
+当前配置下，注册是直接注册：不发送邮箱验证码、不要求邀请码、不要求
+图形验证码。`RegSendCode` 在 `isEmail=0` 时返回「邮箱验证已经关闭」，
+这是按运营配置拒绝，不是发送失败。
+
+App `pages/user/register.vue:800` 的 `regConfig()` 仍调用
+`getLegacyAppinfo()`，且 `utils/api.js:17` 的旧 `appKey` 为空；
+`register.vue:804` 传的是 `getAppKey()`，实际请求为
+`systemStarPro/app?key=`。它现在仍能注册，只是因为 `isEmail`、`isInvite`、
+`verifyLevel` 的默认值 `0` 恰好等于当前运营配置；开启任一开关后问题才会暴露。
+App 应改用 `SProUsers/regConfig`，通用应用信息才使用
+`SProMultiApp/info` + `getMultiAppKey()`。
+
+网页端实现：
+
+- `web/server/api/auth/register/config.get.ts`：读取 `SProUsers/regConfig`，失败不猜默认值；
+- `web/server/api/auth/register/send-code.post.ts`：转发 `RegSendCode`，保留上游错误；
+- `web/server/api/auth/register.post.ts`：提交 `userRegister`，仅 `code=1 && msg=注册成功` 后自动 `userLogin`、`fetchMe` 并写 httpOnly `vt_sess`；
+- `web/pages/register.vue`：账号、邮箱、密码、确认密码、协议；按配置显示验证码和注册码；
+- `web/pages/login.vue`：提供 `/register` 入口。
+
+本地验证：`npm run typecheck`、`npm run build` 通过（`Σ 4.66 MB`）；
+`/register` 在 1440 / 390 / 320 无横向溢出；空表单、非法账号、弱密码、
+密码不一致、未勾选协议均有正确提示；`send-code` 在 `isEmail=0` 时返回
+「邮箱验证已经关闭」，未伪造成功。没有创建生产测试账号，避免污染数据；
+`getKaptcha` 当前未启用，未做实际图形验证码流程验证。
+
+没有修改 `StarProApi.jar`，没有绕过任何验证码、邀请码或邮箱校验。
+
 ---
 
 ## 9. `SProUsers/userStatus` 缺少认证字段
