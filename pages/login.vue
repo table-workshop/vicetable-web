@@ -103,7 +103,7 @@
             </button>
 
             <p class="lg-note">
-              还没有账号？先装 App 注册，或者联系圈主开通。网页端暂不开放自助注册。
+              还没有账号？<NuxtLink to="/register">注册一个</NuxtLink>，也可以先在 App 注册再回来登录。
             </p>
             <button v-if="rememberCard" class="lg-card__link" type="button" @click="formOpen = false">
               回到上次登录的账号

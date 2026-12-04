@@ -19,7 +19,7 @@
 | 5 | `SProUsers/signOut` 等写接口 | 写操作接受 GET | 持有 token 的 GET 请求即可改变登录状态 |
 | 6 | `upload/full` | token 同时放在 query 和 form 时误报未登录 | 标准 multipart 上传被拒绝 |
 | 7 | `upload/full` | `.txt` 可上传并返回公开直链 | 任意文本可托管在图片域名下 |
-| 8 | `systemStarPro/app` | 有效应用 key 也返回「应用不存在或密钥错误」 | App 配置接口不可用 |
+| 8 | `systemStarPro/app` | 旧版应用接口，不适用于多应用 V2；App 仍用空旧 appKey 调用 | 客户端遗留调用，不是 API 缺陷 |
 | 9 | `SProUsers/userStatus` | 缺少 `lvrz`、`lvrzName`、`smrz` | 认证/等级标识缺失 |
 | 10 | `SProUsers/userStatus` | 缺少 `address` | 客户端拿不到收货地址 |
 | 11 | `SProForum/postInfo` | 详情缺少 `sectionJson` | 详情页只能再查一次圈子 |
@@ -33,6 +33,8 @@
 | 19 | `SProChat/getPrivateChat` / `myChat` / `groupInfo` | 只能按 touid 换会话 id，不能按会话 id 取详情 | 老私聊深链接无法恢复，未读数/资料拿不到 |
 | 20 | `SProSpace/addSpace` | 两种换行编码落库不一致 | 同样换行在库内出现 CRLF/LF 两种 |
 | 21 | `SProSpace/editSpace` | 显式 `type=6` 返回「参数不正确」 | 分享类动态无法带类型保存 |
+
+> 第 8 条是多应用 V2 上线后对旧接口的误用，保留用于追溯，不计为 API 缺陷。
 | 22 | `task/signin` 签名 | 客户端内置密钥可直接生成有效签名 | 领取/签到校验可被伪造 |
 
 ---
@@ -226,35 +228,39 @@ query + form 同时带 -> code:0，"用户未登录或Token验证失败"
 
 ---
 
-## 8. `systemStarPro/app` 无法返回应用配置
+## 8. `systemStarPro/app` 是旧版接口，不是多应用 V2 的配置入口
 
 **接口**：`GET systemStarPro/app?key=`
 
-**Bug**
+**结论：不是 API bug。**
 
-使用数据库中真实存在、且能被 `SProMultiApp/info` 正常读取的应用 key，`systemStarPro/app` 仍返回「应用不存在或密钥错误」；错误 key 也返回同一提示。
+`systemStarPro/app` 属于旧版应用体系；后台实际启用的是多应用 V2，
+key `NrhhpE5P` 登记在 `typecho_multi_app`，应由
+`SProMultiApp/info?key=NrhhpE5P` 读取，而不是传给旧接口。
 
 **实测**
 
 ```text
-数据库 typecho_multi_app：
-appKey=NrhhpE5P, status=1, publicConfig 长度 1998
-
 GET /SProMultiApp/info?key=NrhhpE5P
-{"code":1,"data":{"switchShop":1,...}}   // key 有效
+{"code":1,"data":{"name":"ViceTable","appKey":"NrhhpE5P","appSource":"v2",...}}
 
 GET /systemStarPro/app?key=NrhhpE5P
 {"code":0,"msg":"应用不存在或密钥错误"}
 
-GET /systemStarPro/app?key=bad
+GET /systemStarPro/app?key=
 {"code":0,"msg":"应用不存在或密钥错误"}
 ```
 
-**影响**
+**真正的问题**
 
-- 客户端无法通过该接口读取应用配置；
-- 有效的多应用 key 在此接口上一律被判定为不存在；
-- 配置、公告、商城开关等依赖该接口的页面拿不到数据。
+App `StarAPP源码/ViceTable/pages/user/register.vue:800` 的 `regConfig()`
+仍调用 `getLegacyAppinfo()`，且 `utils/api.js:17` 的旧 `appKey` 为空，
+`register.vue:804` 传的是 `getAppKey()`。因此请求变成
+`systemStarPro/app?key=`，必然找不到应用。
+
+这是 App 客户端的遗留调用，不是 API 缺陷；不应修改 API 或伪造 key 去适配。
+多应用 V2 的配置读取应使用 `SProMultiApp/info`，注册开关仍使用
+`SProUsers/regConfig`。
 
 ---
 
