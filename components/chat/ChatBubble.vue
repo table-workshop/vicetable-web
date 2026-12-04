@@ -16,6 +16,7 @@ import {
   transferOf,
   transferRemainText,
   transferStatusText,
+  videoShareOf,
   type TransferPayload
 } from '~/utils/chatMsg'
 
@@ -48,12 +49,72 @@ const isTip = computed(() => kind.value === 4)
 const tip = computed(() =>
   chatSystemTip(props.msg, { group: props.group, myUid: Number(auth.user?.uid || 0) })
 )
-/** 只有文本消息才走富文本渲染：图片/语音/转账的正文不该被当成帖子正文解析一遍 */
+/** App 的视频分享也是 type=0，但正文是协议 JSON；先认出来，别交给富文本 */
+const share = computed(() => (kind.value === 0 ? videoShareOf(props.msg.text) : null))
+
+/** 只有普通文本才走富文本渲染：图片/语音/转账的正文不该被当成帖子正文解析一遍 */
 const html = computed(() =>
-  kind.value === 0 ? chatHtml(props.msg.text, Boolean(auth.isVip), props.names || {}) : ''
+  kind.value === 0 && !share.value ? chatHtml(props.msg.text, Boolean(auth.isVip), props.names || {}) : ''
 )
 
 const playable = computed(() => isPlayableAudio(props.msg.url))
+const audioEl = ref<HTMLAudioElement | null>(null)
+const playing = ref(false)
+const elapsed = ref(0)
+const loadedDuration = ref(0)
+const duration = computed(() => Number(props.msg.duration || 0) || loadedDuration.value || 0)
+const progress = computed(() => (duration.value > 0 ? Math.min(1, elapsed.value / duration.value) : 0))
+const voiceTime = computed(() => {
+  const seconds = playing.value || elapsed.value > 0 ? elapsed.value : duration.value
+  if (!seconds) return '语音'
+  const m = Math.floor(seconds / 60)
+  const s = Math.floor(seconds % 60)
+  return `${m}:${String(s).padStart(2, '0')}`
+})
+const wave = [5, 9, 6, 13, 8, 16, 7, 11, 17, 9, 6, 12, 8, 15, 10, 18, 7, 12, 9, 14, 6, 10, 8, 13, 5]
+
+async function toggleVoice() {
+  const audio = audioEl.value
+  if (!audio || !playable.value) return
+  if (audio.paused) {
+    try {
+      await audio.play()
+    } catch {
+      playing.value = false
+    }
+  } else {
+    audio.pause()
+    playing.value = false
+  }
+}
+
+function onLoaded() {
+  loadedDuration.value = Number(audioEl.value?.duration || 0)
+}
+
+function onTime() {
+  elapsed.value = Number(audioEl.value?.currentTime || 0)
+}
+
+function onEnded() {
+  playing.value = false
+  elapsed.value = 0
+  if (audioEl.value) audioEl.value.currentTime = 0
+}
+
+function seekVoice(ev: MouseEvent) {
+  const audio = audioEl.value
+  const el = ev.currentTarget as HTMLElement
+  if (!audio || !duration.value) return
+  const rect = el.getBoundingClientRect()
+  const ratio = Math.min(1, Math.max(0, (ev.clientX - rect.left) / Math.max(1, rect.width)))
+  audio.currentTime = ratio * duration.value
+  elapsed.value = audio.currentTime
+}
+
+onBeforeUnmount(() => {
+  audioEl.value?.pause()
+})
 
 /** 转账消息的正文是 JSON（金额/备注/单号/状态），解析失败就原样展示 */
 const transfer = computed(() => transferOf(props.msg.text))
@@ -78,7 +139,7 @@ let pressTimer: ReturnType<typeof setTimeout> | null = null
 let flashTimer: ReturnType<typeof setTimeout> | null = null
 
 function pressStart() {
-  if (!props.msg.text) return
+  if (!props.msg.text || share.value) return
   clearPress()
   pressTimer = setTimeout(() => {
     pressTimer = null
@@ -115,13 +176,33 @@ onBeforeUnmount(() => {
       <div class="ct-stack">
         <div
           class="ct-bubble"
-          :class="{ 'ct-bubble--wide': kind === 1 }"
+          :class="{ 'ct-bubble--wide': kind === 1, 'ct-bubble--share': Boolean(share) }"
           @pointerdown="pressStart"
           @pointerup="clearPress"
           @pointerleave="clearPress"
           @pointercancel="clearPress"
         >
-          <template v-if="kind === 0">
+          <template v-if="kind === 0 && share">
+            <a
+              class="ct-video"
+              :class="{ 'is-static': !share.href }"
+              :href="share.href || undefined"
+              :tabindex="share.href ? undefined : -1"
+              :aria-label="share.href ? `视频分享：${share.title}` : `视频分享：${share.title}（暂不可打开）`"
+            >
+              <span class="ct-video__cover">
+                <img v-if="share.cover" :src="share.cover" alt="" loading="lazy" />
+                <span v-else class="ct-video__fallback" aria-hidden="true"><AppIcon name="video" :size="24" /></span>
+                <span class="ct-video__play" aria-hidden="true" />
+              </span>
+              <span class="ct-video__copy">
+                <span class="ct-video__kicker">视频分享</span>
+                <span class="ct-video__title">{{ share.title }}</span>
+                <span class="ct-video__hint">{{ share.href ? '查看视频' : '视频内容' }}</span>
+              </span>
+            </a>
+          </template>
+          <template v-else-if="kind === 0">
             <div class="ct-text" v-html="html" />
           </template>
           <template v-else-if="kind === 1">
@@ -130,11 +211,33 @@ onBeforeUnmount(() => {
             </a>
           </template>
           <template v-else-if="kind === 2">
-            <span class="ct-voice">
-              <span class="ct-voice__dur">{{ Number(msg.duration || 0) }}″</span>
-              <audio v-if="playable" :src="msg.url" controls preload="none" />
-              <span v-else class="ct-voice__no">这条语音暂时听不了</span>
+            <span v-if="playable" class="ct-voice" :class="{ 'is-playing': playing }">
+              <button class="ct-voice__toggle" type="button" :aria-label="playing ? '暂停语音' : '播放语音'" @click="toggleVoice">
+                <span class="ct-voice__glyph" :class="{ 'is-pause': playing }" aria-hidden="true" />
+              </button>
+              <button class="ct-voice__seek" type="button" aria-label="拖动语音进度" @click="seekVoice">
+                <span class="ct-voice__bars" aria-hidden="true">
+                  <i
+                    v-for="(bar, i) in wave"
+                    :key="i"
+                    :class="{ 'is-passed': i / wave.length < progress }"
+                    :style="{ height: bar + 'px' }"
+                  />
+                </span>
+              </button>
+              <span class="ct-voice__time">{{ voiceTime }}</span>
+              <audio
+                ref="audioEl"
+                :src="msg.url"
+                preload="metadata"
+                @loadedmetadata="onLoaded"
+                @timeupdate="onTime"
+                @play="playing = true"
+                @pause="playing = false"
+                @ended="onEnded"
+              />
             </span>
+            <span v-else class="ct-voice__no">这条语音暂时听不了</span>
           </template>
           <template v-else-if="kind === 5">
             <button

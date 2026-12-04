@@ -30,7 +30,6 @@ const peerName = computed(
 )
 const peerAvatar = computed(() => String(thread.peer.value?.avatar || props.chat.userJson?.avatar || ''))
 const peerInitial = computed(() => initialUpper(peerName.value, '聊'))
-const unreadCount = computed(() => Math.max(0, Number(props.chat.myUnRead || 0)))
 const following = ref(false)
 const myUid = computed(() => Number(auth.user?.uid || 0))
 const isMine = (uid: number) => Number(uid) === myUid.value
@@ -70,10 +69,17 @@ const sender = useChatSend(thread, toBottom)
 
 /** 对方被封禁时服务端会拒收，先按页面同一口径灰掉输入 */
 const banned = computed(() => Number(thread.peer.value?.bantime || 0) > 0)
+const online = computed(() => Number(thread.peer.value?.isOnline ?? props.chat.userJson?.isOnline ?? 0) === 1)
+const chatState = computed(() => (banned.value ? '暂时无法接收消息' : online.value ? '在线' : '私信对话'))
 
 function leave() {
   emit('back')
   void thread.setRead()
+}
+
+/** 会话头部的关闭按钮：收起整个消息抽屉，先让 useChatThread 正常停轮询 */
+function closePanel() {
+  inbox.close()
 }
 
 onMounted(() => {
@@ -88,13 +94,18 @@ onBeforeUnmount(stopPolling)
 
 <template>
   <div class="msgchat">
-    <div class="msgchat__bar">
+    <header class="msgchat__bar">
       <button class="msgchat__back nowrap" type="button" aria-label="返回消息列表" @click="leave">
-        <AppIcon name="back" :size="16" />
-        <span v-if="unreadCount" class="msgchat__unread">{{ unreadCount }}</span>
+        <AppIcon name="back" :size="18" />
       </button>
       <ChatFace class="msgchat__face" :avatar="peerAvatar" :initial="peerInitial" :name="peerName" small />
-      <span class="msgchat__who">{{ peerName }}</span>
+      <span class="msgchat__identity">
+        <span class="msgchat__who">{{ peerName }}</span>
+        <span class="msgchat__state" :class="{ 'is-online': online, 'is-banned': banned }">
+          <i aria-hidden="true" />
+          {{ chatState }}
+        </span>
+      </span>
       <button
         v-if="notFollowed"
         class="msgchat__follow nowrap"
@@ -105,7 +116,10 @@ onBeforeUnmount(stopPolling)
         {{ following ? '关注中' : '关注' }}
       </button>
       <NuxtLink class="msgchat__full nowrap" :to="fullLink" @click="inbox.close()">全屏</NuxtLink>
-    </div>
+      <button class="msgchat__x nowrap" type="button" aria-label="收起消息" @click="closePanel">
+        <AppIcon name="close" :size="17" />
+      </button>
+    </header>
 
     <button
       v-if="hasMore"

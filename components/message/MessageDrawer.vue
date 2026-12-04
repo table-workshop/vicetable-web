@@ -6,11 +6,11 @@
       class="msg"
       :class="{ 'msg--chat': Boolean(msg.active.value) }"
       role="complementary"
-      aria-labelledby="msg-title"
+      :aria-label="msg.active.value ? '私信' : '消息'"
     >
       <div class="msg__glow" aria-hidden="true" />
 
-      <header class="msg__head">
+      <header v-if="!msg.active.value" class="msg__head">
         <div class="msg__heading">
           <span class="msg__badge" aria-hidden="true">
             <AppIcon :name="msg.active.value ? 'message' : 'bell'" :size="18" />

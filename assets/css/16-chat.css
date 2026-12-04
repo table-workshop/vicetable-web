@@ -227,9 +227,12 @@
   gap: var(--space-3xs);
   width: fit-content;
   max-width: 34rem;
-  padding: var(--space-sm) var(--space-md);
-  border-radius: 12px;
+  padding: 10px 13px;
+  border: var(--rule-hair) solid color-mix(in oklab, var(--color-rule) 78%, transparent);
+  border-radius: 16px;
+  border-start-start-radius: 6px;
   background: var(--color-paper-2);
+  box-shadow: 0 1px 0 oklch(100% 0 0 / .025);
 }
 
 .ct-row--mine .ct-stack {
@@ -237,11 +240,24 @@
 }
 
 .ct-row--mine .ct-bubble {
-  background: var(--color-paper-3);
+  border-color: color-mix(in oklab, var(--color-accent) 24%, var(--color-rule));
+  border-start-start-radius: 16px;
+  border-start-end-radius: 6px;
+  background:
+    linear-gradient(145deg, color-mix(in oklab, var(--color-accent) 13%, var(--color-paper-2)), var(--color-paper-2));
 }
 
 .ct-bubble--wide {
-  padding: var(--space-2xs);
+  padding: 4px;
+  border-radius: 16px;
+}
+
+.ct-bubble--share {
+  width: min(100%, 20rem);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .ct-text {
@@ -305,28 +321,212 @@
 
 .ct-shot {
   display: block;
+  line-height: 0;
 }
 
 .ct-shot img {
   display: block;
   max-width: 18rem;
-  border-radius: 8px;
+  border-radius: 12px;
 }
 
+/* 视频分享：App 只发一段协议 JSON，网页端还原成一张站内卡片 */
+.ct-video {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  width: min(100%, 18.5rem);
+  overflow: hidden;
+  border: var(--rule-hair) solid color-mix(in oklab, var(--color-rule) 86%, transparent);
+  border-radius: 15px;
+  background: var(--color-paper-2);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+}
+
+a.ct-video:hover {
+  border-color: color-mix(in oklab, var(--color-accent) 46%, var(--color-rule));
+  transform: translateY(-1px);
+}
+
+.ct-video.is-static {
+  cursor: default;
+}
+
+.ct-row--mine .ct-video {
+  border-color: color-mix(in oklab, var(--color-accent) 24%, var(--color-rule));
+  background: color-mix(in oklab, var(--color-accent) 8%, var(--color-paper-2));
+}
+
+.ct-video__cover {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 94px;
+  overflow: hidden;
+  background:
+    radial-gradient(90% 110% at 20% 0%, color-mix(in oklab, var(--color-accent) 24%, transparent), transparent 66%),
+    var(--color-paper-3);
+}
+
+.ct-video__cover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ct-video__fallback {
+  display: grid;
+  place-items: center;
+  color: color-mix(in oklab, var(--color-accent-2) 70%, var(--color-muted));
+}
+
+.ct-video__play {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid oklch(100% 0 0 / .24);
+  border-radius: 50%;
+  background: oklch(8% 0.012 285 / .62);
+  box-shadow: 0 4px 12px oklch(0% 0 0 / .25);
+}
+
+.ct-video__play::before {
+  content: "";
+  width: 0;
+  height: 0;
+  margin-left: 2px;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-left: 8px solid var(--color-ink);
+}
+
+.ct-video__copy {
+  display: grid;
+  align-content: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 12px;
+}
+
+.ct-video__kicker {
+  color: var(--color-accent-2);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.ct-video__title {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.ct-video__hint {
+  color: var(--color-dim);
+  font-size: var(--text-2xs);
+  line-height: 1.2;
+}
+
+/* 语音：不再使用浏览器原生 audio，播放键、波形和进度都在站内 */
 .ct-voice {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-sm);
+  gap: 8px;
+  width: 12.5rem;
+  max-width: 100%;
+  padding: 1px 0;
 }
 
-.ct-voice__dur {
-  font-size: var(--text-sm);
-  color: var(--color-ink-2);
+.ct-voice__toggle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid color-mix(in oklab, var(--color-accent) 32%, var(--color-rule));
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--color-accent) 15%, var(--color-paper-3));
+  color: var(--color-accent-2);
+  cursor: pointer;
+}
+
+.ct-voice__toggle:hover {
+  background: color-mix(in oklab, var(--color-accent) 26%, var(--color-paper-3));
+}
+
+.ct-voice__glyph {
+  width: 0;
+  height: 0;
+  margin-left: 2px;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-left: 8px solid currentColor;
+}
+
+.ct-voice__glyph.is-pause {
+  width: 8px;
+  height: 10px;
+  margin-left: 0;
+  border: 0;
+  border-left: 3px solid currentColor;
+  border-right: 3px solid currentColor;
+}
+
+.ct-voice__seek {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: 0;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.ct-voice__bars {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  height: 22px;
+}
+
+.ct-voice__bars i {
+  flex: 1 1 0;
+  min-width: 1px;
+  max-width: 3px;
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--color-muted) 54%, transparent);
+  transition: background var(--dur-micro) linear;
+}
+
+.ct-voice__bars i.is-passed {
+  background: var(--color-accent-2);
+}
+
+.ct-voice__time {
+  flex: none;
+  min-width: 2.4rem;
+  color: var(--color-muted);
+  font-size: var(--text-2xs);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 .ct-voice audio {
-  max-width: 16rem;
+  display: none;
 }
 
 .ct-voice__no,
@@ -434,9 +634,46 @@
 /* 输入区 */
 .ct-form {
   display: grid;
-  gap: var(--space-sm);
+  gap: 10px;
   padding-top: var(--space-md);
   border-top: var(--rule-hair) solid var(--color-rule);
+}
+
+.ct-form__compose {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ct-form__text {
+  flex: 1 1 auto;
+  min-height: 44px;
+  max-height: 6.5rem;
+  padding: 10px 13px;
+  overflow-y: auto;
+  border-color: color-mix(in oklab, var(--color-muted) 54%, var(--color-rule));
+  border-radius: 12px;
+  background: var(--color-paper-3);
+  line-height: 1.45;
+  resize: none;
+}
+
+.ct-form__text:focus {
+  border-color: color-mix(in oklab, var(--color-accent) 62%, var(--color-rule));
+  outline: 2px solid color-mix(in oklab, var(--color-accent) 24%, transparent);
+  outline-offset: 1px;
+}
+
+.ct-form__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.ct-form__hint {
+  color: var(--color-dim);
 }
 
 .ct-form__panel {
@@ -553,15 +790,27 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
-  padding-inline: var(--space-sm);
-  border: var(--rule-hair) solid var(--color-rule);
-  border-radius: 10px;
-  background: var(--color-paper-2);
-  color: var(--color-ink-2);
+  gap: 5px;
+  min-height: 32px;
+  padding-inline: 10px;
+  border: var(--rule-hair) solid color-mix(in oklab, var(--color-rule) 86%, transparent);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--color-muted);
   font: inherit;
-  font-size: var(--text-sm);
+  font-size: var(--text-2xs);
+  line-height: 1;
   cursor: pointer;
+}
+
+.ct-key svg {
+  flex: none;
+}
+
+.ct-key:hover {
+  border-color: color-mix(in oklab, var(--color-accent) 32%, var(--color-rule));
+  background: color-mix(in oklab, var(--color-paper-3) 64%, transparent);
+  color: var(--color-ink-2);
 }
 
 .ct-key:hover {
@@ -597,7 +846,30 @@
 }
 
 .ct-send {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 11px;
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ct-send:hover:not(:disabled) {
+  background: var(--color-accent-2);
+}
+
+.ct-send:disabled {
+  opacity: .46;
+  cursor: default;
 }
 
 .ct-form__foot {
@@ -620,12 +892,16 @@
     padding-right: 0;
   }
 
-  .ct-form__row .ct-input {
-    flex: 1 1 100%;
+  .ct-form__compose {
+    gap: 6px;
+  }
+
+  .ct-form__text {
+    min-height: 44px;
   }
 
   .ct-send {
-    flex: 1 1 100%;
+    padding-inline: 12px;
   }
 
   .ct-shot img {

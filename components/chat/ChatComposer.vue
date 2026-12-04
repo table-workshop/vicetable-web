@@ -55,6 +55,7 @@ function typeAmount(ev: Event) {
 
 /* 输入偏好在本地：回车是否直接发、选完表情要不要收面板（/settings/input 可改） */
 const input = useInputSettings()
+const enterHint = computed(() => (input.prefs.value.enterToSend ? 'Enter 发送' : 'Enter 换行'))
 
 /* 语音：浏览器只保证 webm/ogg，上游按 App 的 type=2 收 url+duration；格式不合会在发送时回错 */
 const recording = ref(false)
@@ -236,40 +237,39 @@ async function pick(ev: Event) {
       @confirm="addMentions"
       @close="panel = 'none'"
     />
-    <div class="ct-form__row">
-      <button
-        type="button"
-        class="ct-key nowrap"
-        :aria-expanded="panel === 'emoji'"
-        :disabled="disabled"
-        @click="toggleEmoji"
-      >
-        表情
-      </button>
-      <button
-        v-if="isGroup"
-        type="button"
-        class="ct-key nowrap"
-        :class="{ 'is-armed': panel === 'mention' }"
-        :aria-expanded="panel === 'mention'"
-        :disabled="disabled"
-        @click="toggleMention"
-      >
-        @
-      </button>
-      <label class="ct-key ct-key--file nowrap">
-        图片
-        <input type="file" accept="image/*" hidden :disabled="disabled || uploading" @change="pick" />
-      </label>
+    <div class="ct-form__compose">
       <textarea
         v-model="draft"
-        class="ct-input"
+        class="ct-input ct-form__text"
         rows="1"
         :maxlength="MSG_MAX_LENGTH"
         :disabled="disabled"
         placeholder="发消息…"
+        aria-label="消息内容"
         @keydown.enter.exact="onEnter"
       />
+      <button type="button" class="ct-send nowrap" :disabled="!canSend" @click="submit">
+        <AppIcon v-if="!sending && !uploading" name="send" :size="15" />
+        <span>{{ sendLabel }}</span>
+      </button>
+    </div>
+    <div class="ct-form__tools" role="group" aria-label="消息工具">
+      <button
+        type="button"
+        class="ct-key nowrap"
+        :class="{ 'is-armed': panel === 'emoji' }"
+        :aria-expanded="panel === 'emoji'"
+        :disabled="disabled"
+        @click="toggleEmoji"
+      >
+        <AppIcon name="smile" :size="15" />
+        <span>表情</span>
+      </button>
+      <label class="ct-key ct-key--file nowrap">
+        <AppIcon name="image" :size="15" />
+        <span>图片</span>
+        <input type="file" accept="image/*" hidden :disabled="disabled || uploading" @change="pick" />
+      </label>
       <button
         v-if="recording || canRecord"
         type="button"
@@ -278,7 +278,7 @@ async function pick(ev: Event) {
         :aria-pressed="recording"
         @click="toggleRecord"
       >
-        {{ recording ? `停止 ${seconds}s` : '录音' }}
+        <span>{{ recording ? `停止 ${seconds}s` : '录音' }}</span>
       </button>
       <button
         v-if="transferEnabled"
@@ -289,13 +289,22 @@ async function pick(ev: Event) {
         :disabled="disabled || sending"
         @click="toggleTransfer"
       >
-        转账
+        <span>转账</span>
       </button>
-      <button type="button" class="pill pill--fill ct-send nowrap" :disabled="!canSend" @click="submit">
-        {{ sendLabel }}
+      <button
+        v-if="isGroup"
+        type="button"
+        class="ct-key nowrap"
+        :class="{ 'is-armed': panel === 'mention' }"
+        :aria-expanded="panel === 'mention'"
+        :disabled="disabled"
+        @click="toggleMention"
+      >
+        <span>@ 提及</span>
       </button>
     </div>
     <p class="ct-form__foot">
+      <span class="ct-form__hint">{{ enterHint }} · Shift + Enter 换行</span>
       <span>{{ draft.length }}/{{ MSG_MAX_LENGTH }}</span>
     </p>
   </section>

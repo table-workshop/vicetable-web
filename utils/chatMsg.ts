@@ -76,6 +76,72 @@ export interface TransferPayload {
   expireAt: number
 }
 
+/** App 分享视频时写进文本消息的协议前缀；后面跟一段 JSON */
+const VIDEO_SHARE_PREFIX = '@@SP_VIDEO_SHARE@@'
+
+export interface VideoSharePayload {
+  title: string
+  cover: string
+  href: string
+  postId: number
+}
+
+/** 只接受站内路径和 http(s) 图片，别把协议里的外链直接塞进 href */
+function shareImage(raw: unknown): string {
+  const value = String(raw || '').trim()
+  if (/^https?:\/\//i.test(value) || /^\/(?!\/)/.test(value)) return value
+  return ''
+}
+
+/** 分享 JSON 里的 url 可能是 App 的短链页，尽量还原成网页帖子地址 */
+function shareHref(raw: unknown, postId: number): string {
+  if (postId > 0) return '/post/' + postId
+  const value = String(raw || '').trim()
+  if (!value) return ''
+  if (/^\/post\/\d+/.test(value)) return value
+  try {
+    const url = new URL(value, 'https://web.tbwork.cn')
+    const match = url.pathname.match(/\/post\/(\d+)/)
+    if (match) return '/post/' + match[1]
+    const id = Number(url.searchParams.get('id') || 0)
+    if (id > 0) return '/post/' + id
+  } catch {
+    /* 不是可解析地址就只当分享卡片，不跳外链 */
+  }
+  return ''
+}
+
+/**
+ * 视频分享消息：正文是 `@@SP_VIDEO_SHARE@@{...}`，不是给人看的文本。
+ * 解析失败也返回一张只有标题的卡片，避免把整段 JSON 原样露在会话里。
+ */
+export function videoShareOf(raw?: string): VideoSharePayload | null {
+  const text = String(raw || '')
+  const at = text.indexOf(VIDEO_SHARE_PREFIX)
+  if (at < 0) return null
+  const body = text.slice(at + VIDEO_SHARE_PREFIX.length).trim()
+  let data: Record<string, unknown> = {}
+  try {
+    const parsed = JSON.parse(body) as unknown
+    if (parsed && typeof parsed === 'object') {
+      const root = parsed as Record<string, unknown>
+      const nested = root.data
+      data = nested && typeof nested === 'object' ? (nested as Record<string, unknown>) : root
+    }
+  } catch {
+    /* 协议坏了也只给卡片，不露 JSON */
+  }
+  const postId = Number(data.postid || data.postId || 0)
+  const rawTitle = String(data.title || data.pushPreview || data.desc || '视频分享')
+  const title = rawTitle.replace(/^\[视频分享\]\s*/, '').trim() || '视频分享'
+  return {
+    title,
+    cover: shareImage(data.cover),
+    href: shareHref(data.url, postId),
+    postId
+  }
+}
+
 /** 转账消息的正文是 JSON（金额/备注/单号/状态）；不是 JSON 就整段当备注 */
 export function transferOf(text?: string): TransferPayload {
   const raw = String(text || '')
@@ -192,8 +258,10 @@ export function chatPreview(
   else if (type === 1) body = '[图片]'
   else if (type === 2) body = '[语音]'
   else if (type === 5) body = '[转账]'
-  else if (type === 0) body = (msg.text || '').replace(/<[^>]*>/g, '').trim() || '暂无消息'
-  else body = '[消息]'
+  else if (type === 0) {
+    const share = videoShareOf(msg.text)
+    body = share ? `[视频分享] ${share.title}` : (msg.text || '').replace(/<[^>]*>/g, '').trim() || '暂无消息'
+  } else body = '[消息]'
   if (!opts.group || type === 4) return body
   const who = Number(msg.uid ?? 0) === Number(opts.myUid ?? 0) ? '我' : opts.senderName || '群聊'
   return `${who}: ${body}`
