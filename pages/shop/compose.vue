@@ -54,7 +54,7 @@
           <div class="pc-title-fields">
             <div class="pc-field">
               <span class="pc-label">商品大类</span>
-              <ShopSelect
+              <AppSelect
                 :model-value="sort"
                 :options="parentOptions"
                 placeholder="请选择大类"
@@ -65,7 +65,7 @@
 
             <div v-if="children.length" class="pc-field">
               <span class="pc-label">商品小类</span>
-              <ShopSelect
+              <AppSelect
                 :model-value="subtype"
                 :options="childOptions"
                 placeholder="请选择小类"
@@ -193,7 +193,7 @@
 
           <div class="pc-field">
             <span class="pc-label">会员折扣</span>
-            <ShopSelect
+            <AppSelect
               :model-value="discount"
               :options="discountOptions"
               aria-label="会员折扣"

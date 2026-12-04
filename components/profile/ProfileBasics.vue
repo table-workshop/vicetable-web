@@ -15,8 +15,8 @@ function onName(e: Event) {
   emit('update:name', (e.target as HTMLInputElement).value)
 }
 
-function onGender(e: Event) {
-  emit('update:gender', (e.target as HTMLSelectElement).value as Gender)
+function onGender(value: string | number) {
+  emit('update:gender', String(value) as Gender)
 }
 
 function onBg(e: Event) {
@@ -60,9 +60,14 @@ function onBg(e: Event) {
 
     <div class="pe-row pe-row--last">
       <label class="pe-row__k" for="pe-gender">性别</label>
-      <select id="pe-gender" class="pe-select" :value="gender" :disabled="disabled" @change="onGender">
-        <option v-for="g in GENDERS" :key="g.value" :value="g.value">{{ g.label }}</option>
-      </select>
+      <AppSelect
+        id="pe-gender"
+        :model-value="gender"
+        :options="GENDERS"
+        :disabled="disabled"
+        aria-label="性别"
+        @update:model-value="onGender"
+      />
     </div>
 
     <p class="pe-tip">名字最多 {{ NAME_MAX }} 个字，不能带空格；背景图选中后立即上传保存。</p>

@@ -54,7 +54,7 @@
 /* 背景图缩略：App useredit 的 sp-bg-preview 同位置，选完立刻能看到换成了什么 */
 .pe-bg { width: 4.5rem; height: 2.5rem; border-radius: 6px; object-fit: cover; }
 
-.pe-input, .pe-select, .pe-textarea {
+.pe-input, .pe-textarea {
   width: 100%; min-height: 44px; padding: var(--space-sm) var(--space-md);
   border: var(--rule-hair) solid var(--color-muted); border-radius: 10px;
   background: var(--color-paper); color: var(--color-ink);
@@ -62,7 +62,7 @@
 }
 .pe-textarea { min-height: 9rem; line-height: 1.6; resize: vertical; }
 .pe-input::placeholder, .pe-textarea::placeholder { color: var(--color-muted); }
-.pe-input:disabled, .pe-select:disabled, .pe-textarea:disabled { color: var(--color-muted); border-color: var(--color-rule); cursor: not-allowed; }
+.pe-input:disabled, .pe-textarea:disabled { color: var(--color-muted); border-color: var(--color-rule); cursor: not-allowed; }
 
 .pe-sub { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-xs); color: var(--color-muted); font-size: var(--text-sm); }
 .pe-sub__warn { color: var(--color-error); }

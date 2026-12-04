@@ -61,12 +61,14 @@
               </div>
               <div v-else class="compose-sidecard__body">
                 <label class="compose-sidelabel" for="c-section">发布到</label>
-                <select id="c-section" v-model.number="section" class="compose-select">
-                  <option :value="0" disabled>选择类型下的圈子</option>
-                  <optgroup v-for="group in sectionGroups" :key="group.parent.id" :label="group.parent.name">
-                    <option v-for="s in group.subList" :key="s.id" :value="s.id">{{ s.name }}</option>
-                  </optgroup>
-                </select>
+                <AppSelect
+                  id="c-section"
+                  :model-value="section"
+                  :options="sectionOptions"
+                  placeholder="选择类型下的圈子"
+                  aria-label="发布到"
+                  @update:model-value="value => section = Number(value)"
+                />
                 <p class="compose-sectionpath" :class="{ 'is-empty': !sectionPath }">
                   {{ sectionPath || '先选类型，再选类型下的圈子。' }}
                 </p>
@@ -122,6 +124,16 @@ const sectionGroups = computed(() =>
       subList: sections.value.filter((s) => Number(s.parent) === parent.id)
     }))
     .filter((group) => group.subList.length > 0)
+)
+
+const sectionOptions = computed(() =>
+  sectionGroups.value.flatMap((group) =>
+    group.subList.map((section) => ({
+      value: section.id,
+      label: section.name,
+      group: group.parent.name,
+    }))
+  )
 )
 
 const sectionPath = computed(() => {

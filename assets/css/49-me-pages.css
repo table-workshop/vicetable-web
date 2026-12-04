@@ -677,7 +677,8 @@
 .mp-main .pe-card { border-radius: var(--mp-radius); background: linear-gradient(160deg, var(--color-paper-2), var(--color-paper)); }
 .mp-main .pe-h { font-size: var(--text-title); font-weight: 600; }
 .mp-main .pe-row__k { font-size: var(--text-sm); }
-.mp-main .pe-input, .mp-main .pe-select, .mp-main .pe-textarea { background: var(--color-paper-3); font-size: var(--text-sm); }
+.mp-main .pe-input, .mp-main .pe-textarea { background: var(--color-paper-3); font-size: var(--text-sm); }
+.mp-main .pe-row .asel { grid-column: 2 / -1; }
 .mp-savebar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding: .75rem 1rem; border: 1px solid var(--color-rule); border-radius: .9rem; background: color-mix(in oklab, var(--color-paper-2) 90%, transparent); }
 .mp-savebar p { margin: 0; color: var(--color-muted); font-size: var(--text-sm); }
 
@@ -782,7 +783,8 @@
   .mp-main .pe-row { grid-template-columns: 1fr auto; }
   .mp-main .pe-row__k { grid-column: 1 / -1; }
   .mp-main .pe-row__v { grid-column: 1; }
-  .mp-main .pe-input, .mp-main .pe-select { grid-column: 1 / -1; width: 100%; }
+  .mp-main .pe-input, .mp-main .pe-textarea { grid-column: 1 / -1; width: 100%; }
+  .mp-main .pe-row .asel { grid-column: 1 / -1; width: 100%; }
   .mp-main .pe-pick { grid-column: 2; grid-row: 2; }
   .mp-signin-hero__copy h2 { font-size: var(--text-xl); }
 }

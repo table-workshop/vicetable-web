@@ -47,7 +47,7 @@ p:not([class]) { max-width: 68ch; }
 img, video { max-width: 100%; height: auto; display: block; }
 svg { display: block; }
 [hidden] { display: none !important; }
-button, input, select, textarea { font: inherit; font-size: var(--text-md); letter-spacing: inherit; color: inherit; }
+button, input, textarea { font: inherit; font-size: var(--text-md); letter-spacing: inherit; color: inherit; }
 button, label { line-height: var(--leading-snug); }
 input::placeholder, textarea::placeholder { color: var(--color-muted); opacity: 1; }
 small { font-size: var(--text-xs); line-height: 1.5; }

@@ -15,6 +15,28 @@ const emit = defineEmits<{
   divider: []
   panel: [panel: 'image' | 'video' | 'music' | 'file' | 'link' | 'hide' | 'vip' | 'emoji' | 'mention' | 'color']
 }>()
+
+const BLOCK_OPTIONS = [
+  { value: 'p', label: '正文' },
+  { value: 'h1', label: '标题 1' },
+  { value: 'h2', label: '标题 2' },
+  { value: 'h3', label: '标题 3' },
+  { value: 'h4', label: '标题 4' },
+]
+
+const SIZE_OPTIONS = [
+  { value: '3', label: '默认字号' },
+  { value: '2', label: '12px' },
+  { value: '4', label: '18px' },
+  { value: '5', label: '24px' },
+]
+
+const LINE_OPTIONS = [
+  { value: '1.5', label: '行高 1.5' },
+  { value: '1.8', label: '行高 1.8' },
+  { value: '2', label: '行高 2' },
+]
+
 </script>
 
 <template>
@@ -29,25 +51,26 @@ const emit = defineEmits<{
     <span class="ce__sep" aria-hidden="true" />
 
     <div class="ce__tgroup">
-      <span class="ce__selectwrap">
-        <AppIcon name="heading" :size="14" class="ce__selecticon" />
-        <select class="ce__select ce__select--icon" aria-label="标题级别" :value="active.block" @mousedown="emit('remember')" @change="emit('block', ($event.target as HTMLSelectElement).value)">
-          <option value="p">正文</option>
-          <option value="h1">标题 1</option>
-          <option value="h2">标题 2</option>
-          <option value="h3">标题 3</option>
-          <option value="h4">标题 4</option>
-        </select><AppIcon name="down" :size="12" class="ce__selectarrow" />
-      </span>
-      <span class="ce__selectwrap">
-        <AppIcon name="text-size" :size="14" class="ce__selecticon" />
-        <select class="ce__select ce__select--icon" aria-label="字号" :value="active.size" @mousedown="emit('remember')" @change="emit('size', ($event.target as HTMLSelectElement).value)">
-          <option value="3">默认字号</option>
-          <option value="2">12px</option>
-          <option value="4">18px</option>
-          <option value="5">24px</option>
-        </select><AppIcon name="down" :size="12" class="ce__selectarrow" />
-      </span>
+      <AppSelect
+        variant="compact"
+        :model-value="active.block"
+        :options="BLOCK_OPTIONS"
+        aria-label="标题级别"
+        @press="emit('remember')"
+        @update:model-value="value => emit('block', String(value))"
+      >
+        <template #prefix><AppIcon name="heading" :size="14" /></template>
+      </AppSelect>
+      <AppSelect
+        variant="compact"
+        :model-value="active.size"
+        :options="SIZE_OPTIONS"
+        aria-label="字号"
+        @press="emit('remember')"
+        @update:model-value="value => emit('size', String(value))"
+      >
+        <template #prefix><AppIcon name="text-size" :size="14" /></template>
+      </AppSelect>
     </div>
 
     <span class="ce__sep" aria-hidden="true" />
@@ -66,14 +89,16 @@ const emit = defineEmits<{
       <button type="button" class="ce__t" :class="{ 'is-on': active.ol }" title="有序列表" aria-label="有序列表" @mousedown.prevent="emit('remember')" @click="emit('exec', 'insertOrderedList')"><AppIcon name="list-ordered" :size="16" /></button>
       <button type="button" class="ce__t" title="减少缩进" aria-label="减少缩进" @mousedown.prevent="emit('remember')" @click="emit('exec', 'outdent')"><AppIcon name="outdent" :size="16" /></button>
       <button type="button" class="ce__t" title="增加缩进" aria-label="增加缩进" @mousedown.prevent="emit('remember')" @click="emit('exec', 'indent')"><AppIcon name="indent" :size="16" /></button>
-      <span class="ce__selectwrap">
-        <AppIcon name="line-height" :size="14" class="ce__selecticon" />
-        <select class="ce__select ce__select--icon" aria-label="行高" :value="active.lineHeight" @mousedown="emit('remember')" @change="emit('lineHeight', ($event.target as HTMLSelectElement).value)">
-          <option value="1.5">行高 1.5</option>
-          <option value="1.8">行高 1.8</option>
-          <option value="2">行高 2</option>
-        </select><AppIcon name="down" :size="12" class="ce__selectarrow" />
-      </span>
+      <AppSelect
+        variant="compact"
+        :model-value="active.lineHeight"
+        :options="LINE_OPTIONS"
+        aria-label="行高"
+        @press="emit('remember')"
+        @update:model-value="value => emit('lineHeight', String(value))"
+      >
+        <template #prefix><AppIcon name="line-height" :size="14" /></template>
+      </AppSelect>
       <button type="button" class="ce__t ce__t--label" title="检查清单" aria-label="检查清单" @mousedown.prevent="emit('remember')" @click="emit('checklist')"><AppIcon name="check-square" :size="15" /><span>清单</span></button>
     </div>
 
