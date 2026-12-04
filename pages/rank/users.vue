@@ -66,6 +66,11 @@ const emptyLead = computed(() => {
 })
 const padRank = (n: number) => String(n).padStart(2, '0')
 
+function hideAvatar(event: Event) {
+  const img = event.target as HTMLImageElement
+  img.style.display = 'none'
+}
+
 function retry() {
   void fetchRank(true)
 }
@@ -197,8 +202,15 @@ function retry() {
                   </span>
 
                   <span class="lb-user__face">
-                    <img v-if="user.avatar" :src="user.avatar" :alt="displayName(user)" loading="lazy" />
-                    <span v-else class="lb-user__initial">{{ initialOf(user) }}</span>
+                    <span class="lb-user__initial">{{ initialOf(user) }}</span>
+                    <img
+                      v-if="user.avatar"
+                      :src="user.avatar"
+                      :alt="displayName(user)"
+                      loading="eager"
+                      decoding="async"
+                      @error="hideAvatar"
+                    />
                     <UserVerifyBadge v-if="Number(user.lvrz || 0) === 1" :verified-name="user.lvrzName" />
                   </span>
 
@@ -223,8 +235,15 @@ function retry() {
                 <NuxtLink class="lb-user-row" :to="`/user/${user.uid}?from=rank-users`">
                   <span class="lb-user-row__rank num">{{ rankNoOf(user, i + podium.length) }}</span>
                   <span class="lb-user-row__face">
-                    <img v-if="user.avatar" :src="user.avatar" :alt="displayName(user)" loading="lazy" />
-                    <span v-else>{{ initialOf(user) }}</span>
+                    <span>{{ initialOf(user) }}</span>
+                    <img
+                      v-if="user.avatar"
+                      :src="user.avatar"
+                      :alt="displayName(user)"
+                      loading="lazy"
+                      decoding="async"
+                      @error="hideAvatar"
+                    />
                     <UserVerifyBadge v-if="Number(user.lvrz || 0) === 1" :verified-name="user.lvrzName" />
                   </span>
                   <span class="lb-user-row__body">

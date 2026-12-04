@@ -771,8 +771,11 @@
 .lb-user__face > img:not(.ub-verify) {
   border-radius:50%;
   height:100%;
+  inset:0;
   object-fit:cover;
+  position:absolute;
   width:100%;
+  z-index:1;
 }
 
 .lb-user__initial {
@@ -787,6 +790,7 @@
   height:20px;
   right:-1px;
   width:20px;
+  z-index:2;
 }
 
 .lb-user__name {
@@ -1004,8 +1008,11 @@
 .lb-user-row__face > img:not(.ub-verify) {
   border-radius:50%;
   height:100%;
+  inset:0;
   object-fit:cover;
+  position:absolute;
   width:100%;
+  z-index:1;
 }
 
 .lb-user-row__face > span {
@@ -1020,6 +1027,7 @@
   height:14px;
   right:-2px;
   width:14px;
+  z-index:2;
 }
 
 .lb-user-row__body {
