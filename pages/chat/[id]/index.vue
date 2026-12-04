@@ -100,16 +100,47 @@ const view = useChatView({
 const { listEl, rows, olderLabel, onScroll, toBottom, startPolling, stopPolling } = view
 const sender = useChatSend(chat, toBottom)
 
+const lastCreated = computed(() => {
+  const last = messages.value[messages.value.length - 1]
+  return Number(last?.created || 0)
+})
+
+/**
+ * 进会话/收到新消息时把本地游标推到最新一条，再回写服务端。
+ * 只调 setRead 不记本地时间时，服务端 myChat 的旧缓存会让角标在返回后重新亮起来。
+ */
+function markReadNow() {
+  // 群聊的未读在 allChat 的 myUnRead 上，不属于私信会话列表；不要往私信读游标里写群 id。
+  if (auth.logged && !isGroup.value) messagesBox.markChatRead(chatid, lastCreated.value)
+  void chat.setRead().then(() => {
+    if (!isGroup.value && auth.logged) void messagesBox.syncLive()
+  })
+}
+
 /** 进会话即标记已读，并把导航上的未读数同步刷新（服务端 setRead 后 unreadNum 归零） */
 onMounted(() => {
   toBottom()
-  messagesBox.markChatRead(chatid)
-  void chat.setRead().then(() => messagesBox.load())
+  markReadNow()
+  if (!isGroup.value) void messagesBox.load().then(() => messagesBox.syncLive())
   startPolling()
+})
+
+/** 3 秒轮询拿到新消息后，会话内立即清未读；不能只等离开时再 setRead */
+watch(lastCreated, (next, prev) => {
+  if (next > prev) markReadNow()
+})
+
+/**
+ * 登录态在 SSR 后 hydrate 才就绪；如果 onMounted 时还没有 uid，
+ * 这次进入会话的立即已读会漏掉。登录态就绪后补一次。
+ */
+watch(() => auth.logged, (on) => {
+  if (on) markReadNow()
 })
 
 onBeforeUnmount(() => {
   stopPolling()
+  if (auth.logged && !isGroup.value) messagesBox.markChatRead(chatid, lastCreated.value)
   void chat.setRead()
 })
 

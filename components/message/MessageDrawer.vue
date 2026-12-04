@@ -173,6 +173,9 @@ const headHint = computed(() => {
 })
 const liveLabel = computed(() => (msg.syncing.value ? '同步中' : '实时'))
 
+/** 当前抽屉状态属于哪个账号；换号时不能把上一个账号的 active/会话继续渲染出来 */
+let ownerUid = 0
+
 const markLabel = computed(() => (msg.marking.value ? '标记中…' : unreadTotal.value > 0 ? '全部已读' : '已读完'))
 const markShort = computed(() => (unreadTotal.value > 0 ? '已读' : '读完'))
 const markTitle = computed(() => (unreadTotal.value > 0 ? '把所有消息标记为已读' : '当前没有未读消息'))
@@ -252,13 +255,18 @@ watch(narrow, syncScrollLock)
  */
 watch(
   [() => auth.logged, () => auth.user?.uid],
-  ([on]) => {
+  ([on, uid]) => {
     if (!on) {
       stopOpenSync()
       msg.stopRealtime()
       msg.reset()
+      ownerUid = 0
       return
     }
+    // uid 直接从 A 切到 B 时不会经过 !logged；此时必须清掉 A 的会话/active，
+    // 否则 B 会在尚未加载完成前看到 A 的私信内容。
+    if (ownerUid && Number(uid || 0) !== ownerUid) msg.reset(false)
+    ownerUid = Number(uid || 0)
     msg.hydrateRead()
     void msg.load().then(() => {
       if (auth.logged) void msg.syncLive()
@@ -269,6 +277,7 @@ watch(
 
 onMounted(() => {
   msg.hydrateRead()
+  ownerUid = Number(auth.user?.uid || 0)
   mq = window.matchMedia('(max-width: 64rem)')
   syncNarrow()
   mq.addEventListener('change', syncNarrow)

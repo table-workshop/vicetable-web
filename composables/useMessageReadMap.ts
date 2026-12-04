@@ -1,5 +1,7 @@
 import type { StarChat } from '~/types/starpro'
 
+type ReadCursor = Pick<StarChat, 'id' | 'lastTime'>
+
 /** 每个会话「读到哪一条」存在 localStorage（按账号分开），跨刷新保留；单位是秒，和接口的 lastTime 对齐 */
 const READ_KEY = 'vt-msg-read'
 
@@ -51,7 +53,7 @@ export function useMessageReadMap() {
     }
   }
 
-  function stamp(chat: StarChat) {
+  function stamp(chat: ReadCursor) {
     const id = String(chat.id || 0)
     const last = Number(chat.lastTime || 0)
     if (!id || !last) return
@@ -59,13 +61,13 @@ export function useMessageReadMap() {
   }
 
   /** 把一个会话记成「读到最后这一条」并落盘 */
-  function stampChat(chat: StarChat) {
+  function stampChat(chat: ReadCursor) {
     stamp(chat)
     persistRead()
   }
 
   /** 全部标记已读：整批记账后只落盘一次 */
-  function stampAllRead(chats: StarChat[]) {
+  function stampAllRead(chats: ReadCursor[]) {
     chats.forEach(stamp)
     persistRead()
   }
@@ -76,6 +78,18 @@ export function useMessageReadMap() {
   }
 
   function clear() {
+    if (import.meta.client) {
+      const key = readKey()
+      localStorage.removeItem(key)
+      // 登出时 auth.user 可能已经被清空，此时把该账号命名的游标一起清掉，
+      // 避免下次同一账号登录时把旧游标恢复回来、把新未读吃掉。
+      if (!auth.user?.uid) {
+        for (let i = localStorage.length - 1; i >= 0; i--) {
+          const k = localStorage.key(i)
+          if (k === READ_KEY || k?.startsWith(READ_KEY + '-')) localStorage.removeItem(k)
+        }
+      }
+    }
     readMap.value = {}
   }
 

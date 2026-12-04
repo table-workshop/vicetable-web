@@ -206,17 +206,17 @@ export function useMessages() {
 
   /** 进某个会话（专属页或面板里的内嵌）就算读过这一条，行上的角标随之消失 */
   function markChatRead(id: number, lastTime?: number) {
+    if (!auth.logged) return
     const chat = chats.value.find((c) => Number(c.id) === Number(id))
+    // 全屏会话可能早于消息抽屉的 chats 列表加载；此时也要按传入的消息时间记账，
+    // 否则服务端 setRead 后旧 myChat 缓存仍会把未读顶回来。
+    // 传入的是实际渲染到的最后一条；没有消息时间才退回会话行时间。
+    const at = Number(lastTime || chat?.lastTime || 0)
+    if (at > 0) read.stampChat({ id, lastTime: at })
     if (!chat) return
-    // 会话里刚收到新消息时，列表行可能还没刷新；用消息时间一起记账，
-    // 否则本地只读到旧的 lastTime，下一轮 myChat 回来又会亮一个未读。
-    const stamp = lastTime && lastTime > Number(chat.lastTime || 0)
-      ? { ...chat, lastTime }
-      : chat
-    read.stampChat(stamp)
     chats.value = chats.value.map((c) => (
       Number(c.id) === Number(id)
-        ? { ...clearMyUnread(c), lastTime: stamp.lastTime }
+        ? { ...clearMyUnread(c), lastTime: Math.max(Number(c.lastTime || 0), at) }
         : c
     ))
     syncActive()
@@ -359,8 +359,11 @@ export function useMessages() {
     active.value = chat
   }
 
-  /** 退出登录时清场：不留下上一个账号的会话、未读和打开着的聊天窗口 */
-  function reset() {
+  /**
+   * 退出登录时清场：不留下上一个账号的会话、未读和打开着的聊天窗口。
+   * 换号时传 `false`：新账号的已读游标还要用，不能顺手清掉。
+   */
+  function reset(clearRead = true) {
     gen.value += 1
     open.value = false
     loaded.value = false
@@ -374,7 +377,7 @@ export function useMessages() {
     groupOn.value = false
     syncing.value = false
     active.value = null
-    read.clear()
+    if (clearRead) read.clear()
   }
 
   function back() {

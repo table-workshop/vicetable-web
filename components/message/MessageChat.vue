@@ -37,6 +37,12 @@ const peerInitial = computed(() => initialUpper(peerName.value, '聊'))
  * 并结合本地已读游标，服务端 myChat 的缓存未读也不会把它顶回来。
  */
 const unreadCount = computed(() => inbox.rowUnread(props.chat))
+/** 会话行属于当前账号才允许写已读；换号瞬间旧会话还挂在 DOM 上时不能替新账号盖章 */
+const belongsToMe = computed(() => {
+  const me = Number(auth.user?.uid || 0)
+  const owner = Number(props.chat.toid || 0)
+  return Boolean(me) && (!owner || owner === me)
+})
 const following = ref(false)
 const ready = ref(false)
 const lastCreated = computed(() => {
@@ -46,7 +52,10 @@ const lastCreated = computed(() => {
 
 /** 打开会话或在会话里收到新消息时，把本地游标推到最新一条并回写服务端 */
 function markReadNow() {
-  const at = Math.max(Number(props.chat.lastTime || 0), lastCreated.value)
+  if (!auth.logged || !belongsToMe.value) return
+  // 以实际渲染到的最后一条为准；不要把会话行的 lastTime 当成已读点，
+  // 否则列表已经收到、但消息页还没拉到的更新会被提前盖成已读。
+  const at = lastCreated.value || Number(props.chat.lastTime || 0)
   inbox.markChatRead(chatid.value, at)
   void thread.setRead()
 }
@@ -92,6 +101,8 @@ const online = computed(() => Number(thread.peer.value?.isOnline ?? props.chat.u
 const chatState = computed(() => (banned.value ? '暂时无法接收消息' : online.value ? '在线' : '私信对话'))
 
 function leave() {
+  // 返回前先落本地游标；只发 msgSetRead 不写本地时间，返回列表后又会被旧缓存顶成未读。
+  markReadNow()
   emit('back')
   void thread.setRead()
 }
@@ -114,7 +125,11 @@ watch(() => messages.value.length, (n, prev) => {
   if (ready.value && n > prev) markReadNow()
 })
 
-onBeforeUnmount(stopPolling)
+onBeforeUnmount(() => {
+  // 关闭整个抽屉时也要把当前最后一条记账；但登出/换号不能被当成「读过」
+  if (ready.value && auth.logged && belongsToMe.value) markReadNow()
+  stopPolling()
+})
 </script>
 
 <template>
