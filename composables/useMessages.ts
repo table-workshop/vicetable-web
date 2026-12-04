@@ -386,10 +386,17 @@ export function useMessages() {
 
   function close() {
     open.value = false
+    // 关闭后再次打开应回到消息列表；否则上次 active 还在，
+    // 新私信到达后一开抽屉就会挂载旧会话并自动标成已读。
+    active.value = null
   }
 
   function toggle() {
-    open.value = !open.value
+    if (open.value) {
+      close()
+      return
+    }
+    open.value = true
   }
 
   return {
