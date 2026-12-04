@@ -50,9 +50,13 @@ export function useAuth() {
     }
   }
 
+  type AuthFetch = <T>(url: string) => Promise<T>
+
   /** 服务端渲染时用 useRequestFetch 才能带上当前请求的 cookie */
-  function pickFetch() {
-    return import.meta.server ? useRequestFetch() : $fetch
+  function pickFetch(): AuthFetch {
+    // 与 useBff 相同：Nitro 路由重载会让 TS 5.9 类型比较爆栈。
+    if (import.meta.server) return useRequestFetch() as unknown as AuthFetch
+    return $fetch as unknown as AuthFetch
   }
 
   async function load(force = false): Promise<AuthState> {

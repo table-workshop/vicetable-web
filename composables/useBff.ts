@@ -3,8 +3,17 @@
  * 所以浏览器端拿不到明文 token，SSR 与 CSR 用同一套调用。
  * 后端（nginx 反代 Java）回的是 text/plain，故统一 text → JSON.parse。
  */
+type BffFetch = <T = unknown>(url: string, options?: {
+  query?: Record<string, string>
+  method?: string
+  body?: BodyInit
+  headers?: Record<string, string>
+}) => Promise<T>
+
 export function useBff() {
-  const raw = useRequestFetch()
+  // useRequestFetch 的 Nitro 路由重载在 TS 5.9 下会让类型比较爆栈；
+  // BFF 只拼字面量路径，这里收窄成实际用到的调用形状。
+  const raw = useRequestFetch() as unknown as BffFetch
   /** 本站反代统一挂在 /api 下，调用方只写上游路径（如 '/SProForum/postList'） */
   const url = (path: string) => '/api' + (path.startsWith('/') ? path : '/' + path)
 

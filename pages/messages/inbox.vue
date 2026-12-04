@@ -29,14 +29,18 @@ const feedKind = computed<FeedKind | null>(() => {
 
 if (!feedKind.value) await msg.load()
 
-useHead(() => ({ title: '消息中心 · ViceTable' }))
+useHead(() => ({
+  title: feedKind.value === 'finance'
+    ? '资产消息 · ViceTable'
+    : feedKind.value === 'interaction'
+      ? '互动消息 · ViceTable'
+      : '消息中心 · ViceTable'
+}))
 
 const privateUnread = computed(() =>
   msg.chats.value.reduce((sum, chat) => sum + msg.rowUnread(chat), 0)
 )
 const interactionUnread = computed(() => Number(msg.unread.value.comment || 0) + Number(msg.unread.value.atMention || 0))
-const noticeUnread = computed(() => Number(msg.unread.value.system || 0) + Number(msg.groupUnread.value || 0))
-
 const channels = computed(() => [
   {
     key: 'chat',
@@ -148,7 +152,7 @@ function openPanel() {
     <section class="mcx-hero">
       <div class="mcx-hero__inner">
         <div class="mcx-hero__copy">
-          <p class="mcx-eyebrow"><span class="mcx-pulse" aria-hidden="true"></span>MESSAGE CENTER · 消息中枢</p>
+          <p class="mcx-eyebrow"><span class="mcx-pulse" aria-hidden="true"></span>消息中枢</p>
           <h1 class="mcx-title">消息中心</h1>
           <p class="mcx-lede">私信、群聊、系统通知、互动和资产消息，都在这里收口。想回哪一条，就从这里进。</p>
 
@@ -172,7 +176,6 @@ function openPanel() {
           <span class="mcx-radar__ring mcx-radar__ring--outer"></span>
           <span class="mcx-radar__ring mcx-radar__ring--inner"></span>
           <span class="mcx-radar__core"><AppIcon name="bell" :size="30" /></span>
-          <span class="mcx-radar__tag">ALL CHANNELS</span>
         </div>
       </div>
     </section>
@@ -202,7 +205,6 @@ function openPanel() {
       <section id="mcx-chats" class="mcx-panel" aria-labelledby="mcx-chats-title">
         <header class="mcx-panel__head">
           <div>
-            <p class="mcx-kicker">RECENT CHATS</p>
             <h2 id="mcx-chats-title" class="mcx-panel__title">最近私信</h2>
           </div>
           <button class="mcx-panel__action" type="button" @click="openPanel">
@@ -243,7 +245,6 @@ function openPanel() {
         <section class="mcx-brief" aria-labelledby="mcx-notice-title">
           <div class="mcx-brief__head">
             <div>
-              <p class="mcx-kicker">NOTICE</p>
               <h2 id="mcx-notice-title" class="mcx-brief__title">最新通知</h2>
             </div>
             <span class="mcx-brief__icon" aria-hidden="true"><AppIcon name="bell" :size="17" /></span>
@@ -256,7 +257,6 @@ function openPanel() {
         </section>
 
         <section class="mcx-brief mcx-brief--accent" aria-labelledby="mcx-read-title">
-          <p class="mcx-kicker">MESSAGE CARE</p>
           <h2 id="mcx-read-title" class="mcx-brief__title">把未读收个尾</h2>
           <p class="mcx-brief__text">
             {{ statUnread > 0 ? `还有 ${statUnread} 条消息没看。` : '所有消息都读完了，去聊点新的。' }}

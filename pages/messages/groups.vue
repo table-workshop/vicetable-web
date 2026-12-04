@@ -4,7 +4,7 @@
 
     <section class="gchat__hero" aria-labelledby="gchat-title">
       <div class="gchat__intro">
-        <p class="gchat__eyebrow"><span class="gchat__pulse" aria-hidden="true"></span>GROUP HUB · 群聊中枢</p>
+        <p class="gchat__eyebrow"><span class="gchat__pulse" aria-hidden="true"></span>群聊中枢</p>
         <h1 id="gchat-title" class="gchat__title">群聊助手</h1>
         <p class="gchat__lede">所有群聊都收在这里。先看最近聊了什么，再决定从哪一句接上。</p>
 
@@ -28,7 +28,6 @@
         <span class="gchat__signal-ring gchat__signal-ring--outer"></span>
         <span class="gchat__signal-ring gchat__signal-ring--inner"></span>
         <span class="gchat__signal-core"><AppIcon name="users" :size="30" /></span>
-        <span class="gchat__signal-tag">ALWAYS ON</span>
       </div>
     </section>
 
@@ -176,7 +175,7 @@
 
       <aside class="gchat__side">
         <section class="gchat__side-card gchat__side-card--accent">
-          <span class="gchat__side-eyebrow">GROUP ETIQUETTE</span>
+          <span class="gchat__side-eyebrow">群聊礼仪</span>
           <h2>先看气氛，<br />再开口。</h2>
           <p>群聊比私信更热闹。进群先读公告，接话前看一眼最近几条。</p>
           <ul class="gchat__rules">
@@ -191,7 +190,7 @@
         </section>
 
         <section class="gchat__side-card">
-          <span class="gchat__side-eyebrow">QUICK NOTE</span>
+          <span class="gchat__side-eyebrow">小提示</span>
           <div class="gchat__side-note">
             <span class="gchat__side-note-icon"><AppIcon name="clock" :size="16" /></span>
             <p>会话按最近消息排序。未读数字来自服务端，打开群聊后会立刻同步。</p>
