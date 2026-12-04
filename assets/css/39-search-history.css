@@ -1,7 +1,20 @@
 /* 搜索历史（对齐 App pages/contents/search.vue 的历史记录块） */
+.search-empty {
+  padding-top: var(--space-md);
+}
+
+.search-empty .sh {
+  margin: 0;
+}
+
+.search-empty .empty--panel {
+  margin-top: 0;
+  max-width: 48rem;
+}
+
 .sh {
   max-width: 48rem;
-  margin: var(--space-lg) auto 0;
+  margin: var(--space-lg) 0 0;
   padding: var(--space-md);
   background: var(--color-paper-2);
   border: var(--rule-hair) solid var(--color-rule);

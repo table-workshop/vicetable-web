@@ -61,7 +61,7 @@
       </div>
     </section>
 
-    <section v-else class="section section--feed">
+    <section v-else class="section section--feed search-empty">
       <div class="container">
         <section v-if="history.items.value.length" class="sh" aria-labelledby="sh-title">
           <header class="sh__head">
