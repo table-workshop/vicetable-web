@@ -529,3 +529,10 @@
   .brand__mark, .brand__logo { height: 30px; width: 30px; }
   .brand__text b { font-size: 1rem; }
 }
+@media (max-width: 22rem) {
+  .topbar__inner { gap: 4px; }
+  .topbar__acts { gap: 0; }
+  .msg-btn, .iconbtn, .navdrawer__toggle { height: 30px; width: 30px; }
+  .brand { gap: 6px; }
+  .brand__mark, .brand__logo { height: 28px; width: 28px; }
+}

@@ -1,0 +1,791 @@
+/* —— 消息中心 ——
+   消息中心不是另一个收件箱：先把六类入口和最近私信摊开，
+   再让真正的内容页（系统/互动/资产/群聊）承接详情。 */
+.mcx {
+  max-width: var(--container);
+  margin: 0 auto;
+  padding: var(--space-xl) var(--gutter) var(--space-4xl);
+}
+
+.mcx > * {
+  max-width: 72rem;
+  margin-inline: auto;
+}
+
+/* 页头：左是入口和统计，右是消息信号图 */
+.mcx-hero {
+  position: relative;
+  margin-top: var(--space-lg);
+  padding: 34px 36px;
+  border: 1px solid color-mix(in oklab, var(--color-accent) 24%, var(--color-rule));
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 12% 0%, color-mix(in oklab, var(--color-accent) 13%, transparent), transparent 42%),
+    linear-gradient(118deg, var(--color-paper-2), color-mix(in oklab, var(--color-paper-2) 76%, var(--color-accent) 8%));
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.mcx-hero::before {
+  position: absolute;
+  inset: -52% -14% auto auto;
+  width: 34rem;
+  height: 34rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in oklab, var(--color-accent) 12%, transparent), transparent 64%);
+  content: "";
+  pointer-events: none;
+}
+
+.mcx-hero::after {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--color-ink) 4%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in oklab, var(--color-ink) 4%, transparent) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: linear-gradient(90deg, transparent 42%, #000 100%);
+  content: "";
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.mcx-hero__inner {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18rem;
+  gap: 28px;
+  align-items: center;
+}
+
+.mcx-hero__copy {
+  min-width: 0;
+}
+
+.mcx-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--color-accent-2);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.17em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.mcx-pulse {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-ok);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--color-ok) 12%, transparent);
+}
+
+.mcx-title {
+  margin: 12px 0 0;
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 3.2vw + 1rem, 3.5rem);
+  font-weight: var(--display-weight);
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+}
+
+.mcx-lede {
+  max-width: 36rem;
+  margin: 13px 0 0;
+  color: var(--color-muted);
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+.mcx-stats {
+  display: flex;
+  gap: 30px;
+  margin: 26px 0 0;
+  padding: 16px 18px;
+  border: 1px solid color-mix(in oklab, var(--color-rule) 86%, transparent);
+  border-radius: 14px;
+  background:
+    linear-gradient(115deg, color-mix(in oklab, var(--color-paper-3) 20%, transparent), transparent 64%),
+    color-mix(in oklab, var(--color-paper) 76%, transparent);
+}
+
+.mcx-stat {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 4px;
+  min-width: 0;
+}
+
+.mcx-stat + .mcx-stat {
+  padding-left: 30px;
+  border-left: 1px solid var(--color-rule-soft);
+}
+
+.mcx-stat dt {
+  color: var(--color-muted);
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.mcx-stat dd {
+  margin: 0;
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.mcx-stat.is-hot dd {
+  color: var(--color-accent-2);
+}
+
+/* 装饰信号图：同心圆 + 中心铃铛 */
+.mcx-radar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  width: 190px;
+  height: 190px;
+}
+
+.mcx-radar__ring {
+  position: absolute;
+  border: 1px solid color-mix(in oklab, var(--color-accent) 32%, var(--color-rule));
+  border-radius: 50%;
+}
+
+.mcx-radar__ring--outer {
+  inset: 0;
+  opacity: 0.7;
+}
+
+.mcx-radar__ring--inner {
+  inset: 23px;
+  border-style: dashed;
+  opacity: 0.55;
+}
+
+.mcx-radar__core {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: 1px solid color-mix(in oklab, var(--color-accent) 52%, transparent);
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--color-accent) 11%, var(--color-paper));
+  color: var(--color-accent-2);
+  box-shadow: 0 0 0 12px color-mix(in oklab, var(--color-accent) 4%, transparent);
+}
+
+.mcx-radar__tag {
+  position: absolute;
+  right: 5px;
+  bottom: 25px;
+  padding: 5px 7px;
+  border: 1px solid color-mix(in oklab, var(--color-accent) 28%, var(--color-rule));
+  border-radius: 4px;
+  background: var(--color-paper);
+  color: var(--color-accent-2);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.08em;
+}
+
+/* 六个入口 */
+.mcx-channels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.mcx-channel {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 17px 16px;
+  border: 1px solid var(--color-rule);
+  border-radius: 14px;
+  background: linear-gradient(150deg, var(--color-paper-2), color-mix(in oklab, var(--color-paper) 92%, transparent));
+  color: var(--color-ink);
+  text-decoration: none;
+  transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+}
+
+.mcx-channel:hover {
+  border-color: color-mix(in oklab, var(--color-accent) 48%, var(--color-rule));
+  background: color-mix(in oklab, var(--color-paper-2) 88%, var(--color-accent) 6%);
+  transform: translateY(-1px);
+}
+
+.mcx-channel.is-hot {
+  border-color: color-mix(in oklab, var(--color-accent) 30%, var(--color-rule));
+}
+
+.mcx-channel__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid color-mix(in oklab, var(--color-accent) 20%, var(--color-rule));
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--color-accent) 9%, var(--color-paper));
+  color: var(--color-accent-2);
+}
+
+.mcx-channel__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.mcx-channel__top {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+
+.mcx-channel__label {
+  overflow: hidden;
+  color: var(--color-ink);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mcx-channel__count {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-left: auto;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.mcx-channel__arrow {
+  flex: none;
+  margin-left: auto;
+  color: var(--color-muted);
+}
+
+.mcx-channel__hint {
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: 11px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mcx-channel__unit {
+  color: color-mix(in oklab, var(--color-muted) 76%, transparent);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+}
+
+.mcx-channel.is-hot .mcx-channel__unit {
+  color: var(--color-accent-2);
+}
+
+/* 最近私信 + 右侧说明 */
+.mcx-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18.5rem;
+  gap: 14px;
+  align-items: start;
+  margin-top: 14px;
+}
+
+.mcx-panel {
+  min-width: 0;
+  border: 1px solid var(--color-rule);
+  border-radius: 16px;
+  background: var(--color-paper-2);
+  overflow: hidden;
+}
+
+.mcx-panel__head {
+  display: flex;
+  gap: 14px;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 19px 22px 15px;
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.mcx-kicker {
+  margin: 0;
+  color: color-mix(in oklab, var(--color-muted) 78%, transparent);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 1.2;
+}
+
+.mcx-panel__title,
+.mcx-brief__title {
+  margin: 5px 0 0;
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+
+.mcx-panel__action {
+  display: inline-flex;
+  flex: none;
+  gap: 4px;
+  align-items: center;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.mcx-panel__action:hover {
+  color: var(--color-accent-2);
+}
+
+.mcx-chat-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mcx-chat {
+  border-bottom: 1px solid color-mix(in oklab, var(--color-rule) 68%, transparent);
+}
+
+.mcx-chat:last-child {
+  border-bottom: 0;
+}
+
+.mcx-chat__link {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  min-height: 67px;
+  padding: 11px 22px;
+  color: var(--color-ink);
+  text-decoration: none;
+  transition: background 150ms ease;
+}
+
+.mcx-chat__link:hover {
+  background: color-mix(in oklab, var(--color-accent) 5%, transparent);
+}
+
+.mcx-chat__avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  overflow: hidden;
+  border: 1px solid var(--color-rule);
+  border-radius: 50%;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: 16px;
+}
+
+.mcx-chat__avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mcx-chat__online {
+  position: absolute;
+  right: 1px;
+  bottom: 2px;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--color-paper-2);
+  border-radius: 50%;
+  background: var(--color-ok);
+}
+
+.mcx-chat__body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.mcx-chat__top {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+.mcx-chat__name {
+  overflow: hidden;
+  color: var(--color-ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mcx-chat__stamp {
+  flex: none;
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  line-height: 1.3;
+}
+
+.mcx-chat__preview {
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: 11px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mcx-chat__badge {
+  display: grid;
+  place-items: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.mcx-chat__chevron {
+  color: color-mix(in oklab, var(--color-muted) 55%, transparent);
+}
+
+.mcx-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 34px 22px 38px;
+}
+
+.mcx-empty__icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--color-rule);
+  border-radius: 12px;
+  color: var(--color-muted);
+}
+
+.mcx-empty p {
+  max-width: 30rem;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.mcx-empty__link {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  color: var(--color-accent-2);
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.mcx-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.mcx-brief {
+  padding: 20px;
+  border: 1px solid var(--color-rule);
+  border-radius: 16px;
+  background: var(--color-paper-2);
+}
+
+.mcx-brief--accent {
+  border-color: color-mix(in oklab, var(--color-accent) 30%, var(--color-rule));
+  background:
+    radial-gradient(circle at 100% 0%, color-mix(in oklab, var(--color-accent) 10%, transparent), transparent 52%),
+    var(--color-paper-2);
+}
+
+.mcx-brief__head {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.mcx-brief__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid color-mix(in oklab, var(--color-accent) 20%, var(--color-rule));
+  border-radius: 8px;
+  color: var(--color-accent-2);
+}
+
+.mcx-brief__title {
+  font-size: 17px;
+}
+
+.mcx-brief__text {
+  display: -webkit-box;
+  margin: 14px 0 0;
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: 12px;
+  line-height: 1.7;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.mcx-brief__meta {
+  margin: 9px 0 0;
+  color: color-mix(in oklab, var(--color-muted) 76%, transparent);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  line-height: 1.4;
+}
+
+.mcx-brief__link {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  margin-top: 15px;
+  color: var(--color-accent-2);
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.mcx-brief__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.mcx-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 31px;
+  padding: 0 12px;
+  border: 1px solid var(--color-rule);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-ink);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.mcx-button:hover:not(:disabled) {
+  border-color: color-mix(in oklab, var(--color-accent) 42%, var(--color-rule));
+}
+
+.mcx-button--fill {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  font-weight: 650;
+}
+
+.mcx-button:disabled {
+  cursor: default;
+  opacity: 0.48;
+}
+
+@media (max-width: 64rem) {
+  .mcx-channels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mcx-grid {
+    grid-template-columns: minmax(0, 1fr) 17rem;
+  }
+}
+
+@media (max-width: 56rem) {
+  .mcx {
+    padding-top: var(--space-lg);
+  }
+
+  .mcx-hero__inner {
+    grid-template-columns: minmax(0, 1fr) 12rem;
+    gap: 12px;
+  }
+
+  .mcx-radar {
+    width: 150px;
+    height: 150px;
+  }
+
+  .mcx-radar__tag {
+    right: -2px;
+    bottom: 17px;
+  }
+
+  .mcx-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .mcx-side {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 40rem) {
+  .mcx {
+    padding-inline: var(--gutter);
+  }
+
+  .mcx-hero {
+    margin-top: var(--space-md);
+    padding: 24px 20px;
+    border-radius: 16px;
+  }
+
+  .mcx-hero__inner {
+    grid-template-columns: 1fr;
+  }
+
+  .mcx-radar {
+    display: none;
+  }
+
+  .mcx-title {
+    font-size: clamp(2rem, 10vw, 2.6rem);
+  }
+
+  .mcx-lede {
+    font-size: 13px;
+  }
+
+  .mcx-stats {
+    gap: 18px;
+    margin-top: 21px;
+    padding: 13px 14px;
+  }
+
+  .mcx-stat + .mcx-stat {
+    padding-left: 18px;
+  }
+
+  .mcx-channels {
+    gap: 9px;
+  }
+
+  .mcx-channel {
+    padding: 14px 12px;
+  }
+
+  .mcx-channel__hint {
+    display: none;
+  }
+
+  .mcx-grid {
+    margin-top: 10px;
+  }
+
+  .mcx-panel__head {
+    padding: 16px 16px 13px;
+  }
+
+  .mcx-panel__title {
+    font-size: 19px;
+  }
+
+  .mcx-chat__link {
+    padding: 10px 16px;
+  }
+
+  .mcx-side {
+    grid-template-columns: 1fr;
+  }
+
+  .mcx-brief {
+    padding: 17px;
+  }
+}
+
+@media (max-width: 26rem) {
+  .mcx-channels {
+    grid-template-columns: 1fr;
+  }
+
+  .mcx-channel__hint {
+    display: block;
+  }
+
+  .mcx-panel__action {
+    font-size: 0;
+  }
+
+  .mcx-panel__action .icon {
+    margin: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mcx-channel {
+    transition: none;
+  }
+
+  .mcx-channel:hover {
+    transform: none;
+  }
+}
