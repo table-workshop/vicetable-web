@@ -318,6 +318,8 @@
   .msg__read { width: auto; min-width: 30px; padding: 0 8px; gap: 4px; justify-content: center; }
   .msg__read-label { display: none; }
   .msg__read-short { display: inline; }
+  /* 320px 时把“实时 ·”让给真正的未读数字，圆点仍然保留同步状态 */
+  .msg__live, .msg__sep { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
