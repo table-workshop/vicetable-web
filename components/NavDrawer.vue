@@ -29,6 +29,28 @@
             <span>{{ item.label }}</span>
           </NuxtLink>
         </nav>
+
+        <div class="navdrawer__theme">
+          <span class="navdrawer__theme-label">外观</span>
+          <div class="navdrawer__theme-switch" role="group" aria-label="主题">
+            <button
+              type="button"
+              :aria-pressed="theme === 'light'"
+              @click="setTheme('light')"
+            >
+              <AppIcon name="sun" :size="15" />
+              <span>浅色</span>
+            </button>
+            <button
+              type="button"
+              :aria-pressed="theme === 'dark'"
+              @click="setTheme('dark')"
+            >
+              <AppIcon name="moon" :size="15" />
+              <span>深色</span>
+            </button>
+          </div>
+        </div>
       </div>
     </Transition>
   </div>
@@ -47,6 +69,7 @@ defineProps<{ items: NavLink[] }>()
 const route = useRoute()
 const open = ref(false)
 const root = ref<HTMLElement | null>(null)
+const { theme, setTheme } = useTheme()
 
 function onDocClick(event: MouseEvent) {
   if (!open.value) return

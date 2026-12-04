@@ -1,7 +1,8 @@
 /* 00-tokens —— 全站设计变量：颜色、字体、间距、圆角、层级。
-   桌面优先的 GTA 社区/论坛风格：深色底、霓虹粉主色、青色辅助、窄体标题。 */
+   默认浅色纸面，[data-theme="dark"] 切到 Vice City 夜色。
+   两套主题共用同一组语义 token，页面不直接写主题色。 */
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
   /* 间距节奏：4 的倍数，桌面信息密度高于移动端 */
   --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px;
@@ -43,7 +44,58 @@
   --section-gap-s: 64px;
   --z-dropdown: 100; --z-sticky-nav: 300; --z-modal: 400;
 
-  /* 色彩：Vice City 夜色 + 霓虹 */
+  /* 色彩：浅色纸面 + 霓虹粉；正文用深墨色，保证白底可读 */
+  --color-paper: oklch(97.2% 0.007 85);
+  --color-paper-2: oklch(99.2% 0.004 85);
+  --color-paper-3: oklch(94% 0.011 85);
+  --color-ink: oklch(22% 0.016 285);
+  --color-ink-2: oklch(34% 0.014 285);
+  --color-muted: oklch(48% 0.012 285);
+  --color-dim: oklch(58% 0.012 285);
+  --color-rule: oklch(85% 0.012 285);
+  --color-line: var(--color-rule);
+  --color-rule-soft: oklch(91% 0.01 285);
+
+  --color-accent: oklch(58% 0.24 350);
+  --color-accent-2: oklch(48% 0.21 350);
+  --color-accent-3: oklch(52% 0.13 205);
+  --color-accent-ink: oklch(99% 0.005 350);
+  --color-focus: oklch(52% 0.15 205);
+  --color-error: oklch(52% 0.19 25);
+  --color-ok: oklch(45% 0.13 155);
+  --color-wait: oklch(54% 0.13 80);
+  --color-info: oklch(50% 0.13 230);
+
+  /* 图片/视频上的固定反白文字，不随主题反转 */
+  --color-media-ink: oklch(96% 0.008 280);
+  --color-media-ink-2: oklch(86% 0.012 280);
+  --color-media-rule: rgb(95% 92% 100% / 0.28);
+
+  /* 字体：全站只用一套无衬线家族；等宽仅保留给真正的代码 */
+  --font-sans: "Inter", "Noto Sans SC", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-sans);
+  --font-body: var(--font-sans);
+  --font-ui: var(--font-sans);
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --radius-card: 12px; --radius-pill: 999px; --rule-hair: 1px;
+  --tracking-display: 0; --display-weight: 700;
+
+  /* 遮罩/阴影：图片遮罩始终偏暗；浅色主题只减轻投影 */
+  --color-scrim-1: rgb(5% 4% 8% / 0.96);
+  --color-scrim-2: rgb(5% 4% 8% / 0.55);
+  --color-scrim-3: rgb(5% 4% 8% / 0.18);
+  --color-scrim-4: rgb(5% 4% 8% / 0.88);
+  --color-scrim-6: rgb(5% 4% 8% / 0.9);
+  --color-shadow-word: rgb(0 0 0 / 0.5);
+  --color-rule-inverse: rgb(95% 92% 100% / 0.28);
+  --shadow-panel: 0 24px 60px rgb(28% 22% 34% / 0.12);
+  --glow-accent: 0 10px 28px color-mix(in oklab, var(--color-accent) 18%, transparent);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
   --color-paper: oklch(13% 0.016 285);
   --color-paper-2: oklch(17% 0.018 285);
   --color-paper-3: oklch(22% 0.022 285);
@@ -52,7 +104,6 @@
   --color-muted: oklch(70% 0.02 282);
   --color-dim: oklch(64% 0.02 282);
   --color-rule: oklch(30% 0.022 285);
-  --color-line: var(--color-rule);
   --color-rule-soft: oklch(25% 0.02 285);
 
   --color-accent: oklch(70% 0.25 350);
@@ -65,24 +116,6 @@
   --color-wait: oklch(82% 0.14 80);
   --color-info: oklch(80% 0.12 230);
 
-  /* 字体：全站只用一套无衬线家族；等宽仅保留给真正的代码 */
-  --font-sans: "Inter", "Noto Sans SC", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-sans);
-  --font-body: var(--font-sans);
-  --font-ui: var(--font-sans);
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-
-  --radius-card: 12px; --radius-pill: 999px; --rule-hair: 1px;
-  --tracking-display: 0; --display-weight: 700;
-
-  /* 遮罩/阴影 */
-  --color-scrim-1: rgb(5% 4% 8% / 0.96);
-  --color-scrim-2: rgb(5% 4% 8% / 0.55);
-  --color-scrim-3: rgb(5% 4% 8% / 0.18);
-  --color-scrim-4: rgb(5% 4% 8% / 0.88);
-  --color-scrim-6: rgb(5% 4% 8% / 0.9);
-  --color-shadow-word: rgb(0 0 0 / 0.5);
-  --color-rule-inverse: rgb(95% 92% 100% / 0.28);
   --shadow-panel: 0 24px 60px rgb(0 0 0 / 0.35);
   --glow-accent: 0 0 28px color-mix(in oklab, var(--color-accent) 28%, transparent);
 }

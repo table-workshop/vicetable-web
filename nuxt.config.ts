@@ -5,7 +5,7 @@ export default defineNuxtConfig({
   devtools: { enabled: false },
   app: {
     head: {
-      htmlAttrs: { lang: 'zh-CN' },
+      htmlAttrs: { lang: 'zh-CN', 'data-theme': 'light' },
       title: 'ViceTable · Table Workshop 的 GTA6 社区',
       meta: [
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
@@ -13,7 +13,7 @@ export default defineNuxtConfig({
           name: 'description',
           content: 'ViceTable 是 Table Workshop 的 GTA6 社区：罪恶城情报、服务器插件实战、圈子与动态。'
         },
-        { name: 'theme-color', content: '#0b0a10' }
+        { key: 'theme-color', name: 'theme-color', content: '#f7f5f0' }
       ],
       link: [
         {

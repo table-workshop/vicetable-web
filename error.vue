@@ -4,6 +4,7 @@ import type { NuxtError } from '#app'
 const props = defineProps<{ error: NuxtError }>()
 const route = useRoute()
 const { app } = useAppInfo()
+const { theme } = useTheme()
 
 const logoSrc = ref('/vice/site-logo.webp')
 const logoBroken = ref(false)
@@ -37,7 +38,11 @@ const path = computed(() => String(route.fullPath || ''))
 
 useHead(() => ({
   title: `${status.value} · ViceTable`,
-  meta: [{ name: 'robots', content: 'noindex' }]
+  htmlAttrs: { 'data-theme': theme.value },
+  meta: [
+    { name: 'robots', content: 'noindex' },
+    { key: 'theme-color', name: 'theme-color', content: theme.value === 'dark' ? '#0b0a10' : '#f7f5f0' }
+  ]
 }))
 </script>
 
@@ -55,7 +60,7 @@ useHead(() => ({
     </header>
 
     <main class="err__main">
-      <p class="eyebrow">DEAD END / {{ status }}</p>
+      <p class="eyebrow">{{ notFound ? '页面不存在' : '页面暂时不可用' }} · {{ status }}</p>
       <h1 class="err__title">
         <span v-for="line in heading" :key="line">{{ line }}</span>
       </h1>

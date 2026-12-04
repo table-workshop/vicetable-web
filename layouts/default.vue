@@ -43,6 +43,8 @@
             <AppIcon name="search" :size="20" />
           </NuxtLink>
 
+          <ThemeToggle class="topbar__theme" />
+
           <button
             class="msg-btn"
             type="button"

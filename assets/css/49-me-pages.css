@@ -455,7 +455,7 @@
   border-radius: .35rem;
   background: oklch(15% .02 282 / .8);
   backdrop-filter: blur(8px);
-  color: var(--color-ink-2);
+  color: var(--color-media-ink-2);
   font-size: var(--text-xs);
 }
 .mp-shop__badge.is-wait { color: oklch(82% .14 84); }
