@@ -17,7 +17,19 @@
           </span>
           <div class="msg__heading-copy">
             <h2 id="msg-title" class="msg__title">{{ msg.active.value ? '私信' : '消息' }}</h2>
-            <p class="msg__sub" aria-live="polite">{{ headHint }}</p>
+            <p class="msg__sub" aria-live="polite">
+              <template v-if="logged">
+                <span
+                  class="msg__pulse"
+                  :class="{ 'is-syncing': msg.syncing.value }"
+                  :title="msg.syncing.value ? '正在同步消息' : '消息实时同步'"
+                  aria-hidden="true"
+                />
+                <span class="msg__live">{{ liveLabel }}</span>
+                <span class="msg__sep" aria-hidden="true">·</span>
+              </template>
+              {{ headHint }}
+            </p>
           </div>
         </div>
         <div class="msg__acts">
@@ -77,11 +89,18 @@
           <section class="msg__section" aria-labelledby="msg-notice">
             <header class="msg__section-head">
               <h3 id="msg-notice">通知</h3>
-              <span>{{ systemUnread > 0 ? `${systemUnread} 条未读` : '系统与群聊' }}</span>
+              <span>{{ noticeUnread > 0 ? `${noticeUnread} 条未读` : '系统与群聊' }}</span>
             </header>
             <ul class="msg__list">
               <MessageRow kind="system" :stamp="systemStamp" :preview="systemPreview" :unread="systemUnread" @open="openSystem" />
-              <MessageRow v-if="msg.groupOn.value" kind="group" preview="所有群聊都收集在里面啦" @open="openGroups" />
+              <MessageRow
+                v-if="msg.groupOn.value"
+                kind="group"
+                :stamp="msg.groupStamp.value"
+                :preview="msg.groupPreview.value"
+                :unread="msg.groupUnread.value"
+                @open="openGroups"
+              />
             </ul>
           </section>
 
@@ -137,10 +156,11 @@ const auth = useAuth()
 const msg = useMessages()
 
 const logged = computed(() => auth.logged)
-const unreadTotal = computed(() => Number(msg.unread.value.total || 0))
+const unreadTotal = computed(() => msg.unreadTotal.value)
 const activeName = computed(() => msg.active.value?.userJson?.name || '对方')
 const systemPreview = computed(() => msg.systemPreview.value)
 const systemUnread = computed(() => Number(msg.unread.value.system || 0))
+const noticeUnread = computed(() => systemUnread.value + Number(msg.groupUnread.value || 0))
 const systemStamp = computed(() => (msg.system.value?.created ? chatStamp(msg.system.value.created) : ''))
 
 const headHint = computed(() => {
@@ -149,6 +169,7 @@ const headHint = computed(() => {
   if (msg.loading.value && !msg.loaded.value) return '正在同步消息'
   return unreadTotal.value > 0 ? `还有 ${unreadTotal.value} 条未读` : '所有消息已读完'
 })
+const liveLabel = computed(() => (msg.syncing.value ? '同步中' : '实时'))
 
 const markLabel = computed(() => (msg.marking.value ? '标记中…' : unreadTotal.value > 0 ? '全部已读' : '已读完'))
 const markTitle = computed(() => (unreadTotal.value > 0 ? '把所有消息标记为已读' : '当前没有未读消息'))
@@ -188,10 +209,35 @@ function onKey(event: KeyboardEvent) {
 }
 
 /** 收起面板时回到列表（下次打开还是从消息总览开始）；打开时取一次数 */
+let openSyncTimer: ReturnType<typeof setInterval> | null = null
+const OPEN_SYNC_MS = 8000
+
+function stopOpenSync() {
+  if (!openSyncTimer) return
+  clearInterval(openSyncTimer)
+  openSyncTimer = null
+}
+
+function startOpenSync() {
+  stopOpenSync()
+  openSyncTimer = setInterval(() => {
+    if (msg.open.value && !document.hidden) void msg.syncLive()
+  }, OPEN_SYNC_MS)
+}
+
 watch(() => msg.open.value, (on) => {
   syncScrollLock()
-  if (on) msg.load()
-  else msg.back()
+  if (!on) {
+    stopOpenSync()
+    msg.back()
+    return
+  }
+  // 打开时先用完整快照铺骨架，再立即用收件箱列表校正一次；
+  // 只等 15s 轮询会让用户刚打开就看到旧的 unreadNum 缓存。
+  void msg.load().then(() => {
+    if (msg.open.value) void msg.syncLive()
+  })
+  startOpenSync()
 })
 
 watch(narrow, syncScrollLock)
@@ -205,11 +251,16 @@ watch(
   [() => auth.logged, () => auth.user?.uid],
   ([on]) => {
     if (!on) {
+      stopOpenSync()
+      msg.stopRealtime()
       msg.reset()
       return
     }
     msg.hydrateRead()
-    msg.load()
+    void msg.load().then(() => {
+      if (auth.logged) void msg.syncLive()
+    })
+    msg.startRealtime()
   }
 )
 
@@ -219,10 +270,17 @@ onMounted(() => {
   syncNarrow()
   mq.addEventListener('change', syncNarrow)
   window.addEventListener('keydown', onKey)
-  if (auth.logged) msg.load()
+  if (auth.logged) {
+    void msg.load().then(() => {
+      if (auth.logged) void msg.syncLive()
+    })
+    msg.startRealtime()
+  }
 })
 
 onBeforeUnmount(() => {
+  stopOpenSync()
+  msg.stopRealtime()
   mq?.removeEventListener('change', syncNarrow)
   window.removeEventListener('keydown', onKey)
   document.body.style.overflow = ''

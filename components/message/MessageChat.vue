@@ -38,6 +38,18 @@ const peerInitial = computed(() => initialUpper(peerName.value, '聊'))
  */
 const unreadCount = computed(() => inbox.rowUnread(props.chat))
 const following = ref(false)
+const ready = ref(false)
+const lastCreated = computed(() => {
+  const last = messages.value[messages.value.length - 1]
+  return Number(last?.created || 0)
+})
+
+/** 打开会话或在会话里收到新消息时，把本地游标推到最新一条并回写服务端 */
+function markReadNow() {
+  const at = Math.max(Number(props.chat.lastTime || 0), lastCreated.value)
+  inbox.markChatRead(chatid.value, at)
+  void thread.setRead()
+}
 const myUid = computed(() => Number(auth.user?.uid || 0))
 const isMine = (uid: number) => Number(uid) === myUid.value
 const fullLink = computed(
@@ -91,9 +103,15 @@ function closePanel() {
 
 onMounted(() => {
   toBottom()
-  inbox.markChatRead(chatid.value)
-  void thread.setRead().then(() => inbox.load())
+  markReadNow()
+  ready.value = true
   startPolling()
+  void inbox.load().then(() => inbox.syncLive())
+})
+
+/** 轮询拿到新消息后立即清掉本地/服务端未读，别让角标在会话里继续涨 */
+watch(() => messages.value.length, (n, prev) => {
+  if (ready.value && n > prev) markReadNow()
 })
 
 onBeforeUnmount(stopPolling)

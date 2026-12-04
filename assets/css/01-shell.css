@@ -242,6 +242,15 @@
   position: absolute;
   right: 1px;
   top: 1px;
+  animation: msg-badge-pop .42s cubic-bezier(.2, .8, .2, 1);
+}
+@keyframes msg-badge-pop {
+  0% { opacity: .4; transform: scale(.72); }
+  65% { transform: scale(1.12); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .msg-btn__n { animation: none; }
 }
 .userchip { align-items: center; display: flex; gap: 8px; text-decoration: none; }
 .userchip--btn {

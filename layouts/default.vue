@@ -48,11 +48,11 @@
             type="button"
             :aria-expanded="open"
             aria-controls="msg-panel"
-            aria-label="消息"
+            :aria-label="hasBadge ? `消息，${badgeText} 条未读` : '消息'"
             @click="msg.toggle()"
           >
             <AppIcon name="message" :size="20" />
-            <span v-if="hasBadge" class="msg-btn__n">{{ badgeText }}</span>
+            <span v-if="hasBadge" :key="badgeText" class="msg-btn__n">{{ badgeText }}</span>
           </button>
 
           <UserMenu v-if="auth.logged" />

@@ -47,10 +47,12 @@
       <span class="msg-row__body">
         <span class="msg-row__top">
           <span class="msg-row__name">群聊助手</span>
+          <span v-if="stamp" class="msg-row__time">{{ stamp }}</span>
         </span>
         <span class="msg-row__pre">{{ preview || '所有群聊都收集在里面啦' }}</span>
       </span>
-      <AppIcon class="msg-row__arrow" name="chevron" :size="14" aria-hidden="true" />
+      <span v-if="unread > 0" class="msg-row__badge">{{ unread > 99 ? '99+' : unread }}</span>
+      <AppIcon v-else class="msg-row__arrow" name="chevron" :size="14" aria-hidden="true" />
     </a>
   </li>
 </template>

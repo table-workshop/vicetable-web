@@ -10,10 +10,19 @@
  * 网页端把它做成右侧抽屉，取数逻辑不变；系统消息、群聊助手、互动/资产消息、新增关注都已接到真页面；「全部已读」是抽屉里的真实动作。
  */
 import type { StarChat, StarInboxItem, StarUnread } from '~/types/starpro'
+import type { GroupChat } from '~/composables/useGroupChats'
 import { useMessageReadMap } from '~/composables/useMessageReadMap'
+import { chatPreview, chatStamp } from '~/utils/chatMsg'
 
 /** App 一次拿 30 条会话（`msg.vue` 里 `limit: 30`，为性能只显示最近 30 条） */
 const CHAT_LIMIT = 30
+/** 收件箱轮询每类取 50 条，足以覆盖日常未读；超过 50 的角标按 50 显示 */
+const INBOX_LIMIT = 50
+/** 全局消息轮询间隔；当前会话自己的 msgList 轮询仍是 3s */
+const RT_POLL_MS = 15000
+
+let rtTimer: ReturnType<typeof setInterval> | null = null
+let rtListeners = false
 
 const EMPTY_UNREAD: StarUnread = {
   total: 0,
@@ -25,6 +34,10 @@ const EMPTY_UNREAD: StarUnread = {
   atMention: 0,
   taskClaimable: 0,
   forumModeratorTodo: 0,
+}
+
+function countUnread(rows: StarInboxItem[] | undefined): number {
+  return (rows || []).reduce((n, row) => n + (Number(row.isread) === 0 ? 1 : 0), 0)
 }
 
 export function useMessages() {
@@ -41,8 +54,11 @@ export function useMessages() {
   const note = useState<string>('msg-note', () => '')
   const unread = useState<StarUnread>('msg-unread', () => ({ ...EMPTY_UNREAD }))
   const chats = useState<StarChat[]>('msg-chats', () => [])
+  const groups = useState<GroupChat[]>('msg-groups', () => [])
   const system = useState<StarInboxItem | null>('msg-system', () => null)
   const groupOn = useState<boolean>('msg-group', () => false)
+  /** 全局轮询进行中：不要把新请求叠到旧请求上 */
+  const syncing = useState<boolean>('msg-syncing', () => false)
   /** 面板里正在看哪个会话：null = 会话列表，非 null = 内嵌会话详情 */
   const active = useState<StarChat | null>('msg-active', () => null)
   /**
@@ -56,13 +72,44 @@ export function useMessages() {
   const interactionUnread = computed(() => Number(unread.value.comment || 0) + Number(unread.value.atMention || 0))
 
   /**
-   * 导航上的未读数只认 `unreadNum.total`（服务端按库算）。
-   * 不要回落到会话的 `myUnRead` 求和：`myChat` 结果被服务端缓存 2–3 小时且 setRead 不会失效它，
-   * 一旦回落，用户点了「全部已读」也会被旧缓存顶回来，永远消不掉。
+   * 导航上的未读数用 realtime 合成值：收件箱按行计数、私信按本地已读游标、群聊单列。
+   * 不再只信 `unreadNum.total`——它会缓存旧快照，新消息不增加、已读也不消失。
    */
   const badge = computed(() => (auth.logged ? Number(unread.value.total || 0) : 0))
   const badgeText = computed(() => (badge.value > 99 ? '99+' : badge.value > 0 ? String(badge.value) : ''))
   const hasBadge = computed(() => badge.value > 0)
+  const unreadTotal = computed(() => badge.value)
+
+  /** 全部群聊的未读之和；群聊消息不包含在 myChat 的私信行里 */
+  const groupUnread = computed(() => {
+    if (!auth.logged || !groupOn.value) return 0
+    const mine = Number(auth.user?.uid || 0)
+    return groups.value.reduce((sum, row) => {
+      // 实测 allChat 回 myUnRead；老字段 unRead 只作兜底。
+      // isNew 不是每版接口都有，缺失时不能当 0，否则群聊永远不显示未读。
+      const n = Number(row.myUnRead ?? row.unRead ?? 0)
+      if (n <= 0) return sum
+      if (row.isNew !== undefined && Number(row.isNew) === 0) return sum
+      if (Number(row.lastMsg?.uid || 0) === mine) return sum
+      return sum + n
+    }, 0)
+  })
+
+  const groupLatest = computed(() =>
+    groups.value.slice().sort((a, b) => Number(b.lastTime || 0) - Number(a.lastTime || 0))[0] || null
+  )
+
+  const groupPreview = computed(() => {
+    const last = groupLatest.value
+    if (!last) return '所有群聊都收集在里面啦'
+    return chatPreview(last, {
+      group: true,
+      myUid: Number(auth.user?.uid || 0),
+      senderName: String(last.name || '群聊')
+    })
+  })
+
+  const groupStamp = computed(() => (groupLatest.value?.lastTime ? chatStamp(groupLatest.value.lastTime) : ''))
 
   const systemPreview = computed(() => {
     const text = system.value?.text
@@ -89,12 +136,15 @@ export function useMessages() {
     }
     if (loading.value) return
     const mine = gen.value
+    /** 时间戳同时挡掉浏览器缓存和上游按 URL 建的缓存；用户实测 myChat 会停在旧快照上 */
+    const rt = Date.now()
     loading.value = true
     try {
-      const [unreadRes, chatRes, systemRes, appRes] = await Promise.all([
-        bff.get<{ code: number; data?: StarUnread }>('/SProUsers/unreadNum'),
-        bff.get<{ code: number; data?: StarChat[] }>('/SProChat/myChat', { limit: CHAT_LIMIT, page: 1, order: 'lastTime' }),
-        bff.post<{ code: number; data?: StarInboxItem[] }>('/SProUsers/inbox', { type: 'system', limit: 1, page: 1 }),
+      const [unreadRes, chatRes, groupRes, systemRes, appRes] = await Promise.all([
+        bff.get<{ code: number; data?: StarUnread }>('/SProUsers/unreadNum', { _rt: rt, forceRefresh: 1 }),
+        bff.get<{ code: number; data?: StarChat[] }>('/SProChat/myChat', { limit: CHAT_LIMIT, page: 1, order: 'lastTime', _rt: rt, forceRefresh: 1 }),
+        bff.get<{ code: number; data?: GroupChat[] }>('/SProChat/allChat', { limit: CHAT_LIMIT, page: 1, order: 'lastTime', _rt: rt, forceRefresh: 1 }),
+        bff.post<{ code: number; data?: StarInboxItem[] }>('/SProUsers/inbox', { type: 'system', limit: 1, page: 1, _rt: rt }),
         groupOn.value ? Promise.resolve(null) : bff.get<{ code: number; data?: { isshowgroup?: number } }>('/SProMultiApp/info', { key: appKey }),
       ])
       if (mine !== gen.value) return
@@ -103,6 +153,7 @@ export function useMessages() {
         chats.value = chatRes.data
         syncActive()
       }
+      if (groupRes?.code === 1 && Array.isArray(groupRes.data)) groups.value = groupRes.data
       if (systemRes?.code === 1) system.value = (systemRes.data && systemRes.data[0]) || null
       if (appRes?.code === 1) groupOn.value = Number(appRes.data?.isshowgroup ?? 1) === 1
     } finally {
@@ -132,6 +183,8 @@ export function useMessages() {
         unread.value = { ...EMPTY_UNREAD }
         note.value = '都标记成已读了'
         await load()
+        // load 里的 unreadNum 仍可能是旧缓存；再用收件箱实时值校正一次
+        void syncLive()
         return
       }
       note.value = res?.msg || '没标记成功，待会儿再试'
@@ -141,11 +194,18 @@ export function useMessages() {
   }
 
   /** 进某个会话（专属页或面板里的内嵌）就算读过这一条，行上的角标随之消失 */
-  function markChatRead(id: number) {
+  function markChatRead(id: number, lastTime?: number) {
     const chat = chats.value.find((c) => Number(c.id) === Number(id))
     if (!chat) return
-    read.stampChat(chat)
-    chats.value = chats.value.map((c) => (Number(c.id) === Number(id) ? { ...c, myUnRead: 0 } : c))
+    // 会话里刚收到新消息时，列表行可能还没刷新；用消息时间一起记账，
+    // 否则本地只读到旧的 lastTime，下一轮 myChat 回来又会亮一个未读。
+    const stamp = lastTime && lastTime > Number(chat.lastTime || 0)
+      ? { ...chat, lastTime }
+      : chat
+    read.stampChat(stamp)
+    chats.value = chats.value.map((c) => (
+      Number(c.id) === Number(id) ? { ...c, myUnRead: 0, lastTime: stamp.lastTime } : c
+    ))
     syncActive()
   }
 
@@ -158,6 +218,127 @@ export function useMessages() {
     if (!current) return
     const fresh = chats.value.find((c) => Number(c.id) === Number(current.id))
     if (fresh && fresh !== current) active.value = fresh
+  }
+
+  /**
+   * 合并一份新的会话列表：同一条会话只有时间更新的才覆盖，
+   * 防止慢请求把刚轮询到的最后一条消息又盖回旧快照。
+   */
+  function mergeChats(current: StarChat[], incoming: StarChat[]): StarChat[] {
+    const old = new Map(current.map((row) => [Number(row.id), row]))
+    return incoming.map((row) => {
+      const prev = old.get(Number(row.id))
+      if (!prev) return row
+      if (Number(row.lastTime || 0) < Number(prev.lastTime || 0)) return prev
+      return { ...prev, ...row }
+    })
+  }
+
+  /**
+   * 全局增量同步：消息面板即使关着也运行。
+   *
+   * 上游没有 WebSocket；`myChat` / `unreadNum` 又会缓存旧快照（见 `_analysis/API_ISSUES.md`）。
+   * 因此这里做三件事：
+   *  1) 所有请求带 `_rt`，绕过按 URL 建立的缓存；
+   *  2) 五类收件箱直接从列表算未读，不再只信 `unreadNum`；
+   *  3) 会话列表和群聊都重新取，并用本地已读游标过滤，避免已读后被旧缓存顶回来。
+   */
+  async function syncLive() {
+    if (!import.meta.client || !auth.logged || syncing.value) return
+    if (document.visibilityState === 'hidden' || navigator.onLine === false) return
+    const mine = gen.value
+    const rt = Date.now()
+    syncing.value = true
+    try {
+      const [unreadRes, chatRes, groupRes, systemRes, fanRes, commentRes, postCommentRes, atRes, financeRes] = await Promise.all([
+        bff.get<{ code: number; data?: StarUnread }>('/SProUsers/unreadNum', { _rt: rt, forceRefresh: 1 }),
+        bff.get<{ code: number; data?: StarChat[] }>('/SProChat/myChat', { limit: CHAT_LIMIT, page: 1, order: 'lastTime', _rt: rt, forceRefresh: 1 }),
+        groupOn.value
+          ? bff.get<{ code: number; data?: GroupChat[] }>('/SProChat/allChat', { limit: CHAT_LIMIT, page: 1, order: 'lastTime', _rt: rt, forceRefresh: 1 })
+          : Promise.resolve(null),
+        bff.post<{ code: number; data?: StarInboxItem[] }>('/SProUsers/inbox', { type: 'system', limit: INBOX_LIMIT, page: 1, _rt: rt }),
+        bff.post<{ code: number; data?: StarInboxItem[] }>('/SProUsers/inbox', { type: 'fan', limit: INBOX_LIMIT, page: 1, _rt: rt }),
+        bff.post<{ code: number; data?: StarInboxItem[] }>('/SProUsers/inbox', { type: 'comment', limit: INBOX_LIMIT, page: 1, _rt: rt }),
+        bff.post<{ code: number; data?: StarInboxItem[] }>('/SProUsers/inbox', { type: 'postComment', limit: INBOX_LIMIT, page: 1, _rt: rt }),
+        bff.post<{ code: number; data?: StarInboxItem[] }>('/SProUsers/inbox', { type: 'at_mention', limit: INBOX_LIMIT, page: 1, _rt: rt }),
+        bff.post<{ code: number; data?: StarInboxItem[] }>('/SProUsers/inbox', { type: 'finance', limit: INBOX_LIMIT, page: 1, _rt: rt }),
+      ])
+      if (mine !== gen.value) return
+      let next: StarUnread = { ...unread.value }
+      if (unreadRes?.code === 1 && unreadRes.data) next = { ...next, ...unreadRes.data }
+
+      if (chatRes?.code === 1 && Array.isArray(chatRes.data)) {
+        chats.value = mergeChats(chats.value, chatRes.data)
+        syncActive()
+      }
+      if (groupRes?.code === 1 && Array.isArray(groupRes.data)) groups.value = groupRes.data
+
+      if (systemRes?.code === 1) {
+        const rows = Array.isArray(systemRes.data) ? systemRes.data : []
+        system.value = rows[0] || null
+        next.system = countUnread(rows)
+      }
+      if (fanRes?.code === 1) next.fan = countUnread(fanRes.data)
+      // 互动消息在 App 里由 postComment / comment / at_mention 三路组成；
+      // 只算 comment 会把「帖子评论」漏掉，角标就会少。
+      if (commentRes?.code === 1 || postCommentRes?.code === 1) {
+        next.comment = countUnread(commentRes?.data) + countUnread(postCommentRes?.data)
+      }
+      if (atRes?.code === 1) next.atMention = countUnread(atRes.data)
+      if (financeRes?.code === 1) next.finance = countUnread(financeRes.data)
+
+      // 私信未读按本地已读游标重算；服务端 myUnRead 仍用于行数据的原始值
+      next.chat = chats.value.length
+        ? chats.value.reduce((sum, chat) => sum + read.rowUnread(chat), 0)
+        : Number(next.chat || 0)
+      next.total =
+        next.chat +
+        next.system +
+        next.fan +
+        next.comment +
+        next.atMention +
+        next.finance +
+        Number(groupUnread.value || 0)
+      unread.value = next
+    } finally {
+      if (mine === gen.value) syncing.value = false
+    }
+  }
+
+  /** 页面可见时立即同步；切回标签页 / 网络恢复也补一次，不能等 15s */
+  function onVisibility() {
+    if (document.visibilityState === 'visible') void syncLive()
+  }
+
+  function onWake() {
+    void syncLive()
+  }
+
+  function startRealtime() {
+    if (!import.meta.client || !auth.logged) return
+    if (!rtListeners) {
+      document.addEventListener('visibilitychange', onVisibility)
+      window.addEventListener('focus', onWake)
+      window.addEventListener('online', onWake)
+      rtListeners = true
+    }
+    if (rtTimer) return
+    void syncLive()
+    rtTimer = setInterval(() => {
+      if (document.visibilityState === 'visible') void syncLive()
+    }, RT_POLL_MS)
+  }
+
+  function stopRealtime() {
+    if (rtTimer) {
+      clearInterval(rtTimer)
+      rtTimer = null
+    }
+    if (!import.meta.client || !rtListeners) return
+    document.removeEventListener('visibilitychange', onVisibility)
+    window.removeEventListener('focus', onWake)
+    window.removeEventListener('online', onWake)
+    rtListeners = false
   }
 
   /** 在面板里打开某个会话（不跳页）；点「全屏」才进 /chat/{id} */
@@ -175,8 +356,10 @@ export function useMessages() {
     note.value = ''
     unread.value = { ...EMPTY_UNREAD }
     chats.value = []
+    groups.value = []
     system.value = null
     groupOn.value = false
+    syncing.value = false
     active.value = null
     read.clear()
   }
@@ -202,17 +385,26 @@ export function useMessages() {
     note,
     unread,
     chats,
+    groups,
     system,
     groupOn,
     active,
+    syncing,
     // 派生
     digest,
     badgeText,
     hasBadge,
+    unreadTotal,
+    groupUnread,
+    groupPreview,
+    groupStamp,
     systemPreview,
     empty,
     // 动作
     load,
+    syncLive,
+    startRealtime,
+    stopRealtime,
     markAllRead,
     close,
     toggle,
