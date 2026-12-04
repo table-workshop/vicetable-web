@@ -43,7 +43,8 @@
             @click="msg.markAllRead()"
           >
             <AppIcon name="check" :size="14" />
-            <span>{{ markLabel }}</span>
+            <span class="msg__read-label">{{ markLabel }}</span>
+            <span class="msg__read-short" aria-hidden="true">{{ markShort }}</span>
           </button>
           <button class="msg__x" type="button" aria-label="收起消息" @click="msg.close()">
             <AppIcon name="close" :size="18" />
@@ -172,6 +173,7 @@ const headHint = computed(() => {
 const liveLabel = computed(() => (msg.syncing.value ? '同步中' : '实时'))
 
 const markLabel = computed(() => (msg.marking.value ? '标记中…' : unreadTotal.value > 0 ? '全部已读' : '已读完'))
+const markShort = computed(() => (unreadTotal.value > 0 ? '已读' : '读完'))
 const markTitle = computed(() => (unreadTotal.value > 0 ? '把所有消息标记为已读' : '当前没有未读消息'))
 const markDisabled = computed(() => !logged.value || msg.marking.value || unreadTotal.value === 0)
 const showSkeleton = computed(() => logged.value && msg.loading.value && !msg.loaded.value)

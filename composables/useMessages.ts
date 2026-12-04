@@ -83,15 +83,13 @@ export function useMessages() {
   /** 全部群聊的未读之和；群聊消息不包含在 myChat 的私信行里 */
   const groupUnread = computed(() => {
     if (!auth.logged || !groupOn.value) return 0
-    const mine = Number(auth.user?.uid || 0)
     return groups.value.reduce((sum, row) => {
       // 实测 allChat 回 myUnRead；老字段 unRead 只作兜底。
       // isNew 不是每版接口都有，缺失时不能当 0，否则群聊永远不显示未读。
+      // `myUnRead` 已经是服务端给当前用户的权威值；不要再根据最后一条是不是自己发的去过滤，
+      // 否则群里最后一条恰好是自己发的时，之前别人发的未读会被整组藏掉。
       const n = Number(row.myUnRead ?? row.unRead ?? 0)
-      if (n <= 0) return sum
-      if (row.isNew !== undefined && Number(row.isNew) === 0) return sum
-      if (Number(row.lastMsg?.uid || 0) === mine) return sum
-      return sum + n
+      return n > 0 ? sum + n : sum
     }, 0)
   })
 

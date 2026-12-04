@@ -69,6 +69,7 @@
   color: var(--color-ink);
 }
 .msg__read:disabled { opacity: .52; cursor: default; }
+.msg__read-short { display: none; }
 .msg__x {
   display: grid; place-items: center; width: 30px; height: 30px; padding: 0;
   border: 1px solid transparent; border-radius: 50%;
@@ -314,8 +315,9 @@
 @media (max-width: 22rem) {
   .msg-cell__hint { display: none; }
   .msg-cell__link { min-height: 98px; }
-  .msg__read { width: 30px; padding: 0; justify-content: center; }
-  .msg__read span { display: none; }
+  .msg__read { width: auto; min-width: 30px; padding: 0 8px; gap: 4px; justify-content: center; }
+  .msg__read-label { display: none; }
+  .msg__read-short { display: inline; }
 }
 
 @media (prefers-reduced-motion: reduce) {
