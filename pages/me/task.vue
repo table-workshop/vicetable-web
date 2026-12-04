@@ -1,76 +1,110 @@
 <template>
-  <main class="mlist">
-    <PageCrumb :items="[{ label: '首页', to: '/' }, { label: '我的', to: '/me' }, { label: '任务中心' }]" />
-    <header class="mlist__head">
-      <h1 class="mlist__title">任务中心</h1>
-      <div class="tk-nav">
-        <NuxtLink class="mlist__act" to="/me/signin">签到</NuxtLink>
-        <NuxtLink class="mlist__act" to="/me/wallet">钱包</NuxtLink>
-      </div>
-    </header>
+  <MeSubpage
+    title="每日任务"
+    lead="完成任务获得经验和社区资产，可领取的奖励会优先排在前面。"
+    icon="trophy"
+    tone="gold"
+    active="task"
+    :crumbs="[{ label: '首页', to: '/' }, { label: '我的', to: '/me' }, { label: '每日任务' }]"
+    :stats="stats"
+  >
+    <template #actions>
+      <NuxtLink class="mp-btn mp-btn--quiet" to="/me/signin">
+        <AppIcon name="clock" :size="16" />
+        去签到
+      </NuxtLink>
+      <NuxtLink class="mp-btn mp-btn--quiet" to="/me/wallet">
+        <AppIcon name="wallet" :size="16" />
+        钱包
+      </NuxtLink>
+    </template>
 
-    <section class="tk-summary">
-      <div class="tk-summary__item">
-        <span class="tk-summary__num">{{ experience }}</span>
-        <span class="tk-summary__label">经验</span>
+    <section class="mp-level-card">
+      <div class="mp-level-card__top">
+        <UserLevelBadge :level="level" />
+        <span class="mp-level-card__exp">{{ experience }} 经验</span>
       </div>
-      <div class="tk-summary__item">
-        <UserLevelBadge class="tk-summary__lv" :level="level" />
-        <span class="tk-summary__label">等级</span>
+      <div class="mp-level-card__bar" role="progressbar" :aria-valuenow="levelInfo.percent" aria-valuemin="0" aria-valuemax="100">
+        <span :style="{ width: levelInfo.percent + '%' }" />
       </div>
+      <p class="mp-level-card__tip">{{ levelInfo.maxed ? '已经满级，继续积累经验吧' : `距下一级还差 ${levelInfo.remain} 经验` }}</p>
     </section>
 
-    <p v-if="loading && !loaded" class="mlist__state">正在取…</p>
-    <p v-else-if="loaded && !rows.length" class="mlist__state">{{ note || '暂无开启的任务' }}</p>
+    <MeSkeleton v-if="loading && !loaded" :rows="4" />
 
-    <section v-for="group in rows" :key="group.group" class="tk-group">
-      <h2 class="tk-group__title">{{ group.title }}</h2>
-      <ul class="tk-list">
-        <li
-          v-for="row in group.tasks"
-          :key="row.task.taskKey"
-          class="tk-task"
-          :class="{ 'tk-task--claimable': row.button.kind === 'claim' }"
-        >
-          <div class="tk-task__main">
-            <div class="tk-task__body">
-              <p class="tk-task__name">{{ row.task.title }}</p>
-              <p v-if="row.task.description" class="tk-task__desc">{{ row.task.description }}</p>
-              <p v-if="row.chips.length" class="chips">
-                <span v-for="chip in row.chips" :key="chip" class="chip">{{ chip }}</span>
-              </p>
-              <p v-if="row.line" class="tk-task__progress">{{ row.line }}</p>
+    <MeEmpty
+      v-else-if="loaded && !rows.length"
+      icon="trophy"
+      title="暂时没有开启的任务"
+      :lead="note || '任务正在准备中，稍后再来看看。'"
+    />
+
+    <template v-else>
+      <section v-for="group in rows" :key="group.group" class="mp-task-group">
+        <div class="mp-task-group__head">
+          <h2>{{ group.title }}</h2>
+          <span>{{ group.tasks.length }} 项</span>
+        </div>
+
+        <ul class="mp-task-list">
+          <li
+            v-for="row in group.tasks"
+            :key="row.task.taskKey"
+            class="mp-task"
+            :class="{ 'is-claimable': row.button.kind === 'claim' }"
+          >
+            <div class="mp-task__top">
+              <div class="mp-task__body">
+                <p class="mp-task__name">{{ row.task.title }}</p>
+                <p v-if="row.task.description" class="mp-task__desc">{{ row.task.description }}</p>
+                <p v-if="row.chips.length" class="mp-chips">
+                  <span v-for="chip in row.chips" :key="chip" class="mp-chip">{{ chip }}</span>
+                </p>
+                <p v-if="row.line" class="mp-task__progress">{{ row.line }}</p>
+              </div>
+
+              <button
+                class="mp-btn mp-task__btn"
+                :class="row.button.kind === 'claim' ? 'mp-btn--primary' : 'mp-btn--quiet'"
+                type="button"
+                :disabled="row.button.kind === 'off' || busyKey === row.task.taskKey"
+                :title="row.button.hint || undefined"
+                @click="act(row.task, row.button)"
+              >
+                {{ busyKey === row.task.taskKey ? '领取中' : row.button.label }}
+              </button>
             </div>
-            <button
-              class="pill tk-task__btn nowrap"
-              :class="row.button.kind === 'claim' ? 'pill--fill' : row.button.kind === 'off' ? 'pill--quiet' : ''"
-              type="button"
-              :disabled="row.button.kind === 'off' || busyKey === row.task.taskKey"
-              :title="row.button.hint || undefined"
-              @click="act(row.task, row.button)"
-            >
-              {{ busyKey === row.task.taskKey ? '领取中' : row.button.label }}
-            </button>
-          </div>
 
-          <div v-if="showBar(row.task)" class="tk-bar">
-            <div class="tk-bar__inner" :style="{ width: progressPercent(row.task) + '%' }" />
-          </div>
-        </li>
-      </ul>
-    </section>
+            <div v-if="showBar(row.task)" class="mp-task__bar">
+              <div class="mp-task__bar-inner" :style="{ width: progressPercent(row.task) + '%' }" />
+            </div>
+          </li>
+        </ul>
+      </section>
 
-    <p v-if="note && rows.length" class="mlist__note">{{ note }}</p>
-  </main>
+      <p v-if="note && rows.length" class="mp-note">{{ note }}</p>
+    </template>
+
+    <template #aside>
+      <section class="mp-aside-card">
+        <span class="mp-aside-card__icon"><AppIcon name="info" :size="18" /></span>
+        <h2>任务怎么算</h2>
+        <p>进度达成后按任务类型自动到账或手动领取；可领取的任务会置顶显示。</p>
+        <NuxtLink class="mp-textlink" to="/me/signin">查看签到奖励 <AppIcon name="chevron" :size="13" /></NuxtLink>
+      </section>
+      <section class="mp-aside-card">
+        <span class="mp-aside-card__icon"><AppIcon name="gift" :size="18" /></span>
+        <h2>邀请好友</h2>
+        <p>邀请任务会统计成功邀请的人数，完成后同样可以领取奖励。</p>
+        <NuxtLink class="mp-textlink" to="/me/invite">打开邀请页 <AppIcon name="chevron" :size="13" /></NuxtLink>
+      </section>
+    </template>
+  </MeSubpage>
 </template>
 
 <script setup lang="ts">
-/**
- * 任务中心 —— 照 App `pages/user/task.vue`：
- * 顶部经验/等级摘要、可领任务置顶「待领取」、奖励 chips、进度条，按钮文案走 `btnText`。
- * 签到与钱包是 App 导航栏的两个入口；网页的签到按钮在「我的」卡片上，钱包有独立页。
- */
 import type { StarTask } from '~/types/starpro'
+import { levelProgress } from '~/utils/formatApp'
 import {
   isInviteTask,
   isInviteUnlimited,
@@ -108,14 +142,24 @@ const rows = computed(() =>
   }))
 )
 
-/** 进度文案：邀请任务用「已邀请」，其余「已完成 N/MAX」（App `task.vue:55-57`） */
+const levelInfo = computed(() => levelProgress(experience.value))
+const claimable = computed(() => rows.value.reduce(
+  (sum, group) => sum + group.tasks.filter((row) => row.button.kind === 'claim').length,
+  0
+))
+
+const stats = computed(() => [
+  { label: '经验', value: experience.value },
+  { label: '等级', value: level.value },
+  { label: '可领取', value: claimable.value, unit: '项' },
+])
+
 function progressLine(task: StarTask): string {
   if (isInviteUnlimited(task)) return `已邀请 ${Number(task.progress) || 0} · 不限`
   if (isInviteTask(task) && Number(task.max) > 0) return `已邀请 ${Number(task.progress) || 0}/${Number(task.max)}`
   return Number(task.max) > 0 ? progressText(task) : ''
 }
 
-/** 进度条只在 max > 1 且人数不限的邀请任务之外出现（App `task.vue:67`） */
 function showBar(task: StarTask): boolean {
   return Number(task.max) > 1 && !isInviteUnlimited(task)
 }
@@ -133,5 +177,5 @@ async function act(task: StarTask, button: TaskButton) {
   await navigateTo(button.to)
 }
 
-useHead({ title: '任务中心 · ViceTable' })
+useHead({ title: '每日任务 · ViceTable' })
 </script>

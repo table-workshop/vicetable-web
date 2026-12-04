@@ -1,82 +1,127 @@
 <template>
-  <main class="mlist">
-    <PageCrumb :items="[{ label: '首页', to: '/' }, { label: '我的', to: '/me' }, { label: 'VIP 特权' }]" />
-    <header class="mlist__head">
-      <h1 class="mlist__title">VIP 特权</h1>
-    </header>
-
-    <section class="vip-user" aria-label="我的会员状态">
-      <img v-if="avatar" class="vip-user__avatar" :src="avatar" alt="" />
-      <span v-else class="vip-user__avatar vip-user__avatar--empty" aria-hidden="true">{{ initial }}</span>
-      <div class="vip-user__info">
-        <p class="vip-user__name">{{ name }}</p>
-        <p class="vip-user__state">{{ stateText }}</p>
+  <MeSubpage
+    title="VIP 特权"
+    lead="选择适合你的会员套餐，解锁专享内容、铭牌和整站购物折扣。"
+    icon="crown"
+    tone="gold"
+    active="buyvip"
+    :crumbs="[{ label: '首页', to: '/' }, { label: '我的', to: '/me' }, { label: 'VIP 特权' }]"
+    :stats="stats"
+  >
+    <section class="mp-panel mp-vip-user">
+      <div class="mp-vip-user__face">
+        <img v-if="avatar" :src="avatar" alt="" />
+        <span v-else>{{ initial }}</span>
       </div>
-      <img class="vip-user__mark" src="/app/badges/vip03.png" alt="V会员">
+      <div class="mp-vip-user__copy">
+        <p class="mp-vip-user__name">
+          {{ name }}
+          <img v-if="isVip" class="mp-vip-user__badge" src="/app/badges/vip03.png" alt="V会员" />
+        </p>
+        <p class="mp-vip-user__state">{{ stateText }}</p>
+      </div>
+      <span class="mp-vip-user__tag" :class="{ 'is-on': isVip }">{{ permanent ? '永久会员' : isVip ? '会员生效中' : '普通用户' }}</span>
     </section>
 
-    <p v-if="note" class="mlist__note" role="status">{{ note }}</p>
+    <p v-if="note" class="mp-note" role="status">{{ note }}</p>
 
-    <h2 class="mlist__subtitle">会员套餐</h2>
-    <p v-if="!plans.length" class="mlist__state">暂无套餐</p>
-    <div v-else class="vip-plans" role="group" aria-label="会员套餐">
-      <button
-        v-for="(plan, i) in plans"
-        :key="plan.id || i"
-        class="vip-plan"
-        :class="{ 'is-on': i === current }"
-        type="button"
-        :aria-pressed="i === current"
-        @click="current = i"
-      >
-        <span class="vip-plan__name">{{ plan.name }}</span>
-        <span class="vip-plan__price">{{ plan.price }}<small>{{ currencyName }}</small></span>
-        <span v-if="plan.intro" class="vip-plan__intro">{{ plan.intro }}</span>
-        <span v-if="Number(plan.giftDay) > 0" class="vip-plan__gift">额外赠送{{ plan.giftDay }}天</span>
-      </button>
-    </div>
+    <MeEmpty v-if="!plans.length" icon="crown" title="暂无会员套餐" lead="站点还没有配置可购买的套餐，稍后再来看看。" />
 
-    <p v-if="plans.length && permanent" class="vip-buy vip-buy--static">无需开通 · 正在享受永久会员权益</p>
-    <button
-      v-else-if="plans.length && selected"
-      class="vip-buy"
-      type="button"
-      :disabled="busy"
-      @click="buy"
-    >
-      {{ busy ? '处理中…' : actionText }}
-    </button>
+    <template v-else>
+      <section class="mp-panel">
+        <div class="mp-panel__head">
+          <div>
+            <h2>选择套餐</h2>
+            <p>开通后立即生效，续费会顺延当前有效期。</p>
+          </div>
+          <span class="mp-panel__meta">{{ plans.length }} 个套餐</span>
+        </div>
 
-    <h2 class="mlist__subtitle">会员权益</h2>
-    <ul class="vip-adv">
-      <li v-if="discountText && discountText !== '无折扣'" class="vip-adv__item">
-        <p class="vip-adv__name">整站折扣</p>
-        <p class="vip-adv__desc">整站购物{{ discountText }}</p>
-      </li>
-      <li v-for="item in advantages" :key="item.name" class="vip-adv__item">
-        <p class="vip-adv__name">{{ item.name }}</p>
-        <p class="vip-adv__desc">{{ item.desc }}</p>
-      </li>
-    </ul>
+        <div class="mp-vip-plans" role="group" aria-label="会员套餐">
+          <button
+            v-for="(plan, i) in plans"
+            :key="plan.id || i"
+            class="mp-vip-plan"
+            :class="{ 'is-on': i === current }"
+            type="button"
+            :aria-pressed="i === current"
+            @click="current = i"
+          >
+            <span class="mp-vip-plan__name">{{ plan.name }}</span>
+            <span class="mp-vip-plan__price">{{ plan.price }}<small>{{ currencyName }}</small></span>
+            <span v-if="plan.intro" class="mp-vip-plan__intro">{{ plan.intro }}</span>
+            <span v-if="Number(plan.giftDay) > 0" class="mp-vip-plan__gift">额外赠送 {{ plan.giftDay }} 天</span>
+            <span class="mp-vip-plan__check" aria-hidden="true"><AppIcon name="check" :size="14" /></span>
+          </button>
+        </div>
 
-    <h2 class="mlist__subtitle">会员说明</h2>
-    <div class="vip-note">
-      <p v-if="vipText">{{ vipText }}</p>
-      <p>以及享受以后更新的所有特权…</p>
-    </div>
-  </main>
+        <div v-if="permanent" class="mp-vip-buy is-static">
+          <AppIcon name="crown" :size="18" />
+          无需开通 · 正在享受永久会员权益
+        </div>
+        <button
+          v-else-if="selected"
+          class="mp-btn mp-btn--primary mp-vip-buy"
+          type="button"
+          :disabled="busy"
+          @click="buy"
+        >
+          <AppIcon name="crown" :size="18" />
+          {{ busy ? '处理中…' : actionText }}
+        </button>
+      </section>
+
+      <section class="mp-panel">
+        <div class="mp-panel__head">
+          <div>
+            <h2>会员权益</h2>
+            <p>开通会员后，以下权益会立即生效。</p>
+          </div>
+        </div>
+
+        <ul class="mp-benefits">
+          <li v-if="discountText && discountText !== '无折扣'" class="mp-benefit">
+            <span class="mp-benefit__icon"><AppIcon name="bag" :size="18" /></span>
+            <div>
+              <p class="mp-benefit__title">整站折扣</p>
+              <p class="mp-benefit__desc">整站购物{{ discountText }}</p>
+            </div>
+          </li>
+          <li v-for="item in advantages" :key="item.name" class="mp-benefit">
+            <span class="mp-benefit__icon"><AppIcon name="crown" :size="18" /></span>
+            <div>
+              <p class="mp-benefit__title">{{ item.name }}</p>
+              <p class="mp-benefit__desc">{{ item.desc }}</p>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <section v-if="vipText" class="mp-panel mp-vip-note">
+        <h2>会员说明</h2>
+        <p>{{ vipText }}</p>
+        <p>以及享受以后更新的所有特权…</p>
+      </section>
+    </template>
+
+    <template #aside>
+      <section class="mp-aside-card">
+        <span class="mp-aside-card__icon"><AppIcon name="crown" :size="18" /></span>
+        <h2>会员能做什么</h2>
+        <p>专享内容、尊贵铭牌、昵称高亮、会员专区和整站折扣，都会跟随会员状态生效。</p>
+        <NuxtLink class="mp-textlink" to="/me">回到个人中心 <AppIcon name="chevron" :size="13" /></NuxtLink>
+      </section>
+      <section class="mp-aside-card">
+        <span class="mp-aside-card__icon"><AppIcon name="wallet" :size="18" /></span>
+        <h2>资产不足？</h2>
+        <p>网页端暂不支持充值，请在 App 内充值后再回来开通。</p>
+        <NuxtLink class="mp-textlink" to="/me/wallet">查看钱包 <AppIcon name="chevron" :size="13" /></NuxtLink>
+      </section>
+    </template>
+  </MeSubpage>
 </template>
 
 <script setup lang="ts">
-/**
- * VIP 中心。对齐 App `pages/user/buyvip.vue`：
- *  - 头部会员状态：永久会员（vip==1）/ 到期时间（vip 秒数）/ 未开通；
- *  - 套餐三列卡片，选中后开通/续费；永久会员显示「无需开通」；
- *  - 整站折扣 zktext 仅在有折扣时出现，其余五条权益固定；
- *  - 会员说明取 `SProMultiApp/info` 的 vipPrivilegeDescription（App 映射名 viptext）。
- *
- * 充值不在网页端（App 支付渠道页），资产不足时只提示去 App 充值。
- */
 import { useVipCenter } from '~/composables/useVipCenter'
 import { useAppInfo } from '~/composables/useAppInfo'
 import { useFeedback } from '~/composables/useFeedback'
@@ -112,7 +157,6 @@ const actionText = computed(() => {
   return (isVip.value ? '立即续费' : '立即开通') + plan.name + '套餐'
 })
 
-/** App 的 fix 五条权益，顺序与文案逐字一致 */
 const advantages = [
   { name: '专享内容', desc: '可查看VIP内容' },
   { name: '尊贵铭牌', desc: '会员尊贵标识' },
@@ -121,10 +165,6 @@ const advantages = [
   { name: '更多特权', desc: '随着更新解锁更多' }
 ] as const
 
-/**
- * App 用 v-html 渲染 viptext；后台字段说明是「支持简单 HTML/CSS」。
- * 站点公告条的先例是剥标签当纯文本，这里沿用，避免 admin 文案变成脚本入口。
- */
 const vipText = computed(() => {
   const raw = String(app.value?.vipPrivilegeDescription ?? '')
   return raw
@@ -134,6 +174,12 @@ const vipText = computed(() => {
     .replace(/([（【「『“‘])\s+/g, '$1')
     .trim()
 })
+
+const stats = computed(() => [
+  { label: '当前身份', value: permanent.value ? '永久会员' : isVip.value ? '会员' : '普通用户' },
+  { label: '套餐数量', value: plans.value.length, unit: '个' },
+  { label: '购物折扣', value: discountText.value || '—' },
+])
 
 const bff = useBff()
 const { busy, note, run } = useFeedback()
