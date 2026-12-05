@@ -1,7 +1,43 @@
-export type RouteSkeletonVariant = 'home' | 'detail' | 'hub' | 'profile' | 'chat' | 'form' | 'list'
+export type RouteSkeletonVariant =
+  | 'home'
+  | 'sections'
+  | 'section'
+  | 'post'
+  | 'space'
+  | 'feed'
+  | 'follow'
+  | 'rank'
+  | 'shop'
+  | 'product'
+  | 'order'
+  | 'orders'
+  | 'me'
+  | 'me-list'
+  | 'people'
+  | 'wallet'
+  | 'task'
+  | 'signin'
+  | 'invite'
+  | 'vip'
+  | 'verify'
+  | 'messages'
+  | 'groups'
+  | 'system'
+  | 'chat'
+  | 'chat-info'
+  | 'settings'
+  | 'settings-list'
+  | 'settings-form'
+  | 'legal'
+  | 'auth'
+  | 'editor'
+  | 'report'
+  | 'search'
+  | 'profile'
+  | 'form'
 
 const visible = ref(false)
-const variant = ref<RouteSkeletonVariant>('list')
+const variant = ref<RouteSkeletonVariant>('form')
 
 let active = false
 let targetPath = ''
@@ -12,16 +48,58 @@ let generation = 0
 const MIN_VISIBLE_MS = 420
 const MIN_AFTER_NAV_MS = 80
 
-function variantFor(path: string): RouteSkeletonVariant {
+function variantFor(rawPath: string): RouteSkeletonVariant {
+  const path = rawPath !== '/' ? rawPath.replace(/\/+$/, '') : rawPath
+
   if (path === '/') return 'home'
-  if (/^\/post\/[^/]+/.test(path)) return 'detail'
-  if (/^\/section\/[^/]+/.test(path)) return 'hub'
-  if (/^\/space\/[^/]+/.test(path)) return 'detail'
-  if (/^\/user\/[^/]+/.test(path)) return 'profile'
-  if (path === '/me') return 'profile'
-  if (/^\/(?:messages|chat|group)(?:\/|$)/.test(path)) return 'chat'
-  if (/^\/(?:login|register|compose|settings|profile-edit)(?:\/|$)/.test(path)) return 'form'
-  return 'list'
+  if (path === '/sections') return 'sections'
+  if (/^\/section\/[^/]+\/moderators$/.test(path)) return 'people'
+  if (/^\/section\/[^/]+$/.test(path)) return 'section'
+  if (/^\/post\/[^/]+$/.test(path)) return 'post'
+  if (/^\/space\/compose$/.test(path)) return 'editor'
+  if (/^\/space\/[^/]+$/.test(path)) return 'space'
+  if (/^\/user\/[^/]+$/.test(path)) return 'profile'
+
+  if (path === '/moments') return 'feed'
+  if (path === '/follow') return 'follow'
+  if (path === '/rank' || path === '/rank/users') return 'rank'
+
+  if (path === '/shop/compose') return 'editor'
+  if (/^\/shop\/[^/]+\/order$/.test(path)) return 'order'
+  if (/^\/shop\/[^/]+\/text$/.test(path)) return 'legal'
+  if (/^\/shop\/[^/]+$/.test(path)) return 'product'
+  if (path === '/shop') return 'shop'
+
+  if (path === '/me') return 'me'
+  if (path === '/me/wallet') return 'wallet'
+  if (path === '/me/task') return 'task'
+  if (path === '/me/signin') return 'signin'
+  if (path === '/me/invite') return 'invite'
+  if (path === '/me/buyvip') return 'vip'
+  if (path === '/me/identify') return 'verify'
+  if (/^\/me\/(?:follows|fans)$/.test(path)) return 'people'
+  if (/^\/me\/(?:orders|sellorders|shop)$/.test(path)) return 'orders'
+  if (/^\/me\/(?:posts|moments|marks|drafts)$/.test(path)) return 'me-list'
+
+  if (path === '/messages/groups') return 'groups'
+  if (path === '/messages/system') return 'system'
+  if (path === '/messages/inbox' || path === '/messages') return 'messages'
+  if (/^\/chat\/[^/]+\/(?:info|history)$/.test(path)) return 'chat-info'
+  if (/^\/chat\/[^/]+\/edit$/.test(path)) return 'editor'
+  if (/^\/chat\/[^/]+$/.test(path)) return 'chat'
+
+  if (/^\/settings\/(?:about|agreement|disclaimer|faq|privacy|privacy-policy)$/.test(path)) return 'legal'
+  if (path === '/settings/security') return 'verify'
+  if (/^\/settings\/(?:profile|notify)$/.test(path)) return 'settings-form'
+  if (path === '/settings/input') return 'settings-list'
+  if (path === '/settings') return 'settings'
+
+  if (path === '/login' || path === '/register') return 'auth'
+  if (path === '/compose') return 'editor'
+  if (path === '/report') return 'report'
+  if (path === '/search') return 'search'
+
+  return 'form'
 }
 
 function clearHideTimer() {
