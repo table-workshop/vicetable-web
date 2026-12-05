@@ -1,0 +1,1538 @@
+/* 55-editorial —— 全站视觉重制层。
+   只改表面、排版、色彩、圆角、阴影与状态；不改页面结构、模块顺序和交互。
+   方向：Linear 的表面阶梯 + Sanity 的编辑式层级 + PlayStation 的影像章节，
+   洋红只做信号，不做墙纸。所有规则放在现有页面样式之后覆盖。 */
+
+/* ── 基础材质 ─────────────────────────────────────── */
+
+body {
+  background: var(--color-paper);
+  background-image: radial-gradient(80rem 44rem at 88% -24%, color-mix(in oklab, var(--color-accent) 3%, transparent), transparent 66%);
+}
+
+h1, h2, h3, h4 {
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-display);
+}
+
+.lead,
+.page-head__lead {
+  color: var(--color-ink-2);
+}
+
+.panel,
+.side-card,
+.hub-faq__item,
+.hub__state,
+.hub__rows > li,
+.threads,
+.board,
+.sec-end,
+.hub-search,
+.lg-card,
+.rg__panel,
+.mc-panel,
+.mc-hero,
+.mc-wallet,
+.mc-daily,
+.mcx-hero,
+.mcx-channel,
+.mcx-panel,
+.gchat__hero,
+.gchat__panel,
+.gchat__side-card,
+.gchat__state,
+.lb-card,
+.lb-row,
+.lb-champ,
+.up-card,
+.up-panel,
+.up-hero,
+.sp-card,
+.sp__railcard,
+.sp__post,
+.sdp__card,
+.sdp__sidecard,
+.store-card,
+.pd__panel,
+.pd__side,
+.ce__panel {
+  background: var(--color-surface);
+  border-color: var(--color-rule);
+  box-shadow: none;
+}
+
+.panel,
+.side-card,
+.hub-faq__item,
+.hub__state,
+.threads,
+.board,
+.sec-end,
+.lg-card,
+.rg__panel,
+.mc-panel,
+.mc-hero,
+.mcx-hero,
+.mcx-channel,
+.mcx-panel,
+.gchat__hero,
+.gchat__panel,
+.gchat__side-card,
+.lb-card,
+.lb-champ,
+.up-card,
+.up-panel,
+.up-hero,
+.sp-card,
+.sp__railcard,
+.sp__post,
+.sdp__card,
+.sdp__sidecard,
+.store-card,
+.pd__panel,
+.ce__panel {
+  border-radius: var(--radius-card);
+}
+
+/* ── 顶栏 ─────────────────────────────────────────── */
+
+.topbar {
+  background: color-mix(in oklab, var(--color-paper) 88%, transparent);
+  border-bottom-color: var(--color-rule-soft);
+  backdrop-filter: blur(14px) saturate(1.08);
+  -webkit-backdrop-filter: blur(14px) saturate(1.08);
+}
+
+.brand__mark,
+.brand__logo {
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+.brand__mark {
+  background: var(--color-paper-3);
+  border: 1px solid var(--color-rule);
+  color: var(--color-ink);
+}
+
+.brand__logo {
+  border-color: var(--color-rule);
+}
+
+.brand__text b {
+  font-size: 1.06rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.brand__text em {
+  letter-spacing: 0.04em;
+}
+
+.nav {
+  gap: 2px;
+}
+
+.nav__pill {
+  background: color-mix(in oklab, var(--color-ink) 5%, transparent);
+  border: 1px solid var(--color-rule-soft);
+  border-radius: 7px;
+  box-shadow: none;
+  transition:
+    transform 240ms var(--ease-out),
+    width 240ms var(--ease-out),
+    height 240ms var(--ease-out),
+    opacity 160ms ease;
+}
+
+.nav a {
+  border-radius: 7px;
+  font-weight: 500;
+  padding: 8px 10px;
+}
+
+.nav a.is-on {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.nav a:hover .icon,
+.nav a.is-hover .icon,
+.nav a.is-on .icon {
+  color: var(--color-accent);
+}
+
+.topsearch {
+  background: var(--color-surface);
+  border-color: var(--color-rule);
+  border-radius: var(--radius-control);
+}
+
+.topsearch:focus-within {
+  background: var(--color-surface);
+  border-color: var(--color-ink-2);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-ink) 7%, transparent);
+}
+
+.topsearch__kbd {
+  border-color: var(--color-rule);
+  border-radius: 4px;
+  font-family: var(--font-body);
+}
+
+.iconbtn,
+.msg-btn,
+.navdrawer__toggle {
+  border-radius: var(--radius-control);
+}
+
+.iconbtn:hover,
+.msg-btn:hover,
+.navdrawer__toggle:hover {
+  background: var(--color-surface-2);
+}
+
+.btn,
+.pill,
+.pill--fill,
+.pill--quiet {
+  border-radius: var(--radius-control);
+  box-shadow: none;
+  font-weight: 600;
+  transition: background var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+}
+
+.btn:hover,
+.pill:hover {
+  border-color: var(--color-ink-2);
+  color: var(--color-ink);
+  transform: none;
+}
+
+.btn--primary {
+  background: var(--color-solid);
+  border-color: var(--color-solid);
+  color: var(--color-solid-ink);
+}
+
+.btn--primary:hover {
+  background: color-mix(in oklab, var(--color-solid) 88%, var(--color-accent));
+  border-color: color-mix(in oklab, var(--color-solid) 88%, var(--color-accent));
+  color: var(--color-solid-ink);
+  filter: none;
+}
+
+.pill--fill {
+  background: var(--color-solid);
+  border-color: var(--color-solid);
+  color: var(--color-solid-ink);
+}
+
+.pill--fill:hover {
+  background: color-mix(in oklab, var(--color-solid) 88%, var(--color-accent));
+  border-color: color-mix(in oklab, var(--color-solid) 88%, var(--color-accent));
+  color: var(--color-solid-ink);
+}
+
+.pill--quiet {
+  background: var(--color-surface);
+  border-color: var(--color-rule);
+}
+
+.userchip__face,
+.userchip__ava,
+.usermenu__face,
+.usermenu__ava {
+  border-radius: 50%;
+}
+
+.usermenu__panel,
+.navdrawer__panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-pop);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.usermenu__item,
+.usermenu__signout {
+  border-radius: var(--radius-sm);
+}
+
+.usermenu__icon,
+.navdrawer__icon {
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-rule-soft);
+  border-radius: var(--radius-sm);
+  color: var(--color-ink-2);
+}
+
+.navdrawer__kicker {
+  letter-spacing: 0.01em;
+}
+
+.navdrawer__item.is-on {
+  background: color-mix(in oklab, var(--color-ink) 6%, transparent);
+  color: var(--color-ink);
+}
+
+.navdrawer__item.is-on .navdrawer__icon {
+  color: var(--color-accent);
+}
+
+.navdrawer__theme-switch {
+  background: var(--color-surface-2);
+  border-radius: var(--radius-control);
+}
+
+.navdrawer__theme-switch button {
+  border-radius: var(--radius-sm);
+}
+
+.navdrawer__theme-switch button[aria-pressed="true"] {
+  background: var(--color-surface);
+  box-shadow: none;
+}
+
+.msg-btn__n {
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+}
+
+/* ── 页脚与移动底栏 ───────────────────────────────── */
+
+.foot {
+  background: var(--color-surface);
+  border-top-color: var(--color-rule);
+}
+
+.foot__mark {
+  font-size: 1.4rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.foot__col h3 {
+  color: var(--color-ink);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.foot__col a:hover {
+  color: var(--color-accent-2);
+}
+
+.mobilenav {
+  background: color-mix(in oklab, var(--color-paper) 94%, transparent);
+  border-top-color: var(--color-rule);
+  backdrop-filter: blur(12px);
+}
+
+.mobilenav a.is-on {
+  color: var(--color-accent-2);
+}
+
+/* ── 首页首屏 ─────────────────────────────────────── */
+
+.home-hero {
+  border-bottom-color: var(--color-rule);
+}
+
+.home-hero::before {
+  background: none;
+}
+
+.home-hero__inner {
+  padding-block: clamp(40px, 6vw, 76px) clamp(32px, 4vw, 56px);
+}
+
+.home-hero__title {
+  font-size: var(--text-hero);
+  font-weight: 600;
+  letter-spacing: -0.028em;
+  line-height: 0.98;
+}
+
+.home-hero__title span {
+  color: var(--color-accent);
+  text-shadow: none;
+}
+
+.home-hero__lead {
+  color: var(--color-ink-2);
+  line-height: 1.65;
+}
+
+.home-hero__feature {
+  border-color: var(--color-rule);
+  border-radius: var(--radius-card);
+  box-shadow: none;
+  transform: none;
+}
+
+.home-hero__feature:hover {
+  border-color: var(--color-ink-2);
+  transform: none;
+}
+
+.home-hero__feature--empty {
+  background: var(--color-surface);
+}
+
+.home-hero__veil {
+  background: linear-gradient(to top, color-mix(in oklab, var(--color-scrim-1) 88%, transparent) 6%, color-mix(in oklab, var(--color-scrim-2) 62%, transparent) 58%, transparent 100%);
+}
+
+.home-hero__tag {
+  background: var(--color-accent);
+  border-radius: 3px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.home-hero__ftitle {
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  text-shadow: 0 1px 12px color-mix(in oklab, var(--color-scrim-1) 70%, transparent);
+}
+
+.home-hero__fmeta {
+  color: var(--color-media-ink-2);
+}
+
+.notice {
+  background: var(--color-surface);
+  border-color: var(--color-rule);
+  border-left: 2px solid var(--color-accent);
+  border-radius: var(--radius-control);
+}
+
+.notice__tag {
+  background: var(--color-accent);
+  border-radius: 3px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.spot__item {
+  border-color: var(--color-rule-soft);
+  border-radius: var(--radius-control);
+}
+
+.spot__item:hover img {
+  transform: scale(1.02);
+}
+
+.spot__cap {
+  font-weight: 500;
+}
+
+.spot__item::after {
+  background: linear-gradient(to top, color-mix(in oklab, var(--color-scrim-4) 92%, transparent), transparent 70%);
+}
+
+.block-head {
+  border-bottom-color: var(--color-rule);
+}
+
+.block-head h2 {
+  font-size: 2rem;
+  letter-spacing: -0.025em;
+}
+
+.block-head__side,
+.block-head__side a {
+  color: var(--color-muted);
+}
+
+.block-head__side a:hover {
+  color: var(--color-ink);
+}
+
+.topic--ad {
+  border-bottom-color: var(--color-rule-soft);
+}
+
+.topic__thumb {
+  border-radius: var(--radius-sm);
+}
+
+.topic__title {
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.circle {
+  background: var(--color-surface);
+  border-color: var(--color-rule);
+  border-radius: var(--radius-control);
+}
+
+.circle:hover {
+  background: var(--color-surface-2);
+  border-color: var(--color-rule);
+}
+
+.circle__face {
+  background-color: var(--color-surface-2);
+  border-radius: var(--radius-sm);
+  color: var(--color-ink-2);
+}
+
+.circle__body strong {
+  font-weight: 600;
+}
+
+.side-card {
+  background: var(--color-surface);
+  border-color: var(--color-rule);
+  border-radius: var(--radius-card);
+}
+
+.side-card__head h3 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.side-card__head a {
+  color: var(--color-muted);
+}
+
+.side-card__head a:hover {
+  color: var(--color-ink);
+}
+
+.hot-list a,
+.hot-list a:hover {
+  border-radius: var(--radius-sm);
+}
+
+.hot-list a:hover {
+  background: var(--color-surface-2);
+}
+
+.hot-list__no {
+  color: var(--color-accent-2);
+  font-weight: 600;
+}
+
+.hot-list__body strong {
+  font-weight: 500;
+}
+
+.like-list a {
+  border-top-color: var(--color-rule-soft);
+}
+
+.like-list__num {
+  color: var(--color-muted);
+}
+
+.side-card--cta {
+  background: var(--color-surface-2);
+  border-color: var(--color-rule);
+}
+
+.side-card--cta h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.side-card--cta .btn,
+.side-card--cta .pill {
+  background: var(--color-solid);
+  border-color: var(--color-solid);
+  color: var(--color-solid-ink);
+}
+
+/* ── 通用页头与分页 ───────────────────────────────── */
+
+.page-head {
+  border-bottom-color: var(--color-rule);
+}
+
+.page-head h1 {
+  letter-spacing: -0.025em;
+}
+
+.pager {
+  background: var(--color-surface);
+  border-color: var(--color-rule);
+  border-radius: var(--radius-control);
+}
+
+.pager__step,
+.pager__num {
+  border-radius: var(--radius-sm);
+}
+
+.pager__num.is-on {
+  background: var(--color-solid);
+  color: var(--color-solid-ink);
+}
+
+.list-loading {
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+}
+
+/* ── 帖子卡片 ─────────────────────────────────────── */
+
+.pc {
+  border-bottom-color: var(--color-rule-soft);
+  border-radius: var(--radius-sm);
+  padding: var(--space-md) var(--space-xs);
+}
+
+.pc:hover {
+  background: color-mix(in oklab, var(--color-surface-2) 58%, transparent);
+}
+
+.pc--grid {
+  background: var(--color-surface);
+  border-color: var(--color-rule);
+  border-radius: var(--radius-card);
+}
+
+.pc--grid:hover {
+  border-color: var(--color-ink-2);
+}
+
+.pc__title {
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  line-height: 1.28;
+}
+
+.pc--grid .pc__title {
+  font-size: 1.3rem;
+}
+
+.pc__title:hover {
+  color: var(--color-accent-2);
+}
+
+.pc__sec {
+  color: var(--color-muted);
+  text-decoration: none;
+}
+
+.pc__who b {
+  font-weight: 500;
+}
+
+.pc__text {
+  line-height: 1.65;
+}
+
+.pc__thumb {
+  border-radius: var(--radius-sm);
+}
+
+.pc__cover img {
+  transition: transform 320ms var(--ease-out);
+}
+
+.pc--grid:hover .pc__cover img {
+  transform: scale(1.02);
+}
+
+.pc__shot {
+  border-radius: var(--radius-sm);
+}
+
+.pc__more {
+  border-radius: var(--radius-sm);
+}
+
+.pcs {
+  border-top-color: var(--color-rule);
+}
+
+/* ── 圈子页 ───────────────────────────────────────── */
+
+.sch {
+  background: var(--color-surface);
+  border-bottom-color: var(--color-rule);
+}
+
+.sch__scrim {
+  display: none;
+}
+
+.sch__face {
+  background-color: var(--color-surface-2);
+  border-color: var(--color-rule);
+  border-radius: var(--radius-control);
+  color: var(--color-ink);
+}
+
+.threads {
+  border-radius: var(--radius-card);
+}
+
+.thread {
+  border-bottom-color: var(--color-rule-soft);
+}
+
+.thread--pin {
+  background: color-mix(in oklab, var(--color-accent) 5%, transparent);
+  box-shadow: inset 2px 0 0 var(--color-accent);
+}
+
+.sec-end {
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+}
+
+.hub-hero__stars {
+  letter-spacing: 0.16em;
+  opacity: 0.8;
+  text-shadow: none;
+}
+
+.hub-hero__band {
+  background: color-mix(in oklab, #08070c 72%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+.hub-search {
+  border-radius: var(--radius-control);
+}
+
+.hub-search:focus-within {
+  border-color: var(--color-ink-2);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-ink) 7%, transparent);
+}
+
+.hub-tab {
+  font-weight: 500;
+}
+
+.hub-tab.is-on {
+  font-weight: 600;
+}
+
+.hub__grouphead::before {
+  height: 4px;
+  width: 4px;
+}
+
+.hub__groupname {
+  font-size: 1.75rem;
+  letter-spacing: -0.02em;
+}
+
+.board {
+  border-radius: var(--radius-card);
+}
+
+.board:hover {
+  border-color: var(--color-ink-2);
+  box-shadow: none;
+  transform: none;
+}
+
+.board__icon {
+  background-color: var(--color-surface-2);
+  border-color: var(--color-rule);
+  border-radius: var(--radius-sm);
+  color: var(--color-ink-2);
+}
+
+.hub-faq__item {
+  border-radius: var(--radius-control);
+}
+
+.hub-cta {
+  background: var(--color-surface);
+}
+
+.hub-faq__head h2 {
+  letter-spacing: -0.025em;
+}
+
+/* ── 我的 ─────────────────────────────────────────── */
+
+.mc-page {
+  background: none;
+}
+
+.mc-page__wash,
+.mc-page__grid,
+.mc-hero__wash,
+.mc-hero__grid,
+.mc-hero::after,
+.mc-wallet__rings {
+  display: none;
+}
+
+.mc-top__state {
+  background: var(--color-surface);
+  border-color: var(--color-rule);
+  border-radius: var(--radius-control);
+  letter-spacing: 0;
+}
+
+.mc-top__state.is-online > span {
+  box-shadow: none;
+}
+
+.mc-panel {
+  border-radius: var(--radius-card);
+  padding: 20px;
+}
+
+.mc-panel__eyebrow {
+  color: var(--color-muted);
+  letter-spacing: 0.01em;
+}
+
+.mc-panel__title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+.mc-panel__count {
+  border-radius: var(--radius-pill);
+  letter-spacing: 0;
+}
+
+.mc-hero {
+  border-color: var(--color-rule);
+  border-radius: var(--radius-card);
+}
+
+.mc-hero__face {
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-rule);
+  box-shadow: none;
+}
+
+.mc-hero__name {
+  letter-spacing: -0.025em;
+}
+
+.mc-hero__handle,
+.mc-hero__meta,
+.mc-hero__intro {
+  color: var(--color-ink-2);
+}
+
+.mc-hero__signal,
+.mc-hero__eyebrow-dot {
+  box-shadow: none;
+}
+
+.mc-stats__list,
+.mc-stats {
+  background: var(--color-surface);
+  border-color: var(--color-rule);
+  border-radius: var(--radius-card);
+}
+
+.mc-stat {
+  border-radius: var(--radius-control);
+}
+
+.mc-stat__icon,
+.mc-quick__icon,
+.mc-account__icon {
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-rule-soft);
+  border-radius: var(--radius-sm);
+  color: var(--color-ink-2);
+}
+
+.mc-stat__value,
+.mc-wallet__num {
+  letter-spacing: -0.025em;
+}
+
+.mc-quick__link {
+  border-color: var(--color-rule);
+  border-radius: var(--radius-control);
+}
+
+.mc-quick__link:hover {
+  background: var(--color-surface-2);
+}
+
+.mc-wallet {
+  background: var(--color-surface-2);
+  border-color: var(--color-rule);
+  border-radius: var(--radius-card);
+}
+
+.mc-wallet__mark {
+  background: var(--color-surface);
+  border: 1px solid var(--color-rule-soft);
+  border-radius: var(--radius-sm);
+  color: var(--color-ink-2);
+}
+
+.mc-daily {
+  background: var(--color-surface);
+  border-color: var(--color-rule);
+  border-radius: var(--radius-card);
+}
+
+.mc-level__bar {
+  background: var(--color-surface-2);
+}
+
+.mc-level__bar > span {
+  background: var(--color-accent);
+}
+
+.mc-btn,
+.mc-btn--primary,
+.mc-btn--ghost,
+.mc-btn--quiet {
+  border-radius: var(--radius-control);
+  box-shadow: none;
+}
+
+.mc-btn--primary {
+  background: var(--color-solid);
+  border-color: var(--color-solid);
+  color: var(--color-solid-ink);
+}
+
+.mc-vip {
+  background: var(--color-surface-2);
+  border-color: var(--color-rule);
+}
+
+/* ── 榜单 ─────────────────────────────────────────── */
+
+.lb-hero {
+  background: var(--color-surface);
+  border-bottom-color: var(--color-rule);
+}
+
+.lb-hero::after,
+.lb-hero__grid,
+.lb-hero__seal {
+  display: none;
+}
+
+.lb-eyebrow {
+  color: var(--color-muted);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.lb-eyebrow span {
+  width: 1rem;
+  background: var(--color-accent);
+}
+
+.lb-hero h1 {
+  letter-spacing: -0.03em;
+}
+
+.lb-hero__period,
+.lb-hero__note {
+  background: var(--color-surface-2);
+  border-color: var(--color-rule);
+  border-radius: var(--radius-control);
+  font-weight: 500;
+}
+
+.lb-hero__note {
+  color: var(--color-ink-2);
+}
+
+.lb-switch {
+  background: var(--color-surface-2);
+  border-color: var(--color-rule);
+  border-radius: var(--radius-control);
+}
+
+.lb-switch__link {
+  border-radius: var(--radius-sm);
+  font-weight: 500;
+}
+
+.lb-switch__link.is-on {
+  background: var(--color-solid);
+  box-shadow: none;
+  color: var(--color-solid-ink);
+}
+
+.lb-card {
+  border-radius: var(--radius-card);
+}
+
+.lb-card__icon,
+.lb-fact__icon,
+.lb-empty__icon {
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-rule-soft);
+  border-radius: var(--radius-sm);
+  color: var(--color-ink-2);
+}
+
+.lb-champ {
+  border-radius: var(--radius-card);
+}
+
+.lb-champ__shade {
+  background: linear-gradient(180deg, transparent 4%, color-mix(in oklab, #08070c 76%, transparent) 62%, color-mix(in oklab, #08070c 96%, transparent) 100%);
+}
+
+.lb-champ:hover {
+  box-shadow: none;
+  transform: none;
+}
+
+.lb-btn,
+.lb-iconbtn,
+.lb-mode__btn,
+.lb-periods__btn,
+.lb-tabs__btn {
+  border-radius: var(--radius-control);
+  box-shadow: none;
+}
+
+.lb-btn--primary {
+  background: var(--color-solid);
+  border-color: var(--color-solid);
+  color: var(--color-solid-ink);
+}
+
+.lb-row {
+  border-color: var(--color-rule-soft);
+  border-radius: var(--radius-control);
+}
+
+.lb-row:hover {
+  background: var(--color-surface-2);
+}
+
+/* ── 用户主页 ─────────────────────────────────────── */
+
+.up-hero {
+  background: var(--color-surface);
+  border-color: var(--color-rule);
+  border-radius: var(--radius-card);
+}
+
+.up-hero__banner {
+  background: var(--color-surface-2);
+}
+
+.up-hero__banner::after,
+.up-hero__grain {
+  display: none;
+}
+
+.up-hero__face {
+  box-shadow: none;
+}
+
+.up-hero__initial {
+  background: var(--color-surface-2);
+  color: var(--color-ink);
+}
+
+.up-hero.is-vip .up-hero__name,
+.up-hero__name {
+  color: var(--color-ink);
+}
+
+.up-hero__eyebrow {
+  letter-spacing: 0.02em;
+}
+
+.up-hero__copy {
+  border-radius: var(--radius-sm);
+}
+
+.up-hero__stats {
+  background: var(--color-surface);
+}
+
+.up-card,
+.up-panel {
+  border-radius: var(--radius-card);
+}
+
+.up-card__ico {
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-rule-soft);
+  border-radius: var(--radius-sm);
+  color: var(--color-ink-2);
+}
+
+.up-tab.is-on {
+  border-color: var(--color-accent);
+  color: var(--color-ink);
+}
+
+.up-btn,
+.up-pager__step,
+.up-pager__num {
+  border-radius: var(--radius-control);
+  box-shadow: none;
+}
+
+.up-btn--primary {
+  background: var(--color-solid);
+  border-color: var(--color-solid);
+  color: var(--color-solid-ink);
+}
+
+/* ── 消息中心与群聊 ───────────────────────────────── */
+
+.mcx-hero,
+.gchat__hero {
+  background: var(--color-surface);
+  border-color: var(--color-rule);
+  border-radius: var(--radius-card);
+}
+
+.mcx-hero::before,
+.mcx-hero::after,
+.gchat__hero::before,
+.gchat__hero::after {
+  display: none;
+}
+
+.mcx-radar,
+.gchat__signal {
+  height: 156px;
+  width: 156px;
+  opacity: 0.8;
+}
+
+.mcx-radar__ring,
+.gchat__signal-ring {
+  border-color: var(--color-rule);
+  opacity: 0.7;
+}
+
+.mcx-radar__ring--inner,
+.gchat__signal-ring--inner {
+  border-style: solid;
+}
+
+.mcx-radar__core,
+.gchat__signal-core {
+  background: var(--color-surface-2);
+  border-color: var(--color-rule);
+  box-shadow: none;
+  color: var(--color-ink-2);
+}
+
+.mcx-pulse,
+.gchat__pulse {
+  box-shadow: none;
+}
+
+.mcx-stats {
+  background: var(--color-surface-2);
+  border-color: var(--color-rule);
+  border-radius: var(--radius-control);
+}
+
+.mcx-stat dd,
+.gchat__stat dd {
+  font-weight: 600;
+}
+
+.mcx-channel {
+  background: var(--color-surface);
+  border-color: var(--color-rule);
+  border-radius: var(--radius-control);
+  transition: background var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+}
+
+.mcx-channel:hover {
+  background: var(--color-surface-2);
+  border-color: var(--color-ink-2);
+  transform: none;
+}
+
+.mcx-channel__icon {
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-rule-soft);
+  border-radius: var(--radius-sm);
+  color: var(--color-ink-2);
+}
+
+.mcx-panel,
+.gchat__panel {
+  border-radius: var(--radius-card);
+}
+
+.mcx-panel__title,
+.gchat__list-head h2 {
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.mcx-button,
+.gchat__retry,
+.gchat__filter {
+  border-radius: var(--radius-control);
+  box-shadow: none;
+}
+
+.mcx-button--fill {
+  background: var(--color-solid);
+  border-color: var(--color-solid);
+  color: var(--color-solid-ink);
+}
+
+.gchat__side-card {
+  border-radius: var(--radius-card);
+}
+
+.gchat__side-card--accent {
+  background: var(--color-surface-2);
+  border-color: var(--color-rule);
+}
+
+.gchat__state,
+.gchat__skeleton {
+  border-radius: var(--radius-control);
+}
+
+/* ── 登录 / 注册 ──────────────────────────────────── */
+
+.lg::before,
+.rg::before {
+  display: none;
+}
+
+.lg-card,
+.rg__panel {
+  background: var(--color-surface);
+  border-color: var(--color-rule);
+  border-radius: var(--radius-card);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.lg-field input,
+.rg-field input {
+  border-radius: var(--radius-control);
+  background: var(--color-surface-2);
+  border-color: var(--color-rule);
+}
+
+.rg__aside,
+.rg__step {
+  background: none;
+}
+
+.rg__aside h2 {
+  letter-spacing: -0.025em;
+}
+
+/* ── 输入、面板与通用状态 ─────────────────────────── */
+
+input:not([type="checkbox"]):not([type="radio"]),
+textarea,
+select {
+  border-radius: var(--radius-control);
+}
+
+.hub-search,
+.topsearch,
+.searchbox,
+.asel__control {
+  border-radius: var(--radius-control);
+}
+
+.searchbox {
+  background: var(--color-surface);
+  border-color: var(--color-rule);
+}
+
+.searchbox:focus-within {
+  border-color: var(--color-ink-2);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-ink) 7%, transparent);
+}
+
+.pd__panel,
+.pd__side,
+.sp-card,
+.sp__railcard,
+.sdp__card,
+.sdp__sidecard,
+.store-card {
+  border-radius: var(--radius-card);
+}
+
+.pd__side .panel,
+.sp__railcard,
+.sdp__sidecard {
+  background: var(--color-surface);
+}
+
+/* ── 页面级残留表面修正 ───────────────────────────── */
+
+/* 我的：VIP 名字不再整段染粉，身份由徽章表达 */
+.mc-hero__name.is-vip {
+  color: var(--color-ink);
+  text-shadow: none;
+}
+
+/* 用户主页：选中标签用墨色，不用粉色渐变 */
+.up-tab.is-on {
+  background: var(--color-solid);
+  color: var(--color-solid-ink);
+  box-shadow: none;
+}
+
+.up-tab.is-on b {
+  background: color-mix(in oklab, var(--color-solid-ink) 20%, transparent);
+  color: var(--color-solid-ink);
+}
+
+/* 群聊：筛选选中态收成墨色 */
+.gchat__filter.is-active {
+  background: var(--color-solid);
+  color: var(--color-solid-ink);
+}
+
+/* 榜单：空态与榜单面板不再铺粉色径向光 */
+.lb-board,
+.lb-empty {
+  background-image: none;
+}
+
+.lb-tabs__btn.is-on,
+.lb-chip.is-on {
+  background: var(--color-solid);
+  border-color: var(--color-solid);
+  color: var(--color-solid-ink);
+}
+
+/* 剩余页面级渐变收口：错误页、关注流、我的子页、帖子卡 */
+.err,
+.ff-card--space,
+.mp-hero,
+.mp-panel,
+.mp-level-card,
+.mp-nav,
+.pc,
+.pc--plain,
+.pc--thumb,
+.pc--list {
+  background-image: none;
+}
+
+.err {
+  background-color: var(--color-paper);
+}
+
+.ff-card--space,
+.mp-hero {
+  background-color: var(--color-surface);
+}
+
+.mp-hero__grid,
+.mp-hero__glow {
+  display: none;
+}
+
+/* 我的子页：hero、图标、侧栏、按钮统一为中性表面 */
+.mp-page {
+  --mp-radius: var(--radius-card);
+  --mp-soft: var(--color-paper-3);
+}
+
+.mp-hero {
+  background: var(--color-surface);
+  box-shadow: none;
+}
+
+.mp-hero__title {
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.mp-hero__kicker {
+  color: var(--color-muted);
+  letter-spacing: 0.01em;
+}
+
+.mp-hero__icon {
+  border: 1px solid var(--color-rule);
+  background: var(--color-paper-3);
+  color: var(--color-ink-2);
+  box-shadow: none;
+}
+
+.mp-hero__stats {
+  background: var(--color-surface-2);
+}
+
+.mp-nav,
+.mp-panel {
+  background: var(--color-surface);
+}
+
+.mp-nav {
+  box-shadow: none;
+}
+
+.mp-nav__link.is-active {
+  background: var(--color-paper-3);
+  border-color: var(--color-rule);
+  color: var(--color-ink);
+}
+
+.mp-btn {
+  border-radius: var(--radius-control);
+}
+
+.mp-btn--primary {
+  border-color: var(--color-solid);
+  background: var(--color-solid);
+  color: var(--color-solid-ink);
+  box-shadow: none;
+}
+
+.lb-mode__btn.is-on {
+  background: var(--color-solid);
+  color: var(--color-solid-ink);
+}
+
+/* 面包屑改为纯文字路径，不再是一串粉色胶囊 */
+.page-crumb {
+  gap: 0.5rem;
+}
+
+.page-crumb__item,
+a.page-crumb__item:hover,
+a.page-crumb__item:focus-visible,
+.page-crumb__item--current {
+  min-height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  color: var(--color-muted);
+  font-weight: 400;
+  transform: none;
+  outline: none;
+}
+
+a.page-crumb__item:hover,
+a.page-crumb__item:focus-visible {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.page-crumb__item--current {
+  color: var(--color-ink);
+  font-weight: 500;
+}
+
+.page-crumb__item--current .page-crumb__icon,
+.page-crumb__icon {
+  color: var(--color-muted);
+}
+
+.page-crumb__sep {
+  opacity: 0.55;
+}
+
+/* 消息中心：收尾卡不再做粉色渐变 */
+.mcx-brief--accent {
+  background: var(--color-paper-3);
+  border-color: var(--color-rule);
+}
+
+/* 注册：删除大面积粉色/青色氛围层 */
+.rg__aura {
+  display: none;
+}
+
+/* 帖子详情：正文与右栏不再铺粉色径向光 */
+.pd__article,
+.pd-rail__card {
+  background: var(--color-surface);
+  border-color: var(--color-rule);
+}
+
+/* 动态：右栏卡片统一实心表面 */
+.rail-card {
+  background: var(--color-surface);
+  border-color: var(--color-rule);
+}
+
+.rail-card--accent {
+  background: var(--color-paper-3);
+}
+
+/* 搜索：提交按钮收成墨色 */
+.searchbox__submit {
+  background: var(--color-solid);
+  color: var(--color-solid-ink);
+  border-radius: var(--radius-control);
+}
+
+/* 商城：顶栏、统计、分类、推广卡、商品卡统一为实心表面 */
+.store-head {
+  background: var(--color-paper);
+}
+
+.store-stat,
+.store-filter,
+.store-search,
+.store-promo,
+.scard {
+  background: var(--color-surface);
+  border-color: var(--color-rule);
+  border-radius: var(--radius-card);
+}
+
+.store-stat {
+  padding: .8rem .95rem .75rem;
+}
+
+.store-cat.is-on {
+  background: var(--color-paper-3);
+  border-color: var(--color-rule);
+  color: var(--color-ink);
+}
+
+.store-promo {
+  border-color: var(--color-rule);
+}
+
+.store-promo__btn {
+  background: var(--color-solid);
+  color: var(--color-solid-ink);
+  border-radius: var(--radius-control);
+}
+
+@media (max-width: 58rem) {
+  .topbar {
+    background: color-mix(in oklab, var(--color-paper) 94%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav__pill {
+    transition: none;
+  }
+}

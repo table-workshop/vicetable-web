@@ -6,17 +6,13 @@ html {
 }
 
 body {
-  background:
-    radial-gradient(70rem 34rem at 82% -8%, color-mix(in oklab, var(--color-accent) 9%, transparent), transparent 62%),
-    radial-gradient(52rem 30rem at 6% 2%, color-mix(in oklab, var(--color-accent-3) 7%, transparent), transparent 60%),
-    var(--color-paper);
+  background: var(--color-paper);
+  background-image: radial-gradient(80rem 44rem at 88% -24%, color-mix(in oklab, var(--color-accent) 3%, transparent), transparent 66%);
 }
 
 [data-theme="dark"] body {
-  background:
-    radial-gradient(70rem 34rem at 82% -8%, color-mix(in oklab, var(--color-accent) 13%, transparent), transparent 62%),
-    radial-gradient(52rem 30rem at 6% 2%, color-mix(in oklab, var(--color-accent-3) 9%, transparent), transparent 60%),
-    var(--color-paper);
+  background: var(--color-paper);
+  background-image: radial-gradient(80rem 44rem at 88% -24%, color-mix(in oklab, var(--color-accent) 4%, transparent), transparent 66%);
 }
 
 .themebtn {
@@ -117,16 +113,11 @@ body {
 
 /* 个人主页的封面在浅色下改成浅色底，身体区域继续用墨色正文。 */
 [data-theme="light"] .up-hero__banner {
-  background:
-    radial-gradient(80% 120% at 18% 10%, color-mix(in oklab, var(--color-accent) 18%, transparent), transparent 60%),
-    radial-gradient(70% 120% at 82% 0%, color-mix(in oklab, var(--color-accent-3) 16%, transparent), transparent 58%),
-    linear-gradient(135deg, #eadfe8, #e9edf3 62%, #f1e6e3);
+  background: var(--color-paper-3);
 }
 
 [data-theme="light"] .up-hero__banner::after {
-  background:
-    linear-gradient(180deg, color-mix(in oklab, #fff 18%, transparent) 0%, transparent 34%, color-mix(in oklab, #fff 46%, transparent) 100%),
-    linear-gradient(90deg, color-mix(in oklab, #fff 28%, transparent), transparent 54%);
+  background: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {

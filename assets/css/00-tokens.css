@@ -20,7 +20,7 @@
   --text-3xl: 2.25rem;     /* 36px */
   --text-display-s: clamp(2rem, 2.4vw + 1rem, 3rem);
   --text-display: clamp(2.5rem, 3vw + 1rem, 4rem);
-  --text-hero: clamp(4rem, 5.5vw + 1rem, 5.75rem);
+  --text-hero: clamp(3.25rem, 4.6vw + 1rem, 4.9rem);
   --text-section: clamp(1.625rem, 1.2vw + 1rem, 2.25rem);
   --text-title: clamp(1.1875rem, 0.5vw + 0.95rem, 1.5rem);
   --text-lead: clamp(1.0625rem, 0.3vw + 1rem, 1.25rem);
@@ -44,22 +44,26 @@
   --section-gap-s: 64px;
   --z-dropdown: 100; --z-sticky-nav: 300; --z-modal: 400;
 
-  /* 色彩：浅色纸面 + 霓虹粉；正文用深墨色，保证白底可读 */
-  --color-paper: oklch(97.2% 0.007 85);
-  --color-paper-2: oklch(99.2% 0.004 85);
-  --color-paper-3: oklch(94% 0.011 85);
-  --color-ink: oklch(22% 0.016 285);
-  --color-ink-2: oklch(34% 0.014 285);
-  --color-muted: oklch(48% 0.012 285);
-  --color-dim: oklch(58% 0.012 285);
-  --color-rule: oklch(85% 0.012 285);
+  /* 色彩：暖灰纸面、近白卡面、墨色正文；洋红只做信号色。 */
+  --color-paper: oklch(97.6% 0.004 85);
+  --color-paper-2: oklch(99.4% 0.003 85);
+  --color-paper-3: oklch(94.4% 0.006 85);
+  --color-ink: oklch(19% 0.012 285);
+  --color-ink-2: oklch(31% 0.012 285);
+  --color-muted: oklch(47% 0.01 285);
+  --color-dim: oklch(58% 0.01 285);
+  --color-rule: oklch(87% 0.008 285);
   --color-line: var(--color-rule);
-  --color-rule-soft: oklch(91% 0.01 285);
+  --color-rule-soft: oklch(92% 0.006 285);
+  --color-surface: var(--color-paper-2);
+  --color-surface-2: var(--color-paper-3);
+  --color-solid: oklch(19% 0.012 285);
+  --color-solid-ink: oklch(98% 0.003 85);
 
-  --color-accent: oklch(58% 0.24 350);
-  --color-accent-2: oklch(48% 0.21 350);
-  --color-accent-3: oklch(52% 0.13 205);
-  --color-accent-ink: oklch(99% 0.005 350);
+  --color-accent: oklch(55% 0.23 352);
+  --color-accent-2: oklch(44% 0.19 352);
+  --color-accent-3: oklch(48% 0.08 235);
+  --color-accent-ink: oklch(99% 0.004 352);
   --color-focus: oklch(52% 0.15 205);
   --color-error: oklch(52% 0.19 25);
   --color-ok: oklch(45% 0.13 155);
@@ -78,8 +82,8 @@
   --font-ui: var(--font-sans);
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --radius-card: 12px; --radius-pill: 999px; --rule-hair: 1px;
-  --tracking-display: 0; --display-weight: 700;
+  --radius-sm: 6px; --radius-control: 8px; --radius-card: 10px; --radius-pill: 999px; --rule-hair: 1px;
+  --tracking-display: -0.02em; --display-weight: 600;
 
   /* 遮罩/阴影：图片遮罩始终偏暗；浅色主题只减轻投影 */
   --color-scrim-1: rgb(5% 4% 8% / 0.96);
@@ -89,33 +93,39 @@
   --color-scrim-6: rgb(5% 4% 8% / 0.9);
   --color-shadow-word: rgb(0 0 0 / 0.5);
   --color-rule-inverse: rgb(95% 92% 100% / 0.28);
-  --shadow-panel: 0 24px 60px rgb(28% 22% 34% / 0.12);
-  --glow-accent: 0 10px 28px color-mix(in oklab, var(--color-accent) 18%, transparent);
+  --shadow-panel: 0 1px 2px rgb(20% 18% 24% / 0.04), 0 12px 32px rgb(20% 18% 24% / 0.06);
+  --shadow-pop: 0 18px 48px rgb(20% 18% 24% / 0.12);
+  --glow-accent: none;
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --color-paper: oklch(13% 0.016 285);
-  --color-paper-2: oklch(17% 0.018 285);
-  --color-paper-3: oklch(22% 0.022 285);
-  --color-ink: oklch(96% 0.008 280);
-  --color-ink-2: oklch(86% 0.012 280);
-  --color-muted: oklch(70% 0.02 282);
-  --color-dim: oklch(64% 0.02 282);
-  --color-rule: oklch(30% 0.022 285);
-  --color-rule-soft: oklch(25% 0.02 285);
+  --color-paper: oklch(12.5% 0.01 285);
+  --color-paper-2: oklch(15.5% 0.012 285);
+  --color-paper-3: oklch(20% 0.014 285);
+  --color-ink: oklch(96% 0.006 280);
+  --color-ink-2: oklch(84% 0.01 282);
+  --color-muted: oklch(66% 0.014 282);
+  --color-dim: oklch(58% 0.014 282);
+  --color-rule: oklch(28% 0.014 285);
+  --color-rule-soft: oklch(23% 0.012 285);
+  --color-surface: var(--color-paper-2);
+  --color-surface-2: var(--color-paper-3);
+  --color-solid: oklch(96% 0.006 280);
+  --color-solid-ink: oklch(12.5% 0.01 285);
 
-  --color-accent: oklch(70% 0.25 350);
-  --color-accent-2: oklch(85% 0.13 350);
-  --color-accent-3: oklch(82% 0.14 205);
-  --color-accent-ink: oklch(14% 0.02 350);
+  --color-accent: oklch(72% 0.21 352);
+  --color-accent-2: oklch(83% 0.12 352);
+  --color-accent-3: oklch(78% 0.07 235);
+  --color-accent-ink: oklch(12% 0.012 352);
   --color-focus: oklch(86% 0.13 205);
   --color-error: oklch(70% 0.19 25);
   --color-ok: oklch(78% 0.15 155);
   --color-wait: oklch(82% 0.14 80);
   --color-info: oklch(80% 0.12 230);
 
-  --shadow-panel: 0 24px 60px rgb(0 0 0 / 0.35);
-  --glow-accent: 0 0 28px color-mix(in oklab, var(--color-accent) 28%, transparent);
+  --shadow-panel: 0 1px 2px rgb(0 0 0 / 0.3), 0 16px 40px rgb(0 0 0 / 0.28);
+  --shadow-pop: 0 24px 64px rgb(0 0 0 / 0.48);
+  --glow-accent: none;
 }

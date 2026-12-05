@@ -5,10 +5,8 @@ html { scrollbar-color: var(--color-rule) var(--color-paper); scroll-padding-top
 body {
   margin: 0;
   min-height: 100vh;
-  background:
-    radial-gradient(70rem 34rem at 82% -8%, color-mix(in oklab, var(--color-accent) 13%, transparent), transparent 62%),
-    radial-gradient(52rem 30rem at 6% 2%, color-mix(in oklab, var(--color-accent-3) 9%, transparent), transparent 60%),
-    var(--color-paper);
+  background: var(--color-paper);
+  background-image: radial-gradient(80rem 44rem at 88% -24%, color-mix(in oklab, var(--color-accent) 3%, transparent), transparent 66%);
   background-attachment: fixed;
   color: var(--color-ink);
   font-family: var(--font-body);
@@ -36,9 +34,9 @@ h1, h2, h3, h4 {
   text-wrap: balance;
   text-transform: none;
 }
-h1 { max-width: 22ch; font-size: var(--text-display); line-height: 1.04; }
-h2 { max-width: 32ch; font-size: var(--text-section); line-height: 1.12; }
-h3 { max-width: 40ch; font-size: var(--text-title); line-height: 1.28; }
+h1 { max-width: 24ch; font-size: var(--text-display); line-height: 1.02; }
+h2 { max-width: 34ch; font-size: var(--text-section); line-height: 1.1; }
+h3 { max-width: 40ch; font-size: var(--text-title); line-height: 1.26; }
 h4 { font-size: var(--text-lg); line-height: 1.35; }
 strong, b { font-weight: var(--weight-semibold); }
 .lead { font-size: var(--text-lead); line-height: 1.6; max-width: 56ch; color: var(--color-ink-2); }
@@ -65,16 +63,17 @@ hr { border: 0; border-top: var(--rule-hair) solid var(--color-rule); margin: va
   font-family: var(--font-ui);
   font-size: var(--text-2xs);
   font-weight: var(--weight-semibold);
-  letter-spacing: 0.04em;
+  letter-spacing: 0.01em;
   line-height: var(--leading-snug);
   text-transform: none;
 }
 
 /* 面板：侧栏、表格、卡片容器共用 */
 .panel {
-  background: color-mix(in oklab, var(--color-paper-2) 88%, transparent);
+  background: var(--color-surface);
   border: var(--rule-hair) solid var(--color-rule-soft);
   border-radius: var(--radius-card);
+  box-shadow: none;
 }
 
 @media (max-width: 60rem) {
