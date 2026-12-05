@@ -4,6 +4,8 @@ ViceTable 的网页端：一个面向 GTA6 玩家社区的 Nuxt 3 应用，覆�
 
 **仓库地址：** <https://github.com/table-workshop/vicetable-web>
 
+**预览网站：** <https://web.tbwork.cn>
+
 **授权：** 源码可见，允许二开和商业化运营；禁止分发、转售。详见 [LICENSE](LICENSE)。
 
 仓库只包含**网页前端 + 同源 BFF**。后端的 StarPro API、管理后台、数据库、邮件服务、对象存储和 App 客户端都不在这个仓库里，也不随本项目分发。
