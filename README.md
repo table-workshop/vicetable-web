@@ -24,8 +24,8 @@ ViceTable 的网页端：一个面向 GTA6 玩家社区的 Nuxt 3 应用，覆�
 ## 获取代码
 
 ```bash
-git clone https://github.com/table-workshop/vicetable-web.git
-cd vicetable-web
+git clone https://github.com/table-workshop/vicetable-web.git /www/wwwroot/vicetable-web
+cd /www/wwwroot/vicetable-web
 ```
 
 仓库是公开的，安装教程在 [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)，也可以直接在 GitHub 上查看：
@@ -56,6 +56,8 @@ cd vicetable-web
 - [本地开发](#本地开发)
 - [环境变量](#环境变量)
 - [构建与生产部署](#构建与生产部署)
+  - [一键安装脚本（CentOS）](#一键安装脚本centos)
+  - [手动构建流程](#手动构建流程)
 - [登录、注册与业务开关](#登录注册与业务开关)
 - [安全说明](#安全说明)
 - [常见问题](#常见问题)
@@ -197,7 +199,42 @@ NUXT_PUBLIC_MULTI_APP_KEY=your-authorized-app-key
 
 ## 构建与生产部署
 
-推荐流程（构建机已经安装 Node 22）：
+### 一键安装脚本（CentOS）
+
+仓库根目录提供 `install.sh`，适合全新的 CentOS 7/8/9 服务器。用 root 在项目目录执行：
+
+```bash
+sudo bash install.sh
+```
+
+如果脚本不在项目目录中运行，默认安装到 `/www/wwwroot/vicetable-web`。
+
+脚本只负责这些事：
+
+- 检查 CentOS 版本、架构、内存、磁盘和端口
+- 检测 Docker / Docker Compose；缺失时让你选择脚本安装或自行安装
+- 提供 Docker CE 软件源、Docker 镜像加速和 npm 源的选择
+- 交互填写 API Host、API Origin、appKey、claimSecret、网页端口
+- 自动生成 `NUXT_SESSION_SECRET`，写入权限为 `600` 的 `.env`
+- 用 `node:22-bookworm` 容器构建 `.output`
+- 执行 `docker compose up -d --build`，并检查 `127.0.0.1:端口`
+
+脚本**不安装 Nginx**，只读取检测 Nginx 是否安装、是否运行、80/443 是否监听以及配置路径；也不会创建宝塔站点、绑定域名、配置反向代理或申请 SSL。Nginx、站点、域名和证书都需要你在宝塔面板自行完成。
+
+如果服务器还没装 Nginx，脚本仍会把容器部署到 `127.0.0.1:3000`，但公网访问要等你装好 Nginx 并配置反向代理。
+
+更新代码后重新部署：
+
+```bash
+cd /www/wwwroot/vicetable-web
+sudo bash install.sh --update
+```
+
+安装日志默认写入 `/var/log/vicetable-web-install.log`。完整的服务器准备、Docker 部署和面板配置说明见 [安装与部署教程](docs/DEPLOYMENT.md)。
+
+### 手动构建流程
+
+手动流程（构建机已经安装 Node 22）：
 
 ```bash
 # 1. 安装依赖
@@ -228,7 +265,7 @@ curl -I http://127.0.0.1:3000/
 
 生产环境前面需要 Nginx/Caddy 终止 TLS，并把 `X-Forwarded-Proto` 传给容器，否则 httpOnly cookie 的 `Secure` 判定会不正确。
 
-完整的服务器安装、Nginx、HTTPS、升级和回滚步骤见：
+完整的服务器准备、Docker 部署、面板反向代理与升级回滚说明见：
 
 - [安装与部署教程](docs/DEPLOYMENT.md)
 
@@ -271,7 +308,7 @@ curl -s https://你的域名/api/auth/register/config
 - `NUXT_CLAIM_SECRET` 只在服务端使用；不要打进任何客户端包。
 - 只把 3000 端口绑定在 `127.0.0.1`，公网只开放 80/443。
 - 反向代理必须传递 `Host`、`X-Forwarded-Proto`、`X-Forwarded-For`。
-- 上传路由限制为 10MB；Nginx 的 `client_max_body_size` 不要低于这个值。
+- 上传路由限制为 10MB；如果使用 Nginx，请在面板把上传限制设为不低于这个值。
 - 生产环境建议开启容器日志轮转（compose 已配置 10MB × 3）。
 - 升级前备份 `.env`；业务数据在上游，网页端没有本地数据库需要迁移。
 
@@ -286,7 +323,7 @@ curl -s https://你的域名/api/auth/register/config
 | 注册页没有验证码/邀请码 | 后台 `regConfig` 的 `isEmail` / `isInvite` 未开启，不是前端 bug |
 | 签到/任务领奖失败 | `NUXT_CLAIM_SECRET` 与后台 `taskSystem.claimSecret` 不一致 |
 | `docker compose` 报 `.output` 不存在 | 没有先执行 `pnpm build` |
-| 上传大图失败 | Nginx `client_max_body_size` 小于 10MB，或上游上传服务不可达 |
+| 上传大图失败 | 面板里的上传限制小于 10MB，或上游上传服务不可达 |
 
 更多排查命令见 [部署教程](docs/DEPLOYMENT.md#常见问题)。
 
@@ -306,6 +343,7 @@ web/
 │  └─ utils/            上游请求、会话签名、鉴权、领奖签名
 ├─ types/               API 与会话类型
 ├─ docs/                排版规范、部署文档
+├─ install.sh            CentOS 一键部署脚本
 ├─ Dockerfile
 ├─ docker-compose.yml
 ├─ nuxt.config.ts

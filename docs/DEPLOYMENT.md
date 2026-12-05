@@ -14,7 +14,7 @@ StarAPI、Star 后台、Star App 的安装与打包不在本文范围内，请�
 | Star 后台 | [Star后台搭建（第二步）](https://www.yuque.com/senyun-ev0j3/starpro/csfb0v0fm0l5sn0t) |
 | Star App | [Star前端打包（第三步）](https://www.yuque.com/senyun-ev0j3/starpro/sui020bolahkvtw4) |
 
-官方文档已明确 StarAPI 的快捷安装以 **CentOS 7.x** 为基准。本文的服务器命令同样按 CentOS 7 编写。
+官方文档已明确 StarAPI 的快捷安装以 **CentOS 7.x** 为基准。本文的手动命令按 CentOS 7 编写；`install.sh` 可检测 CentOS 7/8/9。
 
 ---
 
@@ -51,6 +51,43 @@ StarAPI、Star 后台、Star App 的安装与打包不在本文范围内，请�
 
 ---
 
+## 0. 一键安装脚本（可选）
+
+仓库根目录的 `install.sh` 面向全新的 CentOS 7/8/9 服务器，用 root 在项目根目录执行：
+
+```bash
+sudo bash install.sh
+```
+
+如果脚本不在项目目录中运行，默认安装到 `/www/wwwroot/vicetable-web`。
+
+脚本只负责网页端部署，并且**只安装 Docker / Docker Compose**：
+
+- 检查 CentOS 版本、架构、内存、磁盘和端口
+- 检测 Docker / Compose；缺失时让你选择脚本安装或自行安装
+- 提供 Docker CE 软件源、Docker 镜像加速和 npm 源的选择
+- 交互填写 API Host、API Origin、appKey、claimSecret 和网页端口
+- 自动生成 `NUXT_SESSION_SECRET`，写入权限为 `600` 的 `.env`
+- 在 `node:22-bookworm` 容器中构建 `.output`
+- 启动 `vicetable-web`，并检查 `http://127.0.0.1:端口/`
+
+**Nginx 只检测，不安装、不修改、不 reload。** 脚本不会创建宝塔站点、绑定域名、配置反向代理，也不会申请或安装 SSL 证书。Nginx、站点、域名和证书都需要你在宝塔面板自行完成。
+
+如果检测到 Nginx 尚未安装，脚本仍会把容器部署到 `127.0.0.1:3000`，但公网访问要等你安装 Nginx 并配置反向代理。脚本结束时会打印宝塔侧的操作顺序。
+
+更新代码后重新部署：
+
+```bash
+cd /www/wwwroot/vicetable-web
+sudo bash install.sh --update
+```
+
+构建前的 `.output` 会临时备份；构建失败时脚本会恢复上一份 `.output`。安装日志默认写入 `/var/log/vicetable-web-install.log`。
+
+> 不想用脚本时，按下面的手动步骤操作即可；两种方式最终都使用同一个 `docker-compose.yml` 和 `.output`。
+
+---
+
 ## 1. 服务器要求
 
 | 项目 | 要求 |
@@ -70,7 +107,7 @@ StarAPI、Star 后台、Star App 的安装与打包不在本文范围内，请�
 
 ---
 
-## 2. 安装 Docker 与 Nginx
+## 2. 安装 Docker（Nginx 由你自行安装）
 
 ```bash
 yum install -y yum-utils
@@ -81,14 +118,7 @@ docker --version
 docker compose version
 ```
 
-安装 Nginx：
-
-```bash
-yum install -y epel-release
-yum install -y nginx
-systemctl enable --now nginx
-nginx -v
-```
+Nginx 不在本文的安装范围内，请用宝塔面板或你熟悉的方式自行安装。网页端容器只依赖 Docker；Nginx 只负责把公网请求转发到 `127.0.0.1:3000`。
 
 如果服务器已经安装宝塔面板，可以直接使用宝塔的 Nginx，不必重复安装。
 
@@ -118,9 +148,8 @@ https://github.com/table-workshop/vicetable-web.git
 
 ```bash
 mkdir -p /www/wwwroot
-cd /www/wwwroot
-git clone https://github.com/table-workshop/vicetable-web.git vicetable-web
-cd vicetable-web
+git clone https://github.com/table-workshop/vicetable-web.git /www/wwwroot/vicetable-web
+cd /www/wwwroot/vicetable-web
 git remote -v
 ```
 
@@ -216,39 +245,17 @@ curl -s http://127.0.0.1:3000/api/auth/session
 
 ---
 
-## 7. 配置 Nginx 站点
+## 7. 在面板配置站点（用户自行）
 
-新建 `/etc/nginx/conf.d/vicetable.conf`：
+网页端只提供 Docker 容器，**不提供 Nginx 安装、站点创建、反向代理配置或证书操作**。请在宝塔面板或你自己的运维流程里完成：
 
-```nginx
-server {
-    listen 80;
-    server_name bbs.example.com;
+1. 新建站点，绑定 `bbs.example.com`。
+2. 在站点设置中添加反向代理，目标填 `http://127.0.0.1:3000`。
+3. 反向代理保留 `Host` 和 `X-Forwarded-Proto`，否则登录 cookie 的 `Secure` 判定会不正确。
+4. 在面板中申请 SSL，并开启强制 HTTPS。
+5. 如果面板有上传大小限制，把它调到至少 12MB，避免头像上传返回 413。
 
-    client_max_body_size 12m;
-
-    location / {
-        proxy_pass http://127.0.0.1:3000;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_read_timeout 60s;
-    }
-}
-```
-
-检查并重载：
-
-```bash
-nginx -t
-systemctl reload nginx
-```
-
-如果使用宝塔：在站点设置中把反向代理指向 `http://127.0.0.1:3000`，并设置 `client_max_body_size 12m`。
-
-然后在宝塔或你的 ACME 客户端中给 `bbs.example.com` 申请 SSL，开启强制 HTTPS。
+脚本和本文都不会执行 `nginx -t`、`systemctl reload nginx`，也不会写入 `/etc/nginx` 或 `/www/server/panel` 下的站点配置。
 
 ---
 
@@ -348,18 +355,7 @@ docker compose up -d
 
 ### 上传图片 413
 
-Nginx 增加：
-
-```nginx
-client_max_body_size 12m;
-```
-
-然后：
-
-```bash
-nginx -t
-systemctl reload nginx
-```
+在宝塔或你的 Nginx 面板里，把站点上传大小限制调到至少 12MB。本文和安装脚本不会修改 Nginx 配置，也不执行 reload。
 
 ### 网页登录失败
 
