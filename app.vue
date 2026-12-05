@@ -2,6 +2,7 @@
   <NuxtLayout>
     <NuxtPage />
   </NuxtLayout>
+  <RouteSkeleton />
 </template>
 
 <script setup lang="ts">
