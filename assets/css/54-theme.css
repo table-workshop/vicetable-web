@@ -111,6 +111,70 @@ body {
   border-left-color: var(--color-media-rule);
 }
 
+/* 圈子详情：浅色主题下封面仍是暗色影像，文字必须切回反白。 */
+[data-theme="light"] .sch {
+  color: var(--color-media-ink);
+}
+
+[data-theme="light"] .sch__bg {
+  filter: brightness(0.42) saturate(0.8);
+}
+
+[data-theme="light"] .sch__scrim {
+  background: linear-gradient(90deg, rgb(8 7 12 / 0.88) 0%, rgb(8 7 12 / 0.62) 48%, rgb(8 7 12 / 0.2) 100%);
+  display: block;
+}
+
+[data-theme="light"] .sch__intro h1,
+[data-theme="light"] .sch__lead {
+  color: var(--color-media-ink);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.85), 0 2px 18px rgb(0 0 0 / 0.65);
+}
+
+[data-theme="light"] .sch__lead,
+[data-theme="light"] .sch__nums,
+[data-theme="light"] .sch__mods,
+[data-theme="light"] .sch__note {
+  color: var(--color-media-ink-2);
+}
+
+[data-theme="light"] .sch__nums b {
+  color: var(--color-media-ink);
+}
+
+[data-theme="light"] .sch__foot {
+  border-top-color: var(--color-media-rule);
+}
+
+[data-theme="light"] .sch__mods:hover {
+  color: var(--color-media-ink);
+}
+
+[data-theme="light"] .sch__crumb .page-crumb__item,
+[data-theme="light"] .sch__crumb .page-crumb__sep,
+[data-theme="light"] .sch__crumb .page-crumb__icon {
+  color: var(--color-media-ink-2);
+}
+
+[data-theme="light"] .sch__crumb .page-crumb__item--current,
+[data-theme="light"] .sch__crumb a.page-crumb__item:hover,
+[data-theme="light"] .sch__crumb a.page-crumb__item:focus-visible {
+  color: var(--color-media-ink);
+}
+
+/* “加入”这类透明胶囊在暗色封面上补一层暗底，避免文字消失。 */
+[data-theme="light"] .sch__act .pill:not(.pill--quiet) {
+  background: rgb(8 7 12 / 0.56);
+  border-color: var(--color-media-rule);
+  color: var(--color-media-ink);
+}
+
+[data-theme="light"] .sch__act .pill:not(.pill--quiet):hover {
+  background: rgb(8 7 12 / 0.76);
+  border-color: var(--color-media-ink-2);
+  color: var(--color-media-ink);
+}
+
 /* 个人主页的封面在浅色下改成浅色底，身体区域继续用墨色正文。 */
 [data-theme="light"] .up-hero__banner {
   background: var(--color-paper-3);
