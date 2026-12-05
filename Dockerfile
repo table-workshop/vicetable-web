@@ -1,4 +1,5 @@
-# runtime-only image: 使用本机已构建的 .output（与本机 Node 24 同一 Nuxt 3 产物，纯 JS 可移植）
+# 运行镜像：先在宿主机执行 `pnpm build` 生成 .output，再构建本镜像。
+# 这样生产镜像不需要 Node 构建工具链，也不会把源码、依赖和 .env 带进镜像。
 FROM node:22-alpine
 ENV NODE_ENV=production
 ENV NITRO_PORT=3000

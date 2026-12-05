@@ -1,17 +1,23 @@
 services:
   web:
     build: .
-    container_name: vicetable-web
+    container_name: ${WEB_CONTAINER_NAME:-vicetable-web}
     restart: unless-stopped
+    # 只暴露给本机反向代理；不要把 3000 直接开到公网。
     ports:
-      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    env_file:
+      - .env
     environment:
       NODE_ENV: production
       NITRO_PORT: "3000"
       NITRO_HOST: 0.0.0.0
-      NUXT_API_BASE: https://gtaapi.tbwork.cn
-      NUXT_PUBLIC_API_BASE: https://gtaapi.tbwork.cn
-      NUXT_PUBLIC_MULTI_APP_KEY: NrhhpE5P
+      NUXT_SESSION_SECRET: ${NUXT_SESSION_SECRET:?NUXT_SESSION_SECRET is required}
+      NUXT_CLAIM_SECRET: ${NUXT_CLAIM_SECRET:?NUXT_CLAIM_SECRET is required}
+      NUXT_API_HOST: ${NUXT_API_HOST:-gtaapi.tbwork.cn}
+      NUXT_API_ORIGIN: ${NUXT_API_ORIGIN:-https://gtaapi.tbwork.cn}
+      NUXT_PUBLIC_MULTI_APP_KEY: ${NUXT_PUBLIC_MULTI_APP_KEY:-NrhhpE5P}
+      TZ: ${TZ:-Asia/Shanghai}
     logging:
       driver: json-file
       options:

@@ -1,14 +1,45 @@
 /**
- * 上游接口（gtaapi.tbwork.cn）的唯一出口。
+ * 上游接口的唯一出口。
  *
- * 后端按 Host 头做域名授权，所以 Host 必须钉成 gtaapi.tbwork.cn；
+ * 后端按 Host 头做域名授权，所以 Host 必须与 API 提供方登记的域名一致。
+ * 默认值是当前站点使用的 gtaapi.tbwork.cn；其他部署通过
+ * `NUXT_API_HOST` / `NUXT_API_ORIGIN` 指向自己获授权的 API。
+ *
  * 两种取数姿势：
  *  - 服务端内部（SSR、路由）直连：用这里的 `apiGet` / `apiPost`；
  *  - 浏览器侧：走 `server/api/[...path].ts` 的同源反代，token 由反代补。
  */
 
-export const API_HOST = 'gtaapi.tbwork.cn'
-export const API_ORIGIN = `https://${API_HOST}`
+const DEFAULT_API_HOST = 'gtaapi.tbwork.cn'
+const DEFAULT_API_ORIGIN = `https://${DEFAULT_API_HOST}`
+
+function env(name: string): string {
+  return String(process.env[name] || '').trim()
+}
+
+function normalizeHost(raw: string): string {
+  return raw
+    .replace(/^https?:\/\//i, '')
+    .replace(/\/.*$/, '')
+    .trim()
+}
+
+function normalizeOrigin(raw: string): string {
+  try {
+    const url = new URL(raw)
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return ''
+    return url.origin
+  } catch {
+    return ''
+  }
+}
+
+const configuredHost = normalizeHost(env('NUXT_API_HOST'))
+const configuredOrigin = normalizeOrigin(env('NUXT_API_ORIGIN'))
+
+export const API_ORIGIN =
+  configuredOrigin || (configuredHost ? `https://${configuredHost}` : DEFAULT_API_ORIGIN)
+export const API_HOST = configuredHost || new URL(API_ORIGIN).host
 
 /** 后端统一响应外壳（不同接口字段随意，这里只声明到处都会读的那几个） */
 interface UpstreamResult<T = Record<string, unknown>> {

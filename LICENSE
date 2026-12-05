@@ -1,0 +1,102 @@
+ViceTable Web License 1.0
+Copyright (c) 2026 Table Workshop. All rights reserved.
+
+This is a source-available license. It is not an OSI-approved open-source
+license. The Software is made visible so that it can be studied, modified and
+operated, but it may not be redistributed or sold.
+
+1. DEFINITIONS
+
+"Software" means the ViceTable Web source code, documentation, configuration,
+assets and build scripts in this repository, together with any portion of them.
+
+"Modified Software" means any copy of the Software that is modified, adapted,
+translated, extended, combined with other code, or used to create a derivative
+work.
+
+"Commercial Operation" means operating the Software or Modified Software to
+provide a product or service to end users over a network, including a hosted or
+SaaS service, and charging money for that service.
+
+"Distribute" means to provide, publish, transmit, upload, download, sublicense,
+sell, resell, rent, lease, lend, deliver or otherwise make available the
+Software or Modified Software, in whole or in part, in source or object form,
+to any other person or entity. Distribution includes publishing the code or a
+build artifact in a repository, package registry, marketplace, file-sharing
+service, or delivering it to a client or contractor.
+
+2. GRANT
+
+Subject to this License, the copyright holder grants you a worldwide,
+non-exclusive, royalty-free right to:
+
+  a. use, reproduce and run the Software;
+  b. study the Software and create Modified Software;
+  c. deploy and operate the Software or Modified Software, including as a
+     Commercial Operation;
+  d. make copies strictly necessary for development, testing, backup and the
+     operation permitted by this License.
+
+3. CONDITIONS
+
+  a. Notices. You must keep this License and all copyright, attribution and
+     license notices in the Software and Modified Software. You must not
+     remove or obscure them.
+
+  b. No Distribution or Sale. You must not Distribute the Software or Modified
+     Software. You must not sell, resell, sublicense, rent, lease, lend or
+     otherwise transfer the Software, Modified Software, or any build artifact
+     made from them, whether alone or as part of another product.
+
+  c. Commercial Operation Is Allowed. You may charge users for access to a
+     service you operate using the Software or Modified Software, provided that
+     the users interact with the service over a network and do not receive the
+     Software or a build artifact. This permission does not permit selling,
+     licensing or distributing the code or the application itself.
+
+  d. No Circumvention. You must not use this License to grant rights to a third
+     party that this License does not grant to you.
+
+  e. Third-Party Components. This License does not grant any right to the
+     StarPro API, Star admin backend, Star App, trademarks, fonts, images or
+     other third-party materials. Those materials remain subject to their own
+     licenses and authorization terms.
+
+4. TERMINATION
+
+This License terminates automatically if you breach any of its terms. On
+termination, you must stop using and operating the Software and Modified
+Software and delete all copies in your possession or control, except copies
+that must be retained by law. Sections 3(a), 4, 5, 6 and 7 survive termination.
+
+5. NO WARRANTY
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, TITLE AND NON-INFRINGEMENT. YOU BEAR THE
+ENTIRE RISK OF USING, MODIFYING AND OPERATING THE SOFTWARE.
+
+6. LIMITATION OF LIABILITY
+
+TO THE MAXIMUM EXTENT PERMITTED BY LAW, THE COPYRIGHT HOLDER SHALL NOT BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY OR CONSEQUENTIAL
+DAMAGES, OR FOR ANY LOSS OF DATA, REVENUE, PROFITS OR BUSINESS OPPORTUNITY,
+ARISING FROM OR RELATED TO THE SOFTWARE OR THIS LICENSE, EVEN IF ADVISED OF THE
+POSSIBILITY OF SUCH DAMAGES.
+
+7. GENERAL
+
+  a. This License is the entire agreement concerning the Software and replaces
+     any prior understanding on the same subject.
+  b. If any provision is held unenforceable, it will be limited to the minimum
+     extent necessary, and the remaining provisions will remain in effect.
+  c. No failure or delay in enforcing a provision is a waiver of it.
+  d. You may not assign this License without the copyright holder's prior
+     written consent.
+  e. This License is governed by the laws of the People's Republic of China,
+     without regard to conflict-of-law rules. Disputes shall be submitted to the
+     competent court at the copyright holder's domicile.
+
+For permission requests that fall outside this License, contact the copyright
+holder through the repository:
+https://github.com/table-workshop/vicetable-web
