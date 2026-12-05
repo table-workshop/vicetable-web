@@ -1473,6 +1473,40 @@ a.page-crumb__item:focus-visible {
   border-color: var(--color-rule);
 }
 
+/* 帖子详情：精华帖沿用 App 的印章图，落在主标题右上角 */
+.pd__head {
+  position: relative;
+}
+
+.pd__essence {
+  height: auto;
+  pointer-events: none;
+  position: absolute;
+  right: .25rem;
+  top: -.45rem;
+  transform: rotate(18deg);
+  transform-origin: 75% 50%;
+  width: clamp(5.25rem, 8.5vw, 6.75rem);
+  z-index: 1;
+}
+
+.pd__head--essence .pd__title {
+  padding-inline-end: clamp(6rem, 10.5vw, 8rem);
+}
+
+@media (max-width: 30rem) {
+  .pd__essence {
+    right: .1rem;
+    top: -.3rem;
+    transform: rotate(15deg);
+    width: 5.25rem;
+  }
+
+  .pd__head--essence .pd__title {
+    padding-inline-end: 6rem;
+  }
+}
+
 /* 动态：右栏卡片统一实心表面 */
 .rail-card {
   background: var(--color-surface);

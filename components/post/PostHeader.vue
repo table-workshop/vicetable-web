@@ -1,6 +1,16 @@
 <template>
-  <header class="pd__head">
+  <header class="pd__head" :class="{ 'pd__head--essence': isEssence }">
     <h1 class="pd__title">{{ post.title || '无标题' }}</h1>
+    <img
+      v-if="isEssence"
+      class="pd__essence"
+      src="/app/badges/essence.gif"
+      alt="精华"
+      title="精华帖"
+      width="148"
+      height="88"
+      draggable="false"
+    />
 
     <div class="pd__byline">
       <NuxtLink class="pd__ava" :to="authorHref">
@@ -16,7 +26,6 @@
         {{ post.userJson?.name || '用户已注销' }}
       </NuxtLink>
       <UserBadges :level="level" :vip="post.userJson?.isvip" />
-      <span v-if="Number(post.isrecommend || 0) === 1" class="pd__badge pd__badge--hot">精华</span>
       <span class="pd__meta">{{ formatDate(post.created) }}</span>
       <span v-if="localOf(post.userJson?.local)" class="pd__meta">{{ localOf(post.userJson?.local) }}</span>
       <button
@@ -65,6 +74,7 @@ const props = defineProps<{
 const emit = defineEmits<{ follow: [] }>()
 
 const authorHref = computed(() => `/user/${props.post.userJson?.uid || props.post.authorId || 0}?from=post`)
+const isEssence = computed(() => Number(props.post.isrecommend || 0) === 1)
 /** 首字母占位：大写放在数据里（样式表不再用 text-transform，标题级字号下会被当成标签大写） */
 const initial = computed(() => initialUpper(props.post.userJson?.name))
 const level = computed(() => levelOf(props.post.userJson?.experience))

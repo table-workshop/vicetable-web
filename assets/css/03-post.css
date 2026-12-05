@@ -89,18 +89,6 @@
   font-size:var(--text-xs);
 }
 
-.pd__badge {
-  border:1px solid var(--color-rule);
-  border-radius:6px;
-  font-size:var(--text-xs);
-  padding:0 var(--space-2xs);
-}
-
-.pd__badge--hot {
-  border-color:var(--color-accent);
-  color:var(--color-accent-2);
-}
-
 .pd__follow {
   margin-left:auto;
 }
