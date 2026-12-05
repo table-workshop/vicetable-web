@@ -18,6 +18,7 @@ IFS=$' \n\t'
 
 SCRIPT_VERSION="1.0.0"
 REPO_URL="${REPO_URL:-https://github.com/table-workshop/vicetable-web.git}"
+ARCHIVE_URL="${ARCHIVE_URL:-https://github.com/table-workshop/vicetable-web/archive/refs/heads/main.tar.gz}"
 DEFAULT_APP_DIR="/www/wwwroot/vicetable-web"
 LOG_FILE="${LOG_FILE:-/var/log/vicetable-web-install.log}"
 
@@ -122,7 +123,8 @@ ViceTable Web 一键部署脚本 ${SCRIPT_VERSION}
 依赖：
   - root 权限
   - curl、tar、grep、awk
-  - 如果需要从 GitHub 克隆代码，还需要 git
+  - 初始安装不强制要求 git；没有 git 时脚本会下载 GitHub 源码压缩包
+  - 使用 --update 自动拉取更新时需要 git
 EOF
 }
 
@@ -152,7 +154,7 @@ log "${C_BOLD}ViceTable Web 一键部署${C_RESET}  v${SCRIPT_VERSION}"
 log "日志：$LOG_FILE"
 log ""
 
-for cmd in curl tar grep awk sed; do
+for cmd in curl tar grep awk sed mktemp; do
   command -v "$cmd" >/dev/null 2>&1 || die "缺少命令：$cmd。脚本不会替你安装这些基础工具。"
 done
 
@@ -237,6 +239,39 @@ confirm() {
 # ---------------------------------------------------------------------------
 # 项目目录
 # ---------------------------------------------------------------------------
+download_source_archive() {
+  local tmp_dir archive src
+
+  tmp_dir="$(mktemp -d "${TMPDIR:-/tmp}/vicetable-web.XXXXXX")"
+  archive="$tmp_dir/source.tar.gz"
+
+  info "未找到 Git，改用 GitHub 源码压缩包。"
+  if ! curl -fL --retry 3 --connect-timeout 15 --max-time 300 "$ARCHIVE_URL" -o "$archive"; then
+    rm -rf "$tmp_dir"
+    die "下载源码压缩包失败：$ARCHIVE_URL"
+  fi
+
+  if ! tar -xzf "$archive" -C "$tmp_dir"; then
+    rm -rf "$tmp_dir"
+    die "解压源码压缩包失败。"
+  fi
+
+  src="$tmp_dir/vicetable-web-main"
+  if [ ! -f "$src/package.json" ]; then
+    rm -rf "$tmp_dir"
+    die "源码压缩包结构不符合预期。"
+  fi
+
+  if [ -d "$APP_DIR" ]; then
+    rmdir "$APP_DIR" 2>/dev/null || {
+      rm -rf "$tmp_dir"
+      die "目录 $APP_DIR 不是空目录，无法解压源码。"
+    }
+  fi
+  mv "$src" "$APP_DIR"
+  rm -rf "$tmp_dir"
+}
+
 resolve_app_dir() {
   local script_dir
   script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
@@ -270,17 +305,21 @@ resolve_app_dir() {
     return 0
   fi
 
-  command -v git >/dev/null 2>&1 || die "未找到项目文件，且系统没有 git。请先安装 git，或手动把仓库放到 $APP_DIR。"
-
   if [ -d "$APP_DIR" ] && [ -n "$(ls -A "$APP_DIR" 2>/dev/null || true)" ]; then
     die "目录 $APP_DIR 已存在且不是有效项目目录。请清理后重试，或设置 APP_DIR 指向其他目录。"
   fi
 
-  info "未在脚本目录找到项目，克隆到：$APP_DIR"
   mkdir -p "$(dirname "$APP_DIR")"
-  git clone --depth 1 "$REPO_URL" "$APP_DIR" || die "克隆仓库失败：$REPO_URL"
-  [ -f "$APP_DIR/package.json" ] || die "克隆完成，但没有找到 package.json。"
 
+  if command -v git >/dev/null 2>&1; then
+    info "未在脚本目录找到项目，克隆到：$APP_DIR"
+    git clone --depth 1 "$REPO_URL" "$APP_DIR" || die "克隆仓库失败：$REPO_URL"
+  else
+    info "未在脚本目录找到项目，下载到：$APP_DIR"
+    download_source_archive
+  fi
+
+  [ -f "$APP_DIR/package.json" ] || die "源码准备完成，但没有找到 package.json。"
   info "项目目录：$APP_DIR"
 }
 

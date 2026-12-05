@@ -61,6 +61,15 @@ sudo bash install.sh
 
 如果脚本不在项目目录中运行，默认安装到 `/www/wwwroot/vicetable-web`。
 
+如果服务器没有 Git，先把脚本本身下载到服务器，再执行：
+
+```bash
+curl -fL https://raw.githubusercontent.com/table-workshop/vicetable-web/main/install.sh -o /tmp/install.sh
+sudo bash /tmp/install.sh
+```
+
+脚本会下载 GitHub 源码压缩包并解压到安装目录。`--update` 自动拉取更新仍然需要 Git。
+
 脚本只负责网页端部署，并且**只安装 Docker / Docker Compose**：
 
 - 检查 CentOS 版本、架构、内存、磁盘和端口
@@ -160,7 +169,19 @@ origin  https://github.com/table-workshop/vicetable-web.git (fetch)
 origin  https://github.com/table-workshop/vicetable-web.git (push)
 ```
 
-教程和源码都在同一个仓库里，后续拉取更新即可获得最新文档。没有 Git 仓库时，把项目压缩包解压到 `/www/wwwroot/vicetable-web` 也可以。
+教程和源码都在同一个仓库里，后续拉取更新即可获得最新文档。
+
+服务器没有 Git 时，也可以直接下载源码压缩包：
+
+```bash
+mkdir -p /www/wwwroot
+curl -fL https://github.com/table-workshop/vicetable-web/archive/refs/heads/main.tar.gz \
+  -o /tmp/vicetable-web.tar.gz
+tar -xzf /tmp/vicetable-web.tar.gz -C /www/wwwroot
+mv /www/wwwroot/vicetable-web-main /www/wwwroot/vicetable-web
+```
+
+这种方式适合首次安装；后续自动 `git pull` 更新仍然需要 Git。也可以直接运行 `install.sh`，脚本会自动完成源码下载和解压。
 
 ---
 
@@ -302,6 +323,8 @@ git pull --ff-only origin main
 # 方式二：切到明确版本（推荐生产使用）
 # git checkout <新版本commit或tag>
 ```
+
+没有 Git 时，`install.sh --update` 会跳过自动拉取。请按第 3 节重新下载最新压缩包，保留现有 `.env`，替换代码后再执行构建和 `docker compose up -d --build`。
 
 确认版本后再构建：
 
