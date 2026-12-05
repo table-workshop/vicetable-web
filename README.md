@@ -212,8 +212,7 @@ sudo bash install.sh
 如果服务器没有 Git，先把脚本本身下载到服务器，再执行：
 
 ```bash
-curl -fL https://raw.githubusercontent.com/table-workshop/vicetable-web/main/install.sh -o /tmp/install.sh
-sudo bash /tmp/install.sh
+curl -fL https://raw.githubusercontent.com/table-workshop/vicetable-web/main/install.sh -o /tmp/install.sh && sudo bash /tmp/install.sh
 ```
 
 脚本会下载 GitHub 源码压缩包并解压到安装目录。`--update` 自动拉取更新仍然需要 Git。
