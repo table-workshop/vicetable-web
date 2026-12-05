@@ -1,7 +1,6 @@
 # 依赖与本地生成物
 node_modules
 .nuxt
-.hallmark
 dist
 .git
 

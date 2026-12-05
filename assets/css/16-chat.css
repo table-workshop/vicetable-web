@@ -536,7 +536,7 @@ a.ct-video:hover {
 }
 
 /* 转账卡片：整块可点（待领取=领取，其余=回源同步状态），左侧竖条区分状态。
-   hallmark waiver：卡片承载金额/备注/状态三段，111px 是内容高，不套 44–52 控件尺（REFLEX 39b）。 */
+   卡片承载金额/备注/状态三段，111px 是内容高度，不套用 44–52px 的控件高度。 */
 .ct-pay {
   display: grid;
   gap: var(--space-3xs);
