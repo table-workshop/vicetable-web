@@ -8,6 +8,7 @@ import { START_LOCATION } from 'vue-router'
  */
 export default defineNuxtPlugin(() => {
   const router = useRouter()
+  const nuxtApp = useNuxtApp()
   const skeleton = useRouteSkeleton()
 
   function isPlainLeftClick(event: MouseEvent) {
@@ -49,10 +50,14 @@ export default defineNuxtPlugin(() => {
     if (to.path !== from.path) skeleton.start(to.path)
   })
 
-  router.afterEach((to, from) => {
+  router.afterEach((to, from, failure) => {
     if (from === START_LOCATION) return
-    skeleton.finish()
+    // 成功导航由 page:finish 结束；它在新页面挂载并完成 nextTick 后触发。
+    // 只有导航失败/中止时才在这里兜底，避免旧页面先闪一下。
+    if (failure) skeleton.finish()
   })
+
+  nuxtApp.hook('page:finish', () => skeleton.finish())
 
   router.onError(() => skeleton.finish())
 })
