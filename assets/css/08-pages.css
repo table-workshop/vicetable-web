@@ -296,12 +296,7 @@ a.page-crumb__item:focus-visible {
 
 .compose-sidecard--tools {
   display:none;
-  max-height:calc(100vh - 6.4rem);
-  overflow:auto;
   padding:.55rem .6rem .6rem;
-  position:sticky;
-  top:5.2rem;
-  z-index:7;
 }
 
 .compose-sidecard--tools .ce__tools {
@@ -370,11 +365,17 @@ a.page-crumb__item:focus-visible {
 }
 
 
+/* 整列吸顶：单卡 sticky 会滑到发布设置/提示卡上方并遮挡它们。 */
 .compose-side {
   align-self:start;
   display:flex;
   flex-direction:column;
   gap:1rem;
+  max-height:calc(100vh - 6.4rem);
+  overflow:auto;
+  position:sticky;
+  scrollbar-width:thin;
+  top:5.2rem;
 }
 
 .compose-sidecard {
@@ -480,6 +481,8 @@ a.page-crumb__item:focus-visible {
   .compose-side {
     display:grid;
     grid-template-columns:repeat(2,minmax(0,1fr));
+    max-height:none;
+    overflow:visible;
     position:static;
   }
 
