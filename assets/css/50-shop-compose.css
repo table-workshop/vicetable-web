@@ -169,6 +169,12 @@
 
 .pc-side {
   align-content:start;
+  align-self:start;
+  max-height:calc(100vh - 6.4rem);
+  overflow:auto;
+  position:sticky;
+  scrollbar-width:thin;
+  top:88px;
 }
 
 .pc-card {
@@ -645,6 +651,10 @@
 
   .pc-side {
     grid-template-columns:repeat(2, minmax(0, 1fr));
+    max-height:none;
+    overflow:visible;
+    position:static;
+    top:auto;
   }
 
   .pc-publish {

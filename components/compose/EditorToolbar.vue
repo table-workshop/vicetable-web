@@ -122,8 +122,8 @@ const LINE_OPTIONS = [
       <button type="button" class="ce__t ce__t--label" title="插入分割线" aria-label="插入分割线" @mousedown.prevent="emit('remember')" @click="emit('divider')"><AppIcon name="divider" :size="15" /><span>分割线</span></button>
       <button type="button" class="ce__t ce__t--label" title="插入回复可见内容" aria-label="插入回复可见内容" @mousedown.prevent="emit('remember')" @click="emit('panel', 'hide')"><AppIcon name="eye" :size="15" /><span>回复可见</span></button>
       <button type="button" class="ce__t ce__t--label" title="插入会员可见内容" aria-label="插入会员可见内容" @mousedown.prevent="emit('remember')" @click="emit('panel', 'vip')"><AppIcon name="crown" :size="15" /><span>会员可见</span></button>
-      <button type="button" class="ce__t" title="提及用户" aria-label="提及用户" @mousedown.prevent="emit('remember')" @click="emit('panel', 'mention')"><span class="ce__glyph">@</span></button>
-      <button type="button" class="ce__t" title="表情" aria-label="表情" @mousedown.prevent="emit('remember')" @click="emit('panel', 'emoji')"><AppIcon name="smile" :size="16" /></button>
+      <button type="button" class="ce__t ce__t--label" title="提及用户" aria-label="提及用户" @mousedown.prevent="emit('remember')" @click="emit('panel', 'mention')"><span class="ce__glyph">@</span><span>提及</span></button>
+      <button type="button" class="ce__t ce__t--label" title="表情" aria-label="表情" @mousedown.prevent="emit('remember')" @click="emit('panel', 'emoji')"><AppIcon name="smile" :size="15" /><span>表情</span></button>
     </div>
   </div>
 </template>

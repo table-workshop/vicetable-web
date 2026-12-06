@@ -378,9 +378,15 @@ a.page-crumb__item:focus-visible {
 
 .compose-side {
   align-content:start;
+  align-self:start;
   display:grid;
   gap:1rem;
+  max-height:calc(100vh - 6.4rem);
   min-width:0;
+  overflow:auto;
+  position:sticky;
+  scrollbar-width:thin;
+  top:88px;
 }
 
 .compose-sidecard {
@@ -503,6 +509,10 @@ a.page-crumb__item:focus-visible {
   .compose-side {
     display:grid;
     grid-template-columns:repeat(2,minmax(0,1fr));
+    max-height:none;
+    overflow:visible;
+    position:static;
+    top:auto;
   }
 
   /* 窄屏没有独立侧栏，工具栏改为正文上方吸顶，长文里也能直接取用。 */
