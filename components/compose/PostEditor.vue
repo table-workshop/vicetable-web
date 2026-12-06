@@ -38,13 +38,20 @@ import { createVisibilityFigure, hydrateVisibility, type VisibilityKind } from '
 import { serializeEditorHtml } from '~/utils/editorSerialize'
 
 const props = withDefaults(
-  defineProps<{ initial?: string; placeholder?: string; maxImages?: number }>(),
-  { initial: '', placeholder: '输入正文内容', maxImages: 20 }
+  defineProps<{ initial?: string; placeholder?: string; maxImages?: number; toolbarSide?: boolean }>(),
+  { initial: '', placeholder: '输入正文内容', maxImages: 20, toolbarSide: false }
 )
 const emit = defineEmits<{ update: [html: string]; note: [text: string] }>()
 
 const badges = useUserBadges()
 const host = ref<HTMLElement | null>(null)
+const sideViewport = ref(false)
+let toolsMq: MediaQueryList | null = null
+const teleportTools = computed(() => props.toolbarSide && sideViewport.value)
+
+function syncToolsViewport() {
+  sideViewport.value = !!toolsMq?.matches
+}
 const source = ref(props.initial || '')
 const panel = ref<Panel>('none')
 const note = ref('')
@@ -1160,10 +1167,16 @@ function onHostClick(ev: MouseEvent) {
 onMounted(() => {
   mountSource()
   document.addEventListener('selectionchange', scheduleActive)
+  if (props.toolbarSide) {
+    toolsMq = window.matchMedia('(min-width: 64.0625rem)')
+    syncToolsViewport()
+    toolsMq.addEventListener('change', syncToolsViewport)
+  }
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('selectionchange', scheduleActive)
+  toolsMq?.removeEventListener('change', syncToolsViewport)
   if (activeFrame) cancelAnimationFrame(activeFrame)
   if (activeTimer) window.clearTimeout(activeTimer)
 })
@@ -1191,21 +1204,23 @@ defineExpose({ serialize, focus: () => host.value?.focus() })
 
 <template>
   <div class="ce">
-    <ComposeEditorToolbar
-      :active="active"
-      @remember="rememberSelection"
-      @inline="toggleInline"
-      @block="applyBlock"
-      @size="applySize"
-      @color="openPanel('color')"
-      @exec="exec"
-      @line-height="applyLineHeight"
-      @checklist="insertChecklist"
-      @clear="clearFormat"
-      @divider="insertDivider"
-      @code="insertCodeBlock"
-      @panel="openPanel"
-    />
+    <Teleport to="#compose-toolbar" :disabled="!teleportTools">
+      <ComposeEditorToolbar
+        :active="active"
+        @remember="rememberSelection"
+        @inline="toggleInline"
+        @block="applyBlock"
+        @size="applySize"
+        @color="openPanel('color')"
+        @exec="exec"
+        @line-height="applyLineHeight"
+        @checklist="insertChecklist"
+        @clear="clearFormat"
+        @divider="insertDivider"
+        @code="insertCodeBlock"
+        @panel="openPanel"
+      />
+    </Teleport>
 
     <div class="ce__stage" :class="{ 'is-uploading': uploading }" @dragover.prevent @drop="onDrop">
       <div

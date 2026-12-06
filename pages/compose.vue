@@ -44,6 +44,7 @@
               <ComposePostEditor
                 :initial="initialHtml"
                 placeholder="写点具体的：情报、经验、问题都行。"
+                toolbar-side
                 @update="html = $event"
                 @note="msg = $event"
               />
@@ -52,6 +53,10 @@
           </div>
 
           <aside class="compose-side">
+            <section class="compose-sidecard compose-sidecard--tools" aria-label="正文工具">
+              <div id="compose-toolbar" />
+            </section>
+
             <section class="compose-sidecard">
               <h2 class="compose-sidecard__title">发布设置</h2>
               <div v-if="editId" class="compose-sidecard__body">
