@@ -4,6 +4,36 @@
 html.route-loading,
 html.route-loading body {
   overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/*
+ * `overflow: hidden` 会把 body 变成滚动容器，页面在下方滚动时
+ * sticky 顶栏会跟着内容移出视口；`clip` 不创建滚动容器，顶栏才能一直贴顶。
+ * 旧浏览器不支持 clip 时，直接把顶栏/底栏固定住作为兜底。
+ */
+@supports (overflow: clip) {
+  html.route-loading,
+  html.route-loading body {
+    overflow: clip;
+  }
+}
+
+@supports not (overflow: clip) {
+  html.route-loading .topbar,
+  html.route-loading .mobilenav {
+    left: 0;
+    position: fixed;
+    right: 0;
+  }
+
+  html.route-loading .topbar {
+    top: 0;
+  }
+
+  html.route-loading .mobilenav {
+    bottom: 0;
+  }
 }
 
 .route-skeleton {
