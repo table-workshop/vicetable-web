@@ -179,8 +179,14 @@ a.page-crumb__item:focus-visible {
   color:var(--color-ink);
 }
 
+/* 发帖/改帖是强编辑场景，破例占满内容宽度，不再受全站 1280 容器限制。 */
 .compose-page {
-  max-width:76rem;
+  max-width:none;
+  width:100%;
+}
+
+.page-head--editor > .container {
+  max-width:none;
 }
 
 .compose-layout {

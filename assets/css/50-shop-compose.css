@@ -1,8 +1,10 @@
 /* 商品发布 / 修改：复用发帖富文本工具，发布设置收在右侧。 */
+/* 商品发布/修改同为强编辑场景，破例占满内容宽度。 */
 .pc-page {
   margin:0 auto;
+  max-width:none;
   padding:1.1rem 0 4.5rem;
-  width:min(calc(100% - 2rem), 80rem);
+  width:calc(100% - 4rem);
 }
 
 .pc-hero {
