@@ -38,8 +38,8 @@ import { createVisibilityFigure, hydrateVisibility, type VisibilityKind } from '
 import { serializeEditorHtml } from '~/utils/editorSerialize'
 
 const props = withDefaults(
-  defineProps<{ initial?: string; placeholder?: string; maxImages?: number; toolbarSide?: boolean }>(),
-  { initial: '', placeholder: '输入正文内容', maxImages: 20, toolbarSide: false }
+  defineProps<{ initial?: string; placeholder?: string; maxImages?: number; toolbarSide?: boolean; toolbarTarget?: string }>(),
+  { initial: '', placeholder: '输入正文内容', maxImages: 20, toolbarSide: false, toolbarTarget: '#compose-toolbar' }
 )
 const emit = defineEmits<{ update: [html: string]; note: [text: string] }>()
 
@@ -1168,7 +1168,7 @@ onMounted(() => {
   mountSource()
   document.addEventListener('selectionchange', scheduleActive)
   if (props.toolbarSide) {
-    toolsMq = window.matchMedia('(min-width: 64.0625rem)')
+    toolsMq = window.matchMedia('(min-width: 72.0625rem)')
     syncToolsViewport()
     toolsMq.addEventListener('change', syncToolsViewport)
   }
@@ -1204,7 +1204,7 @@ defineExpose({ serialize, focus: () => host.value?.focus() })
 
 <template>
   <div class="ce">
-    <Teleport to="#compose-toolbar" :disabled="!teleportTools">
+    <Teleport :to="toolbarTarget" :disabled="!teleportTools">
       <ComposeEditorToolbar
         :active="active"
         @remember="rememberSelection"

@@ -154,6 +154,12 @@
   margin-top:1.15rem;
 }
 
+@media (min-width:72.0625rem) {
+  .pc-layout {
+    grid-template-columns:15rem minmax(0, 1fr) 20rem;
+  }
+}
+
 .pc-main,
 .pc-side {
   display:grid;
@@ -617,6 +623,18 @@
 @media (max-width:72rem) {
   .pc-layout {
     grid-template-columns:minmax(0, 1fr) 18rem;
+  }
+}
+
+@media (max-width:72rem) {
+  .pc-doc {
+    overflow:visible;
+  }
+
+  .pc-editor .ce__tools {
+    position:sticky;
+    top:88px;
+    z-index:8;
   }
 }
 

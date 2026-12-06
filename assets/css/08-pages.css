@@ -187,7 +187,7 @@ a.page-crumb__item:focus-visible {
   align-items:start;
   display:grid;
   gap:1.5rem;
-  grid-template-columns:minmax(0,1fr) 19rem;
+  grid-template-columns:15rem minmax(0,1fr) 19rem;
 }
 
 .compose-main {
@@ -294,12 +294,23 @@ a.page-crumb__item:focus-visible {
   padding:.6rem 1.1rem;
 }
 
-.compose-sidecard--tools {
+/* 独立左侧工具轨：像首页侧栏一样吸顶，不参与右侧发布设置。 */
+.editor-toolrail {
+  align-self:start;
+  background:var(--color-paper-2);
+  border:var(--rule-hair) solid var(--color-rule);
+  border-radius:var(--radius-card);
   display:none;
-  padding:.55rem .6rem .6rem;
+  max-height:calc(100vh - 6.4rem);
+  overflow:auto;
+  padding:.6rem .55rem;
+  position:sticky;
+  scrollbar-width:thin;
+  top:88px;
+  z-index:6;
 }
 
-.compose-sidecard--tools .ce__tools {
+.editor-toolrail .ce__tools {
   align-items:stretch;
   background:transparent;
   border:0;
@@ -308,53 +319,53 @@ a.page-crumb__item:focus-visible {
   padding:0;
 }
 
-.compose-sidecard--tools .ce__tgroup {
+.editor-toolrail .ce__tgroup {
   flex-wrap:wrap;
   min-width:0;
   width:100%;
 }
 
-.compose-sidecard--tools .ce__sep {
+.editor-toolrail .ce__sep {
   align-self:stretch;
   height:1px;
   width:100%;
 }
 
-.compose-sidecard--tools .ce__tgroup--insert {
+.editor-toolrail .ce__tgroup--insert {
   border-top:var(--rule-hair) solid var(--color-rule);
   display:grid;
   gap:.25rem;
-  grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-columns:repeat(2,minmax(0,1fr));
   margin-top:.1rem;
   padding-top:.6rem;
 }
 
-.compose-sidecard--tools .ce__tgroup--insert .ce__grouplabel {
+.editor-toolrail .ce__tgroup--insert .ce__grouplabel {
   grid-column:1 / -1;
 }
 
-.compose-sidecard--tools .ce__tgroup--insert .ce__t {
+.editor-toolrail .ce__tgroup--insert .ce__t {
   min-width:0;
   padding:0 .28rem;
   width:100%;
 }
 
-.compose-sidecard--tools .ce__grouplabel {
+.editor-toolrail .ce__grouplabel {
   margin:0 0 .2rem;
   width:100%;
 }
 
-.compose-sidecard--tools .ce__t--label {
+.editor-toolrail .ce__t--label {
   flex:1 1 calc(50% - .25rem);
   justify-content:flex-start;
 }
 
-.compose-sidecard--tools .ce__t {
+.editor-toolrail .ce__t {
   height:1.9rem;
 }
 
-@media (min-width:64.0625rem) {
-  .compose-sidecard--tools {
+@media (min-width:72.0625rem) {
+  .editor-toolrail {
     display:block;
   }
 }
@@ -365,17 +376,11 @@ a.page-crumb__item:focus-visible {
 }
 
 
-/* 整列吸顶：单卡 sticky 会滑到发布设置/提示卡上方并遮挡它们。 */
 .compose-side {
-  align-self:start;
-  display:flex;
-  flex-direction:column;
+  align-content:start;
+  display:grid;
   gap:1rem;
-  max-height:calc(100vh - 6.4rem);
-  overflow:auto;
-  position:sticky;
-  scrollbar-width:thin;
-  top:5.2rem;
+  min-width:0;
 }
 
 .compose-sidecard {
@@ -473,6 +478,23 @@ a.page-crumb__item:focus-visible {
 }
 
 
+@media (max-width:72rem) {
+  .compose-layout {
+    grid-template-columns:minmax(0,1fr) 19rem;
+  }
+
+  .compose-pane,
+  .compose-pane .ce {
+    overflow:visible;
+  }
+
+  .compose-pane .ce__tools {
+    position:sticky;
+    top:88px;
+    z-index:8;
+  }
+}
+
 @media (max-width:64rem) {
   .compose-layout {
     grid-template-columns:minmax(0,1fr);
@@ -481,9 +503,6 @@ a.page-crumb__item:focus-visible {
   .compose-side {
     display:grid;
     grid-template-columns:repeat(2,minmax(0,1fr));
-    max-height:none;
-    overflow:visible;
-    position:static;
   }
 
   /* 窄屏没有独立侧栏，工具栏改为正文上方吸顶，长文里也能直接取用。 */

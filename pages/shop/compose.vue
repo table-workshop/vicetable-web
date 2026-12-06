@@ -33,6 +33,10 @@
     </p>
 
     <form v-else class="pc-layout" novalidate @submit.prevent="submit">
+      <aside class="editor-toolrail" aria-label="商品内容工具">
+        <div id="shop-toolbar" />
+      </aside>
+
       <div class="pc-main">
         <section class="pc-card pc-titlecard">
           <div class="pc-card__head">
@@ -115,20 +119,24 @@
             </div>
           </div>
 
-          <div v-show="activeDoc === 'text'" class="pc-editor" role="tabpanel">
+          <div v-if="activeDoc === 'text'" class="pc-editor" role="tabpanel">
             <ComposePostEditor
               :initial="text"
               placeholder="介绍商品能做什么、包含哪些文件、怎么使用……支持图片、视频、附件和排版"
               :max-images="24"
+              toolbar-side
+              toolbar-target="#shop-toolbar"
               @update="text = $event"
               @note="docNote = $event"
             />
           </div>
-          <div v-show="activeDoc === 'paid'" class="pc-editor" role="tabpanel">
+          <div v-if="activeDoc === 'paid'" class="pc-editor" role="tabpanel">
             <ComposePostEditor
               :initial="paid"
               placeholder="买家付款后才能看到的内容，例如下载地址、授权码、安装说明……"
               :max-images="24"
+              toolbar-side
+              toolbar-target="#shop-toolbar"
               @update="paid = $event"
               @note="docNote = $event"
             />

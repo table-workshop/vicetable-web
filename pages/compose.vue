@@ -20,6 +20,10 @@
         <p v-else-if="loadNote" class="compose-msg">{{ loadNote }}</p>
 
         <form v-else class="compose-layout" @submit.prevent="submit(false)">
+          <aside class="editor-toolrail" aria-label="正文工具">
+            <div id="compose-toolbar" />
+          </aside>
+
           <div class="compose-main">
             <section class="compose-titlecard">
               <label class="compose-eyebrow" for="c-title">标题</label>
@@ -53,10 +57,6 @@
           </div>
 
           <aside class="compose-side">
-            <section class="compose-sidecard compose-sidecard--tools" aria-label="正文工具">
-              <div id="compose-toolbar" />
-            </section>
-
             <section class="compose-sidecard">
               <h2 class="compose-sidecard__title">发布设置</h2>
               <div v-if="editId" class="compose-sidecard__body">
