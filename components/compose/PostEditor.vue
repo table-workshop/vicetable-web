@@ -773,6 +773,92 @@ function insertText(text: string) {
   rememberSelection()
 }
 
+const LINE_BLOCK_SELECTOR = 'p,h1,h2,h3,h4,li,blockquote,pre,div'
+const INLINE_FORMAT_SELECTOR = 'strong,b,i,em,u,s,strike,del,span,font,a'
+let insertingLine = false
+
+function blockAtCaret(): HTMLElement | null {
+  const sel = window.getSelection()
+  if (!sel?.rangeCount || !insideHost(host.value, sel.getRangeAt(0).startContainer)) return null
+  const block = nodeEl(sel.getRangeAt(0).startContainer)?.closest(LINE_BLOCK_SELECTOR)
+  return block instanceof HTMLElement && block !== host.value ? block : null
+}
+
+function hasLineContent(el: HTMLElement): boolean {
+  return Boolean(
+    (el.textContent || '').replace(/[\u200b\u00a0]/g, '').trim().length
+    || el.querySelector('img,video,audio,iframe,hr,.ce-mention,.ce-emoji')
+  )
+}
+
+/** 清掉新段落里由上一行带下来的行内格式，避免空 <strong>/<span> 继续吃掉输入 */
+function cleanNewLineBlock(block: HTMLElement): HTMLElement {
+  // 标题和浏览器生成的 div 都改成普通段落；列表/引用/代码块保留结构。
+  if (/^(H[1-4]|DIV)$/.test(block.tagName)) {
+    document.execCommand('formatBlock', false, 'p')
+    const afterFormat = blockAtCaret()
+    if (afterFormat) block = afterFormat
+  }
+  if (/^(H[1-4]|DIV)$/.test(block.tagName)) {
+    const paragraph = document.createElement('p')
+    while (block.firstChild) paragraph.appendChild(block.firstChild)
+    block.replaceWith(paragraph)
+    block = paragraph
+  }
+
+  block.removeAttribute('style')
+  block.classList.remove('ce-u', 'ce-s')
+
+  // 从深到浅删除空的格式壳；内容（图片、mention、表情）不删。
+  const inlineNodes = Array.from(block.querySelectorAll<HTMLElement>(INLINE_FORMAT_SELECTOR)).reverse()
+  for (const node of inlineNodes) {
+    if (!node.isConnected || hasLineContent(node)) continue
+    node.remove()
+  }
+
+  if (!hasLineContent(block)) {
+    block.replaceChildren(document.createElement('br'))
+    return block
+  }
+
+  // 有后半段文字时，在段首放一个无格式的零宽文本作为落点；
+  // 否则浏览器会把光标自动并进后面的 <strong>/<span>，继续输入又会继承格式。
+  const marker = document.createTextNode('\u200b')
+  block.insertBefore(marker, block.firstChild)
+  const range = document.createRange()
+  range.setStart(marker, 1)
+  range.collapse(true)
+  const sel = window.getSelection()
+  sel?.removeAllRanges()
+  sel?.addRange(range)
+  return block
+}
+
+/**
+ * 回车/Shift+回车/移动端换行都走这里：
+ * 先让浏览器完成段落拆分（保留 undo），再把新段落恢复成无行内格式的普通段落。
+ */
+function insertCleanLine() {
+  if (insertingLine) return
+  const before = blockAtCaret()
+  if (!before) return
+  cleanupPending()
+  insertingLine = true
+  try {
+    // 这里不能用工具栏的 savedRange：打字后 selectionchange 才是最新落点，
+    // savedRange 可能还停在上一次点击的位置，会把新段落插到错误的地方。
+    document.execCommand('insertParagraph')
+  } finally {
+    insertingLine = false
+  }
+  const after = blockAtCaret()
+  if (after && after !== before) cleanNewLineBlock(after)
+  resetActive()
+  active.block = 'p'
+  sync()
+  rememberSelection()
+}
+
 function openPanel(next: Panel) {
   rememberSelection()
   const sel = window.getSelection()
@@ -844,7 +930,17 @@ function onPaste(ev: ClipboardEvent) {
   ev.preventDefault()
   const text = ev.clipboardData?.getData('text/plain') || ''
   if (!text) return
-  insertText(text)
+  const lines = text.replace(/\r\n?/g, '\n').split('\n')
+  if (lines.length === 1) {
+    insertText(text)
+    return
+  }
+  // 多行纯文本按段粘贴：第一行沿用当前格式，后续行不再继承上一行的行内格式。
+  insertText(lines[0])
+  for (let i = 1; i < lines.length; i += 1) {
+    insertCleanLine()
+    if (lines[i]) insertText(lines[i])
+  }
 }
 
 function onDrop(ev: DragEvent) {
@@ -855,10 +951,31 @@ function onDrop(ev: DragEvent) {
 }
 
 function onKeydown(ev: KeyboardEvent) {
+  if (
+    ev.key === 'Enter'
+    && !ev.isComposing
+    && ev.keyCode !== 229
+    && !ev.ctrlKey
+    && !ev.metaKey
+    && !ev.altKey
+  ) {
+    // Shift+Enter 也按新段落处理：同一段里的软换行会继续继承行内格式。
+    ev.preventDefault()
+    insertCleanLine()
+    return
+  }
   if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'b') {
     ev.preventDefault()
     toggleInline('bold')
   }
+}
+
+function onBeforeInput(ev: InputEvent) {
+  if (composing || insertingLine) return
+  if (ev.inputType !== 'insertParagraph' && ev.inputType !== 'insertLineBreak') return
+  // 移动端键盘/输入法可能不派发可识别的 Enter keydown，用 beforeinput 兜底。
+  ev.preventDefault()
+  insertCleanLine()
 }
 
 function onHostClick(ev: MouseEvent) {
@@ -931,6 +1048,7 @@ defineExpose({ serialize, focus: () => host.value?.focus() })
         @input="onInput"
         @compositionstart="onCompositionStart"
         @compositionend="onCompositionEnd"
+        @beforeinput="onBeforeInput"
         @keydown="onKeydown"
         @keyup="rememberSelection"
         @pointerup="onHostMouseUp"
