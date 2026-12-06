@@ -1,6 +1,6 @@
 <template>
   <!-- 整页可见性（App info.vue:171-205）：只有圈子 slug 是 vip / lv4 才会锁 -->
-  <div v-if="gate === 'none'" class="pd__body rt" v-html="html" />
+  <PostRichBody v-if="gate === 'none'" class="pd__body" :html="html" />
   <div v-else-if="gate === 'login'" class="pd-lock">
     <p class="pd-lock__text">该内容需要登录后查看。</p>
     <p class="pd-lock__act">

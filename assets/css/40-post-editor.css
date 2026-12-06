@@ -265,6 +265,37 @@
   max-width:100%;
 }
 
+.ce__body pre {
+  background:var(--color-paper-2);
+  border:1px solid var(--color-rule);
+  border-radius:10px;
+  color:var(--color-ink);
+  font-family:var(--font-mono);
+  font-size:.88rem;
+  line-height:1.65;
+  margin:.9rem 0;
+  min-height:4.5rem;
+  overflow-x:auto;
+  overscroll-behavior-x:contain;
+  padding:.95rem 1.05rem;
+  tab-size:2;
+  white-space:pre;
+  word-break:normal;
+}
+
+.ce__body pre:focus-within {
+  border-color:var(--color-focus);
+  box-shadow:0 0 0 3px color-mix(in srgb, var(--color-focus) 18%, transparent);
+}
+
+.ce__body pre code {
+  background:none;
+  color:inherit;
+  font:inherit;
+  padding:0;
+  white-space:inherit;
+}
+
 .ce__uploading {
   background:var(--color-paper-3);
   bottom:var(--space-sm);
@@ -466,6 +497,11 @@
   .ce__body {
     min-height:12rem;
     padding:var(--space-md);
+  }
+
+  .ce__body pre {
+    font-size:.8rem;
+    padding:.8rem;
   }
 
   .ce__field {

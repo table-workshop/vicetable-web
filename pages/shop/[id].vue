@@ -92,7 +92,7 @@ useHead({ title: computed(() => (shop.value?.title ? shop.value.title + ' · Vic
           <header class="sdp__section-head">
             <h2>商品介绍</h2>
           </header>
-          <div v-if="html" class="pd__body sdp__rich" v-html="html" />
+          <PostRichBody v-if="html" class="pd__body sdp__rich" :html="html" />
           <p v-else class="sdp__empty">卖家还没有填写商品介绍。</p>
         </section>
 

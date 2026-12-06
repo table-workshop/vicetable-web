@@ -34,6 +34,6 @@ useHead({ title: computed(() => (title.value ? title.value + ' · ViceTable' : '
     <p v-if="pending" class="mlist__state">正在取内容…</p>
     <p v-else-if="!html" class="mlist__state">这一单没有购后内容。</p>
 
-    <section v-else class="sd__body" v-html="html" />
+    <PostRichBody v-else class="sd__body" :html="html" />
   </main>
 </template>

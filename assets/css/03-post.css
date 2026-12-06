@@ -239,6 +239,93 @@
   padding:0;
 }
 
+/* 正文代码块：顶栏 + 复制按钮，长行横向滚动，不参与正文行内排版 */
+.rt-code {
+  background:var(--color-paper-2);
+  border:var(--rule-hair) solid var(--color-rule);
+  border-radius:10px;
+  margin:var(--space-md) 0;
+  overflow:hidden;
+}
+
+.rt-code__bar {
+  align-items:center;
+  background:color-mix(in srgb, var(--color-paper-3) 70%, transparent);
+  border-bottom:var(--rule-hair) solid var(--color-rule);
+  display:flex;
+  justify-content:space-between;
+  min-height:2rem;
+  padding:.2rem .45rem .2rem .7rem;
+}
+
+.rt-code__label {
+  color:var(--color-muted);
+  font-family:var(--font-mono);
+  font-size:var(--text-xs);
+  letter-spacing:.08em;
+  text-transform:uppercase;
+}
+
+.rt-code__copy {
+  align-items:center;
+  background:none;
+  border:0;
+  border-radius:5px;
+  color:var(--color-muted);
+  cursor:pointer;
+  display:inline-flex;
+  font-size:var(--text-xs);
+  gap:.3rem;
+  line-height:1.6;
+  padding:.18rem .45rem;
+}
+
+.rt-code__copy svg {
+  fill:none;
+  height:.85rem;
+  stroke:currentColor;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  stroke-width:1.7;
+  width:.85rem;
+}
+
+.rt-code__copy:hover,
+.rt-code__copy:focus-visible {
+  background:var(--color-paper-3);
+  color:var(--color-ink);
+  outline:none;
+}
+
+.rt-code__copy.is-copied {
+  color:var(--color-accent-2);
+}
+
+.rt-code pre {
+  border:0;
+  border-radius:0;
+  font-size:.86rem;
+  line-height:1.7;
+  margin:0;
+  max-width:100%;
+  padding:.9rem 1rem;
+  tab-size:2;
+}
+
+.rt-code pre code {
+  background:none;
+  font-size:inherit;
+  padding:0;
+  white-space:pre;
+}
+
+@media (max-width:640px) {
+  .rt-code pre {
+    font-size:.8rem;
+    padding:.8rem;
+  }
+}
+
 .pd__body table {
   border-collapse:collapse;
   width:100%;

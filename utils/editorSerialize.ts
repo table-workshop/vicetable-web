@@ -45,5 +45,11 @@ export function serializeEditorHtml(root: HTMLElement): string {
   })
   clone.querySelectorAll('[contenteditable]').forEach((node) => node.removeAttribute('contenteditable'))
   clone.querySelectorAll('.ce-placeholder').forEach((node) => node.remove())
+  // 空代码块不发布：用户点开后又没写内容时，正文里不该留下一个空盒子。
+  clone.querySelectorAll('pre').forEach((pre) => {
+    const code = pre.querySelector('code') || pre
+    const text = (code.textContent || '').replace(/[\u200b\u00a0]/g, '').trim()
+    if (!text && !code.querySelector('img,video,audio')) pre.remove()
+  })
   return trimEmptyParagraphs(clone.innerHTML)
 }

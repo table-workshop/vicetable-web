@@ -304,6 +304,8 @@ function ensurePendingSpan(): HTMLElement | null {
 
 // 折叠光标无法叠加多个原生 typing style，用一个临时 span 保存待生效格式。
 function toggleInline(key: InlineKey) {
+  // 代码块内的文本保持纯文本，工具栏不往里塞 strong/span。
+  if (codeBlockAtCaret()) return
   const sel = window.getSelection()
   const range = sel?.rangeCount ? sel.getRangeAt(0) : null
   if (range && !range.collapsed && insideHost(host.value, range.commonAncestorContainer)) {
@@ -619,6 +621,7 @@ function sync() {
 }
 
 function exec(command: string, value?: string) {
+  if (codeBlockAtCaret() && /^(insertUnorderedList|insertOrderedList|indent|outdent|justify)/.test(command)) return
   restoreSelection()
   if (host.value) denormalizeMarks(host.value)
   document.execCommand('styleWithCSS', false, 'true')
@@ -653,6 +656,7 @@ function clearFormat() {
 }
 
 function applyBlock(tag: string) {
+  if (codeBlockAtCaret()) return
   exec('formatBlock', `<${tag}>`)
 }
 
@@ -715,17 +719,20 @@ function applyPendingStyle(patch: TextStylePatch) {
 }
 
 function applySize(value: string) {
+  if (codeBlockAtCaret()) return
   if (applySelectionStyle({ size: value })) return
   applyPendingStyle({ size: value })
 }
 
 function applyColor(color: string, background = false) {
+  if (codeBlockAtCaret()) return
   if (applySelectionStyle(background ? { background: color } : { color })) return
   applyPendingStyle(background ? { background: color } : { color })
 }
 
 /** 行高只作用于当前块；跨块选区取起点所在块，和 App 的块级行高一致 */
 function applyLineHeight(value: string) {
+  if (codeBlockAtCaret()) return
   restoreSelection()
   const sel = window.getSelection()
   if (!sel || !sel.rangeCount || !host.value) return
@@ -734,9 +741,48 @@ function applyLineHeight(value: string) {
   sync()
 }
 
+/**
+ * 空编辑器第一次输入时浏览器会把文字直接放进 contenteditable 根节点，
+ * 没有 p/div 包裹。这里把根节点里的行内内容收进普通段落，避免首行没有块级落点，
+ * 也避免首行格式在序列化时丢失。
+ */
+function normalizeRootBlocks() {
+  const hostEl = host.value
+  if (!hostEl) return
+  const sel = window.getSelection()
+  const range = sel?.rangeCount ? sel.getRangeAt(0).cloneRange() : null
+  let run: Node[] = []
+  const flush = () => {
+    if (!run.length) return
+    const paragraph = document.createElement('p')
+    hostEl.insertBefore(paragraph, run[0])
+    for (const node of run) paragraph.appendChild(node)
+    run = []
+  }
+  for (const node of Array.from(hostEl.childNodes)) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      if (!(node.textContent || '').replace(/[\u200b\u00a0]/g, '').trim()) continue
+      run.push(node)
+      continue
+    }
+    if (node instanceof HTMLElement && /^(P|DIV|H[1-4]|UL|OL|LI|BLOCKQUOTE|PRE|HR|FIGURE|TABLE)$/.test(node.tagName)) {
+      flush()
+      continue
+    }
+    if (node instanceof HTMLElement) run.push(node)
+    else flush()
+  }
+  flush()
+  if (range && sel) {
+    sel.removeAllRanges()
+    sel.addRange(range)
+  }
+}
+
 /** 协议块/媒体都是块级内容：插到当前段落之后，避免 execCommand 在行内标签里把顺序插反 */
 function insertHtml(html: string) {
   restoreSelection()
+  normalizeRootBlocks()
   const sel = window.getSelection()
   let block = nodeEl(sel?.anchorNode || null)?.closest('p,div,h1,h2,h3,h4,li,blockquote,pre')
   if (block?.tagName === 'LI') block = block.closest('ul,ol') || block
@@ -769,6 +815,104 @@ function insertHtml(html: string) {
 function insertText(text: string) {
   restoreSelection()
   document.execCommand('insertText', false, text)
+  sync()
+  rememberSelection()
+}
+
+/** 当前光标是否在代码块里；代码块内的回车/缩进要按纯文本处理。 */
+function codeBlockAtCaret(): HTMLElement | null {
+  const sel = window.getSelection()
+  if (!sel?.rangeCount) return null
+  const pre = nodeEl(sel.getRangeAt(0).startContainer)?.closest('pre')
+  return pre instanceof HTMLElement && host.value?.contains(pre) ? pre : null
+}
+
+function focusCodeBlock(pre: HTMLElement) {
+  const code = pre.querySelector('code') || pre
+  host.value?.focus()
+  const sel = window.getSelection()
+  if (!sel) return
+  const range = document.createRange()
+  const tail = code.lastChild
+  if (tail?.nodeName === 'BR') range.setStartBefore(tail)
+  else {
+    range.selectNodeContents(code)
+    range.collapse(false)
+  }
+  sel.removeAllRanges()
+  sel.addRange(range)
+}
+
+function focusParagraph(p: HTMLElement) {
+  host.value?.focus()
+  const sel = window.getSelection()
+  if (!sel) return
+  const range = document.createRange()
+  range.selectNodeContents(p)
+  range.collapse(false)
+  sel.removeAllRanges()
+  sel.addRange(range)
+}
+
+/** 代码块内回车不拆段、不继承任何行内格式，只插入一个代码换行。 */
+function insertCodeNewline() {
+  if (!codeBlockAtCaret() || insertingLine) return
+  insertingLine = true
+  try {
+    document.execCommand('insertLineBreak')
+  } finally {
+    insertingLine = false
+  }
+  sync()
+  rememberSelection()
+}
+
+function insertCodeText(text: string) {
+  if (insertingLine) return
+  const lines = String(text || '').replace(/\r\n?/g, '\n').split('\n')
+  insertingLine = true
+  try {
+    lines.forEach((line, index) => {
+      if (index > 0) document.execCommand('insertLineBreak')
+      if (line) document.execCommand('insertText', false, line)
+    })
+  } finally {
+    insertingLine = false
+  }
+}
+
+/** 已在代码块里再点一次代码块，就把光标送回下面的普通段落。 */
+function exitCodeBlock(pre: HTMLElement) {
+  const next = pre.nextElementSibling
+  if (next instanceof HTMLElement && next.tagName === 'P' && !hasLineContent(next)) {
+    // 空代码块再点一次按钮就移除；有内容的代码块保留，光标回到下面的普通段落。
+    if (!hasLineContent(pre)) pre.remove()
+    focusParagraph(next)
+    sync()
+    rememberSelection()
+    return
+  }
+  const paragraph = document.createElement('p')
+  paragraph.appendChild(document.createElement('br'))
+  if ((pre.textContent || '').replace(/[\u200b\u00a0]/g, '').trim()) pre.after(paragraph)
+  else pre.replaceWith(paragraph)
+  focusParagraph(paragraph)
+  sync()
+  rememberSelection()
+}
+
+function insertCodeBlock() {
+  const current = codeBlockAtCaret()
+  if (current) {
+    exitCodeBlock(current)
+    return
+  }
+  // 用块级插入函数保证代码块后面始终有一个可落字的普通段落。
+  insertHtml('<pre><code><br></code></pre>')
+  const sel = window.getSelection()
+  const tail = nodeEl(sel?.anchorNode || null)?.closest('p')
+  const pre = tail?.previousElementSibling
+  if (pre instanceof HTMLElement && pre.tagName === 'PRE') focusCodeBlock(pre)
   sync()
   rememberSelection()
 }
@@ -840,8 +984,12 @@ function cleanNewLineBlock(block: HTMLElement): HTMLElement {
  */
 function insertCleanLine() {
   if (insertingLine) return
+  // 空编辑器第一次输入时，光标可能直接落在 contenteditable 根节点的裸文本里，
+  // 还没有 p/div 包裹；这种情况也要放行，让浏览器先拆段，再把新段清理成 p。
+  const sel = window.getSelection()
+  if (!sel?.rangeCount || !insideHost(host.value, sel.getRangeAt(0).startContainer)) return
+  normalizeRootBlocks()
   const before = blockAtCaret()
-  if (!before) return
   cleanupPending()
   insertingLine = true
   try {
@@ -930,6 +1078,13 @@ function onPaste(ev: ClipboardEvent) {
   ev.preventDefault()
   const text = ev.clipboardData?.getData('text/plain') || ''
   if (!text) return
+  // 代码块里粘贴保持纯文本和原换行，不把上一行的格式带进来。
+  if (codeBlockAtCaret()) {
+    insertCodeText(text)
+    sync()
+    rememberSelection()
+    return
+  }
   const lines = text.replace(/\r\n?/g, '\n').split('\n')
   if (lines.length === 1) {
     insertText(text)
@@ -951,6 +1106,19 @@ function onDrop(ev: DragEvent) {
 }
 
 function onKeydown(ev: KeyboardEvent) {
+  const inCode = codeBlockAtCaret()
+  if (inCode && ev.key === 'Tab' && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+    ev.preventDefault()
+    document.execCommand('insertText', false, '  ')
+    sync()
+    rememberSelection()
+    return
+  }
+  if (inCode && ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey) && !ev.altKey) {
+    ev.preventDefault()
+    exitCodeBlock(inCode)
+    return
+  }
   if (
     ev.key === 'Enter'
     && !ev.isComposing
@@ -959,9 +1127,10 @@ function onKeydown(ev: KeyboardEvent) {
     && !ev.metaKey
     && !ev.altKey
   ) {
-    // Shift+Enter 也按新段落处理：同一段里的软换行会继续继承行内格式。
     ev.preventDefault()
-    insertCleanLine()
+    // 代码块里的回车是代码换行；普通文本仍按新段落处理，不能继承上一行格式。
+    if (inCode) insertCodeNewline()
+    else insertCleanLine()
     return
   }
   if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'b') {
@@ -975,7 +1144,8 @@ function onBeforeInput(ev: InputEvent) {
   if (ev.inputType !== 'insertParagraph' && ev.inputType !== 'insertLineBreak') return
   // 移动端键盘/输入法可能不派发可识别的 Enter keydown，用 beforeinput 兜底。
   ev.preventDefault()
-  insertCleanLine()
+  if (codeBlockAtCaret()) insertCodeNewline()
+  else insertCleanLine()
 }
 
 function onHostClick(ev: MouseEvent) {
@@ -1033,6 +1203,7 @@ defineExpose({ serialize, focus: () => host.value?.focus() })
       @checklist="insertChecklist"
       @clear="clearFormat"
       @divider="insertDivider"
+      @code="insertCodeBlock"
       @panel="openPanel"
     />
 

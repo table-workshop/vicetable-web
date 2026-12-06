@@ -278,6 +278,15 @@ export function renderRich(raw: string, ctx: RichCtx): string {
     !ctx.markdown && !/<[a-z!/]/i.test(decoded) ? decoded.replace(/\r?\n/g, '<br />') : decoded
   let html = sanitizeRichHtml(ctx.markdown ? renderMarkdown(source) : source)
 
+  // 代码块里的 URL、[hide]、表情代号、@ 都是代码内容，不能被下面的协议/表情/链接/@ 改写。
+  // 先换成私有区占位符，等所有文本处理完再原样放回。
+  const codeBlocks: string[] = []
+  html = html.replace(/<pre\b[\s\S]*?<\/pre>/gi, (block) => {
+    const token = `\uE000rt-code-${codeBlocks.length}\uE001`
+    codeBlocks.push(block)
+    return token
+  })
+
   // 1 [link]文本|链接[/link]
   html = html.replace(/\[link\]([\s\S]*?)\[\/link\]/gi, (_, body: string) => {
     const plain = decodeBlockText(body)
@@ -367,6 +376,9 @@ export function renderRich(raw: string, ctx: RichCtx): string {
   html = linkify(html)
   // 12 @提及
   html = mentions(html, ctx.names)
+
+  // 还原代码块：占位符不参与表情/链接/@ 替换，代码里的内容保持原样。
+  html = html.replace(/\uE000rt-code-(\d+)\uE001/g, (_, index: string) => codeBlocks[Number(index)] || '')
 
   return html
 }

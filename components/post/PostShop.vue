@@ -1,7 +1,7 @@
 <template>
   <section v-if="bought" class="pd-shop">
     <p class="pd-shop__label">付费内容</p>
-    <div v-if="html" class="pd__body rt" v-html="html" />
+    <PostRichBody v-if="html" class="pd__body" :html="html" />
     <p v-else-if="pulling" class="pd-shop__note">已购买，正文正在取回。</p>
     <template v-else-if="!pulled">
       <p class="pd-shop__note">已购买，正文没取回来。</p>

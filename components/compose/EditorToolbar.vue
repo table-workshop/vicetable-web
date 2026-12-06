@@ -13,6 +13,7 @@ const emit = defineEmits<{
   checklist: []
   clear: []
   divider: []
+  code: []
   panel: [panel: 'image' | 'video' | 'music' | 'file' | 'link' | 'hide' | 'vip' | 'emoji' | 'mention' | 'color']
 }>()
 
@@ -117,6 +118,7 @@ const LINE_OPTIONS = [
       <button type="button" class="ce__t ce__t--label" title="插入音乐" aria-label="插入音乐" @mousedown.prevent="emit('remember')" @click="emit('panel', 'music')"><AppIcon name="music" :size="15" /><span>音乐</span></button>
       <button type="button" class="ce__t ce__t--label" title="插入附件" aria-label="插入附件" @mousedown.prevent="emit('remember')" @click="emit('panel', 'file')"><AppIcon name="file" :size="15" /><span>附件</span></button>
       <button type="button" class="ce__t ce__t--label" title="插入链接" aria-label="插入链接" @mousedown.prevent="emit('remember')" @click="emit('panel', 'link')"><AppIcon name="link" :size="15" /><span>链接</span></button>
+      <button type="button" class="ce__t ce__t--label" title="插入代码块" aria-label="插入代码块" @mousedown.prevent="emit('remember')" @click="emit('code')"><AppIcon name="code" :size="15" /><span>代码块</span></button>
       <button type="button" class="ce__t ce__t--label" title="插入分割线" aria-label="插入分割线" @mousedown.prevent="emit('remember')" @click="emit('divider')"><AppIcon name="divider" :size="15" /><span>分割线</span></button>
       <button type="button" class="ce__t ce__t--label" title="插入回复可见内容" aria-label="插入回复可见内容" @mousedown.prevent="emit('remember')" @click="emit('panel', 'hide')"><AppIcon name="eye" :size="15" /><span>回复可见</span></button>
       <button type="button" class="ce__t ce__t--label" title="插入会员可见内容" aria-label="插入会员可见内容" @mousedown.prevent="emit('remember')" @click="emit('panel', 'vip')"><AppIcon name="crown" :size="15" /><span>会员可见</span></button>
