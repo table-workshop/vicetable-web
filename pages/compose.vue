@@ -1,6 +1,6 @@
 <template>
   <main>
-    <section class="page-head page-head--editor">
+    <section class="page-head page-head--editor page-head--editor-wide">
       <div class="container">
         <PageCrumb :items="crumbs" />
         <h1>{{ editId ? '改这一帖' : '起一帖' }}</h1>
@@ -11,7 +11,7 @@
     </section>
 
     <section class="section">
-      <div class="container compose-page">
+      <div class="container compose-page compose-page--editor">
         <div v-if="!logged" class="reply__gate">
           先<NuxtLink to="/login">登录</NuxtLink>，回来再写。
         </div>

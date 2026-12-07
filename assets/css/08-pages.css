@@ -179,13 +179,17 @@ a.page-crumb__item:focus-visible {
   color:var(--color-ink);
 }
 
-/* 发帖/改帖是强编辑场景，破例占满内容宽度，不再受全站 1280 容器限制。 */
+/* 发帖/改帖是强编辑场景，破例占满内容宽度；动态发布仍使用常规容器。 */
 .compose-page {
+  max-width:76rem;
+}
+
+.compose-page--editor {
   max-width:none;
   width:100%;
 }
 
-.page-head--editor > .container {
+.page-head--editor-wide > .container {
   max-width:none;
 }
 
@@ -193,6 +197,10 @@ a.page-crumb__item:focus-visible {
   align-items:start;
   display:grid;
   gap:1.5rem;
+  grid-template-columns:minmax(0,1fr) 19rem;
+}
+
+.compose-page--editor .compose-layout {
   grid-template-columns:15rem minmax(0,1fr) 19rem;
 }
 
@@ -491,7 +499,8 @@ a.page-crumb__item:focus-visible {
 
 
 @media (max-width:72rem) {
-  .compose-layout {
+  .compose-layout,
+  .compose-page--editor .compose-layout {
     grid-template-columns:minmax(0,1fr) 19rem;
   }
 
@@ -508,7 +517,8 @@ a.page-crumb__item:focus-visible {
 }
 
 @media (max-width:64rem) {
-  .compose-layout {
+  .compose-layout,
+  .compose-page--editor .compose-layout {
     grid-template-columns:minmax(0,1fr);
   }
 
