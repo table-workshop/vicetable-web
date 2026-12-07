@@ -40,6 +40,13 @@ const props = defineProps<{
 const emit = defineEmits<{ 'tap-transfer': [TransferPayload]; remove: [] }>()
 
 const auth = useAuth()
+const { open: openPreview } = useImagePreview()
+
+/** 图片消息在聊天里点开全屏，不跳浏览器新标签 */
+function previewImage() {
+  const src = String(props.msg.url || '').trim()
+  if (src) openPreview([{ src, alt: '图片消息' }])
+}
 
 const stamp = computed(() => props.stamp || msgStamp(Number(props.msg.created || 0)))
 /** 后端 type 可能是数字也可能是字符串 "0"，一律走 Number 再比（同 App） */
@@ -206,7 +213,7 @@ onBeforeUnmount(() => {
             <div class="ct-text" v-html="html" />
           </template>
           <template v-else-if="kind === 1">
-            <a class="ct-shot" :href="msg.url" target="_blank" rel="noopener noreferrer">
+            <a class="ct-shot" :href="msg.url" target="_blank" rel="noopener noreferrer" @click.prevent="previewImage">
               <img :src="msg.url" alt="图片消息" loading="lazy" />
             </a>
           </template>

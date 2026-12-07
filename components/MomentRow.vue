@@ -86,6 +86,11 @@ function openSpace(ev: MouseEvent | KeyboardEvent) {
   navigateTo(spaceHref(Number(props.item.id)))
 }
 
+const { open: openPreview } = useImagePreview()
+function previewPics(images: string[], index: number) {
+  openPreview(images, index)
+}
+
 function openForward(ev: MouseEvent | KeyboardEvent) {
   if ((ev.target as HTMLElement).closest('a')) return
   const id = Number(props.item.forwardJson?.id || 0)
@@ -111,7 +116,7 @@ function openForward(ev: MouseEvent | KeyboardEvent) {
       </p>
 
       <div v-if="kind === 0 && pics.length" class="mrow__pics">
-        <img v-for="(src, i) in pics" :key="src + i" :src="src" alt="动态配图" loading="lazy" decoding="async" />
+        <img v-for="(src, i) in pics" :key="src + i" :src="src" alt="动态配图" loading="lazy" decoding="async" @click.stop="previewPics(pics, i)" />
       </div>
     </div>
 
@@ -125,7 +130,7 @@ function openForward(ev: MouseEvent | KeyboardEvent) {
         <p class="mrow__card-note">该文章已被删除或数据缺失！</p>
       </template>
       <template v-else>
-        <img v-if="article.cover" class="mrow__card-pic" :src="article.cover" alt="" loading="lazy" decoding="async" />
+        <img v-if="article.cover" class="mrow__card-pic" :src="article.cover" alt="" loading="lazy" decoding="async" @click.stop="previewPics([article.cover], 0)" />
         <p class="mrow__card-title">{{ article.title }}</p>
         <p class="mrow__card-note">{{ article.text }}</p>
         <p class="mrow__card-note">文章详情暂只在 App 内查看</p>
@@ -141,7 +146,7 @@ function openForward(ev: MouseEvent | KeyboardEvent) {
           <p class="mrow__fwd-who">@{{ forward.name }}：</p>
           <p class="mrow__fwd-text" v-html="forward.text" />
           <div v-if="forward.pics.length" class="mrow__pics">
-            <img v-for="(src, i) in forward.pics" :key="src + i" :src="src" alt="" loading="lazy" decoding="async" />
+            <img v-for="(src, i) in forward.pics" :key="src + i" :src="src" alt="" loading="lazy" decoding="async" @click.stop="previewPics(forward.pics, i)" />
           </div>
         </div>
         <video
@@ -163,7 +168,7 @@ function openForward(ev: MouseEvent | KeyboardEvent) {
         <p class="mrow__card-note">剩余数量：0</p>
       </template>
       <template v-else>
-        <img v-if="shop.cover" class="mrow__card-pic" :src="shop.cover" alt="" loading="lazy" decoding="async" />
+        <img v-if="shop.cover" class="mrow__card-pic" :src="shop.cover" alt="" loading="lazy" decoding="async" @click.stop.prevent="previewPics([shop.cover], 0)" />
         <p class="mrow__card-title">{{ shop.title }}</p>
         <p class="mrow__card-price">{{ shop.price }} {{ currencyName }}</p>
         <p class="mrow__card-note">剩余数量：{{ shop.num }}</p>

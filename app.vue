@@ -3,6 +3,7 @@
     <NuxtPage />
   </NuxtLayout>
   <RouteSkeleton />
+  <ImageLightbox />
 </template>
 
 <script setup lang="ts">

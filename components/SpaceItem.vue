@@ -54,6 +54,11 @@ function openForward(ev: MouseEvent | KeyboardEvent) {
   const id = fwd.value?.id
   if (id) navigateTo(spaceHref(id))
 }
+
+const { open: openPreview } = useImagePreview()
+function previewPics(images: string[], index: number) {
+  openPreview(images, index)
+}
 </script>
 
 <template>
@@ -64,7 +69,7 @@ function openForward(ev: MouseEvent | KeyboardEvent) {
       <p class="us-space__text" v-html="html" />
       <div v-if="shown.length" class="us-space__pics" :class="`us-space__pics--${Math.min(shown.length, 9)}`">
         <div v-for="(src, i) in shown" :key="src + i" class="us-space__pic">
-          <img :src="src" alt="动态配图" :loading="i === 0 ? undefined : 'lazy'" :fetchpriority="i === 0 ? 'high' : undefined" decoding="async" />
+          <img :src="src" alt="动态配图" :loading="i === 0 ? undefined : 'lazy'" :fetchpriority="i === 0 ? 'high' : undefined" decoding="async" @click.stop="previewPics(pics, i)" />
           <span v-if="i === 8 && restNum > 0" class="us-space__more">+{{ restNum }}</span>
         </div>
       </div>
@@ -83,7 +88,7 @@ function openForward(ev: MouseEvent | KeyboardEvent) {
           <p class="us-space__fwd-who">@{{ fwd.name }}：</p>
           <p class="us-space__fwd-text" v-html="fwd.text" />
           <div v-if="fwd.pics.length" class="us-space__fwd-pics" :class="`us-space__fwd-pics--${Math.min(fwd.pics.length, 9)}`">
-            <img v-for="(src, i) in fwd.pics" :key="src + i" :src="src" alt="转发配图" loading="lazy" decoding="async" />
+            <img v-for="(src, i) in fwd.pics" :key="src + i" :src="src" alt="转发配图" loading="lazy" decoding="async" @click.stop="previewPics(fwd.pics, i)" />
           </div>
         </div>
         <video

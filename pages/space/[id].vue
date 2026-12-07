@@ -128,6 +128,11 @@ function openForward() {
   const target = fwd.value
   if (target?.id) void navigateTo(`/space/${target.id}`)
 }
+
+const { open: openPreview } = useImagePreview()
+function previewPics(images: string[], index: number) {
+  openPreview(images, index)
+}
 const article = computed(() => {
   if (Number(space.value?.type) !== 1) return null
   const c = space.value?.contentJson
@@ -388,7 +393,7 @@ useHead({ title: '动态 · ViceTable' })
             <div v-if="shownPics.length" class="sp__media">
               <div class="us-space__pics" :class="`us-space__pics--${Math.min(shownPics.length, 9)}`">
                 <div v-for="(src, i) in shownPics" :key="src + i" class="us-space__pic">
-                  <img :src="src" alt="动态配图" :loading="i === 0 ? undefined : 'lazy'" decoding="async">
+                  <img :src="src" alt="动态配图" :loading="i === 0 ? undefined : 'lazy'" decoding="async" @click.stop="previewPics(pics, i)">
                 </div>
               </div>
             </div>
@@ -399,7 +404,7 @@ useHead({ title: '动态 · ViceTable' })
                 <p class="sp__card-note">该文章已被删除或数据缺失！</p>
               </template>
               <template v-else>
-                <img v-if="article.cover" class="sp__card-pic" :src="article.cover" alt="" loading="lazy" decoding="async">
+                <img v-if="article.cover" class="sp__card-pic" :src="article.cover" alt="" loading="lazy" decoding="async" @click.stop="previewPics([article.cover], 0)">
                 <p class="sp__card-title">{{ article.title }}</p>
                 <p class="sp__card-note">{{ article.text }}</p>
                 <p class="sp__card-note">文章详情暂只在 App 内查看</p>
@@ -412,7 +417,7 @@ useHead({ title: '动态 · ViceTable' })
                 <p class="sp__card-note">该商品已被删除或数据缺失！</p>
               </template>
               <template v-else>
-                <img v-if="shop.cover" class="sp__card-pic" :src="shop.cover" alt="" loading="lazy" decoding="async">
+                <img v-if="shop.cover" class="sp__card-pic" :src="shop.cover" alt="" loading="lazy" decoding="async" @click.stop="previewPics([shop.cover], 0)">
                 <p class="sp__card-title">{{ shop.title }}</p>
                 <p class="sp__card-note">{{ shop.price }} 元 · 剩余 {{ shop.num }}</p>
               </template>
@@ -444,7 +449,7 @@ useHead({ title: '动态 · ViceTable' })
                   <p class="sp__fwdwho">@{{ fwd.name }}</p>
                   <div class="sp__fwdtext" v-html="fwd.html"></div>
                   <div v-if="fwd.pics.length" class="sp__fwd-pics" :class="`sp__fwd-pics--${Math.min(fwd.pics.length, 9)}`">
-                    <img v-for="(src, i) in fwd.pics.slice(0, 9)" :key="src + i" :src="src" alt="转发配图" loading="lazy" decoding="async">
+                    <img v-for="(src, i) in fwd.pics.slice(0, 9)" :key="src + i" :src="src" alt="转发配图" loading="lazy" decoding="async" @click.stop="previewPics(fwd.pics, i)">
                   </div>
                 </div>
                 <video

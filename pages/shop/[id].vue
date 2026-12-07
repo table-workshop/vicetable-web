@@ -30,6 +30,12 @@ function contact() {
   opener.open(uid, sellerName.value)
 }
 
+const { open: openPreview } = useImagePreview()
+function previewCover() {
+  const src = shop.value?.imgurl
+  if (src) openPreview([{ src, alt: shop.value?.title || '商品封面' }])
+}
+
 /** 自己的商品：App `shopItem.vue` 在卡片上给「编辑」，详情页换成卖家自己的两组动作 */
 const mine = computed(() => Number(auth.user?.uid || 0) === Number(shop.value?.uid || 0))
 
@@ -80,7 +86,7 @@ useHead({ title: computed(() => (shop.value?.title ? shop.value.title + ' · Vic
     <div v-else-if="shop" class="sdp__layout">
       <div class="sdp__main">
         <figure class="sdp__media" :class="{ 'is-empty': !shop.imgurl }">
-          <img v-if="shop.imgurl" :src="shop.imgurl" :alt="shop.title || '商品封面'">
+          <img v-if="shop.imgurl" :src="shop.imgurl" :alt="shop.title || '商品封面'" class="sdp__previewable" @click="previewCover">
           <div v-else class="sdp__media-empty">
             <AppIcon name="image" :size="46" />
             <strong>暂无商品图片</strong>

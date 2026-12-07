@@ -51,7 +51,12 @@
     </figure>
 
     <figure v-else-if="leadImage" class="pd__cover">
-      <img :src="leadImage" :alt="post.title || '帖子配图'" />
+      <img
+        :src="leadImage"
+        :alt="post.title || '帖子配图'"
+        class="pd__previewable"
+        @click="previewLead"
+      />
     </figure>
   </header>
 </template>
@@ -72,6 +77,11 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{ follow: [] }>()
+const { open: openPreview } = useImagePreview()
+
+function previewLead() {
+  if (props.leadImage) openPreview([{ src: props.leadImage, alt: props.post.title || '帖子配图' }])
+}
 
 const authorHref = computed(() => `/user/${props.post.userJson?.uid || props.post.authorId || 0}?from=post`)
 const isEssence = computed(() => Number(props.post.isrecommend || 0) === 1)

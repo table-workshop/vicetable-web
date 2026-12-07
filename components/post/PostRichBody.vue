@@ -1,5 +1,5 @@
 <template>
-  <div ref="root" class="rt" v-html="html" />
+  <div ref="root" class="rt" v-html="html" @click="onContentClick" />
 </template>
 
 <script setup lang="ts">
@@ -9,6 +9,29 @@ const props = defineProps<{ html: string }>()
 
 const root = ref<HTMLElement | null>(null)
 const timers = new WeakMap<HTMLElement, number>()
+const { open: openPreview } = useImagePreview()
+
+function previewableImage(img: HTMLImageElement): boolean {
+  return !img.classList.contains('ce-emoji')
+    && !img.closest('[data-no-preview]')
+    && Boolean(img.getAttribute('src'))
+}
+
+/** 正文里的图片统一交给全站灯箱，点击图片就地预览而不是跳转原图。 */
+function onContentClick(ev: MouseEvent) {
+  const target = ev.target as HTMLElement | null
+  const img = target?.closest('img') as HTMLImageElement | null
+  if (!img || !root.value?.contains(img) || !previewableImage(img)) return
+  const images = Array.from(root.value.querySelectorAll('img')).filter(previewableImage)
+  const index = images.indexOf(img)
+  if (index < 0) return
+  ev.preventDefault()
+  ev.stopPropagation()
+  openPreview(images.map(item => ({
+    src: item.currentSrc || item.src || item.getAttribute('src') || '',
+    alt: item.alt || ''
+  })), index)
+}
 
 /** GitHub 代码块顶部显示的语言名；highlight.js 的正式名不够统一，这里按常见写法收口。 */
 const LANGUAGE_NAMES: Record<string, string> = {

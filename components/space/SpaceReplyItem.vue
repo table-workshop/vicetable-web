@@ -27,6 +27,11 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{ like: []; reply: []; act: [key: SheetAction['key']] }>()
+const { open: openPreview } = useImagePreview()
+
+function previewPics(images: string[], index: number) {
+  openPreview(images, index)
+}
 
 /** App `spaceCommentItem.vue:24 COMMENT_CLAMP_LINES = 4`，容差 2px */
 const CLAMP_TOLERANCE = 2
@@ -114,7 +119,7 @@ onBeforeUnmount(() => {
         v-html="quoteHtml"
       />
       <div v-if="quotePics.length" class="sp__reply-pics">
-        <a v-for="(src, i) in quotePics" :key="`qp${i}`" :href="src" target="_blank" rel="noopener noreferrer nofollow">
+        <a v-for="(src, i) in quotePics" :key="`qp${i}`" :href="src" target="_blank" rel="noopener noreferrer nofollow" @click.prevent="previewPics(quotePics, i)">
           <img :src="src" :alt="`上一层配图 ${i + 1}`" loading="lazy" decoding="async">
         </a>
       </div>
@@ -135,7 +140,7 @@ onBeforeUnmount(() => {
     </button>
 
     <div v-if="pics.length" class="sp__reply-pics">
-      <a v-for="(src, i) in pics" :key="`p${i}`" :href="src" target="_blank" rel="noopener noreferrer nofollow">
+      <a v-for="(src, i) in pics" :key="`p${i}`" :href="src" target="_blank" rel="noopener noreferrer nofollow" @click.prevent="previewPics(pics, i)">
         <img :src="src" :alt="`评论配图 ${i + 1}`" loading="lazy" decoding="async">
       </a>
     </div>

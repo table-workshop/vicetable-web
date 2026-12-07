@@ -115,6 +115,7 @@
 
 .pd__cover img {
   border-radius:var(--radius-card);
+  cursor:zoom-in;
   display:block;
   height:auto;
   max-height:22rem;

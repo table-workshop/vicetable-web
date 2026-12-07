@@ -34,6 +34,7 @@
             :href="p"
             target="_blank"
             rel="noopener noreferrer nofollow"
+            @click.prevent="previewPics(quotePics, i)"
           >
             <img :src="p" :alt="`上一层配图 ${i + 1}`" loading="lazy" />
           </a>
@@ -49,7 +50,7 @@
       </button>
 
       <div v-if="pics.length" class="pd-cm__pics">
-        <a v-for="(p, i) in pics" :key="'p' + i" :href="p" target="_blank" rel="noopener noreferrer nofollow">
+        <a v-for="(p, i) in pics" :key="'p' + i" :href="p" target="_blank" rel="noopener noreferrer nofollow" @click.prevent="previewPics(pics, i)">
           <img :src="p" :alt="`评论图 ${i + 1}`" loading="lazy" />
         </a>
       </div>
@@ -114,6 +115,11 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{ like: []; reply: []; act: [key: SheetAction['key']] }>()
+const { open: openPreview } = useImagePreview()
+
+function previewPics(images: string[], index: number) {
+  openPreview(images, index)
+}
 
 const textEl = ref<HTMLElement | null>(null)
 const quoteEl = ref<HTMLElement | null>(null)
