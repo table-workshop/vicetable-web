@@ -239,31 +239,66 @@
   padding:0;
 }
 
-/* 正文代码块：顶栏 + 复制按钮，长行横向滚动，不参与正文行内排版 */
+/* 正文代码块：GitHub 风格顶栏 + 自动语法高亮 + 复制按钮。 */
 .rt-code {
-  background:var(--color-paper-2);
-  border:var(--rule-hair) solid var(--color-rule);
-  border-radius:10px;
+  --rt-code-bg:#f6f8fa;
+  --rt-code-bar:#f6f8fa;
+  --rt-code-border:#d0d7de;
+  --rt-code-fg:#1f2328;
+  --rt-code-muted:#636c76;
+  --rt-code-hover:rgba(208, 215, 222, .38);
+  --rt-code-comment:#6e7781;
+  --rt-code-keyword:#cf222e;
+  --rt-code-string:#0a3069;
+  --rt-code-number:#0550ae;
+  --rt-code-function:#8250df;
+  --rt-code-variable:#953800;
+  --rt-code-tag:#116329;
+  --rt-code-attr:#0550ae;
+  --rt-code-deletion:#82071e;
+  background:var(--rt-code-bg);
+  border:1px solid var(--rt-code-border);
+  border-radius:6px;
   margin:var(--space-md) 0;
   overflow:hidden;
 }
 
+[data-theme="dark"] .rt-code {
+  --rt-code-bg:#151b23;
+  --rt-code-bar:#151b23;
+  --rt-code-border:#3d444d;
+  --rt-code-fg:#f0f6fc;
+  --rt-code-muted:#9198a1;
+  --rt-code-hover:rgba(61, 68, 77, .55);
+  --rt-code-comment:#8b949e;
+  --rt-code-keyword:#ff7b72;
+  --rt-code-string:#a5d6ff;
+  --rt-code-number:#79c0ff;
+  --rt-code-function:#d2a8ff;
+  --rt-code-variable:#ffa657;
+  --rt-code-tag:#7ee787;
+  --rt-code-attr:#79c0ff;
+  --rt-code-deletion:#ffdcd7;
+}
+
 .rt-code__bar {
   align-items:center;
-  background:color-mix(in srgb, var(--color-paper-3) 70%, transparent);
-  border-bottom:var(--rule-hair) solid var(--color-rule);
+  background:var(--rt-code-bar);
+  border-bottom:1px solid var(--rt-code-border);
   display:flex;
   justify-content:space-between;
-  min-height:2rem;
-  padding:.2rem .45rem .2rem .7rem;
+  min-height:2.25rem;
+  padding:.3rem .55rem .3rem .9rem;
 }
 
 .rt-code__label {
-  color:var(--color-muted);
+  color:var(--rt-code-muted);
   font-family:var(--font-mono);
-  font-size:var(--text-xs);
-  letter-spacing:.08em;
-  text-transform:uppercase;
+  font-size:.75rem;
+  font-weight:500;
+  letter-spacing:0;
+  line-height:1.4;
+  text-transform:none;
 }
 
 .rt-code__copy {
@@ -271,13 +306,13 @@
   background:none;
   border:0;
   border-radius:5px;
-  color:var(--color-muted);
+  color:var(--rt-code-muted);
   cursor:pointer;
   display:inline-flex;
-  font-size:var(--text-xs);
+  font-size:.72rem;
   gap:.3rem;
-  line-height:1.6;
-  padding:.18rem .45rem;
+  line-height:1.5;
+  padding:.2rem .5rem;
 }
 
 .rt-code__copy svg {
@@ -292,37 +327,81 @@
 
 .rt-code__copy:hover,
 .rt-code__copy:focus-visible {
-  background:var(--color-paper-3);
-  color:var(--color-ink);
+  background:var(--rt-code-hover);
+  color:var(--rt-code-fg);
   outline:none;
 }
 
 .rt-code__copy.is-copied {
-  color:var(--color-accent-2);
+  color:var(--rt-code-tag);
 }
 
-.rt-code pre {
+.rt-code pre,
+.rt-code pre.hljs {
+  background:var(--rt-code-bg);
   border:0;
   border-radius:0;
-  font-size:.86rem;
-  line-height:1.7;
+  color:var(--rt-code-fg);
+  font-family:ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size:.82rem;
+  line-height:1.55;
   margin:0;
   max-width:100%;
-  padding:.9rem 1rem;
-  tab-size:2;
+  overflow-x:auto;
+  padding:1rem 1.1rem;
+  tab-size:8;
 }
 
 .rt-code pre code {
   background:none;
+  color:inherit;
+  font-family:inherit;
   font-size:inherit;
   padding:0;
   white-space:pre;
 }
 
+/* GitHub Primer 语法色，浅色主题。 */
+.rt-code .hljs-comment,
+.rt-code .hljs-quote,
+.rt-code .hljs-meta { color:var(--rt-code-comment); }
+.rt-code .hljs-keyword,
+.rt-code .hljs-selector-tag,
+.rt-code .hljs-literal,
+.rt-code .hljs-doctag { color:var(--rt-code-keyword); }
+.rt-code .hljs-string,
+.rt-code .hljs-regexp,
+.rt-code .hljs-addition,
+.rt-code .hljs-code { color:var(--rt-code-string); }
+.rt-code .hljs-number,
+.rt-code .hljs-built_in,
+.rt-code .hljs-symbol,
+.rt-code .hljs-bullet,
+.rt-code .hljs-link { color:var(--rt-code-number); }
+.rt-code .hljs-title,
+.rt-code .hljs-title.class_,
+.rt-code .hljs-title.function_,
+.rt-code .hljs-section,
+.rt-code .hljs-function .hljs-title { color:var(--rt-code-function); }
+.rt-code .hljs-variable,
+.rt-code .hljs-template-variable,
+.rt-code .hljs-params,
+.rt-code .hljs-attr { color:var(--rt-code-variable); }
+.rt-code .hljs-tag,
+.rt-code .hljs-name,
+.rt-code .hljs-selector-id,
+.rt-code .hljs-selector-class { color:var(--rt-code-tag); }
+.rt-code .hljs-attribute,
+.rt-code .hljs-property,
+.rt-code .hljs-type { color:var(--rt-code-attr); }
+.rt-code .hljs-deletion { color:var(--rt-code-deletion); }
+.rt-code .hljs-emphasis { font-style:italic; }
+.rt-code .hljs-strong { font-weight:700; }
+
 @media (max-width:640px) {
   .rt-code pre {
-    font-size:.8rem;
-    padding:.8rem;
+    font-size:.78rem;
+    padding:.8rem .85rem;
   }
 }
 
