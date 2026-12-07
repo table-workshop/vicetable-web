@@ -7,7 +7,7 @@
 
     <ul class="st-list">
       <li v-for="row in rows" :key="row.to">
-        <NuxtLink class="st-row" :to="row.to">
+        <NuxtLink class="st-row st-row--ico" :to="row.to">
           <span class="st-row__ico"><AppIcon :name="row.icon" :size="18" /></span>
           <span class="st-row__text">
             <span class="st-row__label">{{ row.label }}</span>
@@ -16,7 +16,7 @@
           <AppIcon class="st-row__go" name="chevron" :size="16" />
         </NuxtLink>
       </li>
-      <li class="st-row st-row--cache">
+      <li class="st-row st-row--ico st-row--cache">
         <span class="st-row__ico"><AppIcon name="trash" :size="18" /></span>
         <span class="st-row__text">
           <span class="st-row__label">清除缓存</span>
@@ -26,7 +26,7 @@
           {{ cacheBusy ? '清理中' : cacheLabel || '清理' }}
         </button>
       </li>
-      <li class="st-row st-row--quit">
+      <li class="st-row st-row--ico st-row--quit">
         <span class="st-row__ico"><AppIcon name="logout" :size="18" /></span>
         <span class="st-row__text">
           <span class="st-row__label">退出登录</span>

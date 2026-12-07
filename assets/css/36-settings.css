@@ -10,7 +10,7 @@
 
 .st-row {
   display: grid;
-  grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-md);
   width: 100%;
@@ -22,6 +22,10 @@
   font: inherit;
   text-align: start;
   text-decoration: none;
+}
+
+.st-row--ico {
+  grid-template-columns: 2.25rem minmax(0, 1fr) auto;
 }
 
 .st-row__ico {
