@@ -220,8 +220,8 @@ function pageTo(n: number) {
 }
 
 const img = (p: StarPost) => postImages(p)[0] || ''
-/** 焦点主题：优先轮播，其次置顶，最后取最新第一条 */
-const feature = computed<StarPost | null>(() => swiper.value[0] || top.value[0] || rows.value.find(r => !r.ad)?.post || null)
+/** 焦点主题：优先全局置顶，其次轮播，最后取最新第一条 */
+const feature = computed<StarPost | null>(() => top.value[0] || swiper.value[0] || rows.value.find(r => !r.ad)?.post || null)
 
 useHead({
   title: 'ViceTable · 罪恶城 GTA6 玩家社区',
