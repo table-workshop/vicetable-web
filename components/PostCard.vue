@@ -33,7 +33,7 @@ const userHref = computed(() => {
 const when = computed(() => stampDate(props.post.created || props.post.modified))
 const line = computed(() => richToText(props.post.text || '', props.names || {}))
 const excerpt = computed(() => clipText(line.value, props.density === 'grid' ? 88 : 150))
-
+const isEssence = computed(() => Number(props.post.isrecommend || 0) === 1)
 </script>
 
 <template>
@@ -47,7 +47,10 @@ const excerpt = computed(() => clipText(line.value, props.density === 'grid' ? 8
     </NuxtLink>
 
     <div class="pc__main">
-      <NuxtLink class="pc__title" :to="postHref">{{ clipText(post.title, 72) }}</NuxtLink>
+      <div class="pc__titlerow">
+        <NuxtLink class="pc__title" :to="postHref">{{ clipText(post.title, 72) }}</NuxtLink>
+        <span v-if="isEssence" class="pc__essence" title="精选" aria-label="精选">精</span>
+      </div>
 
       <p class="pc__meta">
         <NuxtLink class="pc__who" :to="userHref">
