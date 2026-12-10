@@ -1114,19 +1114,3 @@
   color:var(--color-muted);
   margin-left:auto;
 }
-
-.pd-ad {
-  margin-top:20px;
-}
-
-.pd-ad img {
-  border-radius:12px;
-  max-height:15rem;
-  object-fit:cover;
-  width:100%;
-}
-
-.pd-ad__note {
-  color:var(--color-muted);
-  font-size: var(--text-2xs);
-}

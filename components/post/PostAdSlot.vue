@@ -7,8 +7,14 @@
     :target="ad.url ? '_blank' : undefined"
     :rel="ad.url ? 'noopener noreferrer nofollow' : undefined"
   >
-    <img :src="ad.img" :alt="ad.name || '站点推广'" />
-    <span v-if="ad.intro" class="pd-ad__note">{{ ad.intro }}</span>
+    <span class="pd-ad__media">
+      <img :src="ad.img" :alt="ad.name || '站点推广'" loading="lazy" decoding="async" />
+      <span class="pd-ad__tag">广告</span>
+    </span>
+    <span v-if="ad.intro" class="pd-ad__note">
+      <span class="pd-ad__note-text">{{ ad.intro }}</span>
+      <span v-if="ad.url" class="pd-ad__more">了解详情 <span aria-hidden="true">↗</span></span>
+    </span>
   </component>
 </template>
 
