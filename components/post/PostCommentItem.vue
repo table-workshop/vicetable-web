@@ -8,7 +8,7 @@
         fetchpriority="high"
       />
       <span v-else class="pd-cm__ava-t" aria-hidden="true">{{ initial }}</span>
-      <UserVerifyBadge v-if="verified" :verified-name="comment.userJson?.lvrzName" />
+      <UserVerifyBadge v-if="verified" :verified-name="verifiedName" />
     </NuxtLink>
     <div class="pd-cm__body">
       <p class="pd-cm__head">
@@ -116,6 +116,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ like: []; reply: []; act: [key: SheetAction['key']] }>()
 const { open: openPreview } = useImagePreview()
+const badges = useUserBadges()
 
 function previewPics(images: string[], index: number) {
   openPreview(images, index)
@@ -132,7 +133,12 @@ const quoteOver = ref(false)
 const uid = computed(() => commentUid(props.comment))
 /** 首字母占位：大写放在数据里（样式表不再用 text-transform） */
 const initial = computed(() => initialUpper(props.comment.userJson?.name))
-const verified = computed(() => Number(props.comment.userJson?.lvrz || 0) === 1)
+const verified = computed(
+  () => Number(props.comment.userJson?.lvrz || badges.info(uid.value)?.lvrz || 0) === 1
+)
+const verifiedName = computed(
+  () => props.comment.userJson?.lvrzName || badges.info(uid.value)?.lvrzName || ''
+)
 const level = computed(() => levelOf(Number(props.comment.userJson?.experience || 0)))
 const html = computed(() => commentHtml(props.comment, props.names))
 const pics = computed(() => commentPics(props.comment))
