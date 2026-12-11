@@ -1,423 +1,119 @@
-# ViceTable Web 安装与部署教程（CentOS 7）
+# ViceTable Web 安装说明
 
-> 仓库：<https://github.com/table-workshop/vicetable-web>
->
-> 本文在线版：<https://github.com/table-workshop/vicetable-web/blob/main/docs/DEPLOYMENT.md>
+本文只说明如何通过 `install.sh` 安装 ViceTable Web。源码获取、配置填写、构建和容器启动都由脚本完成；不需要手动创建 `.env`、手动构建，也不需要安装完成后再改源码或配置文件。
 
-本文只负责部署本仓库的 **ViceTable Web 网页端**。
+## 1. 准备服务器
 
-StarAPI、Star 后台、Star App 的安装与打包不在本文范围内，请直接阅读官方文档：
+- CentOS 7 / 8 / 9
+- x86_64 或 aarch64
+- root 权限
+- 建议至少 2 GB 内存、5 GB 可用磁盘
+- 已安装 Nginx（脚本只检测，不安装、不修改）
+- 能访问 GitHub、Docker Hub 和你的 API 服务
 
-| 依赖 | 官方文档 |
-| --- | --- |
-| StarAPI | [StarAPI安装（第一步）](https://www.yuque.com/senyun-ev0j3/starpro/sm9c2gn2l3u7zmqb) |
-| Star 后台 | [Star后台搭建（第二步）](https://www.yuque.com/senyun-ev0j3/starpro/csfb0v0fm0l5sn0t) |
-| Star App | [Star前端打包（第三步）](https://www.yuque.com/senyun-ev0j3/starpro/sui020bolahkvtw4) |
+如果服务器还没有 Docker，脚本在检测到缺失后会给出安装选项；也可以提前自行安装 Docker Engine 与 Compose 插件。
 
-官方文档已明确 StarAPI 的快捷安装以 **CentOS 7.x** 为基准。本文的手动命令按 CentOS 7 编写；`install.sh` 可检测 CentOS 7/8/9。
+## 2. 执行安装脚本
 
----
+在服务器上执行：
 
-## 前置条件
-
-在部署网页端之前，请先按官方文档完成 StarAPI 和 Star 后台，并拿到下面这些信息：
-
-| 信息 | 用途 |
-| --- | --- |
-| API 的 HTTPS 地址，例如 `https://api.example.com` | 网页端 BFF 请求上游 |
-| API 授权域名，例如 `api.example.com` | 请求时作为 `Host` 头发送 |
-| Star 后台生成的应用 `appKey` | 多应用 V2 对接 |
-| 后台 `taskSystem.claimSecret` | 签到/任务领奖签名 |
-| 服务器出口 IP 是否已加入 API 白名单 | 上游访问控制 |
-| 网页端域名，例如 `bbs.example.com` | 用户访问入口 |
-
-> **不要用未授权的域名或 appKey**
->
-> API 会按域名和应用校验授权。域名、appKey、IP 白名单必须由 API 提供方登记；网页端不会绕过这些校验。
-
----
-
-## 部署拓扑
-
-```text
-浏览器 ── HTTPS ──▶ Nginx ──▶ ViceTable Web :3000
-                                      │
-                                      │ HTTPS + Host: 授权域名
-                                      ▼
-                                 已授权的 StarAPI
+```bash
+curl -fL https://raw.githubusercontent.com/table-workshop/vicetable-web/main/install.sh -o /tmp/install.sh
+sudo bash /tmp/install.sh
 ```
 
-网页端只包含 Nuxt SSR 页面和同源 BFF，不包含 StarAPI、后台、数据库、Redis 或 App 源码。
-
----
-
-## 0. 一键安装脚本（可选）
-
-仓库根目录的 `install.sh` 面向全新的 CentOS 7/8/9 服务器，用 root 在项目根目录执行：
+如果脚本已经在项目目录里：
 
 ```bash
 sudo bash install.sh
 ```
 
-如果脚本不在项目目录中运行，默认安装到 `/www/wwwroot/vicetable-web`。
+脚本默认安装到 `/www/wwwroot/vicetable-web`。如果当前目录本身就是完整项目，会直接使用当前目录。
 
-如果服务器没有 Git，先把脚本本身下载到服务器，再执行：
+## 3. 按提示填写配置
 
-```bash
-curl -fL https://raw.githubusercontent.com/table-workshop/vicetable-web/main/install.sh -o /tmp/install.sh && sudo bash /tmp/install.sh
-```
+安装过程中会依次询问：
 
-脚本会下载 GitHub 源码压缩包并解压到安装目录。`--update` 自动拉取更新仍然需要 Git。
+1. **API 授权域名**：例如由 API 提供方分配的域名，只填域名，不带协议和路径。
+2. **API Origin**：API 的完整 http(s) 源站；直接回车时由 API 域名推导。
+3. **StarPro 后台域名**：头衔插件、广告等服务端访问后台时使用，必须是完整 origin。
+4. **多应用 appKey**：你有权使用的多应用 V2 应用 key。
+5. **claimSecret**：与后台 `taskSystem.claimSecret` 一致的签到/领奖签名密钥。
+6. **网页端口**：容器映射到宿主机的端口，默认 `3000`。
+7. Docker 镜像加速、npm 源等可选项（按服务器网络情况选择）。
 
-脚本只负责网页端部署，并且**只安装 Docker / Docker Compose**：
+脚本会自动生成会话密钥，把全部配置写入 `.env`，然后构建并启动容器。**不需要在安装完成后到处查找文件修改 API、后台地址或 key。**
 
-- 检查 CentOS 版本、架构、内存、磁盘和端口
-- 检测 Docker / Compose；缺失时让你选择脚本安装或自行安装
-- 提供 Docker CE 软件源、Docker 镜像加速和 npm 源的选择
-- 交互填写 API Host、API Origin、appKey、claimSecret 和网页端口
-- 自动生成 `NUXT_SESSION_SECRET`，写入权限为 `600` 的 `.env`
-- 在 `node:22-bookworm` 容器中构建 `.output`
-- 启动 `vicetable-web`，并检查 `http://127.0.0.1:端口/`
+如果安装目录里已有 `.env`，脚本会询问是否保留；保留时会检查必填项，缺少后台域名等配置会当场补问并写回，不会要求你手工编辑。
 
-**Nginx 只检测，不安装、不修改、不 reload。** 脚本不会创建宝塔站点、绑定域名、配置反向代理，也不会申请或安装 SSL 证书。Nginx、站点、域名和证书都需要你在宝塔面板自行完成。
+## 4. 配置 Nginx
 
-如果检测到 Nginx 尚未安装，脚本仍会把容器部署到 `127.0.0.1:3000`，但公网访问要等你安装 Nginx 并配置反向代理。脚本结束时会打印宝塔侧的操作顺序。
-
-更新代码后重新部署：
-
-```bash
-cd /www/wwwroot/vicetable-web
-sudo bash install.sh --update
-```
-
-构建前的 `.output` 会临时备份；构建失败时脚本会恢复上一份 `.output`。安装日志默认写入 `/var/log/vicetable-web-install.log`。
-
-> 不想用脚本时，按下面的手动步骤操作即可；两种方式最终都使用同一个 `docker-compose.yml` 和 `.output`。
-
----
-
-## 1. 服务器要求
-
-| 项目 | 要求 |
-| --- | --- |
-| 系统 | CentOS 7.x |
-| CPU / 内存 | 2 核 2G 起 |
-| 磁盘 | 20G 起 |
-| 软件 | Docker 24+、Docker Compose v2、Nginx |
-| 端口 | 80、443 对外；3000 只监听本机 |
-| 域名 | `bbs.example.com`，已解析并完成备案 |
-
-> **CentOS 7 不能直接运行 Node 22**
->
-> 本项目生产环境要求 Node 22。CentOS 7 的 glibc 版本较低，直接在宿主机安装 Node 22 可能报 `GLIBC_2.28 not found`。
->
-> 因此本文用 Docker 构建和运行网页端，不在 CentOS 7 宿主机上安装 Node。
-
----
-
-## 2. 安装 Docker（Nginx 由你自行安装）
-
-```bash
-yum install -y yum-utils
-yum-config-manager --add-repo https://download.docker.com/linux/centos/docker-ce.repo
-yum install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
-systemctl enable --now docker
-docker --version
-docker compose version
-```
-
-Nginx 不在本文的安装范围内，请用宝塔面板或你熟悉的方式自行安装。网页端容器只依赖 Docker；Nginx 只负责把公网请求转发到 `127.0.0.1:3000`。
-
-如果服务器已经安装宝塔面板，可以直接使用宝塔的 Nginx，不必重复安装。
-
-放行端口：
-
-```bash
-systemctl enable --now firewalld
-firewall-cmd --permanent --add-service=http
-firewall-cmd --permanent --add-service=https
-firewall-cmd --reload
-firewall-cmd --list-services
-```
-
-不要放行 3000。网页容器只绑定 `127.0.0.1:3000`，由 Nginx 转发。
-
----
-
-## 3. 获取代码
-
-仓库地址：
+脚本不会安装 Nginx、创建宝塔站点、绑定域名、申请证书或修改 Nginx 配置。安装完成后，在宝塔面板或 Nginx 中把站点反向代理到：
 
 ```text
-https://github.com/table-workshop/vicetable-web.git
+http://127.0.0.1:3000
 ```
 
-在服务器上拉取：
+端口以安装时填写的“网页端口”为准。
 
-```bash
-mkdir -p /www/wwwroot
-git clone https://github.com/table-workshop/vicetable-web.git /www/wwwroot/vicetable-web
-cd /www/wwwroot/vicetable-web
-git remote -v
-```
-
-`git remote -v` 应显示：
+反向代理需要传递：
 
 ```text
-origin  https://github.com/table-workshop/vicetable-web.git (fetch)
-origin  https://github.com/table-workshop/vicetable-web.git (push)
+Host
+X-Forwarded-Proto
+X-Forwarded-For
 ```
 
-教程和源码都在同一个仓库里，后续拉取更新即可获得最新文档。
+上传接口限制为 10 MB，Nginx 的 `client_max_body_size` 不应低于这个值。
 
-服务器没有 Git 时，也可以直接下载源码压缩包：
+## 5. 验收
 
-```bash
-mkdir -p /www/wwwroot
-curl -fL https://github.com/table-workshop/vicetable-web/archive/refs/heads/main.tar.gz \
-  -o /tmp/vicetable-web.tar.gz
-tar -xzf /tmp/vicetable-web.tar.gz -C /www/wwwroot
-mv /www/wwwroot/vicetable-web-main /www/wwwroot/vicetable-web
-```
-
-这种方式适合首次安装；后续自动 `git pull` 更新仍然需要 Git。也可以直接运行 `install.sh`，脚本会自动完成源码下载和解压。
-
----
-
-## 4. 配置 `.env`
-
-```bash
-cp .env.example .env
-vi .env
-```
-
-逐项填写：
-
-```dotenv
-NUXT_SESSION_SECRET=       # 32 字节以上随机值
-NUXT_CLAIM_SECRET=         # 与后台 taskSystem.claimSecret 完全一致
-NUXT_API_HOST=api.example.com
-NUXT_API_ORIGIN=https://api.example.com
-NUXT_PUBLIC_MULTI_APP_KEY=your-authorized-app-key
-WEB_PORT=3000
-TZ=Asia/Shanghai
-```
-
-生成会话密钥：
-
-```bash
-openssl rand -hex 32
-```
-
-三个关键点：
-
-1. `NUXT_API_HOST` 只填域名，不带协议和路径。
-2. `NUXT_API_ORIGIN` 必须带 `https://`，且不能带路径。
-3. `NUXT_PUBLIC_MULTI_APP_KEY` 是应用 key，不是 API 管理 Key。
-
-> **不要提交 `.env`**
->
-> `.env` 里有会话密钥和领奖密钥。确认 `.gitignore` 已忽略它，不要把真实值写进 README、截图或聊天记录。
-
----
-
-## 5. 用 Docker 构建 `.output`
-
-CentOS 7 宿主机不装 Node，直接用 Node 22 构建容器：
-
-```bash
-docker run --rm \
-  -v "$PWD":/app \
-  -w /app \
-  node:22-bookworm \
-  bash -lc 'corepack enable && corepack prepare pnpm@9.15.0 --activate && pnpm install --frozen-lockfile && pnpm build'
-chown -R "$(id -u):$(id -g)" .output
-```
-
-容器内以 root 构建，生成的 `.output` 归 root 所有，最后用 `chown` 交还给当前用户。
-
-构建完成后检查：
-
-```bash
-ls -lh .output/server/index.mjs
-```
-
-如果构建容器下载依赖很慢，可以先在能访问 npm 的构建机上生成 `.output`，再把整个目录传到服务器；后续运行仍然使用 Docker。
-
----
-
-## 6. 启动网页容器
-
-```bash
-docker compose up -d --build
-docker compose ps
-docker compose logs --tail=100 web
-```
-
-本机自检：
+脚本结束时会检查本机端口。也可以手动确认：
 
 ```bash
 curl -I http://127.0.0.1:3000/
-curl -s http://127.0.0.1:3000/api/auth/session
 ```
 
-第一条应返回 `HTTP/1.1 200`，第二条未登录时应返回 JSON，而不是 502。
+公网访问需要等 Nginx 反向代理和 SSL 配置完成后，通过你的站点域名打开。
 
----
+安装日志默认位于：
 
-## 7. 在面板配置站点（用户自行）
+```text
+/var/log/vicetable-web-install.log
+```
 
-网页端只提供 Docker 容器，**不提供 Nginx 安装、站点创建、反向代理配置或证书操作**。请在宝塔面板或你自己的运维流程里完成：
+## 6. 更新
 
-1. 新建站点，绑定 `bbs.example.com`。
-2. 在站点设置中添加反向代理，目标填 `http://127.0.0.1:3000`。
-3. 反向代理保留 `Host` 和 `X-Forwarded-Proto`，否则登录 cookie 的 `Secure` 判定会不正确。
-4. 在面板中申请 SSL，并开启强制 HTTPS。
-5. 如果面板有上传大小限制，把它调到至少 12MB，避免头像上传返回 413。
-
-脚本和本文都不会执行 `nginx -t`、`systemctl reload nginx`，也不会写入 `/etc/nginx` 或 `/www/server/panel` 下的站点配置。
-
----
-
-## 8. 验收
+在安装目录执行：
 
 ```bash
-curl -I https://bbs.example.com/
-curl -s https://bbs.example.com/api/auth/session
-curl -s https://bbs.example.com/api/auth/register/config
+sudo bash install.sh --update
 ```
 
-浏览器检查：
+脚本会更新代码、重新构建并重启容器。自动拉取更新需要 Git；如果安装目录不是 Git 仓库，脚本会跳过 `git pull`，可重新执行安装脚本获取更新。
 
-1. 首页能打开，静态资源无 404。
-2. 登录页能打开，登录后能进入“我的”。
-3. 帖子、圈子、动态、商城数据能加载。
-4. 未登录访问 `/messages/inbox` 会跳转登录。
-5. 上传头像/图片不报 413。
-6. 深浅主题切换正常，刷新后保持。
+## 7. 常见问题
 
-注册开关来自 API 的 `SProUsers/regConfig`。当前生产配置是：
+### 启动时报配置缺失
 
-```json
-{"isPhone":0,"isEmail":0,"isInvite":0}
-```
+重新执行安装脚本，按提示填写 API 域名、后台域名和 appKey。不要从其他部署复制 `.env`。
 
-即邮箱验证、邀请码、手机号注册都未开启。需要开启时在 Star 后台配置；网页端只按真实配置渲染，不伪造开关。
+### 登录成功但页面仍显示未登录
 
----
+检查 Nginx 是否传递 `X-Forwarded-Proto: https`，以及浏览器是否接受了 httpOnly cookie。
 
-## 9. 更新与回滚
+### API 返回域名未授权
 
-从 GitHub 更新：
+安装时填写的 API 域名必须是 API 提供方登记并授权给你的域名；同时检查服务器出口 IP 是否在白名单内。
 
-```bash
-cd /www/wwwroot/vicetable-web
-git remote -v
-git fetch --all --tags
+### 头衔插件提示未配置后台域名
 
-# 方式一：跟随 main
-git switch main
-git pull --ff-only origin main
+重新执行安装脚本，补填 StarPro 后台域名；脚本会更新 `.env` 并重启容器。
 
-# 方式二：切到明确版本（推荐生产使用）
-# git checkout <新版本commit或tag>
-```
+### 上传大图失败
 
-没有 Git 时，`install.sh --update` 会跳过自动拉取。请按第 3 节重新下载最新压缩包，保留现有 `.env`，替换代码后再执行构建和 `docker compose up -d --build`。
-
-确认版本后再构建：
-
-```bash
-git log -1 --oneline
-docker run --rm -v "$PWD":/app -w /app \
-  node:22-bookworm \
-  bash -lc 'corepack enable && corepack prepare pnpm@9.15.0 --activate && pnpm install --frozen-lockfile && pnpm build'
-chown -R "$(id -u):$(id -g)" .output
-docker compose up -d --build
-```
-
-回滚：
-
-```bash
-cd /www/wwwroot/vicetable-web
-git log --oneline -10
-git checkout <上一个稳定commit或tag>
-# 重新执行上面的 Docker 构建命令
-docker compose up -d --build
-```
-
----
-
-## 10. 常用维护命令
-
-```bash
-docker compose ps
-docker compose logs -f --tail=200 web
-docker compose restart web
-docker compose down
-docker compose up -d
-```
-
-日志里出现上游 401/403 时，先检查：
-
-- `NUXT_API_HOST` 是否是授权域名
-- `NUXT_API_ORIGIN` 是否是可访问的 HTTPS 源站
-- 服务器出口 IP 是否在 API 白名单
-- `NUXT_PUBLIC_MULTI_APP_KEY` 是否是后台启用状态的应用
-
-不要通过修改 API 或绕过域名授权来解决 401/403。
-
----
-
-## 常见问题
-
-### 网页启动报 `GLIBC_2.28 not found`
-
-说明在 CentOS 7 宿主机直接跑了 Node 22。改用第 5 节的 Docker 构建容器，不要在宿主机安装 Node 22。
-
-### 上传图片 413
-
-在宝塔或你的 Nginx 面板里，把站点上传大小限制调到至少 12MB。本文和安装脚本不会修改 Nginx 配置，也不执行 reload。
-
-### 网页登录失败
-
-检查：
-
-- `NUXT_API_HOST` / `NUXT_API_ORIGIN`
-- API 授权域名
-- `NUXT_SESSION_SECRET` 是否为空
-- 服务器时间是否准确
-- HTTPS 是否正常，cookie 是否被浏览器拦截
-
-### 注册页没有邮箱验证码 / 邀请码
-
-查看：
-
-```bash
-curl -s https://bbs.example.com/api/auth/register/config
-```
-
-返回 `isEmail=0` 时邮箱验证关闭，`isInvite=0` 时邀请码关闭。需要开启时在 Star 后台配置，网页端不绕过 API 校验。
+检查 Nginx 的 `client_max_body_size` 是否低于 10 MB，以及上游上传服务是否可达。
 
 ### Docker 容器不断重启
 
-```bash
-docker compose logs --tail=200 web
-```
-
-常见原因：
-
-- `.env` 缺少 `NUXT_SESSION_SECRET` 或 `NUXT_CLAIM_SECRET`
-- `.output` 没有构建成功
-- 3000 端口被占用
-- 上游 API 不可达
-
----
-
-## 官方文档
-
-- [StarAPI安装（第一步）](https://www.yuque.com/senyun-ev0j3/starpro/sm9c2gn2l3u7zmqb)
-- [Star后台搭建（第二步）](https://www.yuque.com/senyun-ev0j3/starpro/csfb0v0fm0l5sn0t)
-- [Star前端打包（第三步）](https://www.yuque.com/senyun-ev0j3/starpro/sui020bolahkvtw4)
-
-StarAPI、Star 后台和 App 源码为授权制程序，请通过官方渠道获取。本文只覆盖本仓库网页端的部署。
+查看容器日志和 `/var/log/vicetable-web-install.log`，优先确认 `.env` 是否完整、端口是否被占用、服务器是否能拉取镜像。

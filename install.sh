@@ -16,7 +16,7 @@
 set -Eeuo pipefail
 IFS=$' \n\t'
 
-SCRIPT_VERSION="1.0.0"
+SCRIPT_VERSION="1.0.1"
 REPO_URL="${REPO_URL:-https://github.com/table-workshop/vicetable-web.git}"
 ARCHIVE_URL="${ARCHIVE_URL:-https://github.com/table-workshop/vicetable-web/archive/refs/heads/main.tar.gz}"
 DEFAULT_APP_DIR="/www/wwwroot/vicetable-web"
@@ -42,6 +42,7 @@ ENV_FILE=""
 WEB_PORT="3000"
 API_HOST=""
 API_ORIGIN=""
+ADMIN_ORIGIN=""
 APP_KEY=""
 SESSION_SECRET=""
 CLAIM_SECRET=""
@@ -107,7 +108,7 @@ ViceTable Web 一键部署脚本 ${SCRIPT_VERSION}
   - 检查 CentOS 7/8/9、架构、磁盘和内存
   - 只检测 Nginx，不安装、不修改 Nginx 配置
   - 检测 Docker / Docker Compose；缺失时由你选择脚本安装或自行安装
-  - 让你填写 API 域名、appKey、claimSecret、网页端口
+  - 让你填写 API 域名、API Origin、后台域名、appKey、claimSecret、网页端口
   - 自动生成 NUXT_SESSION_SECRET
   - 在 node:22-bookworm 容器中构建 .output
   - 启动 vicetable-web，并检查 http://127.0.0.1:端口/
@@ -757,6 +758,40 @@ env_value() {
   ' "$ENV_FILE"
 }
 
+set_env_value() {
+  local key="$1" value="$2" tmp="${ENV_FILE}.tmp.$$"
+  [ -f "$ENV_FILE" ] || die "找不到 .env，无法写入 $key。"
+  awk -v key="$key" -v value="$value" '
+    BEGIN { done = 0 }
+    index($0, key "=") == 1 { print key "=" value; done = 1; next }
+    { print }
+    END { if (!done) print key "=" value }
+  ' "$ENV_FILE" > "$tmp"
+  chmod 600 "$tmp"
+  mv "$tmp" "$ENV_FILE"
+  chmod 600 "$ENV_FILE"
+}
+
+prompt_admin_origin() {
+  local label="${1:-后台域名（例如 admin.example.com 或 https://admin.example.com）}"
+  while true; do
+    read -r -p "${label}： " ADMIN_ORIGIN || exit 1
+    ADMIN_ORIGIN="${ADMIN_ORIGIN//[[:space:]]/}"
+    ADMIN_ORIGIN="${ADMIN_ORIGIN%/}"
+    [[ "$ADMIN_ORIGIN" == http://* || "$ADMIN_ORIGIN" == https://* ]] \
+      || ADMIN_ORIGIN="https://$ADMIN_ORIGIN"
+    if [[ "$ADMIN_ORIGIN" =~ ^https?://[A-Za-z0-9.-]+(:[0-9]+)?$ ]]; then
+      break
+    fi
+    warn "后台域名只能填 origin，例如 admin.example.com 或 https://admin.example.com，不能带路径。"
+  done
+}
+
+validate_admin_origin() {
+  [[ "$1" =~ ^https?://[A-Za-z0-9.-]+(:[0-9]+)?$ ]] \
+    || die "NUXT_ADMIN_ORIGIN 必须是 http(s)://host[:port]，不能带路径。"
+}
+
 write_env_file() {
   local tmp="${ENV_FILE}.tmp.$$"
   cat > "$tmp" <<EOF
@@ -766,6 +801,7 @@ NUXT_SESSION_SECRET=${SESSION_SECRET}
 NUXT_CLAIM_SECRET=${CLAIM_SECRET}
 NUXT_API_HOST=${API_HOST}
 NUXT_API_ORIGIN=${API_ORIGIN}
+NUXT_ADMIN_ORIGIN=${ADMIN_ORIGIN}
 NUXT_PUBLIC_MULTI_APP_KEY=${APP_KEY}
 WEB_PORT=${WEB_PORT}
 TZ=Asia/Shanghai
@@ -794,8 +830,23 @@ collect_env() {
       WEB_PORT="${WEB_PORT:-3000}"
       API_HOST="$(env_value NUXT_API_HOST)"
       API_ORIGIN="$(env_value NUXT_API_ORIGIN)"
-      [ -n "$API_ORIGIN" ] || API_ORIGIN="https://$API_HOST"
+      if [ -z "$API_ORIGIN" ]; then
+        API_ORIGIN="https://$API_HOST"
+        set_env_value NUXT_API_ORIGIN "$API_ORIGIN"
+      fi
       APP_KEY="$(env_value NUXT_PUBLIC_MULTI_APP_KEY)"
+      ADMIN_ORIGIN="$(env_value NUXT_ADMIN_ORIGIN)"
+
+      if [ -z "$ADMIN_ORIGIN" ] || [[ ! "$ADMIN_ORIGIN" =~ ^https?://[A-Za-z0-9.-]+(:[0-9]+)?$ ]]; then
+        warn "现有 .env 缺少有效的 NUXT_ADMIN_ORIGIN（后台域名）。"
+        local admin_backup="${ENV_FILE}.bak.$(date +%Y%m%d%H%M%S)"
+        cp -a "$ENV_FILE" "$admin_backup"
+        info "原 .env 已备份到：$admin_backup"
+        prompt_admin_origin "请补填后台域名（例如 admin.example.com）"
+        validate_env_value "NUXT_ADMIN_ORIGIN" "$ADMIN_ORIGIN"
+        set_env_value NUXT_ADMIN_ORIGIN "$ADMIN_ORIGIN"
+        ok "已把后台域名写入现有 .env。"
+      fi
 
       [[ "$WEB_PORT" =~ ^[0-9]+$ ]] && [ "$WEB_PORT" -ge 1 ] && [ "$WEB_PORT" -le 65535 ] \
         || die "现有 .env 的 WEB_PORT 不是 1-65535 的端口。"
@@ -805,6 +856,7 @@ collect_env() {
         || die "现有 .env 的 NUXT_API_ORIGIN 必须是 http(s)://host[:port]，不能带路径。"
       [[ "$APP_KEY" =~ ^[A-Za-z0-9._-]+$ ]] \
         || die "现有 .env 的 NUXT_PUBLIC_MULTI_APP_KEY 格式不正确。"
+      validate_admin_origin "$ADMIN_ORIGIN"
 
       chmod 600 "$ENV_FILE"
       ok "保留现有 .env。"
@@ -818,7 +870,7 @@ collect_env() {
 
   log ""
   log "${C_BOLD}填写网页端配置${C_RESET}"
-  log "这些值来自 API 提供方，不是脚本生成的。"
+  log "这些值来自你的 API 与后台环境，不是脚本生成的。"
   log ""
 
   while true; do
@@ -837,6 +889,8 @@ collect_env() {
     [[ "$API_ORIGIN" =~ ^https?://[^/]+$ ]] && break
     warn "Origin 必须是 http(s)://host[:port]，不能带路径。"
   done
+
+  prompt_admin_origin "StarPro 后台域名（例如 admin.example.com 或 https://admin.example.com）"
 
   while true; do
     read -r -p "多应用 V2 appKey： " APP_KEY || exit 1
@@ -861,11 +915,13 @@ collect_env() {
 
   validate_env_value "NUXT_API_HOST" "$API_HOST"
   validate_env_value "NUXT_API_ORIGIN" "$API_ORIGIN"
+  validate_env_value "NUXT_ADMIN_ORIGIN" "$ADMIN_ORIGIN"
   validate_env_value "NUXT_PUBLIC_MULTI_APP_KEY" "$APP_KEY"
   validate_env_value "NUXT_CLAIM_SECRET" "$CLAIM_SECRET"
 
   [[ "$API_HOST" =~ ^[A-Za-z0-9.-]+$ ]] || die "API Host 格式不正确。"
   [[ "$API_ORIGIN" =~ ^https?://[^/]+$ ]] || die "API Origin 必须是 http(s)://host[:port]，不能带路径。"
+  validate_admin_origin "$ADMIN_ORIGIN"
   [[ "$APP_KEY" =~ ^[A-Za-z0-9._-]+$ ]] || die "appKey 格式不正确。"
 
   SESSION_SECRET="$(generate_session_secret)"
@@ -875,6 +931,7 @@ collect_env() {
   ok "配置已写入 $ENV_FILE（权限 600）。"
   log "  API Host：$API_HOST"
   log "  API Origin：$API_ORIGIN"
+  log "  后台域名：$ADMIN_ORIGIN"
   log "  appKey：$APP_KEY"
   log "  网页端口：$WEB_PORT"
   log "  NUXT_SESSION_SECRET：已自动生成（不显示）"

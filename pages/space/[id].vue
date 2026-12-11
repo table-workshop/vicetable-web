@@ -13,6 +13,7 @@ import { commentUid } from '~/utils/comment'
 import type { SheetAction } from '~/utils/postPermissions'
 
 const route = useRoute()
+const requestUrl = useRequestURL()
 const id = Number(route.params.id)
 definePageMeta({ key: route => route.path })
 if (!Number.isFinite(id) || id <= 0) {
@@ -288,7 +289,7 @@ function jumpComposer(next: 'reply' | 'forward') {
 }
 
 async function shareSpace() {
-  const link = import.meta.client ? window.location.href : `https://web.tbwork.cn/space/${id}`
+  const link = import.meta.client ? window.location.href : requestUrl.href
   const ok = await copyText(link)
   feedback.note.value = ok ? '动态链接已复制' : '链接没复制成功'
 }

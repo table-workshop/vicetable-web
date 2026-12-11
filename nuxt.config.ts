@@ -31,8 +31,9 @@ export default defineNuxtConfig({
     sessionSecret: process.env.NUXT_SESSION_SECRET || '',
     claimSecret: process.env.NUXT_CLAIM_SECRET || '',
     public: {
-      // 多应用 V2 的公开 appKey；不是密钥，但每个部署应使用自己获授权的应用。
-      multiAppKey: process.env.NUXT_PUBLIC_MULTI_APP_KEY || 'NrhhpE5P'
+      // 多应用 V2 的公开 appKey；不是密钥，但每个部署必须使用自己获授权的应用。
+      // 不在源码中提供任何作者或示例默认值，安装时由安装脚本写入。
+      multiAppKey: process.env.NUXT_PUBLIC_MULTI_APP_KEY || ''
     }
   },
   nitro: {

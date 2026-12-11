@@ -1,5 +1,5 @@
 /**
- * 图片上传代理：浏览器 multipart -> https://gtaapi.tbwork.cn/upload/full
+ * 图片上传代理：浏览器 multipart -> 安装时配置的 API Origin/upload/full
  *
  * 单独开一条路由的原因（实测）：
  *  - `/api/[...path]` 走的是 text 取 body，multipart 会被破坏；
@@ -11,6 +11,11 @@
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
 export default defineEventHandler(async (event) => {
+  if (!API_CONFIGURED) {
+    setResponseStatus(event, 503)
+    return { code: 0, msg: '服务端未配置 API 域名（NUXT_API_HOST）' }
+  }
+
   const token = getCookie(event, 'vt_token') || ''
   const type = getHeader(event, 'content-type') || ''
 

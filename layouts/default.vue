@@ -102,7 +102,6 @@
             <li v-if="shopOn"><NuxtLink to="/shop">商城</NuxtLink></li>
             <li><NuxtLink to="/settings/about">关于我们</NuxtLink></li>
             <li><NuxtLink to="/settings/faq">常见问题</NuxtLink></li>
-            <li><a href="https://gta.tbwork.cn/" target="_blank" rel="noopener">GTA6 服务器</a></li>
           </ul>
         </div>
         <div class="foot__col">

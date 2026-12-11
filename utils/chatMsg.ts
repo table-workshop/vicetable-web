@@ -99,15 +99,12 @@ function shareHref(raw: unknown, postId: number): string {
   const value = String(raw || '').trim()
   if (!value) return ''
   if (/^\/post\/\d+/.test(value)) return value
-  try {
-    const url = new URL(value, 'https://web.tbwork.cn')
-    const match = url.pathname.match(/\/post\/(\d+)/)
-    if (match) return '/post/' + match[1]
-    const id = Number(url.searchParams.get('id') || 0)
-    if (id > 0) return '/post/' + id
-  } catch {
-    /* 不是可解析地址就只当分享卡片，不跳外链 */
-  }
+  // 只从分享链接里提取帖子编号，不依赖任何部署域名；匹配不到就只当分享卡片，不跳外链。
+  const clean = value.split('#')[0]
+  const pathMatch = clean.match(/(?:^|\/)post\/(\d+)/)
+  if (pathMatch) return '/post/' + pathMatch[1]
+  const queryMatch = clean.match(/[?&]id=(\d+)/)
+  if (queryMatch) return '/post/' + queryMatch[1]
   return ''
 }
 

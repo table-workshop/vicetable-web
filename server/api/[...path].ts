@@ -1,7 +1,7 @@
 /**
- * 同源 BFF 反代：/api/** -> https://gtaapi.tbwork.cn/**
+ * 同源 BFF 反代：/api/** -> 安装时配置的 API Origin
  * 作用有三：
- *  1) 把 Host 头钉死成 gtaapi.tbwork.cn，过掉后端的域名授权校验；
+ *  1) 把 Host 头钉死成安装时配置的 API 域名，过掉后端的域名授权校验；
  *  2) token 收在 httpOnly cookie（vt_token）里，由服务端补齐 token 参数，浏览器拿不到明文 token；
  *  3) 统一 no-store，避免 CDN 缓存个性化数据。
  */
@@ -43,6 +43,10 @@ export default defineEventHandler(async (event) => {
   if (!path) {
     setResponseStatus(event, 400)
     return { code: 0, msg: 'Bad Request' }
+  }
+  if (!API_CONFIGURED) {
+    setResponseStatus(event, 503)
+    return { code: 0, msg: '服务端未配置 API 域名（NUXT_API_HOST）' }
   }
 
   const url = getRequestURL(event)
