@@ -28,7 +28,7 @@ sudo bash /tmp/install.sh
 
 ## 3. Nginx 反向代理
 
-宝塔或已有站点：先在站点设置中申请 SSL，然后把下面整段复制到该站点的 `server {}` 中。默认端口就是 `3000`，安装时改过端口才需要改这一处。
+宝塔或已有站点：先在站点设置中申请 SSL，然后把下面这段 `location /` 放进现有 `server {}`。不要替换宝塔生成的整个 `server`，`listen`、`server_name` 和证书由宝塔维护。默认端口就是 `3000`，安装时改过端口才需要改这一处。
 
 ```nginx
 location / {
