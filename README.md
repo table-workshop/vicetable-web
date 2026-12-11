@@ -40,7 +40,7 @@ client_max_body_size 10m;
 
 ### 方案 B：宝塔伪静态
 
-先删除站点配置里已有的 `location /`，再把下面整段放进伪静态：
+新站点通常没有 `location /`，直接把下面整段放进伪静态即可。如果之前配置过反向代理，站点配置里已经有 `location /`，才需要先删除旧的，避免重复。
 
 ```nginx
 location / {
