@@ -9,8 +9,7 @@ ViceTable 的网页端，基于 Nuxt 3，包含首页、圈子、帖子、动态
 要求：CentOS 7/8/9、root 权限、已安装 Nginx，能访问 GitHub、Docker Hub 和你的 API 服务。
 
 ```bash
-curl -fL https://raw.githubusercontent.com/table-workshop/vicetable-web/main/install.sh -o /tmp/install.sh
-sudo bash /tmp/install.sh
+curl -fL https://raw.githubusercontent.com/table-workshop/vicetable-web/main/install.sh -o /tmp/install.sh && sudo bash /tmp/install.sh
 ```
 
 安装时填写：

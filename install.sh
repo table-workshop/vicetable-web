@@ -16,7 +16,7 @@
 set -Eeuo pipefail
 IFS=$' \n\t'
 
-SCRIPT_VERSION="1.0.1"
+SCRIPT_VERSION="1.1.0"
 REPO_URL="${REPO_URL:-https://github.com/table-workshop/vicetable-web.git}"
 ARCHIVE_URL="${ARCHIVE_URL:-https://github.com/table-workshop/vicetable-web/archive/refs/heads/main.tar.gz}"
 DEFAULT_APP_DIR="/www/wwwroot/vicetable-web"
@@ -86,7 +86,14 @@ on_exit() {
   fi
   exit "$rc"
 }
+
+on_error() {
+  local rc=$?
+  warn "安装在第 ${BASH_LINENO[0]:-?} 行中断（退出码 ${rc}）。日志：$LOG_FILE"
+}
+
 trap on_exit EXIT
+trap on_error ERR
 
 # ---------------------------------------------------------------------------
 # 帮助
@@ -102,6 +109,7 @@ ViceTable Web 一键部署脚本 ${SCRIPT_VERSION}
 
 选项：
   --update       如果当前目录是 Git 仓库，先执行 git pull --ff-only
+  -V, --version  显示版本号
   -h, --help     显示帮助
 
 脚本会做什么：
@@ -132,6 +140,7 @@ EOF
 for arg in "$@"; do
   case "$arg" in
     -h|--help) usage; exit 0 ;;
+    -V|--version) printf '%s\n' "$SCRIPT_VERSION"; exit 0 ;;
     --update) UPDATE_CODE=1 ;;
     *) die "未知参数：$arg（使用 --help 查看帮助）" ;;
   esac
@@ -192,6 +201,15 @@ fi
 
 info "系统：CentOS ${CENTOS_MAJOR} / ${ARCH}"
 
+check_disk_space() {
+  local path="$1" avail
+  [ -n "$path" ] || return 0
+  avail=$(df -Pk "$path" 2>/dev/null | awk 'NR==2 {print $4}')
+  if [ -n "$avail" ] && [ "$avail" -lt 5242880 ]; then
+    warn "目录 $path 可用空间少于 5GB，Docker 镜像和构建产物可能放不下。"
+  fi
+}
+
 if [ -r /proc/meminfo ]; then
   MEM_TOTAL_KB=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
   if [ "${MEM_TOTAL_KB:-0}" -lt 1800000 ]; then
@@ -199,10 +217,7 @@ if [ -r /proc/meminfo ]; then
   fi
 fi
 
-DISK_AVAIL_KB=$(df -Pk "$PWD" | awk 'NR==2 {print $4}')
-if [ "${DISK_AVAIL_KB:-0}" -lt 5242880 ]; then
-  warn "当前磁盘可用空间少于 5GB，Docker 镜像和构建产物可能放不下。"
-fi
+check_disk_space "$PWD"
 
 if ! command -v systemctl >/dev/null 2>&1; then
   die "未检测到 systemd。本脚本需要 systemctl 管理 Docker 服务。"
@@ -281,11 +296,15 @@ resolve_app_dir() {
     APP_DIR="${APP_DIR%/}"
   elif [ -f "$script_dir/package.json" ] && [ -f "$script_dir/docker-compose.yml" ]; then
     APP_DIR="$script_dir"
+  elif [ -f "$PWD/package.json" ] && [ -f "$PWD/docker-compose.yml" ] && [ -f "$PWD/install.sh" ]; then
+    # 允许从 /tmp 下载脚本后，在已有项目目录内直接更新安装。
+    APP_DIR="$PWD"
   else
     APP_DIR="$DEFAULT_APP_DIR"
   fi
 
   [[ "$APP_DIR" = /* ]] || APP_DIR="$PWD/$APP_DIR"
+  check_disk_space "$(dirname "$APP_DIR")"
 
   if [ -f "$APP_DIR/package.json" ] && [ -f "$APP_DIR/docker-compose.yml" ]; then
     info "项目目录：$APP_DIR"
@@ -835,6 +854,8 @@ collect_env() {
         set_env_value NUXT_API_ORIGIN "$API_ORIGIN"
       fi
       APP_KEY="$(env_value NUXT_PUBLIC_MULTI_APP_KEY)"
+      SESSION_SECRET="$(env_value NUXT_SESSION_SECRET)"
+      CLAIM_SECRET="$(env_value NUXT_CLAIM_SECRET)"
       ADMIN_ORIGIN="$(env_value NUXT_ADMIN_ORIGIN)"
 
       if [ -z "$ADMIN_ORIGIN" ] || [[ ! "$ADMIN_ORIGIN" =~ ^https?://[A-Za-z0-9.-]+(:[0-9]+)?$ ]]; then
@@ -856,6 +877,12 @@ collect_env() {
         || die "现有 .env 的 NUXT_API_ORIGIN 必须是 http(s)://host[:port]，不能带路径。"
       [[ "$APP_KEY" =~ ^[A-Za-z0-9._-]+$ ]] \
         || die "现有 .env 的 NUXT_PUBLIC_MULTI_APP_KEY 格式不正确。"
+      [ "${#SESSION_SECRET}" -ge 32 ] \
+        || die "现有 .env 的 NUXT_SESSION_SECRET 少于 32 个字符，请选择重新生成。"
+      [[ "$CLAIM_SECRET" =~ ^[A-Za-z0-9._~+/=:@-]+$ ]] \
+        || die "现有 .env 的 NUXT_CLAIM_SECRET 格式不正确。"
+      validate_env_value "NUXT_SESSION_SECRET" "$SESSION_SECRET"
+      validate_env_value "NUXT_CLAIM_SECRET" "$CLAIM_SECRET"
       validate_admin_origin "$ADMIN_ORIGIN"
 
       chmod 600 "$ENV_FILE"
@@ -943,6 +970,10 @@ collect_env() {
 build_web() {
   [ -f "$APP_DIR/pnpm-lock.yaml" ] || die "缺少 pnpm-lock.yaml，无法锁定依赖版本。"
   [ -f "$APP_DIR/docker-compose.yml" ] || die "缺少 docker-compose.yml。"
+
+  if ! (cd "$APP_DIR" && "${COMPOSE_CMD[@]}" config >/dev/null); then
+    die "docker compose 配置校验失败，请检查 .env 中是否缺少必填项。"
+  fi
 
   if [ -d "$APP_DIR/.output" ]; then
     HAD_OUTPUT=1
