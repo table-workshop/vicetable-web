@@ -28,36 +28,21 @@ sudo bash /tmp/install.sh
 
 ## 3. Nginx 反向代理
 
-将域名、证书路径和端口替换成你的实际值。
+宝塔或已有站点：先在站点设置中申请 SSL，然后把下面整段复制到该站点的 `server {}` 中。默认端口就是 `3000`，安装时改过端口才需要改这一处。
 
 ```nginx
-server {
-    listen 80;
-    server_name web.example.com;
-    return 301 https://$host$request_uri;
-}
-
-server {
-    listen 443 ssl http2;
-    server_name web.example.com;
-
-    ssl_certificate     /path/to/fullchain.pem;
-    ssl_certificate_key /path/to/privkey.pem;
-
+location / {
+    proxy_pass http://127.0.0.1:3000;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
     client_max_body_size 10m;
-
-    location / {
-        proxy_pass http://127.0.0.1:3000;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
 }
 ```
 
-宝塔面板：网站 → 反向代理 → 目标 URL `http://127.0.0.1:3000`，申请 SSL 后开启强制 HTTPS。反向代理必须保留 `Host` 和 `X-Forwarded-Proto`。
+宝塔也可以直接用面板添加反向代理：网站 → 设置 → 反向代理 → 目标 URL 填 `http://127.0.0.1:3000`。
 
 ## 4. 验收
 
