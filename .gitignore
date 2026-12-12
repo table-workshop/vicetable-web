@@ -4,6 +4,7 @@ node_modules/
 # 构建产物
 .nuxt/
 .output/
+.output.installer-backup/
 dist/
 .data/
 .cache/
