@@ -16,7 +16,7 @@
 set -Eeuo pipefail
 IFS=$' \n\t'
 
-SCRIPT_VERSION="1.2.2"
+SCRIPT_VERSION="1.2.3"
 REPO_URL="${REPO_URL:-https://github.com/table-workshop/vicetable-web.git}"
 ARCHIVE_URL="${ARCHIVE_URL:-https://github.com/table-workshop/vicetable-web/archive/refs/heads/main.tar.gz}"
 DEFAULT_APP_DIR="/www/wwwroot/vicetable-web"
@@ -328,12 +328,12 @@ resolve_app_dir() {
       command -v git >/dev/null 2>&1 || die "--update 需要 git，请先安装 git。"
       [ -d "$APP_DIR/.git" ] || die "--update 只能用于 Git 仓库：$APP_DIR"
       local dirty=""
-      dirty="$(git -C "$APP_DIR" status --porcelain)" \
+      dirty="$(cd "$APP_DIR" && git status --porcelain)" \
         || die "无法读取 $APP_DIR 的 Git 状态，拒绝 --update。"
       [ -z "$dirty" ] \
         || die "项目目录有未提交改动，拒绝 --update。请先提交或清理后再运行。"
       info "更新代码：git pull --ff-only"
-      git -C "$APP_DIR" pull --ff-only \
+      (cd "$APP_DIR" && git pull --ff-only) \
         || die "git pull --ff-only 失败，未继续构建或部署。"
     fi
     return 0
