@@ -16,7 +16,7 @@
 set -Eeuo pipefail
 IFS=$' \n\t'
 
-SCRIPT_VERSION="1.2.1"
+SCRIPT_VERSION="1.2.2"
 REPO_URL="${REPO_URL:-https://github.com/table-workshop/vicetable-web.git}"
 ARCHIVE_URL="${ARCHIVE_URL:-https://github.com/table-workshop/vicetable-web/archive/refs/heads/main.tar.gz}"
 DEFAULT_APP_DIR="/www/wwwroot/vicetable-web"
@@ -1093,11 +1093,12 @@ build_web() {
     -w /app \
     -e NPM_CONFIG_REGISTRY="$NPM_REGISTRY" \
     -e NODE_OPTIONS="--max-old-space-size=2048" \
+    -e NODE_COMPILE_CACHE=/tmp/node-compile-cache \
     node:22-bookworm bash -lc '
       set -e
       npm install -g pnpm@9.15.0 --no-audit --no-fund --registry="$NPM_CONFIG_REGISTRY"
       pnpm config set registry "$NPM_CONFIG_REGISTRY"
-      pnpm install --frozen-lockfile
+      pnpm install --store-dir /tmp/pnpm-store --frozen-lockfile
       pnpm build
     '; then
     if [ "$HAD_OUTPUT" = "1" ] && [ -d "$OUTPUT_BACKUP" ]; then
