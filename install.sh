@@ -16,7 +16,7 @@
 set -Eeuo pipefail
 IFS=$' \n\t'
 
-SCRIPT_VERSION="1.1.0"
+SCRIPT_VERSION="1.1.1"
 REPO_URL="${REPO_URL:-https://github.com/table-workshop/vicetable-web.git}"
 ARCHIVE_URL="${ARCHIVE_URL:-https://github.com/table-workshop/vicetable-web/archive/refs/heads/main.tar.gz}"
 DEFAULT_APP_DIR="/www/wwwroot/vicetable-web"
@@ -1027,6 +1027,10 @@ build_web() {
     fi
     die "构建结束，但没有生成 .output/server/index.mjs。"
   fi
+
+  # 构建时脚本启用了 umask 077，public 资源会变成 600。
+  # 运行镜像是 node 用户，必须补上读权限，否则图片和徽章会 500。
+  chmod -R a+rX "$APP_DIR/.output"
 
   if [ "$HAD_OUTPUT" = "1" ]; then
     rm -rf "$OUTPUT_BACKUP"

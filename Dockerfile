@@ -5,7 +5,7 @@ ENV NODE_ENV=production
 ENV NITRO_PORT=3000
 ENV NITRO_HOST=0.0.0.0
 WORKDIR /app
-COPY .output ./.output
+COPY --chown=node:node .output ./.output
 EXPOSE 3000
 USER node
 CMD ["node", ".output/server/index.mjs"]
