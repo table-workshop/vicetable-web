@@ -16,7 +16,7 @@
 set -Eeuo pipefail
 IFS=$' \n\t'
 
-SCRIPT_VERSION="1.1.1"
+SCRIPT_VERSION="1.1.2"
 REPO_URL="${REPO_URL:-https://github.com/table-workshop/vicetable-web.git}"
 ARCHIVE_URL="${ARCHIVE_URL:-https://github.com/table-workshop/vicetable-web/archive/refs/heads/main.tar.gz}"
 DEFAULT_APP_DIR="/www/wwwroot/vicetable-web"
@@ -156,7 +156,7 @@ fi
 mkdir -p "$(dirname "$LOG_FILE")"
 touch "$LOG_FILE"
 chmod 600 "$LOG_FILE"
-umask 077
+umask 022
 exec > >(tee -a "$LOG_FILE") 2>&1
 
 log ""
@@ -780,12 +780,15 @@ env_value() {
 set_env_value() {
   local key="$1" value="$2" tmp="${ENV_FILE}.tmp.$$"
   [ -f "$ENV_FILE" ] || die "找不到 .env，无法写入 $key。"
-  awk -v key="$key" -v value="$value" '
-    BEGIN { done = 0 }
-    index($0, key "=") == 1 { print key "=" value; done = 1; next }
-    { print }
-    END { if (!done) print key "=" value }
-  ' "$ENV_FILE" > "$tmp"
+  (
+    umask 077
+    awk -v key="$key" -v value="$value" '
+      BEGIN { done = 0 }
+      index($0, key "=") == 1 { print key "=" value; done = 1; next }
+      { print }
+      END { if (!done) print key "=" value }
+    ' "$ENV_FILE" > "$tmp"
+  )
   chmod 600 "$tmp"
   mv "$tmp" "$ENV_FILE"
   chmod 600 "$ENV_FILE"
@@ -813,7 +816,9 @@ validate_admin_origin() {
 
 write_env_file() {
   local tmp="${ENV_FILE}.tmp.$$"
-  cat > "$tmp" <<EOF
+  (
+    umask 077
+    cat > "$tmp" <<EOF
 # ViceTable Web 运行配置
 # 由 install.sh 生成。不要提交到 Git。
 NUXT_SESSION_SECRET=${SESSION_SECRET}
@@ -825,6 +830,7 @@ NUXT_PUBLIC_MULTI_APP_KEY=${APP_KEY}
 WEB_PORT=${WEB_PORT}
 TZ=Asia/Shanghai
 EOF
+  )
   chmod 600 "$tmp"
   mv "$tmp" "$ENV_FILE"
   chmod 600 "$ENV_FILE"
@@ -975,6 +981,12 @@ build_web() {
     die "docker compose 配置校验失败，请检查 .env 中是否缺少必填项。"
   fi
 
+  # public 是运行时静态资源，必须允许容器内 node 用户读取。
+  # 兼容旧版本 umask 077 留下的 600 文件。
+  if [ -d "$APP_DIR/public" ]; then
+    chmod -R a+rX "$APP_DIR/public"
+  fi
+
   if [ -d "$APP_DIR/.output" ]; then
     HAD_OUTPUT=1
     OUTPUT_BACKUP="$APP_DIR/.output.installer-backup"
@@ -1028,8 +1040,7 @@ build_web() {
     die "构建结束，但没有生成 .output/server/index.mjs。"
   fi
 
-  # 构建时脚本启用了 umask 077，public 资源会变成 600。
-  # 运行镜像是 node 用户，必须补上读权限，否则图片和徽章会 500。
+  # 兼容旧版本留下的 600 权限产物；构建前已规范 public。
   chmod -R a+rX "$APP_DIR/.output"
 
   if [ "$HAD_OUTPUT" = "1" ]; then
