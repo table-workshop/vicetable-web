@@ -68,6 +68,7 @@
     </div>
 
     <MessageDrawer />
+    <DawnBackToTop />
 
     <nav class="mobilenav" aria-label="移动端导航">
       <NuxtLink to="/" active-class="is-on"><AppIcon name="home" :size="19" /><span>首页</span></NuxtLink>

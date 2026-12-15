@@ -39,11 +39,11 @@ const isEssence = computed(() => Number(props.post.isrecommend || 0) === 1)
 <template>
   <article class="pc" :class="[`pc--${mode}`, `pc--${density}`, { 'pc--cover': showCover }]">
     <NuxtLink v-if="showCover" class="pc__cover" :class="{ 'pc__cover--blank': !imgs.length }" :to="postHref">
-      <img v-if="imgs.length" :src="imgs[0]" :alt="post.title" fetchpriority="high" decoding="async" />
+      <DawnImage v-if="imgs.length" :src="imgs[0]" :alt="post.title" fetchpriority="high" decoding="async" />
       <span v-if="imgs.length > 1" class="pc__more">+{{ imgs.length - 1 }}</span>
     </NuxtLink>
     <NuxtLink v-if="showThumb" class="pc__thumb" :to="postHref">
-      <img :src="imgs[0]" :alt="post.title" fetchpriority="high" decoding="async" />
+      <DawnImage :src="imgs[0]" :alt="post.title" fetchpriority="high" decoding="async" />
     </NuxtLink>
 
     <div class="pc__main">
@@ -70,7 +70,7 @@ const isEssence = computed(() => Number(props.post.isrecommend || 0) === 1)
 
       <div v-if="showStrip" class="pc__strip">
         <NuxtLink v-for="(src, i) in shown" :key="src + i" class="pc__shot" :to="postHref">
-          <img :src="src" :alt="`${post.title} 第 ${i + 1} 张`" loading="lazy" />
+          <DawnImage :src="src" :alt="`${post.title} 第 ${i + 1} 张`" loading="lazy" />
           <span v-if="i === 2 && imgs.length > 3" class="pc__more">+{{ imgs.length - 3 }}</span>
         </NuxtLink>
       </div>

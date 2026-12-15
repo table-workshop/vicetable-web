@@ -179,7 +179,12 @@ const activeLabel = computed(() => {
   return parents.value.find((item) => item.id === sort.value)?.name || '全部商品'
 })
 
-await useAsyncData('shop-list-page', () => load())
+// useAsyncData 的回调必须返回非 undefined 的值；分类与列表状态本身已放进 useState，
+// 这里返回一个明确的快照标记以避免 Nuxt 的 payload 警告。
+await useAsyncData('shop-list-page', async () => {
+  await load()
+  return { loaded: loaded.value }
+})
 
 useHead({ title: '商城 · ViceTable' })
 </script>

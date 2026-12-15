@@ -2,7 +2,7 @@
   <NuxtLink class="scard" :to="`/shop/${row.id}`">
     <span class="scard__media">
       <span class="scard__cover" :class="{ 'is-blank': !row.imgurl }">
-        <img
+        <DawnImage
           v-if="row.imgurl"
           :src="row.imgurl"
           :alt="row.title || '商品封面'"

@@ -28,16 +28,13 @@
       <UserBadges :level="level" :vip="post.userJson?.isvip" />
       <span class="pd__meta">{{ formatDate(post.created) }}</span>
       <span v-if="localOf(post.userJson?.local)" class="pd__meta">{{ localOf(post.userJson?.local) }}</span>
-      <button
+      <DawnFollowButton
         v-if="!isAuthor"
-        class="pill pill--quiet nowrap pd__follow"
-        type="button"
-        :disabled="busy"
+        class="pd__follow"
+        :followed="followed"
+        :busy="busy"
         @click="emit('follow')"
-      >
-        <AppIcon :name="followLabel.includes('已') ? 'check' : 'plus'" :size="14" />
-        {{ followLabel }}
-      </button>
+      />
     </div>
 
     <figure v-if="video" class="pd__video">
@@ -51,7 +48,7 @@
     </figure>
 
     <figure v-else-if="leadImage" class="pd__cover">
-      <img
+      <DawnImage
         :src="leadImage"
         :alt="post.title || '帖子配图'"
         class="pd__previewable"
@@ -90,6 +87,7 @@ const initial = computed(() => initialUpper(props.post.userJson?.name))
 const level = computed(() => levelOf(props.post.userJson?.experience))
 const badges = useUserBadges()
 const authorUid = computed(() => Number(props.post.userJson?.uid || props.post.authorId || 0))
+const followed = computed(() => props.followLabel.includes('已'))
 const verified = computed(() => {
   const direct = Number(props.post.userJson?.lvrz || props.post.lvrz || 0)
   return direct === 1 || Number(badges.info(authorUid.value)?.lvrz || 0) === 1

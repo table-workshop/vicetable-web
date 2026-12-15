@@ -40,6 +40,19 @@ const rest = computed(() => shown.value.slice(3))
 const activeCircle = computed(() => circles.value.find(c => Number(c.id) === Number(sectionId.value)) || null)
 const currentPeriodLabel = computed(() => RANK_PERIODS.find(p => p.value === period.value)?.label || '周榜')
 const nextUpdate = computed(() => schedule.value[2]?.v || '每周一 0:00')
+const boardModeTabs = [
+  { key: 'global', label: '全站榜' },
+  { key: 'circle', label: '圈子榜' }
+]
+const periodTabs = computed(() => RANK_PERIODS.map(p => ({ key: p.value, label: p.label })))
+
+function pickModeTab(key: string) {
+  pickMode(key === 'circle' ? 'circle' : 'global')
+}
+function pickPeriodTab(key: string) {
+  const found = RANK_PERIODS.find(p => p.value === key)
+  if (found) pickPeriod(found.value)
+}
 
 const boardTitle = computed(() => mode.value === 'circle'
   ? `${activeCircle.value?.name || '圈子'}精选榜`
@@ -144,42 +157,21 @@ function retry() {
           </header>
 
           <div class="lb-toolbar">
-            <div v-if="!lockedSection" class="lb-mode" role="tablist" aria-label="榜单范围">
-              <button
-                class="lb-mode__btn"
-                :class="{ 'is-on': mode === 'global' }"
-                type="button"
-                role="tab"
-                :aria-selected="mode === 'global'"
-                @click="pickMode('global')"
-              >
-                全站榜
-              </button>
-              <button
-                class="lb-mode__btn"
-                :class="{ 'is-on': mode === 'circle' }"
-                type="button"
-                role="tab"
-                :aria-selected="mode === 'circle'"
-                @click="pickMode('circle')"
-              >
-                圈子榜
-              </button>
-            </div>
-            <div class="lb-periods" role="tablist" aria-label="榜单周期">
-              <button
-                v-for="p in RANK_PERIODS"
-                :key="p.value"
-                class="lb-periods__btn"
-                :class="{ 'is-on': period === p.value }"
-                type="button"
-                role="tab"
-                :aria-selected="period === p.value"
-                @click="pickPeriod(p.value)"
-              >
-                {{ p.label }}
-              </button>
-            </div>
+            <DawnPillTabs
+              v-if="!lockedSection"
+              class="lb-mode"
+              :items="boardModeTabs"
+              :active="mode"
+              label="榜单范围"
+              @pick="pickModeTab"
+            />
+            <DawnPillTabs
+              class="lb-periods"
+              :items="periodTabs"
+              :active="period"
+              label="榜单周期"
+              @pick="pickPeriodTab"
+            />
           </div>
 
           <div v-if="mode === 'circle'" class="lb-subbar">

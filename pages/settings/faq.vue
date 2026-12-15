@@ -7,10 +7,7 @@
 
     <section v-for="group in groups" :key="group.title" class="faq__group">
       <h2 class="faq__group-title">{{ group.title }}</h2>
-      <details v-for="item in group.items" :key="item.q" class="faq__item">
-        <summary class="faq__q">{{ item.q }}</summary>
-        <p class="faq__a">{{ item.a }}</p>
-      </details>
+      <DawnAccordion :items="group.items" />
     </section>
   </main>
 </template>

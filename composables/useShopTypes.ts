@@ -9,8 +9,13 @@ import type { StarShopCategory } from '~/types/starpro'
 export function useShopTypes() {
   const bff = useBff()
 
-  const all = ref<StarShopCategory[]>([])
-  const note = ref('')
+  /**
+   * 分类在 SSR 期间就会被商城列表 / 发布页 await 加载；放进 useState，
+   * 服务端渲染出的分类才能随 Nuxt payload 一起交给客户端水合。
+   * 否则客户端会以空分类重渲染，造成筛选栏和统计数字的水合不一致。
+   */
+  const all = useState<StarShopCategory[]>('shop-types:all', () => [])
+  const note = useState<string>('shop-types:note', () => '')
 
   const parents = computed(() => all.value.filter((row) => Number(row.parent) === 0))
 

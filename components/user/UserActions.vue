@@ -12,10 +12,6 @@ const emit = defineEmits<{ follow: [] }>()
 
 const chat = useOpenChat()
 const chatLabel = computed(() => (chat.busy.value ? '正在打开' : '发私信'))
-const followLabel = computed(() => {
-  if (props.busy) return '处理中'
-  return props.followed ? '已关注' : '关注'
-})
 </script>
 
 <template>
@@ -31,10 +27,12 @@ const followLabel = computed(() => {
       </NuxtLink>
     </template>
     <template v-else>
-      <button class="up-btn up-btn--primary" type="button" :disabled="busy" :aria-pressed="followed" @click="emit('follow')">
-        <AppIcon :name="followed ? 'check' : 'plus'" :size="16" />
-        <span>{{ followLabel }}</span>
-      </button>
+      <DawnFollowButton
+        class="up-btn up-btn--primary"
+        :followed="followed"
+        :busy="busy"
+        @click="emit('follow')"
+      />
       <button class="up-btn" type="button" :disabled="chat.busy.value" @click="chat.open(peerUid, peerName)">
         <AppIcon name="message" :size="16" />
         <span>{{ chatLabel }}</span>

@@ -51,22 +51,13 @@
     <div class="container hub-shell" :class="{ 'hub-shell--single': !boardsMode }">
       <div class="hub-main">
         <div class="hub-bar">
-          <div class="hub-tabs" role="tablist" aria-label="圈子筛选">
-            <button
-              v-for="item in MODES"
-              :key="item.key"
-              class="hub-tab nowrap"
-              :class="{ 'is-on': mode === item.key }"
-              type="button"
-              role="tab"
-              :aria-selected="mode === item.key"
-              @click="mode = item.key"
-            >
-              {{ item.label }}
-              <span v-if="item.key === 'all'">{{ allSections.length }}</span>
-              <span v-else-if="item.key === 'joined'">{{ joinedCount }}</span>
-            </button>
-          </div>
+          <DawnPillTabs
+            class="hub-tabs"
+            :items="hubTabs"
+            :active="mode"
+            label="圈子筛选"
+            @pick="pickMode"
+          />
           <div v-if="boardsMode" class="searchbox searchbox--hub" role="search">
             <AppIcon class="searchbox__icon" name="search" :size="17" />
             <input v-model="q" type="search" placeholder="搜索圈子" aria-label="搜索圈子" />
@@ -161,10 +152,7 @@
             <h2>圈子常见问题</h2>
           </div>
           <div class="hub-faq__list">
-            <details v-for="item in FAQ" :key="item.q" class="hub-faq__item">
-              <summary><span>{{ item.q }}</span><AppIcon class="hub-faq__plus" name="plus" :size="17" /></summary>
-              <p>{{ item.a }}</p>
-            </details>
+            <DawnAccordion :items="FAQ" variant="cards" />
           </div>
         </section>
         </template>
@@ -367,6 +355,20 @@ const mode = ref<(typeof MODES)[number]['key']>('all')
 const q = ref('')
 
 const boardsMode = computed(() => mode.value === 'all' || mode.value === 'joined')
+const hubTabs = computed(() => MODES.map((item) => ({
+  key: item.key as string,
+  label: item.label,
+  count: item.key === 'all'
+    ? allSections.value.length
+    : item.key === 'joined'
+      ? joinedCount.value
+      : undefined
+})))
+
+function pickMode(key: string) {
+  const found = MODES.find((item) => item.key === key)
+  if (found) mode.value = found.key
+}
 
 function hideBrokenAvatar(event: Event) {
   const img = event.target as HTMLImageElement
