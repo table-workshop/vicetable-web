@@ -81,7 +81,21 @@
             <button v-if="history.hasMore.value" class="sh__item sh__item--more" type="button" @click="history.expand()">展开</button>
           </div>
         </section>
-        <p v-else class="empty empty--panel">输入关键词开始搜索</p>
+        <div v-else class="empty empty--panel search-suggest">
+          <p class="search-suggest__title">输入关键词开始搜索</p>
+          <p class="search-suggest__lead">试试社区里正在讨论的话题</p>
+          <div class="search-suggest__chips">
+            <button
+              v-for="word in SEARCH_SUGGESTIONS"
+              :key="word"
+              class="search-suggest__chip"
+              type="button"
+              @click="pickSuggestion(word)"
+            >
+              {{ word }}
+            </button>
+          </div>
+        </div>
       </div>
     </section>
   </main>
@@ -96,6 +110,7 @@ const { names: postNames, hydrate: hydratePostNames } = usePostMentionNames(() =
 await Promise.all([hydrateSpaceNames(), hydratePostNames()])
 const history = useSearchHistory()
 const keyword = ref(q.value)
+const SEARCH_SUGGESTIONS = ['GTA6PC移植', '启动器', 'FiveM', '插件', '官方公告']
 
 onMounted(() => history.load())
 
@@ -122,6 +137,11 @@ function go() {
 
 function pickHistory(text: string) {
   if (history.editing.value) return
+  keyword.value = text
+  search(text)
+}
+
+function pickSuggestion(text: string) {
   keyword.value = text
   search(text)
 }

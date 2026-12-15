@@ -6,7 +6,11 @@ body {
   margin: 0;
   min-height: 100vh;
   background: var(--color-paper);
-  background-image: radial-gradient(80rem 44rem at 88% -24%, color-mix(in oklab, var(--color-accent) 3%, transparent), transparent 66%);
+  background-image:
+    radial-gradient(72rem 42rem at 86% -18%, color-mix(in oklab, var(--color-accent) 8%, transparent), transparent 68%),
+    linear-gradient(to right, color-mix(in oklab, var(--color-ink) 3.5%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklab, var(--color-ink) 3.5%, transparent) 1px, transparent 1px);
+  background-size: auto, 64px 64px, 64px 64px;
   background-attachment: fixed;
   color: var(--color-ink);
   font-family: var(--font-body);
@@ -19,8 +23,8 @@ body {
   -moz-osx-font-smoothing: grayscale;
   caret-color: var(--color-accent);
 }
-::selection { background: color-mix(in oklab, var(--color-accent) 32%, transparent); color: var(--color-ink); }
-:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+::selection { background: var(--color-accent); color: var(--color-accent-ink); }
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; border-radius: 4px; }
 a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
 h1, h2, h3, h4 {
   margin: 0;
@@ -62,8 +66,8 @@ hr { border: 0; border-top: var(--rule-hair) solid var(--color-rule); margin: va
   color: var(--color-accent-2);
   font-family: var(--font-ui);
   font-size: var(--text-2xs);
-  font-weight: var(--weight-semibold);
-  letter-spacing: 0.01em;
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.12em;
   line-height: var(--leading-snug);
   text-transform: none;
 }
@@ -77,10 +81,10 @@ hr { border: 0; border-top: var(--rule-hair) solid var(--color-rule); margin: va
 }
 
 @media (max-width: 60rem) {
-  :root { --gutter: 20px; --section-gap-s: 48px; --side-panel: 100%; }
+  :root { --gutter: 20px; --section-gap-s: 48px; --side-panel: 100%; --text-hero: clamp(2.4rem, 8vw, 3.4rem); }
 }
 @media (max-width: 40rem) {
-  :root { --gutter: 16px; --text-display: clamp(2.5rem, 11vw, 4rem); }
+  :root { --gutter: 16px; --text-display: clamp(2rem, 9vw, 2.8rem); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }

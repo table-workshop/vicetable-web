@@ -13,7 +13,7 @@ export default defineNuxtConfig({
           name: 'description',
           content: 'ViceTable 是 Table Workshop 的 GTA6 社区：罪恶城情报、服务器插件实战、圈子与动态。'
         },
-        { key: 'theme-color', name: 'theme-color', content: '#f7f5f0' }
+        { key: 'theme-color', name: 'theme-color', content: '#f3f1eb' }
       ],
       link: [
         {

@@ -4,6 +4,9 @@
     <section class="home-hero">
       <div class="container home-hero__inner">
         <div class="home-hero__copy">
+          <p class="home-hero__eyebrow">
+            GTA6 COMMUNITY <span class="home-hero__eyebrow-sep">/</span> TABLE WORKSHOP
+          </p>
           <h1 class="home-hero__title">罪恶城<br><span>玩家社区</span></h1>
           <p class="home-hero__lead">
             开服情报、插件实战、圈子里的人和事。发帖、讨论、交易，都在这里。
@@ -15,21 +18,23 @@
           </div>
         </div>
 
-        <NuxtLink v-if="feature" class="home-hero__feature" :to="`/post/${feature.id}`">
-          <img v-if="img(feature)" class="home-hero__pic" :src="img(feature)" :alt="feature.title" fetchpriority="high" decoding="async">
-          <span class="home-hero__veil" />
-          <span class="home-hero__tag">{{ feature.sectionJson?.name || '焦点主题' }}</span>
-          <strong class="home-hero__ftitle">{{ clipText(feature.title, 54) }}</strong>
-          <span class="home-hero__fmeta">
-            {{ feature.userJson?.name || '匿名' }}
-            <span class="home-hero__fstat"><AppIcon name="eye" :size="13" />{{ formatNumber(feature.views) }}</span>
-            <span class="home-hero__fstat"><AppIcon name="heart" :size="13" />{{ formatNumber(feature.likes) }}</span>
-          </span>
-        </NuxtLink>
-        <div v-else class="home-hero__feature home-hero__feature--empty">
-          <span class="eyebrow">等待第一条主题</span>
-          <strong class="home-hero__ftitle">这个社区还很安静</strong>
-          <span class="home-hero__fmeta">登录后发一帖，把话题带起来。</span>
+        <div class="home-hero__showcase">
+          <NuxtLink v-if="feature" class="home-hero__feature" :to="`/post/${feature.id}`">
+            <img v-if="img(feature)" class="home-hero__pic" :src="img(feature)" :alt="feature.title" fetchpriority="high" decoding="async">
+            <span class="home-hero__veil" />
+            <span class="home-hero__tag">{{ feature.sectionJson?.name || '焦点主题' }}</span>
+            <strong class="home-hero__ftitle">{{ clipText(feature.title, 54) }}</strong>
+            <span class="home-hero__fmeta">
+              {{ feature.userJson?.name || '匿名' }}
+              <span class="home-hero__fstat"><AppIcon name="eye" :size="13" />{{ formatNumber(feature.views) }}</span>
+              <span class="home-hero__fstat"><AppIcon name="heart" :size="13" />{{ formatNumber(feature.likes) }}</span>
+            </span>
+          </NuxtLink>
+          <div v-else class="home-hero__feature home-hero__feature--empty">
+            <span class="eyebrow">等待第一条主题</span>
+            <strong class="home-hero__ftitle">这个社区还很安静</strong>
+            <span class="home-hero__fmeta">登录后发一帖，把话题带起来。</span>
+          </div>
         </div>
       </div>
     </section>

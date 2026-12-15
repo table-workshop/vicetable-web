@@ -1,6 +1,6 @@
 /* 00-tokens —— 全站设计变量：颜色、字体、间距、圆角、层级。
-   默认浅色纸面，[data-theme="dark"] 切到 Vice City 夜色。
-   两套主题共用同一组语义 token，页面不直接写主题色。 */
+   Dawn 视觉系统：暖纸白、墨黑、Dawn 橙与青柠数据色；
+   [data-theme="dark"] 切到夜间舞台。页面只读语义 token。 */
 :root {
   color-scheme: light;
 
@@ -18,15 +18,15 @@
   --text-xl: 1.375rem;     /* 22px，区块标题 */
   --text-2xl: 1.75rem;     /* 28px */
   --text-3xl: 2.25rem;     /* 36px */
-  --text-display-s: clamp(2rem, 2.4vw + 1rem, 3rem);
-  --text-display: clamp(2.5rem, 3vw + 1rem, 4rem);
-  --text-hero: clamp(3.25rem, 4.6vw + 1rem, 4.9rem);
-  --text-section: clamp(1.625rem, 1.2vw + 1rem, 2.25rem);
+  --text-display-s: clamp(2rem, 2.4vw + 1rem, 2.9rem);
+  --text-display: clamp(2.5rem, 2.8vw + 1rem, 3.8rem);
+  --text-hero: clamp(3rem, 3.9vw + 1rem, 4.35rem);
+  --text-section: clamp(1.625rem, 1.2vw + 1rem, 2.2rem);
   --text-title: clamp(1.1875rem, 0.5vw + 0.95rem, 1.5rem);
-  --text-lead: clamp(1.0625rem, 0.3vw + 1rem, 1.25rem);
+  --text-lead: clamp(1rem, 0.3vw + 0.95rem, 1.15rem);
 
   /* 行高与字重：正文松弛、标题紧凑，避免细字重 */
-  --leading-tight: 1.12;
+  --leading-tight: 1.1;
   --leading-snug: 1.35;
   --leading-normal: 1.65;
   --leading-relaxed: 1.8;
@@ -37,6 +37,7 @@
 
   /* 动效 */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --dur-micro: 120ms; --dur-short: 220ms;
 
   /* 容器与栏宽 */
@@ -44,31 +45,35 @@
   --section-gap-s: 64px;
   --z-dropdown: 100; --z-sticky-nav: 300; --z-modal: 400;
 
-  /* 色彩：暖灰纸面、近白卡面、墨色正文；洋红只做信号色。 */
-  --color-paper: oklch(97.6% 0.004 85);
-  --color-paper-2: oklch(99.4% 0.003 85);
-  --color-paper-3: oklch(94.4% 0.006 85);
-  --color-ink: oklch(19% 0.012 285);
-  --color-ink-2: oklch(31% 0.012 285);
-  --color-muted: oklch(47% 0.01 285);
-  --color-dim: oklch(58% 0.01 285);
-  --color-rule: oklch(87% 0.008 285);
+  /* 色彩：暖灰纸面、近白卡面、墨色正文；Dawn 橙做唯一主信号，青柠只做数据强调。 */
+  --color-paper: #f3f1eb;
+  --color-paper-2: #fbfaf6;
+  --color-paper-3: #e9e6dd;
+  --color-ink: #0c0c0e;
+  --color-ink-2: #303035;
+  --color-muted: #66666e;
+  --color-dim: #8a8a92;
+  --color-rule: #d2cfc5;
   --color-line: var(--color-rule);
-  --color-rule-soft: oklch(92% 0.006 285);
-  --color-surface: var(--color-paper-2);
-  --color-surface-2: var(--color-paper-3);
-  --color-solid: oklch(19% 0.012 285);
-  --color-solid-ink: oklch(98% 0.003 85);
+  --color-rule-soft: #e2dfd6;
+  --color-surface: #fbfaf6;
+  --color-surface-2: #efede6;
+  --color-solid: #0c0c0e;
+  --color-solid-ink: #fbfaf6;
 
-  --color-accent: oklch(55% 0.23 352);
-  --color-accent-2: oklch(44% 0.19 352);
-  --color-accent-3: oklch(48% 0.08 235);
-  --color-accent-ink: oklch(99% 0.004 352);
-  --color-focus: oklch(52% 0.15 205);
-  --color-error: oklch(52% 0.19 25);
-  --color-ok: oklch(45% 0.13 155);
-  --color-wait: oklch(54% 0.13 80);
-  --color-info: oklch(50% 0.13 230);
+  --color-accent: #fe4d00;
+  --color-accent-2: #b83400;
+  --color-accent-3: #007c79;
+  --color-accent-ink: #160800;
+  --color-lime: #c9f56a;
+  --color-lime-ink: #11130a;
+  --color-deep: #0c0c0e;
+  --color-on-deep: #f7f5ef;
+  --color-focus: #b83400;
+  --color-error: #c22b21;
+  --color-ok: #2f6b0e;
+  --color-wait: #925700;
+  --color-info: #006b7d;
 
   /* 图片/视频上的固定反白文字，不随主题反转 */
   --color-media-ink: oklch(96% 0.008 280);
@@ -82,8 +87,8 @@
   --font-ui: var(--font-sans);
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --radius-sm: 6px; --radius-control: 8px; --radius-card: 10px; --radius-pill: 999px; --rule-hair: 1px;
-  --tracking-display: -0.02em; --display-weight: 600;
+  --radius-sm: 8px; --radius-control: 14px; --radius-card: 18px; --radius-pill: 999px; --rule-hair: 1px;
+  --tracking-display: -0.025em; --display-weight: 700;
 
   /* 遮罩/阴影：图片遮罩始终偏暗；浅色主题只减轻投影 */
   --color-scrim-1: rgb(5% 4% 8% / 0.96);
@@ -93,39 +98,47 @@
   --color-scrim-6: rgb(5% 4% 8% / 0.9);
   --color-shadow-word: rgb(0 0 0 / 0.5);
   --color-rule-inverse: rgb(95% 92% 100% / 0.28);
-  --shadow-panel: 0 1px 2px rgb(20% 18% 24% / 0.04), 0 12px 32px rgb(20% 18% 24% / 0.06);
-  --shadow-pop: 0 18px 48px rgb(20% 18% 24% / 0.12);
+  --shadow-panel: 0 1px 2px rgb(20 18 12 / 0.05), 0 16px 40px rgb(20 18 12 / 0.07);
+  --shadow-pop: 0 24px 64px rgb(20 18 12 / 0.16);
+  --shadow-hard: 4px 4px 0 var(--color-ink);
+  --shadow-hard-accent: 4px 4px 0 var(--color-accent);
   --glow-accent: none;
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --color-paper: oklch(12.5% 0.01 285);
-  --color-paper-2: oklch(15.5% 0.012 285);
-  --color-paper-3: oklch(20% 0.014 285);
-  --color-ink: oklch(96% 0.006 280);
-  --color-ink-2: oklch(84% 0.01 282);
-  --color-muted: oklch(66% 0.014 282);
-  --color-dim: oklch(58% 0.014 282);
-  --color-rule: oklch(28% 0.014 285);
-  --color-rule-soft: oklch(23% 0.012 285);
-  --color-surface: var(--color-paper-2);
-  --color-surface-2: var(--color-paper-3);
-  --color-solid: oklch(96% 0.006 280);
-  --color-solid-ink: oklch(12.5% 0.01 285);
+  --color-paper: #09090b;
+  --color-paper-2: #101014;
+  --color-paper-3: #1a1a20;
+  --color-ink: #f5f3ec;
+  --color-ink-2: #d2d0c8;
+  --color-muted: #9b9ba4;
+  --color-dim: #777781;
+  --color-rule: #2e2e36;
+  --color-rule-soft: #22222a;
+  --color-surface: #101014;
+  --color-surface-2: #191920;
+  --color-solid: #f5f3ec;
+  --color-solid-ink: #0b0b0d;
 
-  --color-accent: oklch(72% 0.21 352);
-  --color-accent-2: oklch(83% 0.12 352);
-  --color-accent-3: oklch(78% 0.07 235);
-  --color-accent-ink: oklch(12% 0.012 352);
-  --color-focus: oklch(86% 0.13 205);
-  --color-error: oklch(70% 0.19 25);
-  --color-ok: oklch(78% 0.15 155);
-  --color-wait: oklch(82% 0.14 80);
-  --color-info: oklch(80% 0.12 230);
+  --color-accent: #ff5c14;
+  --color-accent-2: #ff9864;
+  --color-accent-3: #50d3c8;
+  --color-accent-ink: #1a0b00;
+  --color-lime: #c9f56a;
+  --color-lime-ink: #11130a;
+  --color-deep: #0c0c0e;
+  --color-on-deep: #f7f5ef;
+  --color-focus: #ff9864;
+  --color-error: #ff7165;
+  --color-ok: #90df6b;
+  --color-wait: #ffca72;
+  --color-info: #72ccff;
 
-  --shadow-panel: 0 1px 2px rgb(0 0 0 / 0.3), 0 16px 40px rgb(0 0 0 / 0.28);
-  --shadow-pop: 0 24px 64px rgb(0 0 0 / 0.48);
+  --shadow-panel: 0 1px 2px rgb(0 0 0 / 0.32), 0 16px 40px rgb(0 0 0 / 0.3);
+  --shadow-pop: 0 24px 64px rgb(0 0 0 / 0.5);
+  --shadow-hard: 4px 4px 0 var(--color-ink);
+  --shadow-hard-accent: 4px 4px 0 var(--color-accent);
   --glow-accent: none;
 }

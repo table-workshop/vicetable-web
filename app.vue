@@ -17,7 +17,7 @@ useHead(() => ({
     {
       key: 'theme-color',
       name: 'theme-color',
-      content: theme.value === 'dark' ? '#0b0a10' : '#f7f5f0'
+      content: theme.value === 'dark' ? '#09090b' : '#f3f1eb'
     }
   ]
 }))
