@@ -5,6 +5,7 @@
  *  2) token 收在 httpOnly cookie（vt_token）里，由服务端补齐 token 参数，浏览器拿不到明文 token；
  *  3) 统一 no-store，避免 CDN 缓存个性化数据。
  */
+import { restorePostListMentions } from '../utils/mentionSummary'
 import { redactPostRows } from '../utils/lockedContent'
 
 const MAX_BODY_BYTES = 1024 * 1024
@@ -115,6 +116,7 @@ export default defineEventHandler(async (event) => {
       try {
         const payload = JSON.parse(text) as unknown
         redactPostRows(payload)
+        restorePostListMentions(payload)
         return JSON.stringify(payload)
       } catch {
         return text
