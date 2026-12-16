@@ -1,0 +1,205 @@
+/* ── Christmas tree: floating Three.js surprise on the left ───────── */
+
+.xmas-tree {
+  --xmas-tree-w: clamp(170px, 13.2vw, 200px);
+  position: fixed;
+  /* Sit in the left margin when the viewport has room; never crowd the feed. */
+  /* On tighter desktops a few needles peek in from the edge, keeping feed text clear. */
+  --xmas-tree-left: clamp(-36px, calc((100vw - 1280px) / 2 + 32px - var(--xmas-tree-w) - 14px), 320px);
+  left: var(--xmas-tree-left);
+  bottom: 0;
+  z-index: 41;
+  width: var(--xmas-tree-w);
+  max-width: calc(100vw - 12px);
+  aspect-ratio: 3 / 4;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  isolation: isolate;
+}
+
+/* A quiet pool of hearth light behind the tree; disappears when it is switched off. */
+.xmas-tree::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  right: 4%;
+  bottom: -2%;
+  left: 4%;
+  height: 64%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 62%, rgb(255 186 92 / 0.2), rgb(255 186 92 / 0) 70%);
+  filter: blur(16px);
+  pointer-events: none;
+  transition: opacity 420ms ease;
+}
+
+.xmas-tree.is-off::before {
+  opacity: 0;
+}
+
+:where(html[data-theme='dark']) .xmas-tree::before {
+  background: radial-gradient(ellipse at 50% 62%, rgb(255 182 86 / 0.27), rgb(255 182 86 / 0) 71%);
+}
+
+.xmas-tree__canvas,
+.xmas-tree__fallback {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.xmas-tree__canvas {
+  opacity: 0;
+  transition: opacity 480ms ease;
+}
+
+.xmas-tree.is-ready .xmas-tree__canvas {
+  opacity: 1;
+}
+
+.xmas-tree__fallback {
+  opacity: 1;
+  filter: drop-shadow(0 10px 14px rgb(20 12 4 / 0.2));
+  transition: opacity 360ms ease;
+}
+
+.xmas-tree.is-ready .xmas-tree__fallback {
+  opacity: 0;
+}
+
+/* A failed WebGL context leaves a clean static illustration, not dead buttons. */
+.xmas-tree.is-failed .xmas-tree__hit,
+.xmas-tree.is-failed .xmas-tree__bubble {
+  display: none;
+}
+
+.xmas-tree__hit {
+  position: absolute;
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 48%;
+  background: transparent;
+  color: transparent;
+  font-size: 0;
+  line-height: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  appearance: none;
+}
+
+.xmas-tree__hit--tree {
+  top: 20%;
+  right: 12%;
+  bottom: 2%;
+  left: 13%;
+  border-radius: 48% 48% 36% 36% / 36% 36% 16% 16%;
+}
+
+.xmas-tree__hit--tree:hover {
+  background: radial-gradient(ellipse at 50% 58%, rgb(255 224 155 / 0.07), transparent 68%);
+}
+
+.xmas-tree__hit--star {
+  top: 4%;
+  left: 33%;
+  width: 34%;
+  height: 23%;
+  border-radius: 50%;
+  transition: box-shadow 240ms ease;
+}
+
+.xmas-tree__hit--star:hover {
+  box-shadow: 0 0 30px 7px rgb(255 211 128 / 0.26);
+}
+
+.xmas-tree__hit:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.xmas-tree__bubble {
+  position: absolute;
+  bottom: calc(100% - 22px);
+  /* The tree can sit partly off the left edge; keep the bubble inside the viewport. */
+  left: max(8px, calc(12px - var(--xmas-tree-left)));
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: min(280px, calc(100vw - 24px));
+  padding: 7px 12px;
+  border: 1px solid color-mix(in oklab, var(--color-ink) 15%, transparent);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--color-surface) 93%, transparent);
+  box-shadow: 0 10px 26px rgb(18 12 7 / 0.16);
+  color: var(--color-ink);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 220ms ease, transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.xmas-tree__bubble.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.xmas-tree__toast {
+  font-weight: 600;
+}
+
+@media (max-width: 64rem) {
+  .xmas-tree {
+    --xmas-tree-w: clamp(160px, 18vw, 184px);
+  }
+}
+
+@media (max-width: 58rem) {
+  .xmas-tree {
+    --xmas-tree-w: clamp(122px, 34vw, 150px);
+    --xmas-tree-left: 4px;
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+  .xmas-tree__bubble {
+    bottom: calc(100% - 10px);
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+}
+
+/* On short laptop screens the tree steps back a little so it never crowds the feed. */
+@media (max-height: 700px) and (min-width: 58.01rem) {
+  .xmas-tree {
+    --xmas-tree-w: clamp(164px, 26vh, 190px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xmas-tree::before,
+  .xmas-tree__canvas,
+  .xmas-tree__fallback,
+  .xmas-tree__hit--star {
+    transition: none;
+  }
+  .xmas-tree__bubble {
+    transition: opacity 120ms linear;
+    transform: translateY(0);
+  }
+}

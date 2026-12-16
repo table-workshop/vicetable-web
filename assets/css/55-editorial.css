@@ -160,7 +160,7 @@ h1, h2, h3, h4 {
 .nav a:hover .icon,
 .nav a.is-hover .icon,
 .nav a.is-on .icon {
-  color: var(--color-accent);
+  color: var(--color-accent-2);
 }
 
 .topsearch {
@@ -280,7 +280,7 @@ h1, h2, h3, h4 {
 }
 
 .navdrawer__item.is-on .navdrawer__icon {
-  color: var(--color-accent);
+  color: var(--color-accent-2);
 }
 
 .navdrawer__theme-switch {
@@ -357,7 +357,7 @@ h1, h2, h3, h4 {
 }
 
 .home-hero__title span {
-  color: var(--color-accent);
+  color: var(--color-accent-2);
   text-shadow: none;
 }
 

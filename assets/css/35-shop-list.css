@@ -27,7 +27,7 @@
 
 .store-eyebrow {
   margin: 0;
-  color: var(--color-accent);
+  color: var(--color-accent-2);
   font-family: var(--font-body);
   font-size: var(--text-2xs);
   font-weight: 700;
@@ -165,7 +165,7 @@
 .store-cat.is-on {
   border-color: color-mix(in oklab, var(--color-accent) 28%, transparent);
   background: color-mix(in oklab, var(--color-accent) 11%, transparent);
-  color: var(--color-accent);
+  color: var(--color-accent-2);
   font-weight: 600;
 }
 
@@ -213,7 +213,7 @@
 .store-subcat.is-on {
   border-color: color-mix(in oklab, var(--color-accent) 48%, transparent);
   background: color-mix(in oklab, var(--color-accent) 14%, transparent);
-  color: var(--color-accent);
+  color: var(--color-accent-2);
 }
 
 .store-side__note {
@@ -443,7 +443,7 @@
 
 .scard__vip {
   border-color: color-mix(in oklab, var(--color-accent) 46%, transparent);
-  color: var(--color-accent);
+  color: var(--color-accent-2);
 }
 
 .scard__body {
@@ -525,7 +525,7 @@
 }
 
 .scard__price {
-  color: var(--color-accent);
+  color: var(--color-accent-2);
   font-family: var(--font-display);
   font-size: 1.28rem;
   font-weight: 700;
@@ -603,7 +603,7 @@
   place-items: center;
   border: 1px solid color-mix(in oklab, var(--color-accent) 17%, var(--color-line));
   border-radius: 50%;
-  color: var(--color-accent);
+  color: var(--color-accent-2);
   background: color-mix(in oklab, var(--color-accent) 7%, transparent);
 }
 
@@ -626,7 +626,7 @@
   border: 1px solid color-mix(in oklab, var(--color-accent) 40%, transparent);
   border-radius: 9px;
   background: color-mix(in oklab, var(--color-accent) 12%, transparent);
-  color: var(--color-accent);
+  color: var(--color-accent-2);
   font-size: var(--text-xs);
   font-weight: 600;
 }
@@ -637,7 +637,7 @@
 
 .store-note {
   margin: .8rem 0 0;
-  color: var(--color-accent);
+  color: var(--color-accent-2);
   font-size: var(--text-xs);
 }
 

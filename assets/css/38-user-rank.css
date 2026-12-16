@@ -46,7 +46,7 @@
 }
 
 .ur-no--top {
-  color: var(--color-accent);
+  color: var(--color-accent-2);
 }
 
 /* 头像圆裁在图里，角标露在外面（App 的 rz 图标压在右下角，不跟着圆一起裁） */

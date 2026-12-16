@@ -47,7 +47,7 @@
 
 .sh__manage:hover,
 .sh__editbtn:hover {
-  color: var(--color-accent);
+  color: var(--color-accent-2);
 }
 
 .sh__edit {

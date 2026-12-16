@@ -200,7 +200,7 @@
 }
 
 .pd__body a:hover {
-  color:var(--color-accent);
+  color:var(--color-accent-2);
 }
 
 .pd__body blockquote {

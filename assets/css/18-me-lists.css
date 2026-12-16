@@ -100,7 +100,7 @@
 }
 
 .mlist__searchclear:hover {
-  color: var(--color-accent);
+  color: var(--color-accent-2);
 }
 
 .mlist__search input {

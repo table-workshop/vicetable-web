@@ -354,7 +354,7 @@
 .usermenu__copy b { font-size: var(--text-sm); font-weight: 600; line-height: 1.25; }
 .usermenu__copy small { color: var(--color-muted); font-size: var(--text-2xs); line-height: 1.3; }
 .usermenu__signout { border-radius: 0 0 9px 9px; border-top: 1px solid var(--color-rule-soft); margin-top: 2px; padding-top: 10px; }
-.usermenu__signout .usermenu__icon { color: var(--color-accent); }
+.usermenu__signout .usermenu__icon { color: var(--color-accent-2); }
 .usermenu__signout:disabled { cursor: wait; opacity: 0.6; }
 .usermenu-enter-active,
 .usermenu-leave-active { transition: opacity var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out); }

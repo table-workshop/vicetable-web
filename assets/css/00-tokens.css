@@ -1,6 +1,6 @@
 /* 00-tokens —— 全站设计变量：颜色、字体、间距、圆角、层级。
-   Dawn 视觉系统：暖纸白、墨黑、Dawn 橙与青柠数据色；
-   [data-theme="dark"] 切到夜间舞台。页面只读语义 token。 */
+   Dawn 视觉系统 × GTA VI 品牌色：暖纸白、墨黑、官方霓虹粉与日落辅助色；
+   [data-theme="dark"] 切到罪恶城夜色舞台。页面只读语义 token。 */
 :root {
   color-scheme: light;
 
@@ -45,7 +45,10 @@
   --section-gap-s: 64px;
   --z-dropdown: 100; --z-sticky-nav: 300; --z-modal: 400;
 
-  /* 色彩：暖灰纸面、近白卡面、墨色正文；Dawn 橙做唯一主信号，青柠只做数据强调。 */
+  /* 色彩：暖灰纸面、近白卡面、墨色正文；
+     GTA VI 官方品牌色：霓虹粉 #f976b0、日落辅助 #ffdf80 / #f4717c / #e963c7、
+     官方青 #8cdbf3 / #00bfe6、夜靛蓝 #111222。
+     accent 是操作信号；浅底文字用更深的 accent-2 保证可读，accent-hover 用官方深粉。 */
   --color-paper: #f3f1eb;
   --color-paper-2: #fbfaf6;
   --color-paper-3: #e9e6dd;
@@ -61,15 +64,16 @@
   --color-solid: #0c0c0e;
   --color-solid-ink: #fbfaf6;
 
-  --color-accent: #fe4d00;
-  --color-accent-2: #b83400;
-  --color-accent-3: #007c79;
-  --color-accent-ink: #160800;
-  --color-lime: #c9f56a;
-  --color-lime-ink: #11130a;
-  --color-deep: #0c0c0e;
+  --color-accent: #f976b0;
+  --color-accent-2: #b32668;
+  --color-accent-3: #00758f;
+  --color-accent-ink: #210a16;
+  --color-accent-hover: #eb4c93;
+  --color-lime: #8cdbf3;
+  --color-lime-ink: #06212b;
+  --color-deep: #111222;
   --color-on-deep: #f7f5ef;
-  --color-focus: #b83400;
+  --color-focus: #b32668;
   --color-error: #c22b21;
   --color-ok: #2f6b0e;
   --color-wait: #925700;
@@ -122,15 +126,16 @@
   --color-solid: #f5f3ec;
   --color-solid-ink: #0b0b0d;
 
-  --color-accent: #ff5c14;
-  --color-accent-2: #ff9864;
-  --color-accent-3: #50d3c8;
-  --color-accent-ink: #1a0b00;
-  --color-lime: #c9f56a;
-  --color-lime-ink: #11130a;
-  --color-deep: #0c0c0e;
+  --color-accent: #f976b0;
+  --color-accent-2: #ffb0d3;
+  --color-accent-3: #8cdbf3;
+  --color-accent-ink: #210a16;
+  --color-accent-hover: #eb4c93;
+  --color-lime: #8cdbf3;
+  --color-lime-ink: #06212b;
+  --color-deep: #111222;
   --color-on-deep: #f7f5ef;
-  --color-focus: #ff9864;
+  --color-focus: #f976b0;
   --color-error: #ff7165;
   --color-ok: #90df6b;
   --color-wait: #ffca72;

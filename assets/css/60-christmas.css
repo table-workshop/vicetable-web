@@ -1,0 +1,381 @@
+/* 60-christmas —— “罪恶城圣诞夜”季节皮肤。
+   仅在 html[data-xmas="on"] 时生效；不改排版、不覆盖 DawnUI 交互，
+   只叠加松针、雪色与暖金灯光，并提供可关的节日装饰。 */
+
+:root {
+  --xmas-pine: #143c2e;
+  --xmas-pine-deep: #0b2b20;
+  --xmas-red: #c6352f;
+  --xmas-red-deep: #7f1a17;
+  --xmas-gold: #f2c45a;
+  --xmas-ice: #e7f1f8;
+  --xmas-snow: #ffffff;
+  --xmas-flake-rgb: 103 150 191;
+  --xmas-ornament: var(--xmas-pine);
+  --xmas-hair: color-mix(in oklab, var(--xmas-pine) 20%, var(--color-rule));
+  --xmas-snowflake: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke='%23000' stroke-width='3.2' stroke-linecap='round'%3E%3Cpath d='M32 5v54M6.6 18.5l50.8 27M57.4 18.5 6.6 45.5M32 13l-6-5M32 13l6-5M32 51l-6 5M32 51l6 5M14 22l-8-3M14 22l-2-8M50 42l8 3M50 42l2 8M50 22l8-3M50 22l2-8M14 42l-8 3M14 42l-2 8'/%3E%3C/svg%3E");
+  --xmas-hat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 28'%3E%3Cpath d='M8 21C10 11 17 4 30 5c-5 2-8 6-10 12l7 3c-6 4-12 5-18 1Z' fill='%23c6352f' stroke='%237f1a17' stroke-width='1.2' stroke-linejoin='round'/%3E%3Cpath d='M6 20c7 4 15 3 22-2l3 6c-8 4-19 5-27 1Z' fill='%23fff8ec' stroke='%23dfd3bf' stroke-width='1'/%3E%3Ccircle cx='30' cy='5' r='3' fill='%23fff8ec' stroke='%23dfd3bf' stroke-width='1'/%3E%3C/svg%3E");
+  --xmas-gift: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='5' y='13' width='22' height='15' rx='3' fill='%23c6352f'/%3E%3Crect x='4' y='9' width='24' height='6' rx='2' fill='%237f1a17'/%3E%3Cpath d='M16 9c-4-8-11-5-8 0M16 9c4-8 11-5 8 0' fill='none' stroke='%23f2c45a' stroke-width='2.2'/%3E%3Cpath d='M16 9v19' stroke='%23f2c45a' stroke-width='2.2'/%3E%3C/svg%3E");
+}
+
+html[data-theme="dark"] {
+  --xmas-pine: #1c503b;
+  --xmas-pine-deep: #0b251c;
+  --xmas-red: #e04a42;
+  --xmas-red-deep: #7f1a17;
+  --xmas-gold: #f6cf7a;
+  --xmas-ice: #dbeaf6;
+  --xmas-flake-rgb: 255 255 255;
+  --xmas-ornament: var(--xmas-gold);
+  --xmas-hair: color-mix(in oklab, var(--xmas-gold) 18%, var(--color-rule));
+}
+
+/* 雪 canvas 在内容之下；页面/页脚提升到雪层之上。 */
+html[data-xmas="on"] .xmas-snow {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+html[data-xmas="on"] .page {
+  position: relative;
+  z-index: 1;
+}
+html[data-xmas="on"] .foot { z-index: 1; }
+
+/* ── 顶栏：灯串 + 品牌圣诞帽 ───────────────────── */
+html[data-xmas="on"] .topbar {
+  border-bottom-color: color-mix(in oklab, var(--xmas-pine) 18%, var(--color-rule));
+}
+html[data-xmas="on"] .xmas-garland {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 7px;
+  z-index: 2;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at 18% 50%, var(--xmas-red) 0 2px, transparent 2.6px),
+    radial-gradient(circle at 50% 50%, var(--xmas-gold) 0 2px, transparent 2.6px),
+    radial-gradient(circle at 82% 50%, #6fb88a 0 2px, transparent 2.6px);
+  background-repeat: repeat-x;
+  background-size: 116px 7px;
+  filter: drop-shadow(0 0 3px rgb(242 196 90 / 0.38));
+  opacity: 0.92;
+  animation: xmas-light-breathe 5.6s ease-in-out infinite alternate;
+}
+html[data-xmas="on"] .brand { position: relative; }
+html[data-xmas="on"] .brand::after {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: 16px;
+  z-index: 2;
+  width: 30px;
+  height: 24px;
+  pointer-events: none;
+  background: var(--xmas-hat) center / contain no-repeat;
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.18));
+  transform: rotate(-8deg);
+}
+
+/* ── 页脚：雪沿、祝福和始终可用的模式开关 ─────── */
+html[data-xmas="on"] .foot::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 0;
+  height: 36px;
+  pointer-events: none;
+  background:
+    radial-gradient(18px 10px at 18px 0, rgb(231 241 248 / 0.28) 0 97%, transparent 100%) 0 0 / 38px 20px repeat-x,
+    linear-gradient(to bottom, rgb(231 241 248 / 0.10), transparent 90%);
+  opacity: 0.9;
+}
+html[data-xmas="on"] .foot__mark span { color: var(--xmas-gold); }
+.foot__fine {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+}
+html[data-xmas="on"] .foot__xmas {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: color-mix(in oklab, var(--xmas-gold) 82%, var(--color-on-deep));
+  font-size: var(--text-2xs);
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+html[data-xmas="on"] .foot__xmas::before {
+  content: "";
+  width: 15px;
+  height: 15px;
+  flex: none;
+  background: var(--xmas-gift) center / contain no-repeat;
+}
+.xmas-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 30px;
+  padding: 5px 11px;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.045);
+  color: rgb(255 255 255 / 0.62);
+  font-size: var(--text-2xs);
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease, color 160ms ease;
+}
+.xmas-toggle:hover {
+  border-color: var(--xmas-gold);
+  background: rgb(255 255 255 / 0.08);
+  color: var(--xmas-gold);
+}
+.xmas-toggle:active { transform: translateY(1px); }
+.xmas-toggle__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.28);
+  transition: background 160ms ease, box-shadow 160ms ease;
+}
+.xmas-toggle[aria-pressed="true"] {
+  border-color: color-mix(in oklab, var(--xmas-gold) 48%, transparent);
+  color: var(--xmas-gold);
+}
+.xmas-toggle[aria-pressed="true"] .xmas-toggle__dot {
+  background: var(--xmas-gold);
+  box-shadow: 0 0 8px var(--xmas-gold);
+}
+
+/* ── 首页：冬季标识、焦点卡积雪 ───────────────── */
+html[data-xmas="on"] .home-hero::before {
+  background:
+    radial-gradient(38rem 28rem at 86% 8%, color-mix(in oklab, var(--xmas-red) 15%, transparent), transparent 68%),
+    radial-gradient(30rem 24rem at 8% 96%, color-mix(in oklab, var(--xmas-pine) 16%, transparent), transparent 72%);
+}
+html[data-xmas="on"] .home-hero__eyebrow { flex-wrap: wrap; row-gap: 8px; }
+html[data-xmas="on"] .home-hero__eyebrow::before {
+  content: "VICE CITY · WINTER";
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  border: 1px solid color-mix(in oklab, var(--xmas-gold) 58%, transparent);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--xmas-pine) 90%, transparent);
+  color: var(--xmas-gold);
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  line-height: 1;
+  white-space: nowrap;
+}
+html[data-xmas="on"] .home-hero__feature { position: relative; }
+html[data-xmas="on"] .home-hero__feature::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 18px;
+  left: 18px;
+  z-index: 3;
+  height: 7px;
+  pointer-events: none;
+  background: radial-gradient(7px 6px at 7px 4px, var(--xmas-snow) 0 4.2px, transparent 4.8px) 0 0 / 14px 7px repeat-x;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.2));
+  opacity: 0.88;
+}
+
+/* 通用标题标记与卡片积雪 */
+html[data-xmas="on"] .block-head h2::before,
+html[data-xmas="on"] .mlist__title::before {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--xmas-ornament);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--xmas-gold) 32%, transparent);
+  transform: rotate(45deg);
+}
+html[data-xmas="on"] .pc--grid,
+html[data-xmas="on"] .side-card:not(.side-card--cta),
+html[data-xmas="on"] .pd-rail__card,
+html[data-xmas="on"] .lg-card,
+html[data-xmas="on"] .rg-card {
+  position: relative;
+}
+html[data-xmas="on"] .pc--grid::before,
+html[data-xmas="on"] .side-card:not(.side-card--cta)::before,
+html[data-xmas="on"] .pd-rail__card::before,
+html[data-xmas="on"] .lg-card::before,
+html[data-xmas="on"] .rg-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 16px;
+  left: 16px;
+  z-index: 2;
+  height: 6px;
+  pointer-events: none;
+  background: radial-gradient(6px 6px at 6px 4px, var(--xmas-snow) 0 3.7px, transparent 4.2px) 0 0 / 12px 6px repeat-x;
+  filter: drop-shadow(0 1px 1px rgb(20 60 46 / 0.14));
+  opacity: 0.74;
+}
+
+/* ── 圈子页：雪片水印与暖色小图标 ─────────────── */
+html[data-xmas="on"] .hub-hero { position: relative; }
+html[data-xmas="on"] .hub-hero::after {
+  content: "";
+  display: block;
+  position: absolute;
+  top: 24px;
+  right: clamp(18px, 4.5vw, 68px);
+  z-index: 0;
+  width: clamp(58px, 7vw, 96px);
+  height: clamp(58px, 7vw, 96px);
+  pointer-events: none;
+  background: var(--xmas-ornament);
+  -webkit-mask: var(--xmas-snowflake) center / contain no-repeat;
+  mask: var(--xmas-snowflake) center / contain no-repeat;
+  opacity: 0.10;
+  transform: rotate(8deg);
+}
+html[data-xmas="on"] .hub-hero__stars,
+html[data-xmas="on"] .hub-hero__stats svg { color: var(--xmas-red); }
+html[data-xmas="on"] .hub-bar { border-color: var(--xmas-hair); }
+
+/* ── 榜单：暗色雪夜、领奖台雪花与顶三色边 ─────── */
+html[data-xmas="on"] .lb-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 12% 22%, rgb(255 255 255 / 0.52) 0 1.2px, transparent 1.8px),
+    radial-gradient(circle at 78% 16%, rgb(255 255 255 / 0.38) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 52% 72%, rgb(255 255 255 / 0.28) 0 1.4px, transparent 2px);
+  background-size: 140px 120px, 180px 160px, 220px 180px;
+  opacity: 0.62;
+}
+html[data-xmas="on"] .lb-hero::after {
+  background: linear-gradient(90deg, transparent, var(--xmas-red) 18%, var(--xmas-gold) 50%, var(--xmas-pine) 80%, transparent);
+}
+html[data-xmas="on"] .lb-champ::after {
+  content: "";
+  position: absolute;
+  right: -18px;
+  bottom: 20px;
+  z-index: 0;
+  width: 132px;
+  height: 132px;
+  pointer-events: none;
+  background: rgb(255 255 255 / 0.14);
+  -webkit-mask: var(--xmas-snowflake) center / contain no-repeat;
+  mask: var(--xmas-snowflake) center / contain no-repeat;
+  transform: rotate(9deg);
+}
+html[data-xmas="on"] .lb-champ--p1 { border-color: color-mix(in oklab, var(--xmas-gold) 48%, var(--color-rule)); }
+html[data-xmas="on"] .lb-champ--p2 { border-color: color-mix(in oklab, var(--xmas-ice) 42%, var(--color-rule)); }
+html[data-xmas="on"] .lb-champ--p3 { border-color: color-mix(in oklab, var(--xmas-red) 40%, var(--color-rule)); }
+
+/* ── 商城：页头雪印与商品卡雪沿 ───────────────── */
+html[data-xmas="on"] .store-head::after {
+  content: "";
+  position: absolute;
+  top: 16px;
+  right: clamp(20px, 4vw, 48px);
+  z-index: 0;
+  width: clamp(56px, 6vw, 88px);
+  height: clamp(56px, 6vw, 88px);
+  pointer-events: none;
+  background: var(--xmas-ornament);
+  -webkit-mask: var(--xmas-snowflake) center / contain no-repeat;
+  mask: var(--xmas-snowflake) center / contain no-repeat;
+  opacity: 0.11;
+  transform: rotate(-10deg);
+}
+html[data-xmas="on"] .scard { position: relative; }
+html[data-xmas="on"] .scard::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 14px;
+  left: 14px;
+  z-index: 3;
+  height: 7px;
+  pointer-events: none;
+  background: radial-gradient(7px 6px at 7px 4px, var(--xmas-snow) 0 4px, transparent 4.6px) 0 0 / 14px 7px repeat-x;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.18));
+  opacity: 0.82;
+}
+html[data-xmas="on"] .scard:hover { border-color: color-mix(in oklab, var(--xmas-pine) 45%, var(--color-rule)); }
+
+/* ── 用户页 / 登录注册：雪檐与一点冬日暖色 ───── */
+html[data-xmas="on"] .up-hero__banner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 16% 28%, rgb(255 255 255 / 0.44) 0 1.4px, transparent 2px),
+    radial-gradient(circle at 72% 18%, rgb(255 255 255 / 0.34) 0 1.2px, transparent 1.8px),
+    radial-gradient(circle at 46% 74%, rgb(255 255 255 / 0.26) 0 1.5px, transparent 2.1px);
+  background-size: 150px 130px, 190px 160px, 230px 190px;
+  opacity: 0.55;
+}
+html[data-xmas="on"] .up-tabs { border-color: var(--xmas-hair); }
+html[data-xmas="on"] .lg-title,
+html[data-xmas="on"] .rg__copy h1 { text-shadow: 0 1px 0 rgb(255 255 255 / 0.45); }
+html[data-xmas="on"] .lg-card,
+html[data-xmas="on"] .rg-card { overflow: hidden; }
+html[data-xmas="on"] .lg-card::before,
+html[data-xmas="on"] .rg-card::before { opacity: 0.95; }
+
+/* ── FAQ、搜索与条款：少量金色/松针细节 ──────── */
+html[data-xmas="on"] .search-suggest__btn:hover {
+  border-color: var(--xmas-pine);
+  box-shadow: 0 4px 0 color-mix(in oklab, var(--xmas-gold) 50%, transparent);
+}
+html[data-xmas="on"] .legal__intro { border-left-color: var(--xmas-gold); }
+html[data-xmas="on"] .hub-faq__head h2::after {
+  content: "";
+  display: inline-block;
+  width: 0.62em;
+  height: 0.62em;
+  margin-left: 0.32em;
+  background: var(--xmas-ornament);
+  -webkit-mask: var(--xmas-snowflake) center / contain no-repeat;
+  mask: var(--xmas-snowflake) center / contain no-repeat;
+  opacity: 0.7;
+  vertical-align: 0.04em;
+}
+
+@keyframes xmas-light-breathe {
+  from { filter: drop-shadow(0 0 2px rgb(242 196 90 / 0.28)); }
+  to { filter: drop-shadow(0 0 6px rgb(242 196 90 / 0.56)); }
+}
+
+@media (max-width: 58rem) {
+  .foot { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
+  html[data-xmas="on"] .brand::after { top: -7px; left: 13px; width: 26px; height: 21px; }
+  html[data-xmas="on"] .xmas-garland { height: 6px; background-size: 96px 6px; }
+  html[data-xmas="on"] .home-hero__eyebrow::before { font-size: 0.52rem; }
+  html[data-xmas="on"] .home-hero__feature::before { right: 14px; left: 14px; }
+  html[data-xmas="on"] .hub-hero::after { top: 14px; right: 16px; width: 52px; height: 52px; opacity: 0.08; }
+  html[data-xmas="on"] .store-head::after { top: 12px; right: 16px; width: 46px; height: 46px; }
+  html[data-xmas="on"] .lb-champ::after { right: -30px; bottom: 14px; width: 104px; height: 104px; opacity: 0.11; }
+}
+@media (max-width: 40rem) {
+  html[data-xmas="on"] .foot__fine { align-items: flex-start; gap: 6px; }
+  html[data-xmas="on"] .xmas-toggle { align-self: flex-start; margin-top: 4px; }
+  html[data-xmas="on"] .hub-faq__head h2::after { width: 0.5em; height: 0.5em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-xmas="on"] .xmas-garland { animation: none; }
+}

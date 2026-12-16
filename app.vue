@@ -8,10 +8,12 @@
 
 <script setup lang="ts">
 const { theme } = useTheme()
+const { enabled: xmasEnabled } = useChristmas()
 
 useHead(() => ({
   htmlAttrs: {
-    'data-theme': theme.value
+    'data-theme': theme.value,
+    'data-xmas': xmasEnabled.value ? 'on' : 'off'
   },
   meta: [
     {

@@ -61,6 +61,7 @@
           <NavDrawer :items="navItems" />
         </div>
       </div>
+      <span v-if="xmasOn" class="xmas-garland" aria-hidden="true" />
     </header>
 
     <div class="page">
@@ -69,6 +70,8 @@
 
     <MessageDrawer />
     <DawnBackToTop />
+    <ChristmasTree v-if="xmasOn" />
+    <ChristmasSnow v-if="xmasOn" />
 
     <nav class="mobilenav" aria-label="移动端导航">
       <NuxtLink to="/" active-class="is-on"><AppIcon name="home" :size="19" /><span>首页</span></NuxtLink>
@@ -117,6 +120,17 @@
       <div class="container foot__fine">
         <span>© 2026 Table Workshop</span>
         <span>ViceTable · 罪恶城社区</span>
+        <span v-if="xmasOn" class="foot__xmas">Merry Christmas from Vice City</span>
+        <button
+          class="xmas-toggle"
+          type="button"
+          :aria-pressed="xmasOn"
+          :title="xmasOn ? '关闭圣诞装饰' : '开启圣诞装饰'"
+          @click="christmas.toggleChristmas()"
+        >
+          <span class="xmas-toggle__dot" aria-hidden="true" />
+          <span>{{ xmasOn ? '圣诞模式：开' : '圣诞模式：关' }}</span>
+        </button>
       </div>
     </footer>
   </div>
@@ -128,6 +142,8 @@
  * 登录态从 useAuth() 取（服务端签发的快照），不要直接读 httpOnly cookie。
  */
 const auth = useAuth()
+const christmas = useChristmas()
+const { enabled: xmasOn } = christmas
 const { app } = useAppInfo()
 const shopOn = computed(() => Number(app.value?.switchShop || 0) > 0)
 const siteLogo = computed(() => Boolean(String(app.value?.logo || '').trim()))

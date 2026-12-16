@@ -1,5 +1,5 @@
 /* 58-dawn —— DAWN / ViceTable 视觉层。
-   在现有页面样式之后收口全站表面：暖纸白、墨黑、Dawn 橙、青柠数据色。
+   在现有页面样式之后收口全站表面：暖纸白、墨黑、GTA VI 霓虹粉与日落辅助色。
    不动业务结构，只统一材质、排版、控件、层级与状态。 */
 
 /* ── 基础材质与排版 ───────────────────────────── */
@@ -20,10 +20,6 @@ h1, h2, h3, h4 {
 
 .page {
   padding-bottom: 96px;
-}
-
-.container {
-  max-width: var(--container);
 }
 
 .eyebrow {
@@ -639,7 +635,7 @@ select:focus {
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
-.home-hero__eyebrow-sep { color: var(--color-accent); }
+.home-hero__eyebrow-sep { color: var(--color-accent-2); }
 .home-hero__title {
   max-width: none;
   margin: 0 0 18px;
@@ -651,7 +647,7 @@ select:focus {
 }
 .home-hero__title span {
   display: inline-block;
-  color: var(--color-accent);
+  color: var(--color-accent-2);
   text-shadow: none;
 }
 .home-hero__lead {
@@ -1107,7 +1103,7 @@ select:focus {
   text-shadow: none;
 }
 .hub-hero__stars {
-  color: var(--color-accent);
+  color: var(--color-accent-2);
   font-size: 0.62rem;
   letter-spacing: 0.18em;
   margin-bottom: 0;
@@ -1143,7 +1139,7 @@ select:focus {
 .hub-hero__stats svg {
   width: 15px;
   height: 15px;
-  color: var(--color-accent);
+  color: var(--color-accent-2);
 }
 .hub-stat__text {
   display: flex;
@@ -1188,7 +1184,7 @@ select:focus {
 [data-theme] .hub-hero__stats dt { color: var(--color-muted); }
 [data-theme] .hub-hero__stats dd,
 [data-theme] .hub-hero__stats strong { color: var(--color-ink); }
-[data-theme] .hub-hero__stats svg { color: var(--color-accent); }
+[data-theme] .hub-hero__stats svg { color: var(--color-accent-2); }
 [data-theme] .hub-hero__stats .hub-stat { border: 0; }
 .hub-shell { margin-top: 0; padding-top: 26px; gap: 26px; }
 .hub-bar {
@@ -1339,8 +1335,9 @@ select:focus {
 .up-hero__banner.is-empty {
   background:
     linear-gradient(115deg, rgb(255 255 255 / 0.04) 0 28%, transparent 28% 72%, rgb(255 255 255 / 0.04) 72% 100%),
-    radial-gradient(52rem 18rem at 82% -20%, rgb(254 77 0 / 0.9), transparent 68%),
-    linear-gradient(135deg, #151518 0%, #0d0d10 58%, #17171b 100%);
+    radial-gradient(52rem 18rem at 82% -20%, rgb(249 118 176 / 0.9), transparent 68%),
+    radial-gradient(36rem 16rem at 10% 120%, rgb(140 219 243 / 0.28), transparent 70%),
+    linear-gradient(135deg, #18182d 0%, #111222 58%, #0c0d1b 100%);
 }
 .up-hero__banner.is-empty::after {
   content: "MEMBER / VICETABLE";

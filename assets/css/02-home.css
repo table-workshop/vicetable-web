@@ -33,7 +33,7 @@
   max-width: none;
 }
 .home-hero__title span {
-  color: var(--color-accent);
+  color: var(--color-accent-2);
   text-shadow: 0 0 44px color-mix(in oklab, var(--color-accent) 38%, transparent);
 }
 .home-hero__lead {
@@ -226,7 +226,7 @@
 .hot-list { display: grid; gap: 2px; grid-template-columns: minmax(0, 1fr); list-style: none; margin: 0; padding: 0; }
 .hot-list a { align-items: flex-start; border-radius: 6px; display: flex; gap: 10px; padding: 8px 6px; text-decoration: none; }
 .hot-list a:hover { background: var(--color-paper-3); }
-.hot-list__no { color: var(--color-accent); flex: none; font-family: var(--font-body); font-size: var(--text-2xs); padding-top: 3px; }
+.hot-list__no { color: var(--color-accent-2); flex: none; font-family: var(--font-body); font-size: var(--text-2xs); padding-top: 3px; }
 .hot-list__body { display: grid; gap: 2px; min-width: 0; }
 .hot-list__body strong { color: var(--color-ink); font-size: var(--text-sm); font-weight: 500; line-height: 1.35; }
 .hot-list__body em { color: var(--color-muted); font-size: var(--text-2xs); font-style: normal; }

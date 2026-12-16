@@ -144,7 +144,7 @@
 .rr{align-items:center;border-bottom:var(--rule-hair) solid var(--color-rule);color:var(--color-ink);display:grid;gap:var(--space-lg);grid-template-columns:2.25rem auto minmax(0,1fr) auto;padding-block:var(--space-md);text-decoration:none;}
 .rr:hover .rr__title{color:var(--color-accent-2);}
 .rr__no{color:var(--color-muted);font-family:var(--font-display);font-size:var(--text-title);text-align:center;}
-.rr__no--top{color:var(--color-accent);}
+.rr__no--top{color:var(--color-accent-2);}
 .rr__shot{background-color:var(--color-paper-3);border-radius:10px;display:block;height:3.5rem;overflow:hidden;width:3.5rem;}
 .rr__shot img{height:100%;object-fit:cover;width:100%;}
 .rr__body{display:grid;gap:var(--space-3xs);min-width:0;}
@@ -257,7 +257,7 @@
 .side-card__empty{color:var(--color-muted);font-size:var(--text-sm);margin:0;}
 .side-rank{display:grid;gap:12px;list-style:none;margin:0;padding:0;}
 .side-rank li{align-items:start;display:grid;gap:8px;grid-template-columns:1.25rem minmax(0,1fr);}
-.side-rank__no{color:var(--color-accent);font-family:var(--font-display);font-size:.95rem;line-height:1.35;}
+.side-rank__no{color:var(--color-accent-2);font-family:var(--font-display);font-size:.95rem;line-height:1.35;}
 .side-rank a{display:grid;gap:2px;min-width:0;text-decoration:none;}
 .side-rank__title{color:var(--color-ink-2);display:-webkit-box;font-size: var(--text-xs);font-weight:600;line-height:1.4;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:1;}
 .side-rank__meta{font-size: var(--text-2xs);}
@@ -281,7 +281,7 @@
 .hub-faq__item{background-color:var(--color-paper-2);border:1px solid var(--color-rule);border-radius:10px;padding:0 var(--space-md);}
 .hub-faq__item summary{cursor:pointer;display:flex;font-size:var(--text-sm);font-weight:600;justify-content:space-between;list-style:none;padding:14px 0;}
 .hub-faq__item summary::-webkit-details-marker{display:none;}
-.hub-faq__item summary .hub-faq__plus{color:var(--color-accent);margin-left:16px;transition:transform var(--dur-micro) var(--ease-out);}
+.hub-faq__item summary .hub-faq__plus{color:var(--color-accent-2);margin-left:16px;transition:transform var(--dur-micro) var(--ease-out);}
 .hub-faq__item[open] summary .hub-faq__plus{transform:rotate(45deg);}
 .hub-faq__item p{color:var(--color-muted);font-size:var(--text-sm);line-height:1.7;margin:0;padding:0 0 16px;}
 .hub-cta{background:radial-gradient(60% 100% at 20% 0%,color-mix(in oklab,var(--color-accent) 14%,transparent),transparent 65%),var(--color-paper);border-top:1px solid var(--color-rule);padding-block:var(--space-3xl);}

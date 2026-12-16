@@ -160,7 +160,7 @@
 
 .space-media__del:hover {
   border-color:var(--color-accent);
-  color:var(--color-accent);
+  color:var(--color-accent-2);
 }
 
 .space-media__add {
@@ -342,7 +342,7 @@
 }
 
 .spc-forward__name {
-  color:var(--color-accent);
+  color:var(--color-accent-2);
 }
 
 .spc-forward__empty {
@@ -449,7 +449,7 @@
 }
 
 .spc-linkcard__link:hover {
-  color:var(--color-accent);
+  color:var(--color-accent-2);
 }
 
 .spc-linkcard__desc,

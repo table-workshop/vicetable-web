@@ -62,7 +62,7 @@
 }
 
 .asel.is-open .asel__chevron {
-  color:var(--color-accent);
+  color:var(--color-accent-2);
   transform:rotate(-90deg);
 }
 
@@ -131,7 +131,7 @@
 }
 
 .asel__check {
-  color:var(--color-accent);
+  color:var(--color-accent-2);
   flex:none;
 }
 

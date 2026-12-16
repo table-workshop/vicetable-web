@@ -84,7 +84,7 @@ a.page-crumb__item:focus-visible {
 }
 
 .page-crumb__item--current .page-crumb__icon {
-  color:var(--color-accent);
+  color:var(--color-accent-2);
 }
 
 .page-crumb__sep {
@@ -466,7 +466,7 @@ a.page-crumb__item:focus-visible {
 }
 
 .compose-sidecard__link {
-  color:var(--color-accent);
+  color:var(--color-accent-2);
   display:inline-block;
   font-size:var(--text-sm);
   margin-top:.85rem;

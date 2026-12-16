@@ -863,7 +863,7 @@
   background: color-mix(in oklab, var(--color-accent) 12%, transparent);
   border: 1px solid color-mix(in oklab, var(--color-accent) 34%, transparent);
   border-radius: 10px;
-  color: var(--color-accent);
+  color: var(--color-accent-2);
   display: inline-flex;
   height: 2.25rem;
   justify-content: center;
@@ -909,7 +909,7 @@
 }
 
 .mc-wallet__unit {
-  color: var(--color-accent);
+  color: var(--color-accent-2);
   font-family: var(--font-body);
   font-size: var(--text-2xs);
   font-weight: 500;

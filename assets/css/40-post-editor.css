@@ -78,7 +78,7 @@
 .ce__t.is-on {
   background:color-mix(in oklab, var(--color-accent) 14%, transparent);
   border-color:color-mix(in oklab, var(--color-accent) 55%, transparent);
-  color:var(--color-accent);
+  color:var(--color-accent-2);
 }
 
 .ce__sep {
@@ -189,7 +189,7 @@
 }
 
 .ce-visibility__remove:hover {
-  color:var(--color-accent);
+  color:var(--color-accent-2);
 }
 
 .ce-visibility__body {
@@ -240,7 +240,7 @@
 }
 
 .ce__body a {
-  color:var(--color-accent);
+  color:var(--color-accent-2);
   text-decoration:underline;
 }
 
@@ -433,7 +433,7 @@
 
 .ce__tab.is-on {
   border-color:var(--color-accent);
-  color:var(--color-accent);
+  color:var(--color-accent-2);
 }
 
 .ce__emojis {
