@@ -1,13 +1,13 @@
 import type { StarComment, StarPost, StarSpace, StarUser } from './starpro'
 
-export interface FollowFeedItemBase {
+interface FollowFeedItemBase {
   /** 跨类型稳定唯一键：post-1 / space-2 / comment-3 */
   key: string
   created: number
   actor: StarUser
 }
 
-export interface FollowPostItem extends FollowFeedItemBase {
+interface FollowPostItem extends FollowFeedItemBase {
   kind: 'post'
   post: StarPost
 }

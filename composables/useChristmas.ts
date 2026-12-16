@@ -2,7 +2,7 @@
  * 圣诞季模式：12 月 1 日到 1 月 6 日自动开启，用户选择写入 cookie。
  * 使用 useState 锁定服务端判断，避免 SSR 水合时因日期/时区产生闪烁。
  */
-export function isChristmasSeason(date = new Date()) {
+function isChristmasSeason(date = new Date()) {
   const month = date.getMonth() + 1;
   const day = date.getDate();
   return month === 12 || (month === 1 && day <= 6);

@@ -24,24 +24,17 @@
 @import './18-me-lists.css';
 @import './19-signin.css';
 @import './20-me-space.css';
-@import './21-chips.css';
-@import './22-tasks.css';
-@import './23-wallet.css';
-@import './24-invite.css';
 @import './25-identity.css';
-@import './26-shop.css';
 @import './27-orders.css';
 @import './28-devices.css';
 @import './29-group-chat.css';
 @import './30-shop-detail.css';
 @import './31-space-detail.css';
 @import './32-drafts.css';
-@import './33-vip.css';
 @import './34-shop-order.css';
 @import './35-shop-list.css';
 @import './36-settings.css';
 @import './37-chat-records.css';
-@import './38-user-rank.css';
 @import './39-search-history.css';
 @import './40-post-editor.css';
 @import './41-space-compose.css';
@@ -76,7 +69,5 @@
 @import './59-dawn-motion.css';
 
 @import './60-christmas.css';
-
-@import './61-gta6.css';
 
 @import './62-christmas-tree.css';

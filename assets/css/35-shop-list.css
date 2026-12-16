@@ -25,15 +25,6 @@
   min-width: 0;
 }
 
-.store-eyebrow {
-  margin: 0;
-  color: var(--color-accent-2);
-  font-family: var(--font-body);
-  font-size: var(--text-2xs);
-  font-weight: 700;
-  letter-spacing: .16em;
-}
-
 .store-head h1 {
   margin: .2rem 0 .4rem;
   font-family: var(--font-display);
@@ -245,13 +236,6 @@
   letter-spacing: -.02em;
 }
 
-.store-promo p:not(.store-eyebrow) {
-  margin: 0;
-  color: var(--color-muted);
-  font-size: var(--text-xs);
-  line-height: 1.65;
-}
-
 .store-promo__btn {
   display: inline-flex;
   min-height: 2.2rem;
@@ -259,69 +243,23 @@
   gap: .4rem;
   margin-top: .85rem;
   padding: 0 .8rem;
-  border-radius: 9px;
+  border-radius: var(--radius-control);
   background: var(--color-accent);
-  color: #150810;
+  color: var(--color-accent-ink);
   font-size: var(--text-xs);
   font-weight: 700;
   text-decoration: none;
 }
+.store-promo__btn:hover {
+  background: var(--color-accent-hover);
+  color: var(--color-accent-ink);
+  filter: none;
+  box-shadow: none;
+}
+.store-promo__btn:active { transform: translateY(1px); }
 
 .store-main {
   min-width: 0;
-}
-
-.store-search {
-  display: flex;
-  height: 3.25rem;
-  align-items: center;
-  gap: .65rem;
-  padding: 0 1rem;
-  border: 1px solid color-mix(in oklab, var(--color-line) 78%, transparent);
-  border-radius: 14px;
-  background:
-    linear-gradient(120deg, color-mix(in oklab, var(--color-accent-2) 3%, transparent), transparent 50%),
-    color-mix(in oklab, var(--color-paper-2) 62%, transparent);
-  color: var(--color-dim);
-  transition: border-color .2s ease, box-shadow .2s ease;
-}
-
-.store-search:focus-within {
-  border-color: color-mix(in oklab, var(--color-accent) 46%, transparent);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-accent) 9%, transparent);
-}
-
-.store-search input {
-  min-width: 0;
-  flex: 1;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--color-ink);
-  font-size: .92rem;
-}
-
-.store-search input::placeholder {
-  color: var(--color-dim);
-}
-
-.store-search input::-webkit-search-cancel-button {
-  display: none;
-}
-
-.store-search__clear {
-  flex: none;
-  padding: .3rem .5rem;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--color-muted);
-  font-size: var(--text-2xs);
-}
-
-.store-search__clear:hover {
-  background: color-mix(in oklab, var(--color-ink) 6%, transparent);
-  color: var(--color-ink);
 }
 
 .store-results {
@@ -623,13 +561,21 @@
 .store-empty__btn {
   margin-top: .6rem;
   padding: .58rem .9rem;
-  border: 1px solid color-mix(in oklab, var(--color-accent) 40%, transparent);
+  border: 1px solid var(--color-accent);
   border-radius: 9px;
-  background: color-mix(in oklab, var(--color-accent) 12%, transparent);
-  color: var(--color-accent-2);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
   font-size: var(--text-xs);
   font-weight: 600;
 }
+.store-empty__btn:hover {
+  border-color: var(--color-accent-hover);
+  background: var(--color-accent-hover);
+  color: var(--color-accent-ink);
+  filter: none;
+  box-shadow: none;
+}
+.store-empty__btn:active { transform: translateY(1px); }
 
 .store-pager {
   margin-top: 1.4rem;
@@ -748,11 +694,6 @@
 
   .store-layout {
     padding-top: 1rem;
-  }
-
-  .store-search {
-    height: 3rem;
-    padding: 0 .8rem;
   }
 
   .store-resulthead {

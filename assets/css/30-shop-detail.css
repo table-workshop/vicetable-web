@@ -1,22 +1,11 @@
 /* 商品详情（sd__*） */
-.sd__cover { margin: 0 0 var(--space-md); border-radius: var(--radius-card); overflow: hidden; }
-.sd__cover img { display: block; width: 100%; height: auto; }
-.sd__head { display: flex; flex-direction: column; gap: var(--space-2xs); }
-.sd__title { margin: 0; font-size: 1.15rem; }
-.sd__price { margin: 0; color: var(--color-error); }
-.sd__price strong { font-size: 1.35rem; }
 .sd__old { margin-right: var(--space-xs); color: var(--color-muted); font-size: .85rem; }
 .sd__vip { margin-right: var(--space-xs); font-size: .85rem; color: var(--color-muted); }
-.sd__meta { margin: 0; font-size: .85rem; color: var(--color-muted); }
 .sd__body { margin-top: var(--space-md); }
-.sd__seller { margin-top: var(--space-lg); display: flex; flex-direction: column; gap: var(--space-2xs); }
-.sd__sellerlink { display: inline-flex; align-items: center; gap: var(--space-sm); color: inherit; }
-.sd__avatar { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: var(--color-paper); }
-.sd__report { align-self: flex-start; font-size: .85rem; color: var(--color-muted); }
 .sd__acts { margin-top: var(--space-lg); display: flex; flex-wrap: wrap; gap: var(--space-sm); }
 .sd__buy { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-accent-ink); white-space: nowrap; }
+.sd__buy:hover:not(:disabled) { background: var(--color-accent-hover); border-color: var(--color-accent-hover); color: var(--color-accent-ink); }
 .sd__acts .mlist__actbtn:active, .sd__buy:active { transform: translateY(1px); }
-
 
 /* 商品详情页（sdp__*），与确认订单页的 sd__* 样式分离 */
 .sdp.mlist > * { max-width: none; }
@@ -75,7 +64,6 @@
   padding: 26px 28px;
 }
 .sdp__section-head { display: flex; flex-direction: column; gap: 5px; }
-.sdp__eyebrow { color: var(--color-accent-2); font-size: var(--text-2xs); font-weight: 700; letter-spacing: .17em; }
 .sdp__section-head h2 { font-family: var(--font-display); font-size: 1.55rem; font-weight: 600; margin: 0; }
 .sdp__rich { margin-top: 18px; }
 .sdp__rich.pd__body p { max-width: none; }
@@ -131,8 +119,20 @@
 .sdp__cta { display: flex; flex-direction: column; gap: 10px; }
 .sdp__btn { align-items: center; border: 0; border-radius: 12px; cursor: pointer; display: flex; font-family: inherit; font-size: .94rem; font-weight: 600; gap: 8px; height: 46px; justify-content: center; text-decoration: none; transition: background .2s, border-color .2s, transform .2s, color .2s; }
 .sdp__btn:active { transform: translateY(1px); }
-.sdp__btn--buy { background: linear-gradient(135deg, var(--color-accent), var(--color-accent-2)); color: var(--color-paper); }
-.sdp__btn--buy:hover { filter: brightness(1.06); }
+.sdp__btn--buy:not(.sdp__btn--disabled) { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-accent-ink); }
+.sdp__btn--buy:not(.sdp__btn--disabled):hover:not(:disabled) {
+  background: var(--color-accent-hover);
+  border-color: var(--color-accent-hover);
+  color: var(--color-accent-ink);
+  filter: none;
+  box-shadow: none;
+}
+.sdp__btn--buy:not(.sdp__btn--disabled):active:not(:disabled) {
+  background: var(--color-accent-hover);
+  border-color: var(--color-accent-hover);
+  color: var(--color-accent-ink);
+  filter: brightness(.95);
+}
 .sdp__btn--quiet { background: transparent; border: var(--rule-hair) solid var(--color-rule); color: var(--color-ink-2); }
 .sdp__btn--quiet:hover { border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-rule)); color: var(--color-ink); }
 .sdp__btn--quiet:disabled { color: var(--color-muted); cursor: wait; }

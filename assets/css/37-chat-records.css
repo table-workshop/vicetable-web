@@ -1,39 +1,6 @@
 /* 聊天记录与群资料编辑：/chat/{id}/history 的搜索与消息列（.chist__*）、
    /chat/{id}/edit 的头像按钮（.cedit__*）。骨架（.mlist / .idf）在别处，这里只放这两页独有的东西。 */
 
-.chist__search {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-}
-
-.chist__search input {
-  flex: 1;
-  min-width: 0;
-}
-
-.chist__go {
-  flex: none;
-  min-height: 40px;
-  padding-inline: var(--space-md);
-  border: 1px solid var(--color-rule);
-  border-radius: 10px;
-  background: var(--color-paper);
-  color: var(--color-ink);
-  font-size: 14px;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.chist__go:hover {
-  border-color: var(--color-muted);
-}
-
-.chist__go:disabled {
-  color: var(--color-muted);
-  cursor: progress;
-}
-
 .chist {
   display: grid;
   gap: var(--space-md);
@@ -74,14 +41,11 @@
   line-height: 1;
 }
 
-.chist__search input:focus-visible,
-.chist__go:focus-visible,
 .cedit__face:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
-.chist__go:active,
 .cedit__face:active {
   transform: translateY(1px);
 }

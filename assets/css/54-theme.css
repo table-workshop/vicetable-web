@@ -15,14 +15,6 @@ body {
   background-image: radial-gradient(80rem 44rem at 88% -24%, color-mix(in oklab, var(--color-accent) 4%, transparent), transparent 66%);
 }
 
-.themebtn {
-  color: var(--color-muted);
-}
-
-.themebtn:hover {
-  color: var(--color-accent-2);
-}
-
 /* 移动端空间紧，主题入口收进导航抽屉。 */
 @media (max-width: 58rem) {
   .topbar__theme {
@@ -185,10 +177,7 @@ body {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  body,
-  .topbar,
-  .mobilenav,
-  .panel {
+  body, .topbar, .mobilenav {
     transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out);
   }
 }

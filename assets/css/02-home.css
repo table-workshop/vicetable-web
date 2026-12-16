@@ -34,7 +34,10 @@
 }
 .home-hero__title span {
   color: var(--color-accent-2);
-  text-shadow: 0 0 44px color-mix(in oklab, var(--color-accent) 38%, transparent);
+  text-shadow: none;
+}
+[data-theme="dark"] .home-hero__title span {
+  color: var(--color-accent);
 }
 .home-hero__lead {
   color: var(--color-ink-2);
@@ -250,7 +253,6 @@
 .page-head .lead { color: var(--color-ink-2); margin-top: var(--space-sm); }
 .page-head__lead { color: var(--color-ink-2); margin-top: var(--space-sm); max-width: 52ch; }
 .section { padding-block: var(--section-gap-s); }
-.section--tight { padding-block: var(--space-xl); }
 
 /* —— 主题分页（与个人主页分页保持同一套视觉） —— */
 .pager {

@@ -864,7 +864,15 @@ a.ct-video:hover {
 }
 
 .ct-send:hover:not(:disabled) {
-  background: var(--color-accent-2);
+  background: var(--color-accent-hover);
+  color: var(--color-accent-ink);
+  filter: none;
+  box-shadow: none;
+}
+.ct-send:active:not(:disabled) {
+  background: var(--color-accent-hover);
+  color: var(--color-accent-ink);
+  filter: brightness(.95);
 }
 
 .ct-send:disabled {

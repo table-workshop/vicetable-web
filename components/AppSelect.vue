@@ -1,5 +1,5 @@
 <script setup lang="ts">
-export type AppSelectOption = {
+type AppSelectOption = {
   value: string | number
   label: string
   group?: string

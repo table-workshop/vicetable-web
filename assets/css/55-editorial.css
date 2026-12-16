@@ -20,78 +20,13 @@ h1, h2, h3, h4 {
   color: var(--color-ink-2);
 }
 
-.panel,
-.side-card,
-.hub-faq__item,
-.hub__state,
-.hub__rows > li,
-.threads,
-.board,
-.sec-end,
-.hub-search,
-.lg-card,
-.rg__panel,
-.mc-panel,
-.mc-hero,
-.mc-wallet,
-.mc-daily,
-.mcx-hero,
-.mcx-channel,
-.mcx-panel,
-.gchat__hero,
-.gchat__panel,
-.gchat__side-card,
-.gchat__state,
-.lb-card,
-.lb-row,
-.lb-champ,
-.up-card,
-.up-panel,
-.up-hero,
-.sp-card,
-.sp__railcard,
-.sp__post,
-.sdp__card,
-.sdp__sidecard,
-.store-card,
-.pd__panel,
-.pd__side,
-.ce__panel {
+.side-card, .hub__state, .hub__rows > li, .threads, .board, .sec-end, .lg-card, .rg__panel, .mc-panel, .mc-hero, .mc-wallet, .mc-daily, .mcx-hero, .mcx-channel, .mcx-panel, .gchat__hero, .gchat__panel, .gchat__side-card, .gchat__state, .lb-card, .lb-row, .lb-champ, .up-card, .up-panel, .up-hero, .sp__railcard, .sdp__card, .sdp__sidecard, .pd__panel, .ce__panel {
   background: var(--color-surface);
   border-color: var(--color-rule);
   box-shadow: none;
 }
 
-.panel,
-.side-card,
-.hub-faq__item,
-.hub__state,
-.threads,
-.board,
-.sec-end,
-.lg-card,
-.rg__panel,
-.mc-panel,
-.mc-hero,
-.mcx-hero,
-.mcx-channel,
-.mcx-panel,
-.gchat__hero,
-.gchat__panel,
-.gchat__side-card,
-.lb-card,
-.lb-champ,
-.up-card,
-.up-panel,
-.up-hero,
-.sp-card,
-.sp__railcard,
-.sp__post,
-.sdp__card,
-.sdp__sidecard,
-.store-card,
-.pd__panel,
-.ce__panel {
+.side-card, .hub__state, .threads, .board, .sec-end, .lg-card, .rg__panel, .mc-panel, .mc-hero, .mcx-hero, .mcx-channel, .mcx-panel, .gchat__hero, .gchat__panel, .gchat__side-card, .lb-card, .lb-champ, .up-card, .up-panel, .up-hero, .sp__railcard, .sdp__card, .sdp__sidecard, .pd__panel, .ce__panel {
   border-radius: var(--radius-card);
 }
 
@@ -163,24 +98,6 @@ h1, h2, h3, h4 {
   color: var(--color-accent-2);
 }
 
-.topsearch {
-  background: var(--color-surface);
-  border-color: var(--color-rule);
-  border-radius: var(--radius-control);
-}
-
-.topsearch:focus-within {
-  background: var(--color-surface);
-  border-color: var(--color-ink-2);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-ink) 7%, transparent);
-}
-
-.topsearch__kbd {
-  border-color: var(--color-rule);
-  border-radius: 4px;
-  font-family: var(--font-body);
-}
-
 .iconbtn,
 .msg-btn,
 .navdrawer__toggle {
@@ -203,36 +120,11 @@ h1, h2, h3, h4 {
   transition: background var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
 }
 
-.btn:hover,
-.pill:hover {
+.btn:not(.btn--primary):hover,
+.pill:not(.pill--fill):hover {
   border-color: var(--color-ink-2);
   color: var(--color-ink);
   transform: none;
-}
-
-.btn--primary {
-  background: var(--color-solid);
-  border-color: var(--color-solid);
-  color: var(--color-solid-ink);
-}
-
-.btn--primary:hover {
-  background: color-mix(in oklab, var(--color-solid) 88%, var(--color-accent));
-  border-color: color-mix(in oklab, var(--color-solid) 88%, var(--color-accent));
-  color: var(--color-solid-ink);
-  filter: none;
-}
-
-.pill--fill {
-  background: var(--color-solid);
-  border-color: var(--color-solid);
-  color: var(--color-solid-ink);
-}
-
-.pill--fill:hover {
-  background: color-mix(in oklab, var(--color-solid) 88%, var(--color-accent));
-  border-color: color-mix(in oklab, var(--color-solid) 88%, var(--color-accent));
-  color: var(--color-solid-ink);
 }
 
 .pill--quiet {
@@ -268,10 +160,6 @@ h1, h2, h3, h4 {
   border: 1px solid var(--color-rule-soft);
   border-radius: var(--radius-sm);
   color: var(--color-ink-2);
-}
-
-.navdrawer__kicker {
-  letter-spacing: 0.01em;
 }
 
 .navdrawer__item.is-on {
@@ -354,11 +242,6 @@ h1, h2, h3, h4 {
   font-weight: 600;
   letter-spacing: -0.028em;
   line-height: 0.98;
-}
-
-.home-hero__title span {
-  color: var(--color-accent-2);
-  text-shadow: none;
 }
 
 .home-hero__lead {
@@ -703,23 +586,6 @@ h1, h2, h3, h4 {
   backdrop-filter: blur(10px);
 }
 
-.hub-search {
-  border-radius: var(--radius-control);
-}
-
-.hub-search:focus-within {
-  border-color: var(--color-ink-2);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-ink) 7%, transparent);
-}
-
-.hub-tab {
-  font-weight: 500;
-}
-
-.hub-tab.is-on {
-  font-weight: 600;
-}
-
 .hub__grouphead::before {
   height: 4px;
   width: 4px;
@@ -745,10 +611,6 @@ h1, h2, h3, h4 {
   border-color: var(--color-rule);
   border-radius: var(--radius-sm);
   color: var(--color-ink-2);
-}
-
-.hub-faq__item {
-  border-radius: var(--radius-control);
 }
 
 .hub-cta {
@@ -788,11 +650,6 @@ h1, h2, h3, h4 {
 .mc-panel {
   border-radius: var(--radius-card);
   padding: 20px;
-}
-
-.mc-panel__eyebrow {
-  color: var(--color-muted);
-  letter-spacing: 0.01em;
 }
 
 .mc-panel__title {
@@ -902,12 +759,6 @@ h1, h2, h3, h4 {
   box-shadow: none;
 }
 
-.mc-btn--primary {
-  background: var(--color-solid);
-  border-color: var(--color-solid);
-  color: var(--color-solid-ink);
-}
-
 .mc-vip {
   background: var(--color-surface-2);
   border-color: var(--color-rule);
@@ -996,19 +847,9 @@ h1, h2, h3, h4 {
   transform: none;
 }
 
-.lb-btn,
-.lb-iconbtn,
-.lb-mode__btn,
-.lb-periods__btn,
-.lb-tabs__btn {
+.lb-btn, .lb-iconbtn, .lb-tabs__btn {
   border-radius: var(--radius-control);
   box-shadow: none;
-}
-
-.lb-btn--primary {
-  background: var(--color-solid);
-  border-color: var(--color-solid);
-  color: var(--color-solid-ink);
 }
 
 .lb-row {
@@ -1051,10 +892,6 @@ h1, h2, h3, h4 {
   color: var(--color-ink);
 }
 
-.up-hero__eyebrow {
-  letter-spacing: 0.02em;
-}
-
 .up-hero__copy {
   border-radius: var(--radius-sm);
 }
@@ -1075,22 +912,11 @@ h1, h2, h3, h4 {
   color: var(--color-ink-2);
 }
 
-.up-tab.is-on {
-  border-color: var(--color-accent);
-  color: var(--color-ink);
-}
-
 .up-btn,
 .up-pager__step,
 .up-pager__num {
   border-radius: var(--radius-control);
   box-shadow: none;
-}
-
-.up-btn--primary {
-  background: var(--color-solid);
-  border-color: var(--color-solid);
-  color: var(--color-solid-ink);
 }
 
 /* ── 消息中心与群聊 ───────────────────────────────── */
@@ -1189,12 +1015,6 @@ h1, h2, h3, h4 {
   box-shadow: none;
 }
 
-.mcx-button--fill {
-  background: var(--color-solid);
-  border-color: var(--color-solid);
-  color: var(--color-solid-ink);
-}
-
 .gchat__side-card {
   border-radius: var(--radius-card);
 }
@@ -1232,8 +1052,7 @@ h1, h2, h3, h4 {
   border-color: var(--color-rule);
 }
 
-.rg__aside,
-.rg__step {
+.rg__aside {
   background: none;
 }
 
@@ -1249,10 +1068,7 @@ select {
   border-radius: var(--radius-control);
 }
 
-.hub-search,
-.topsearch,
-.searchbox,
-.asel__control {
+.searchbox {
   border-radius: var(--radius-control);
 }
 
@@ -1266,19 +1082,11 @@ select {
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-ink) 7%, transparent);
 }
 
-.pd__panel,
-.pd__side,
-.sp-card,
-.sp__railcard,
-.sdp__card,
-.sdp__sidecard,
-.store-card {
+.pd__panel, .sp__railcard, .sdp__card, .sdp__sidecard {
   border-radius: var(--radius-card);
 }
 
-.pd__side .panel,
-.sp__railcard,
-.sdp__sidecard {
+.sp__railcard, .sdp__sidecard {
   background: var(--color-surface);
 }
 
@@ -1291,16 +1099,6 @@ select {
 }
 
 /* 用户主页：选中标签用墨色，不用粉色渐变 */
-.up-tab.is-on {
-  background: var(--color-solid);
-  color: var(--color-solid-ink);
-  box-shadow: none;
-}
-
-.up-tab.is-on b {
-  background: color-mix(in oklab, var(--color-solid-ink) 20%, transparent);
-  color: var(--color-solid-ink);
-}
 
 /* 群聊：筛选选中态收成墨色 */
 .gchat__filter.is-active {
@@ -1398,18 +1196,6 @@ select {
 
 .mp-btn {
   border-radius: var(--radius-control);
-}
-
-.mp-btn--primary {
-  border-color: var(--color-solid);
-  background: var(--color-solid);
-  color: var(--color-solid-ink);
-  box-shadow: none;
-}
-
-.lb-mode__btn.is-on {
-  background: var(--color-solid);
-  color: var(--color-solid-ink);
 }
 
 /* 面包屑改为纯文字路径，不再是一串粉色胶囊 */
@@ -1517,10 +1303,7 @@ a.page-crumb__item:focus-visible {
   background: var(--color-paper-3);
 }
 
-/* 搜索：提交按钮收成墨色 */
 .searchbox__submit {
-  background: var(--color-solid);
-  color: var(--color-solid-ink);
   border-radius: var(--radius-control);
 }
 
@@ -1529,11 +1312,7 @@ a.page-crumb__item:focus-visible {
   background: var(--color-paper);
 }
 
-.store-stat,
-.store-filter,
-.store-search,
-.store-promo,
-.scard {
+.store-stat, .store-filter, .store-promo, .scard {
   background: var(--color-surface);
   border-color: var(--color-rule);
   border-radius: var(--radius-card);
@@ -1551,12 +1330,6 @@ a.page-crumb__item:focus-visible {
 
 .store-promo {
   border-color: var(--color-rule);
-}
-
-.store-promo__btn {
-  background: var(--color-solid);
-  color: var(--color-solid-ink);
-  border-radius: var(--radius-control);
 }
 
 @media (max-width: 58rem) {

@@ -5,7 +5,7 @@
  * - cookie 只保存一个主题名，不携带任何账号信息。
  * - 页面不直接写 data-theme；只通过 useTheme() 的 setTheme/toggleTheme。
  */
-export type Theme = 'light' | 'dark'
+type Theme = 'light' | 'dark'
 
 const THEME_KEY = 'vt_theme'
 const THEME_MAX_AGE = 60 * 60 * 24 * 365

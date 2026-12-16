@@ -79,7 +79,7 @@ export interface TransferPayload {
 /** App 分享视频时写进文本消息的协议前缀；后面跟一段 JSON */
 const VIDEO_SHARE_PREFIX = '@@SP_VIDEO_SHARE@@'
 
-export interface VideoSharePayload {
+interface VideoSharePayload {
   title: string
   cover: string
   href: string

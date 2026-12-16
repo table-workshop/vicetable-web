@@ -14,7 +14,7 @@ export default defineEventHandler((event) => {
   }
 
   const origin = getHeader(event, 'origin')
-  // 老浏览器可能既没有 Sec-Fetch-Site 也没有 Origin：退一步看 Referer，
+  // 请求未携带 Sec-Fetch-Site 和 Origin 时，退一步校验 Referer，
   // 跨站导航过来的写操作同样要挡住（Lax cookie 只挡 POST，挡不住顶层 GET 链接）。
   const referer = getHeader(event, 'referer')
   const source = origin || (referer ? referer.split('/').slice(0, 3).join('/') : '')

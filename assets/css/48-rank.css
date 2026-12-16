@@ -1,5 +1,4 @@
-/* 48-rank —— 榜单页：作品榜 / 用户榜共用页头、双栏、领奖台与排行行。
-   仅服务 /rank 与 /rank/users，旧 .rank/.rr/.ur-* 样式保留给历史页面。 */
+/* 48-rank —— 榜单页：作品榜 / 用户榜共用页头、双栏、领奖台与排行行。 */
 
 .lb-page {
   padding-bottom:clamp(3rem, 6vw, 5.5rem);
@@ -272,14 +271,6 @@
 
 .lb-board__copy { min-width:0; }
 
-.lb-kicker {
-  color:color-mix(in oklab, var(--color-accent-2) 72%, var(--color-muted));
-  font-size: var(--text-2xs);
-  font-weight: 700;
-  letter-spacing:.18em;
-  margin:0 0 .35rem;
-}
-
 .lb-board__copy h2 {
   font-size:clamp(1.45rem, 2.3vw, 1.85rem);
   letter-spacing:-.03em;
@@ -374,52 +365,9 @@
   padding:.2rem;
 }
 
-.lb-mode__btn {
-  background:transparent;
-  border:0;
-  border-radius:8px;
-  color:var(--color-muted);
-  font-size: var(--text-xs);
-  font-weight:700;
-  height:2.05rem;
-  padding:0 .9rem;
-  transition:background .16s ease, color .16s ease;
-}
-
-.lb-mode__btn:hover { color:var(--color-ink); }
-
-.lb-mode__btn.is-on {
-  background:color-mix(in oklab, var(--color-accent) 16%, var(--color-paper));
-  box-shadow:inset 0 0 0 1px color-mix(in oklab, var(--color-accent) 26%, transparent);
-  color:var(--color-accent-2);
-}
-
 .lb-periods {
   display:flex;
   gap:.2rem;
-}
-
-.lb-periods__btn {
-  background:transparent;
-  border:1px solid transparent;
-  border-radius:8px;
-  color:var(--color-muted);
-  font-size: var(--text-xs);
-  font-weight:700;
-  height:2.15rem;
-  padding:0 .8rem;
-  transition:background .16s ease, color .16s ease, border-color .16s ease;
-}
-
-.lb-periods__btn:hover {
-  background:color-mix(in oklab, var(--color-ink) 5%, transparent);
-  color:var(--color-ink);
-}
-
-.lb-periods__btn.is-on {
-  background:color-mix(in oklab, var(--color-paper-3) 66%, transparent);
-  border-color:var(--color-rule);
-  color:var(--color-ink);
 }
 
 .lb-toolbar--tabs {
@@ -529,9 +477,6 @@
   text-decoration:none;
   transition:border-color .18s ease, transform .18s ease, box-shadow .18s ease;
 }
-
-.lb-champ--p2 { --medal:#cad4e3; --medal-soft:rgb(202 212 227 / .12); }
-.lb-champ--p3 { --medal:#d79868; --medal-soft:rgb(215 152 104 / .13); }
 
 .lb-champ:hover {
   border-color:color-mix(in oklab, var(--medal) 46%, var(--color-rule));
@@ -717,9 +662,6 @@
   right:15%;
   top:0;
 }
-
-.lb-user--p2 { --medal:#cad4e3; --medal-soft:rgb(202 212 227 / .1); }
-.lb-user--p3 { --medal:#d79868; --medal-soft:rgb(215 152 104 / .11); }
 
 .lb-user:hover {
   border-color:color-mix(in oklab, var(--medal) 46%, var(--color-rule));
@@ -1174,13 +1116,20 @@
 }
 
 .lb-btn--primary {
-  background:linear-gradient(180deg, var(--color-accent-2), var(--color-accent));
-  border-color:color-mix(in oklab, var(--color-accent) 55%, transparent);
-  box-shadow:0 10px 24px color-mix(in oklab, var(--color-accent) 18%, transparent);
+  background:var(--color-accent);
+  border-color:var(--color-accent);
+  box-shadow:none;
   color:var(--color-accent-ink);
 }
 
-.lb-btn--primary:hover { transform:translateY(-1px); }
+.lb-btn--primary:hover:not(:disabled) {
+  background:var(--color-accent-hover);
+  border-color:var(--color-accent-hover);
+  color:var(--color-accent-ink);
+  filter:none;
+  box-shadow:none;
+  transform:translateY(-1px);
+}
 
 .lb-btn--ghost {
   background:color-mix(in oklab, var(--color-paper-3) 38%, transparent);
@@ -1541,9 +1490,7 @@
   .lb-tabs__btn { height:2.1rem; padding:0 .72rem; }
 
   .lb-mode { width:100%; }
-  .lb-mode__btn { flex:1; }
   .lb-periods { width:100%; }
-  .lb-periods__btn { flex:1; padding:0 .4rem; }
 
   .lb-subbar {
     align-items:flex-start;
@@ -1585,7 +1532,6 @@
     padding:.7rem .2rem;
   }
   .lb-user-row__face { height:2.25rem; width:2.25rem; }
-  .lb-user-row__go { display:none; }
   .lb-user-row__name { max-width:7.5rem; }
   .lb-user-row__intro { display:none; }
 

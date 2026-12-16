@@ -58,7 +58,7 @@ code, pre, kbd, samp { font-family: var(--font-mono); font-size: 0.9em; }
 hr { border: 0; border-top: var(--rule-hair) solid var(--color-rule); margin: var(--space-xl) 0; }
 
 .container { width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); box-sizing: border-box; }
-.num, .figure, td.num { font-variant-numeric: tabular-nums; }
+.num, td.num { font-variant-numeric: tabular-nums; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* 小标签：论坛分区、卡片 eyebrow 统一用这一条 */
@@ -73,12 +73,6 @@ hr { border: 0; border-top: var(--rule-hair) solid var(--color-rule); margin: va
 }
 
 /* 面板：侧栏、表格、卡片容器共用 */
-.panel {
-  background: var(--color-surface);
-  border: var(--rule-hair) solid var(--color-rule-soft);
-  border-radius: var(--radius-card);
-  box-shadow: none;
-}
 
 @media (max-width: 60rem) {
   :root { --gutter: 20px; --section-gap-s: 48px; --side-panel: 100%; --text-hero: clamp(2.4rem, 8vw, 3.4rem); }

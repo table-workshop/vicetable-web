@@ -50,11 +50,10 @@ const cacheBusy = ref(false)
 const cacheLabel = ref('')
 
 /**
- * 设置总入口。App `pages/user/setup.vue` 有 14 行，网页端只保留有真页面的：
+ * 设置总入口。App `pages/user/setup.vue` 有 14 行，网页端只保留已接入的页面：
  * 账号安全 / 隐私 / 通知 / 输入 / 意见反馈 / 关于 / 清除缓存。
- * 收货地址是上游死代码（API_ISSUES 第 25 条），提现与切换账号是 App 渠道和多账号体系，
- * 外观固定深色；「联系我们」三个接口 404（第 26 条）。意见反馈与 App
- * `pages/user/help.vue` 同一条链路：列管理员 → 带原因开私聊，网页端就是 `/report`。
+ * 意见反馈与 App `pages/user/help.vue` 同一条链路：列管理员 → 带原因开私聊，
+ * 网页端就是 `/report`。
  */
 const rows = [
   { to: '/settings/security', label: '账号安全', desc: '改密码、看登录设备、下线其它设备。', icon: 'lock' },

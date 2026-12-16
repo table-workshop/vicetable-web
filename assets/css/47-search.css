@@ -107,8 +107,16 @@
   transition: filter .15s ease, opacity .15s ease;
 }
 
-.searchbox__submit:hover {
-  filter: brightness(1.06);
+.searchbox__submit:hover:not(:disabled) {
+  background: var(--color-accent-hover);
+  color: var(--color-accent-ink);
+  filter: none;
+  box-shadow: none;
+}
+.searchbox__submit:active:not(:disabled) {
+  background: var(--color-accent-hover);
+  color: var(--color-accent-ink);
+  filter: brightness(.95);
 }
 
 .searchbox__submit:disabled {

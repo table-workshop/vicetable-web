@@ -43,14 +43,12 @@
   background: radial-gradient(ellipse at 50% 62%, rgb(255 182 86 / 0.27), rgb(255 182 86 / 0) 71%);
 }
 
-.xmas-tree__canvas,
-.xmas-tree__fallback {
+.xmas-tree__canvas {
   position: absolute;
   inset: 0;
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: contain;
   pointer-events: none;
 }
 
@@ -63,19 +61,7 @@
   opacity: 1;
 }
 
-.xmas-tree__fallback {
-  opacity: 1;
-  filter: drop-shadow(0 10px 14px rgb(20 12 4 / 0.2));
-  transition: opacity 360ms ease;
-}
-
-.xmas-tree.is-ready .xmas-tree__fallback {
-  opacity: 0;
-}
-
-/* A failed WebGL context leaves a clean static illustration, not dead buttons. */
-.xmas-tree.is-failed .xmas-tree__hit,
-.xmas-tree.is-failed .xmas-tree__bubble {
+.xmas-tree.is-failed {
   display: none;
 }
 
@@ -95,6 +81,11 @@
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   appearance: none;
+}
+
+.xmas-tree__hit:disabled {
+  pointer-events: none;
+  cursor: default;
 }
 
 .xmas-tree__hit--tree {
@@ -194,7 +185,6 @@
 @media (prefers-reduced-motion: reduce) {
   .xmas-tree::before,
   .xmas-tree__canvas,
-  .xmas-tree__fallback,
   .xmas-tree__hit--star {
     transition: none;
   }

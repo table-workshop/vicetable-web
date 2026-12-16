@@ -51,56 +51,9 @@
   color: var(--color-accent-2);
 }
 
-.mlist__tabs {
-  display: flex;
-  gap: var(--space-2xs);
-  overflow-x: auto;
-  padding-bottom: var(--space-xs);
-  border-bottom: 1px solid var(--color-rule);
-  margin-bottom: var(--space-lg);
-}
-
-.mlist__tab {
-  flex: none;
-  padding: 0.55rem var(--space-md);
-  border-radius: var(--radius-pill);
-  border: 1px solid transparent;
-  color: var(--color-muted);
-  background: transparent;
-  font-size: var(--text-sm);
-  cursor: pointer;
-}
-
-.mlist__tab:hover {
-  color: var(--color-ink);
-}
-
-.mlist__tab.is-active {
-  border-color: var(--color-accent);
-  background: color-mix(in oklch, var(--color-accent) 14%, transparent);
-  color: var(--color-accent-2);
-}
-
 .mlist__search {
   position: relative;
   margin-bottom: var(--space-md);
-}
-
-.mlist__searchclear {
-  position: absolute;
-  top: 50%;
-  right: var(--space-xs);
-  padding: 0 var(--space-2xs);
-  border: 0;
-  background: none;
-  color: var(--color-muted);
-  font-size: var(--text-sm);
-  cursor: pointer;
-  transform: translateY(-50%);
-}
-
-.mlist__searchclear:hover {
-  color: var(--color-accent-2);
 }
 
 .mlist__search input {
@@ -169,15 +122,6 @@
   text-align: center;
   color: var(--color-error);
   font-size: var(--text-xs);
-}
-
-.mlist__subtitle {
-  margin: var(--space-lg) var(--space-md) var(--space-xs);
-  color: var(--color-muted);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  min-width: 0;
-  overflow-wrap: break-word;
 }
 
 /* 关注 / 粉丝行 */

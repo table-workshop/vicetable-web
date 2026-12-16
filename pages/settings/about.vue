@@ -33,8 +33,8 @@
 
 <script setup lang="ts">
 /**
- * 对齐 App `pages/user/about.vue` 的品牌块与四条法务入口。
- * App 的「联系我们」三个接口仍在上游 404/302，不在此处放死入口（见 API_ISSUES 第 26 条）。
+ * 对齐 App `pages/user/about.vue` 的品牌块与四条法务入口；
+ * 不展示未接入官网内容的「联系我们」入口。
  */
 const { app } = useAppInfo()
 const { name, company, beian, year } = useSiteIdentity()

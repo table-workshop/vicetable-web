@@ -112,14 +112,6 @@
   padding-bottom: 13px;
 }
 
-.mc-panel__eyebrow {
-  color: var(--color-accent-3);
-  font-family: var(--font-body);
-  font-size: var(--text-2xs);
-  letter-spacing: .16em;
-  margin: 0 0 6px;
-}
-
 .mc-panel__title {
   color: var(--color-ink);
   font-family: var(--font-display);
@@ -472,13 +464,14 @@
 .mc-btn--primary {
   background: var(--color-accent);
   border: 1px solid var(--color-accent);
-  box-shadow: 0 10px 24px -14px color-mix(in oklab, var(--color-accent) 80%, transparent);
+  box-shadow: none;
   color: var(--color-accent-ink);
 }
 
 .mc-btn--primary:hover {
-  background: var(--color-accent-2);
-  border-color: var(--color-accent-2);
+  background: var(--color-accent-hover);
+  border-color: var(--color-accent-hover);
+  color: var(--color-accent-ink);
 }
 
 .mc-btn--ghost {
@@ -870,14 +863,6 @@
   width: 2.25rem;
 }
 
-.mc-wallet__eyebrow {
-  color: var(--color-accent-3);
-  font-family: var(--font-body);
-  font-size: var(--text-2xs);
-  letter-spacing: .14em;
-  margin: 0 0 3px;
-}
-
 .mc-wallet__title {
   color: var(--color-ink);
   font-family: var(--font-display);
@@ -972,14 +957,6 @@
   display: flex;
   gap: 10px;
   justify-content: space-between;
-}
-
-.mc-daily__eyebrow {
-  color: var(--color-accent-3);
-  font-family: var(--font-body);
-  font-size: var(--text-2xs);
-  letter-spacing: .13em;
-  margin: 0 0 4px;
 }
 
 .mc-daily__title {
@@ -1151,13 +1128,6 @@
   min-width: 0;
 }
 
-.mc-vip__eyebrow {
-  color: color-mix(in oklab, var(--color-wait) 72%, var(--color-muted));
-  font-family: var(--font-body);
-  font-size: var(--text-2xs);
-  letter-spacing: .13em;
-}
-
 .mc-vip__title {
   color: var(--color-wait);
   font-family: var(--font-display);
@@ -1305,7 +1275,6 @@
 
   .mc-hero__name { font-size: var(--text-display); }
   .mc-hero__intro { font-size: var(--text-xs); }
-  .mc-hero__level { margin-top: 12px; }
 
   .mc-stats__head { padding-inline: 14px; }
 

@@ -70,11 +70,19 @@
   padding: var(--space-sm);
   border: 0;
   border-radius: 10px;
-  background: var(--color-ink);
-  color: var(--color-paper);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
   font-size: 14px;
   cursor: pointer;
 }
 
+.idf__submit:hover:not(:disabled) {
+  background: var(--color-accent-hover);
+  color: var(--color-accent-ink);
+}
+.idf__submit:active:not(:disabled) {
+  background: var(--color-accent-hover);
+  color: var(--color-accent-ink);
+  filter: brightness(.95);
+}
 .idf__submit[disabled] { background: var(--color-paper-3); color: var(--color-muted); cursor: not-allowed; }
-

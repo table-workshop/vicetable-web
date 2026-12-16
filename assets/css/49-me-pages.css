@@ -298,10 +298,17 @@
 .mp-btn:active { transform: translateY(1px); }
 .mp-btn:disabled { opacity: .45; cursor: default; transform: none; }
 .mp-btn--primary {
-  border-color: transparent;
-  background: linear-gradient(135deg, var(--color-accent), color-mix(in oklab, var(--color-accent) 72%, var(--color-accent-2)));
-  color: oklch(100% 0 0);
-  box-shadow: 0 8px 24px color-mix(in oklab, var(--color-accent) 22%, transparent);
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  box-shadow: none;
+}
+.mp-btn--primary:hover:not(:disabled) {
+  border-color: var(--color-accent-hover);
+  background: var(--color-accent-hover);
+  color: var(--color-accent-ink);
+  filter: none;
+  box-shadow: none;
 }
 .mp-btn--quiet { background: transparent; color: var(--color-ink-2); }
 .mp-btn--danger { border-color: color-mix(in oklab, var(--color-error) 30%, var(--color-rule)); background: transparent; color: var(--color-error); }
@@ -403,7 +410,6 @@
   color: var(--color-muted);
   font-size: var(--text-xs);
 }
-.mp-post-item > .post-card { border: 1px solid var(--color-rule); border-radius: 14px; background: var(--color-paper-3); }
 .mp-moment-item { padding: .8rem var(--mp-pad); border-bottom: 1px solid var(--color-rule); }
 .mp-moment-item:last-child { border-bottom: 0; }
 .mp-moment-item > .mrow { border-color: transparent; background: var(--color-paper-3); }
@@ -559,7 +565,6 @@
 .mp-status { padding: .15rem .4rem; border-radius: .35rem; background: var(--color-paper-3); color: var(--color-muted); font-size: var(--text-xs); }
 .mp-status.is-pending { color: oklch(82% .14 84); }
 .mp-status.is-off { color: var(--color-error); }
-.mp-status.is-done { color: var(--color-ok); }
 .mp-benefits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; padding: var(--mp-pad); }
 .mp-benefit { display: flex; gap: .65rem; padding: .8rem; border: 1px solid var(--color-rule); border-radius: .8rem; background: var(--color-paper-3); }
 .mp-benefit__icon { display: grid; place-items: center; flex: none; width: 2.2rem; height: 2.2rem; border-radius: .6rem; background: color-mix(in oklab, var(--color-accent) 10%, transparent); color: var(--color-accent-2); }
@@ -630,7 +635,6 @@
 .mp-signin-note p { margin: 0; color: var(--color-muted); font-size: var(--text-sm); line-height: 1.7; }
 .mp-calendar-wrap, .mp-signin-rewards { display: grid; gap: var(--mp-gap); }
 .mp-calendar-wrap .si-card, .mp-signin-rewards .si-card { border-radius: var(--mp-radius); background: linear-gradient(160deg, var(--color-paper-2), var(--color-paper)); }
-.mp-calendar-wrap .si-cal__cell.is-signed { background: var(--color-accent); color: var(--color-accent-ink); }
 .mp-calendar-wrap .si-cal__cell.is-today:not(.is-signed) { border-color: var(--color-accent-2); color: var(--color-accent-2); }
 .mp-toast { display: grid; gap: .7rem; justify-items: center; text-align: center; }
 .mp-toast .si-toast__title { margin: 0; font-size: var(--text-lg); font-weight: 600; }
@@ -682,9 +686,7 @@
 .mp-savebar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding: .75rem 1rem; border: 1px solid var(--color-rule); border-radius: .9rem; background: color-mix(in oklab, var(--color-paper-2) 90%, transparent); }
 .mp-savebar p { margin: 0; color: var(--color-muted); font-size: var(--text-sm); }
 
-/* 旧组件适配 */
-.mp-main .post-card { margin: 0; }
-.mp-main .post-card__head, .mp-main .post-card__body { padding-inline: .9rem; }
+/* 个人中心内嵌动态与签到卡片时的排版适配 */
 .mp-main .mrow { border-radius: .85rem; }
 .mp-main .si-card { border-color: var(--color-rule); }
 .mp-main .si-card__title, .mp-main .si-cal__month { font-size: var(--text-md); font-weight: 600; }

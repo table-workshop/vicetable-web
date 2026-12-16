@@ -211,17 +211,12 @@ definePageMeta({ middleware: 'auth' })
 const auth = useAuth()
 const { list } = useGroupChats()
 const { items, loading, loaded, done, note, more, reload } = list
-const myUid = computed(() => Number(auth.user?.uid || 0))
-
 const keyword = ref('')
 const filter = ref<'all' | 'unread'>('all')
 
-/** 群聊角标优先读当前用户一侧；部分接口版本只回 unRead，保留回退。 */
+/** 群聊角标使用服务端给当前用户的未读数。 */
 function badgeOf(row: GroupChat): number {
-  const n = Number(row.myUnRead ?? row.unRead ?? 0)
-  if (n <= 0) return 0
-  if (Number(row.lastMsg?.uid || 0) === myUid.value) return 0
-  return n
+  return Math.max(0, Number(row.myUnRead ?? 0))
 }
 
 const unreadCount = computed(() => items.value.reduce((sum, row) => sum + badgeOf(row), 0))

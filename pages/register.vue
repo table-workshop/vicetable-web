@@ -224,8 +224,7 @@
  *  - 邮箱验证码、注册码按上游 regConfig 开关显示；
  *  - 注册成功后 BFF 自动用同一对账号密码登录并落 vt_sess。
  *
- * 上游 `systemStarPro/app` 是已知坏接口（API_ISSUES #8），这里不读它；
- * 使用真实公开的 `SProUsers/regConfig`。注册配置读不到时不猜默认值。
+ * 注册开关取公开的 `SProUsers/regConfig`，注册配置读不到时不猜默认值。
  */
 import { loginTarget } from '~/utils/loginTarget'
 

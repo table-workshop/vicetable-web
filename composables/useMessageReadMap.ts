@@ -13,7 +13,7 @@ const READ_KEY = 'vt-msg-read'
  * `pages/tabPage/msg.vue:180-190` 也是按 `chat.uid === uid` 分流。
  * 之前只读 `myUnRead`，对方发来新消息时会拿到 0，整个面板就误判成已读完。
  */
-export function chatUnreadFor(chat: StarChat, myUid: number, readAt = 0): number {
+function chatUnreadFor(chat: StarChat, myUid: number, readAt = 0): number {
   const selfChat = Number(chat.uid || 0) === Number(myUid || 0)
   // 两个字段方向不同，缺字段时不能拿另一个方向兜底，否则会把对方的未读算到自己头上。
   const n = Number((selfChat ? chat.myUnRead : chat.otherUnRead) ?? 0)

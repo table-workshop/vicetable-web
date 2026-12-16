@@ -280,9 +280,6 @@ html[data-xmas="on"] .lb-champ::after {
   mask: var(--xmas-snowflake) center / contain no-repeat;
   transform: rotate(9deg);
 }
-html[data-xmas="on"] .lb-champ--p1 { border-color: color-mix(in oklab, var(--xmas-gold) 48%, var(--color-rule)); }
-html[data-xmas="on"] .lb-champ--p2 { border-color: color-mix(in oklab, var(--xmas-ice) 42%, var(--color-rule)); }
-html[data-xmas="on"] .lb-champ--p3 { border-color: color-mix(in oklab, var(--xmas-red) 40%, var(--color-rule)); }
 
 /* ── 商城：页头雪印与商品卡雪沿 ───────────────── */
 html[data-xmas="on"] .store-head::after {
@@ -330,7 +327,6 @@ html[data-xmas="on"] .up-hero__banner::before {
   opacity: 0.55;
 }
 html[data-xmas="on"] .up-tabs { border-color: var(--xmas-hair); }
-html[data-xmas="on"] .lg-title,
 html[data-xmas="on"] .rg__copy h1 { text-shadow: 0 1px 0 rgb(255 255 255 / 0.45); }
 html[data-xmas="on"] .lg-card,
 html[data-xmas="on"] .rg-card { overflow: hidden; }
@@ -338,10 +334,6 @@ html[data-xmas="on"] .lg-card::before,
 html[data-xmas="on"] .rg-card::before { opacity: 0.95; }
 
 /* ── FAQ、搜索与条款：少量金色/松针细节 ──────── */
-html[data-xmas="on"] .search-suggest__btn:hover {
-  border-color: var(--xmas-pine);
-  box-shadow: 0 4px 0 color-mix(in oklab, var(--xmas-gold) 50%, transparent);
-}
 html[data-xmas="on"] .legal__intro { border-left-color: var(--xmas-gold); }
 html[data-xmas="on"] .hub-faq__head h2::after {
   content: "";

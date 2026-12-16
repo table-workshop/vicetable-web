@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ChristmasTreeController, TreeLightMode } from '~/utils/christmasTree'
+import type { ChristmasTreeController, TreeLightMode } from '~/lib/christmas-tree'
 
 /**
  * 圣诞树彩蛋：把原项目里完整的 3D 圣诞树独立成一块透明 WebGL 画布，
@@ -7,8 +7,14 @@ import type { ChristmasTreeController, TreeLightMode } from '~/utils/christmasTr
  */
 
 type Mode = TreeLightMode
+type HoverKind = 'tree' | 'star' | ''
 
-const MODES: Mode[] = ['warm', 'wave', 'vintage', 'off']
+const NEXT_MODE: Record<Mode, Mode> = {
+  warm: 'wave',
+  wave: 'vintage',
+  vintage: 'off',
+  off: 'warm',
+}
 const MODE_LABELS: Record<Mode, string> = {
   warm: '暖金星芒',
   wave: '流光波浪',
@@ -17,21 +23,16 @@ const MODE_LABELS: Record<Mode, string> = {
 }
 
 const canvasEl = ref<HTMLCanvasElement | null>(null)
-// Kept as a runtime URL (not a static template asset) so a missing fallback
-// never blocks the WebGL bundle from compiling or hydrating in dev.
-const fallbackUrl = '/christmas/tree-fallback.webp'
 const ready = ref(false)
 const failed = ref(false)
-const fallbackFailed = ref(false)
 const mode = ref<Mode>('warm')
 const toast = ref('')
 const showHint = ref(true)
-const hoverKind = ref<'tree' | 'star' | ''>('')
+const hoverKind = ref<HoverKind>('')
 
 let controller: ChristmasTreeController | null = null
 let disposed = false
 let hasInteracted = false
-let pendingBurst = false
 let toastTimer: ReturnType<typeof setTimeout> | undefined
 let hintTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -43,27 +44,29 @@ const hintText = computed(() => {
 })
 const hintVisible = computed(() => ready.value && !failed.value && showHint.value && !toast.value)
 
-function stopHint() {
+function clearHintTimer() {
   if (hintTimer) {
     clearTimeout(hintTimer)
     hintTimer = undefined
   }
+}
+
+function stopHint() {
+  clearHintTimer()
   showHint.value = false
 }
 
 function scheduleHint(delay = 2200) {
-  if (hintTimer) clearTimeout(hintTimer)
+  clearHintTimer()
   hintTimer = setTimeout(() => {
+    hintTimer = undefined
     if (!hasInteracted && !hoverKind.value) showHint.value = false
   }, delay)
 }
 
-function enterHint(kind: 'tree' | 'star') {
+function enterHint(kind: Exclude<HoverKind, ''>) {
   if (hasInteracted && toast.value) return
-  if (hintTimer) {
-    clearTimeout(hintTimer)
-    hintTimer = undefined
-  }
+  clearHintTimer()
   hoverKind.value = kind
   showHint.value = true
 }
@@ -81,71 +84,59 @@ function showToast(text: string) {
   toast.value = text
   if (toastTimer) clearTimeout(toastTimer)
   toastTimer = setTimeout(() => {
+    toastTimer = undefined
     toast.value = ''
   }, 2400)
 }
 
 function handleTreeClick() {
+  if (!controller) return
   hasInteracted = true
   hoverKind.value = ''
   stopHint()
-  const index = MODES.indexOf(mode.value)
-  const next = MODES[(index + 1) % MODES.length] || 'warm'
+  const next = NEXT_MODE[mode.value]
   mode.value = next
-  controller?.setMode(next)
-  if (next === 'off') {
-    showToast('灯熄了 · 再点一下重新点亮')
-  } else {
-    showToast(`灯光 · ${MODE_LABELS[next]}`)
-  }
+  controller.setMode(next)
+  showToast(next === 'off' ? '灯熄了 · 再点一下重新点亮' : `灯光 · ${MODE_LABELS[next]}`)
 }
 
 function handleStarClick() {
+  if (!controller) return
   hasInteracted = true
   hoverKind.value = ''
   stopHint()
   if (mode.value === 'off') {
     mode.value = 'warm'
-    controller?.setMode('warm')
+    controller.setMode('warm')
   }
-  if (controller) controller.burstStar()
-  else pendingBurst = true
+  controller.burstStar()
   showToast('星光魔法雨 ✨ 许个圣诞愿望吧')
 }
 
 onMounted(async () => {
   try {
     // 只在客户端按需拉取 Three.js；服务端不执行 WebGL。
-    const { createChristmasTree } = await import('~/utils/christmasTree')
+    const { createChristmasTree } = await import('~/lib/christmas-tree')
     if (disposed || !canvasEl.value) return
-    const instance = await createChristmasTree(canvasEl.value, {
-      pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
-    })
+    const instance = await createChristmasTree(canvasEl.value)
     if (disposed) {
       instance.dispose()
       return
     }
     controller = instance
-    if (mode.value !== 'warm') instance.setMode(mode.value)
-    if (pendingBurst) {
-      pendingBurst = false
-      instance.burstStar()
-    }
     ready.value = true
-    hintTimer = setTimeout(() => {
-      if (!hasInteracted && !hoverKind.value) showHint.value = false
-    }, 5600)
+    scheduleHint(5600)
   } catch (error) {
     failed.value = true
-    console.warn('[ChristmasTree] WebGL 圣诞树未能启动，使用静态图降级。', error)
+    console.warn('[ChristmasTree] WebGL 初始化失败：', error)
   }
 })
 
 onBeforeUnmount(() => {
   disposed = true
-  if (hintTimer) clearTimeout(hintTimer)
+  clearHintTimer()
   if (toastTimer) clearTimeout(toastTimer)
-  controller?.dispose()
+  if (controller) controller.dispose()
   controller = null
 })
 </script>
@@ -157,20 +148,12 @@ onBeforeUnmount(() => {
     role="group"
     aria-label="圣诞树彩蛋"
   >
-    <img
-      v-if="!ready && !fallbackFailed"
-      class="xmas-tree__fallback"
-      :src="fallbackUrl"
-      alt=""
-      aria-hidden="true"
-      draggable="false"
-      @error="fallbackFailed = true"
-    >
     <canvas ref="canvasEl" class="xmas-tree__canvas" aria-hidden="true" />
 
     <button
       type="button"
       class="xmas-tree__hit xmas-tree__hit--tree"
+      :disabled="!ready"
       :aria-label="`圣诞树彩蛋：当前${modeLabel}，点击切换灯光`"
       @click="handleTreeClick"
       @pointerenter="enterHint('tree')"
@@ -183,6 +166,7 @@ onBeforeUnmount(() => {
     <button
       type="button"
       class="xmas-tree__hit xmas-tree__hit--star"
+      :disabled="!ready"
       :aria-label="mode === 'off' ? '点亮圣诞树与树顶星，触发星光魔法雨' : '点亮树顶星，触发星光魔法雨'"
       @click="handleStarClick"
       @pointerenter="enterHint('star')"

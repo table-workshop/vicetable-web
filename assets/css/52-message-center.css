@@ -606,6 +606,13 @@
   color: var(--color-accent-ink);
   font-weight: var(--weight-semibold);
 }
+.mcx-button--fill:hover:not(:disabled) {
+  border-color: var(--color-accent-hover);
+  background: var(--color-accent-hover);
+  color: var(--color-accent-ink);
+  filter: none;
+  box-shadow: none;
+}
 
 .mcx-button:disabled {
   cursor: default;

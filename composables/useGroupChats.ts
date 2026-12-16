@@ -12,9 +12,8 @@ export interface GroupChat {
   pic?: string
   /** 私聊对方的资料（App 同一列表里 `type!=1` 的行用 `userJson.avatar`） */
   userJson?: { uid?: number; name?: string; avatar?: string } | null
-  /** 未读数：网页端实测 `allChat` 回的是 `myUnRead`，部分 App 版本用 `unRead`，两者都收 */
+  /** 未读数：`allChat` 返回当前登录用户在该会话中的未读值 */
   myUnRead?: number
-  unRead?: number
   /** 部分接口会带；缺省时不要拿它当 0，否则真实未读会被吞掉 */
   isNew?: number
   lastTime?: number

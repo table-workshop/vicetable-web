@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const props = defineProps<{
+defineProps<{
   mySelf: boolean
   followed: boolean
   busy: boolean

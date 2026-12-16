@@ -183,25 +183,18 @@
   min-height: 2.5rem;
   padding-inline: 15px;
 }
-.up-btn--primary.dawn-follow {
-  border-color: var(--color-solid);
-  background: var(--color-solid);
-  color: var(--color-solid-ink);
-}
-.up-btn--primary.dawn-follow:hover {
+.dawn-follow:not(.is-on) {
   border-color: var(--color-accent);
   background: var(--color-accent);
-  color: var(--color-deep);
+  color: var(--color-accent-ink);
 }
-.up-btn--primary.dawn-follow.is-on {
-  border-color: var(--color-rule);
-  background: var(--color-surface);
-  color: var(--color-ink-2);
+.dawn-follow:not(.is-on):hover {
+  border-color: var(--color-accent-hover);
+  background: var(--color-accent-hover);
+  color: var(--color-accent-ink);
 }
-.up-btn--primary.dawn-follow.is-on:hover {
-  border-color: var(--color-ink);
-  background: var(--color-paper-2);
-  color: var(--color-ink);
+.dawn-follow:not(.is-on)::after {
+  background: radial-gradient(circle at 22% 50%, rgb(255 255 255 / 0.3), transparent 62%);
 }
 
 /* ── Post actions: Heart Burst, rolling count, bookmark pop ───── */

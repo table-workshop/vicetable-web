@@ -108,15 +108,18 @@
 }
 
 .pc-btn--primary {
-  background:linear-gradient(135deg, var(--color-accent), color-mix(in oklab, var(--color-accent) 74%, var(--color-accent-2)));
-  border-color:transparent;
-  box-shadow:0 10px 26px color-mix(in oklab, var(--color-accent) 22%, transparent);
+  background:var(--color-accent);
+  border-color:var(--color-accent);
+  box-shadow:none;
   color:var(--color-accent-ink);
 }
 
 .pc-btn--primary:hover {
-  background:linear-gradient(135deg, var(--color-accent-2), var(--color-accent));
+  background:var(--color-accent-hover);
+  border-color:var(--color-accent-hover);
   color:var(--color-accent-ink);
+  filter:none;
+  box-shadow:none;
   transform:translateY(-1px);
 }
 

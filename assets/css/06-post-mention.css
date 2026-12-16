@@ -19,23 +19,6 @@
   gap:var(--space-xs);
 }
 
-.at-pick__input {
-  background:var(--color-paper);
-  border:1.5px solid var(--color-rule);
-  border-radius:8px;
-  color:var(--color-ink);
-  flex:1 1 10rem;
-  font:inherit;
-  min-height:44px;
-  min-width:0;
-  padding:var(--space-2xs) var(--space-sm);
-}
-
-.at-pick__input:focus-visible {
-  outline:2px solid var(--color-focus);
-  outline-offset:2px;
-}
-
 .at-pick__list {
   display:grid;
   gap:var(--space-3xs);
@@ -93,14 +76,4 @@
 
 .at-pick__more {
   justify-self:start;
-}
-
-/* 投稿页仍在用（pages/compose.vue:13），保留 */
-.reply__gate {
-  color:var(--color-muted);
-  margin-top:var(--space-xl);
-}
-
-.reply__gate a {
-  color:var(--color-accent-2);
 }

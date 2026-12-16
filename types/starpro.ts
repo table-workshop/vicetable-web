@@ -105,7 +105,7 @@ export interface StarChatMsg {
   userJson?: StarUser
 }
 
-export interface StarPostVideo {
+interface StarPostVideo {
   src: string
   poster?: string
 }
@@ -362,7 +362,7 @@ export interface StarMeData {
   followListVisible: number
 }
 
-/** 一条奖励（签到 / 任务都用这个形状）；`num`/`value` 是旧字段，App `rewardAmount` 会依次兜底 */
+  /** 一条奖励（签到 / 任务共用）；App 的奖励数量字段为 `rewardAmount`，`num` / `value` 是它的别名 */
 export interface StarRewardItem {
   type: 'assets' | 'experience' | string
   amount: number

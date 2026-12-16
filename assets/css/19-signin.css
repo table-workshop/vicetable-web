@@ -1,11 +1,4 @@
 /* 签到中心 —— 对齐 App pages/user/signin.vue：等级、今日签到、月历、每日档位、额外奖励。 */
-.signin {
-  display: grid;
-  gap: var(--space-md);
-}
-.signin > .mlist__head {
-  margin-bottom: 0;
-}
 
 .si-card {
   background: var(--color-paper-2);
@@ -25,116 +18,11 @@
 }
 
 /* —— 等级 —— */
-.si-level__row {
-  align-items: center;
-  display: flex;
-  gap: var(--space-sm);
-  justify-content: space-between;
-}
-.ub-level.si-level__lv {
-  display: block;
-  height: 1.75rem;
-  width: auto;
-}
-.si-level__exp {
-  color: var(--color-muted);
-  font-size: var(--text-sm);
-  font-variant-numeric: tabular-nums;
-}
-.si-level__bar {
-  background: var(--color-paper-3);
-  border-radius: var(--radius-pill);
-  height: 10px;
-  overflow: hidden;
-}
-.si-level__fill {
-  background: var(--color-accent);
-  border-radius: inherit;
-  display: block;
-  height: 100%;
-}
-.si-level__tip {
-  color: var(--color-muted);
-  font-size: var(--text-xs);
-  margin: 0;
-}
-
-.si-desc {
-  color: var(--color-ink-2);
-  font-size: var(--text-sm);
-  line-height: 1.7;
-  margin: 0;
-  white-space: pre-line;
-}
 
 /* —— 今日签到 —— */
-.si-today__head {
-  align-items: center;
-  display: flex;
-  gap: var(--space-md);
-  justify-content: space-between;
-}
-.si-today__title {
-  color: var(--color-ink);
-  font-family: var(--font-display);
-  font-size: var(--text-xl);
-  font-weight: var(--display-weight);
-  margin: 0;
-}
-.si-today__sub {
-  color: var(--color-muted);
-  font-size: var(--text-sm);
-  margin: var(--space-3xs) 0 0;
-}
-.si-today__hint {
-  color: var(--color-muted);
-  font-size: var(--text-xs);
-  margin: 0;
-}
-
-.si-btn {
-  background: var(--color-accent);
-  border: 0;
-  border-radius: var(--radius-pill);
-  color: var(--color-accent-ink);
-  cursor: pointer;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  min-height: 44px;
-  padding-inline: var(--space-lg);
-  white-space: nowrap;
-}
-.si-btn:hover:not(:disabled) {
-  background: var(--color-accent-2);
-}
-.si-btn:active:not(:disabled) {
-  background: var(--color-ink-2);
-}
-.si-btn:disabled {
-  background: var(--color-paper-3);
-  color: var(--color-muted);
-  cursor: default;
-}
-.si-btn:focus-visible,
-.si-cal__arrow:focus-visible,
-.signin a:focus-visible {
+.si-cal__arrow:focus-visible {
   outline: 2px solid var(--color-accent-2);
   outline-offset: 3px;
-}
-
-.si-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-xs);
-  margin: 0;
-}
-.si-chip {
-  background: var(--color-paper-3);
-  border: var(--rule-hair) solid var(--color-rule);
-  border-radius: var(--radius-pill);
-  color: var(--color-accent-2);
-  font-size: var(--text-xs);
-  padding: var(--space-3xs) var(--space-sm);
 }
 
 /* —— 月历 —— */
@@ -324,13 +212,6 @@
 @media (max-width: 40rem) {
   .si-card {
     padding: var(--space-md);
-  }
-  .si-today__head {
-    align-items: stretch;
-    flex-direction: column;
-  }
-  .si-today__head .si-btn {
-    width: 100%;
   }
   .si-cal__cell {
     min-height: 34px;

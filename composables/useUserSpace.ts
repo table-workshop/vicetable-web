@@ -4,7 +4,7 @@ import { initialUpper } from '~/utils/text'
 import { shanghaiDateTime } from '~/utils/time'
 
 /** 每页条数（App `pages/contents/userinfo.vue` 帖子与动态都是 limit 10） */
-export const USER_PAGE_SIZE = 10
+const USER_PAGE_SIZE = 10
 
 export type UserTab = 'post' | 'space'
 

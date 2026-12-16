@@ -1,12 +1,8 @@
 /**
  * 注册开关。
  *
- * App 的 `regConfig()` 读的是旧接口 `systemStarPro/app`，而那个接口在当前部署
- * 永远返回「应用不存在或密钥错误」（见 web/_analysis/API_ISSUES.md #8）。
- * 网页端不复制这个坏调用，改用公开的 `SProUsers/regConfig`。
- *
- * 只返回后端真实给出的三个开关，不在这里猜 verifyLevel：
- * `regConfig` 本身不返回它，猜一个 0/1 都会把注册流程带偏。
+ * 注册开关只取公开的 `SProUsers/regConfig`，并原样返回后端给出的三个开关；
+ * 该接口不返回 `verifyLevel`，不能猜测默认值。
  */
 import { apiGet } from '../../../utils/upstream'
 

@@ -25,7 +25,7 @@ let ctx: CanvasRenderingContext2D | null = null;
 let flakes: Flake[] = [];
 let width = 0;
 let height = 0;
-let color = '114 159 198';
+let color = '';
 let raf = 0;
 let last = 0;
 let resizeRaf = 0;
@@ -38,9 +38,7 @@ function random(min: number, max: number) {
 }
 
 function readPalette() {
-  if (typeof document === 'undefined') return;
-  const value = getComputedStyle(document.documentElement).getPropertyValue('--xmas-flake-rgb').trim();
-  color = value || '114 159 198';
+  color = getComputedStyle(document.documentElement).getPropertyValue('--xmas-flake-rgb').trim();
 }
 
 function buildFlakes() {
@@ -64,7 +62,7 @@ function buildFlakes() {
 }
 
 function paint() {
-  if (!ctx) return;
+  if (!ctx || !color) return;
   ctx.clearRect(0, 0, width, height);
   const rgb = color.split(/\s+/).join(', ');
   ctx.fillStyle = `rgb(${rgb})`;

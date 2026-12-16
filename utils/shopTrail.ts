@@ -7,7 +7,7 @@
  * - me-shop：我的 → 我的店铺
  * - 其他：商城
  */
-export interface ShopCrumb {
+interface ShopCrumb {
   label: string
   to?: string
 }

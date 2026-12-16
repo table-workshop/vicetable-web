@@ -4,9 +4,9 @@
  * 只保存展示信息，不碰图片文件本身；图片地址来自当前页面已经渲染的 img，
  * 所以鉴权、相对路径和 CDN 规则都沿用页面原来的 URL。
  */
-export type ImagePreviewInput = string | { src: string; alt?: string }
+type ImagePreviewInput = string | { src: string; alt?: string }
 
-export interface PreviewImage {
+interface PreviewImage {
   src: string
   alt: string
 }

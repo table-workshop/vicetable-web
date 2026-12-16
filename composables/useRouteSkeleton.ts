@@ -1,4 +1,4 @@
-export type RouteSkeletonVariant =
+type RouteSkeletonVariant =
   | 'home'
   | 'sections'
   | 'section'
@@ -152,11 +152,7 @@ export function useRouteSkeleton() {
       }, delay)
     }
 
-    if (typeof requestAnimationFrame === 'function') {
-      requestAnimationFrame(() => requestAnimationFrame(commit))
-    } else {
-      commit()
-    }
+    requestAnimationFrame(() => requestAnimationFrame(commit))
   }
 
   return { visible, variant, start, finish }
