@@ -14,7 +14,8 @@
   --xmas-ornament: var(--xmas-pine);
   --xmas-hair: color-mix(in oklab, var(--xmas-pine) 20%, var(--color-rule));
   --xmas-snowflake: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke='%23000' stroke-width='3.2' stroke-linecap='round'%3E%3Cpath d='M32 5v54M6.6 18.5l50.8 27M57.4 18.5 6.6 45.5M32 13l-6-5M32 13l6-5M32 51l-6 5M32 51l6 5M14 22l-8-3M14 22l-2-8M50 42l8 3M50 42l2 8M50 22l8-3M50 22l2-8M14 42l-8 3M14 42l-2 8'/%3E%3C/svg%3E");
-  --xmas-hat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 28'%3E%3Cpath d='M8 21C10 11 17 4 30 5c-5 2-8 6-10 12l7 3c-6 4-12 5-18 1Z' fill='%23c6352f' stroke='%237f1a17' stroke-width='1.2' stroke-linejoin='round'/%3E%3Cpath d='M6 20c7 4 15 3 22-2l3 6c-8 4-19 5-27 1Z' fill='%23fff8ec' stroke='%23dfd3bf' stroke-width='1'/%3E%3Ccircle cx='30' cy='5' r='3' fill='%23fff8ec' stroke='%23dfd3bf' stroke-width='1'/%3E%3C/svg%3E");
+  /* 圣诞帽：Mirco Rapanà / SVG Repo #401086，CC BY；来源与许可见 public/christmas/CREDITS.md */
+  --xmas-hat: url("/christmas/santa-hat.svg");
   --xmas-gift: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='5' y='13' width='22' height='15' rx='3' fill='%23c6352f'/%3E%3Crect x='4' y='9' width='24' height='6' rx='2' fill='%237f1a17'/%3E%3Cpath d='M16 9c-4-8-11-5-8 0M16 9c4-8 11-5 8 0' fill='none' stroke='%23f2c45a' stroke-width='2.2'/%3E%3Cpath d='M16 9v19' stroke='%23f2c45a' stroke-width='2.2'/%3E%3C/svg%3E");
 }
 
@@ -72,15 +73,15 @@ html[data-xmas="on"] .brand { position: relative; }
 html[data-xmas="on"] .brand::after {
   content: "";
   position: absolute;
-  top: -8px;
-  left: 16px;
+  top: -22px;
+  left: -12px;
   z-index: 2;
-  width: 30px;
-  height: 24px;
+  width: 42px;
+  height: 42px;
   pointer-events: none;
   background: var(--xmas-hat) center / contain no-repeat;
-  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.18));
-  transform: rotate(-8deg);
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.24));
+  transform: rotate(-30deg);
 }
 
 /* ── 页脚：雪沿、祝福和始终可用的模式开关 ─────── */
@@ -355,7 +356,7 @@ html[data-xmas="on"] .hub-faq__head h2::after {
 
 @media (max-width: 58rem) {
   .foot { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
-  html[data-xmas="on"] .brand::after { top: -7px; left: 13px; width: 26px; height: 21px; }
+  html[data-xmas="on"] .brand::after { top: -20px; left: -11px; width: 38px; height: 38px; }
   html[data-xmas="on"] .xmas-garland { height: 6px; background-size: 96px 6px; }
   html[data-xmas="on"] .home-hero__eyebrow::before { font-size: 0.52rem; }
   html[data-xmas="on"] .home-hero__feature::before { right: 14px; left: 14px; }
